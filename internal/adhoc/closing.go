@@ -1,6 +1,7 @@
 package adhoc
 
 import (
+	"cmp"
 	"context"
 	"os"
 	"os/signal"
@@ -22,7 +23,7 @@ type errand struct {
 	step step
 	over bool
 	err  error // of a stop that is over
-	past bool  // a stop that says nothing of the agent any more
+	past bool  // a stop of an earlier run, or one that the list has shown
 }
 
 type step int
@@ -78,7 +79,7 @@ func stopIt(name string) string {
 // begins keeps an errand until it is over. A new stop speaks for those before.
 func (c *crew) begins(of placed, at step) *errand {
 	if at == stopping {
-		c.forgets(of.ID, true)
+		c.forgets(of.ID, "")
 	}
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -98,15 +99,6 @@ func (c *crew) finishes(e *errand, err error) {
 	defer c.mu.Unlock()
 	e.over, e.err = true, err
 	c.errands = slices.DeleteFunc(c.errands, func(one *errand) bool { return one == e && e.step != stopping })
-}
-
-// forgets how the stops of the agent went. all: also one that is not over.
-func (c *crew) forgets(agent string, all bool) {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	for _, e := range c.errands {
-		e.past = e.past || e.step == stopping && e.of.ID == agent && (all || e.over)
-	}
 }
 
 // under are the errands, and the stops that are over.
@@ -137,7 +129,10 @@ func (c *crew) goesOn(ctx context.Context, of placed, at step, do func(context.C
 // tellEnd says to the platform that the agent has ended, so that it does not
 // start it again.
 func (c *crew) tellEnd(ctx context.Context, of placed) {
-	c.goesOn(ctx, of, stopping, func(ctx context.Context, _ *errand) error { return c.l.all.stop(ctx, of.ID) })
+	c.goesOn(ctx, of, stopping, func(ctx context.Context, _ *errand) (err error) {
+		_, err = c.l.all.stop(ctx, of.ID, of.Command) // its run is over, also when another one goes on
+		return err
+	})
 }
 
 // keeps starts the background process of the workspace.
@@ -171,9 +166,9 @@ func (l *local) run(ctx, shown context.Context, leave func(), a *agent) error {
 	defer signal.Stop(p.came)
 	signal.Notify(make(chan os.Signal, 1), syscall.SIGPIPE) // nor does an output that is gone, up to the last word
 	leave()
-	if err == nil {
+	if err == nil || a.crew.over { // the terminal may be gone, and the agent has ended all the same
 		// show and the caller each wait for the signal, and either may be the first.
-		err = p.closed(ctx, a.detached || a.signalled || ctx.Err() != nil)
+		err = cmp.Or(err, p.closed(ctx, a.detached || a.signalled || ctx.Err() != nil))
 	} else {
 		p.settle()
 		p.failures()
@@ -238,7 +233,7 @@ func (p *closer) settle() {
 	p.rest = c.under() // before the answers: an errand is over once its answer is there
 	for len(c.partings) > 0 {
 		one := <-c.partings
-		if one.stopped && one.errand.past {
+		if one.stopped && c.past(one.errand) {
 			continue
 		}
 		for i := range p.rest {
@@ -260,7 +255,9 @@ func (p *closer) parted(one parted) {
 	case one.ask != nil && one.ask.lost:
 		p.bad = append(p.bad, one.ask.text+"\nDelete it anyway, and lose that work, with: qits agents adhoc remove "+name+" --force")
 	case one.ask != nil: // the person did not answer
-	case one.stopped && one.err != nil: // failures says it
+	case one.stopped && one.err != nil, one.again && c.at.ID == one.of.ID: // failures and closed say it
+	case one.again:
+		p.call.Warn("%s was started again, and goes on.", name)
 	case one.stopped && c.at.ID == one.of.ID:
 		c.over = true
 	case one.stopped:
@@ -316,9 +313,6 @@ func (p *closer) closed(ctx context.Context, left bool) error {
 	}
 	// Of an agent by way of the platform, qits knows no more than its terminal.
 	here := func() bool { return c.at.ID != "" && a.wait == nil && w != nil }
-	if a.restart == nil && here() && !left && c.term.failure == nil {
-		c.over = true // the last one
-	}
 	for range 2 { // the second time is for an agent that has ended, and whose deletion failed
 		told := slices.ContainsFunc(c.under(), func(e errand) bool { return e.of.ID == c.at.ID && !e.past })
 		if a.restart == nil && here() && c.over && !told {

@@ -35,9 +35,10 @@ type parted struct {
 	errand  *errand
 	ask     *question // to ask now
 	stopped bool      // it is stopped, not deleted
+	again   bool      // or not: it was started again since
 	last    bool
 	err     error
-	items   error // some are still assigned
+	items   error // some are still assigned, or files are still on this machine
 }
 
 // part asks whether the agent of a line in the list is to go.
@@ -47,6 +48,9 @@ func (a *agent) part(ctx context.Context, line int) {
 		return
 	}
 	one := c.agents[line]
+	if one.ID == c.at.ID && !c.over { // the list may be older than the terminal
+		one.Command = c.at.Command
+	}
 	switch {
 	case one.Platform:
 		a.head.news = "The platform ends its own agents "
@@ -83,6 +87,22 @@ func (s source) unverified(ctx context.Context, agent string) (out []string, err
 		}
 	}
 	return out, err
+}
+
+// forgets the stops of the agent that are not for this run of it; "" is all.
+func (c *crew) forgets(agent, command string) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	for _, e := range c.errands {
+		e.past = e.past || e.step == stopping && e.of.ID == agent && (command == "" || e.of.Command != command)
+	}
+}
+
+// past: starts of agents forget stops beside the loop.
+func (c *crew) past(e *errand) bool {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return e.past
 }
 
 // unassign frees the items of an agent that is gone, so that another one can
@@ -145,7 +165,7 @@ func (a *agent) reply(ctx context.Context, t token) {
 	c.goesOn(ctx, q.of, at, func(ctx context.Context, e *errand) error {
 		out := parted{of: q.of, errand: e, stopped: stop}
 		if stop {
-			out.err = c.l.all.stop(ctx, q.of.ID)
+			out.again, out.err = c.l.all.stop(ctx, q.of.ID, q.of.Command)
 		} else if out.last, out.err = c.l.all.remove(ctx, q.of.ID, q.lost); out.err == nil && out.last {
 			c.reaches(e, clearing)
 			out.err = q.w.clear(ctx)
@@ -153,6 +173,9 @@ func (a *agent) reply(ctx context.Context, t token) {
 		if !stop && out.err == nil {
 			c.reaches(e, freeing)
 			out.items = q.from.unassign(ctx, q.of)
+			if q.last && !out.last {
+				out.items = errors.Join(out.items, c.l.leftBehind(ctx, q.w))
+			}
 		}
 		if err := cmp.Or(out.err, out.items); err != nil && ctx.Err() != nil { // the wait ended, so nothing is known
 			return err
@@ -206,16 +229,22 @@ func (a *agent) parted(ctx context.Context, p parted) (over bool) {
 		return false
 	}
 	c.parting, c.deletes = "", false
-	if p.stopped && p.errand.past { // the agent was started again since
+	if p.stopped && c.past(p.errand) { // the agent was started again since
 		return false
 	}
-	if p.err == nil {
+	if p.err == nil && !p.again {
 		delete(c.drafts, p.of.ID)
 	}
 	switch {
 	case p.err != nil:
-		c.forgets(p.of.ID, false) // the person sees it now, so nobody says it at the end
+		if p.stopped { // the person sees it now, so nobody says it at the end
+			c.forgets(p.of.ID, "") // those before are forgotten since it began
+		}
 		a.head.news = safetext.Line(p.err.Error()) + " "
+		c.look(ctx)
+		return false
+	case p.again:
+		a.head.news = p.of.Name + " was started again, and goes on "
 		c.look(ctx)
 		return false
 	case p.stopped: // when it is the one that is shown, its terminal ends too

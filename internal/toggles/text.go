@@ -25,7 +25,7 @@ var setRulesText = index.Command{
 		"Reads {\"version\":<n>,\"rules\":[...]} on stdin and sends it unchanged to PUT /toggles/api/toggles/{slug}/rules. version is the toggle's version as it was read; a rule is {\"kind\":\"USER\"|\"TIME\"|\"STATIC\",\"value\":true|false,\"userSubjects\":[...],\"afterInstant\":\"<instant>\"}, and exactly one STATIC rule comes last. Prints the toggle as it is now, with its new version.",
 		"The second and third example edit the rules as they are: show prints version and rules in the shape set-rules takes.",
 		"A USER rule's userSubjects are bearer subjects: a person's is their subject id, which `qits users subjects` lists; an agent's is its tok-... id.",
-		"Refusals: 400 rules the service does not take (it names the rule's position), 403 a caller without qits:admin or qits:desk-admin, 404 an unknown slug, 409 the rules changed since that version was read: show the toggle again and resend with its version.",
+		"Refusals: 400 rules the service does not take (it names the rule's position), 403 a caller without qits:admin, qits:admin-agent or qits:desk-admin, 404 an unknown slug, 409 the rules changed since that version was read: show the toggle again and resend with its version.",
 	},
 	Examples: []string{
 		"qits toggles set-rules toggles-smoke </dev/null",

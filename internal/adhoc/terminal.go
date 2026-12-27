@@ -11,10 +11,11 @@ type terminal interface {
 
 // piece is some output, or news about the terminal.
 type piece struct {
-	raw    []byte
-	replay bool    // raw was shown before: nobody waits for an answer to it
-	fresh  bool    // from here on it is another terminal, which begins empty
-	note   *string // for the heading, until the next fresh one
-	block  *string // why no message is typed into the prompt; empty when nothing the person did is in the way
-	dialog *bool   // with block: whether a dialog is open; nil when the daemon does not know
+	raw     []byte
+	replay  bool    // raw was shown before: nobody waits for an answer to it
+	fresh   bool    // from here on it is another terminal, which begins empty
+	command string  // with fresh: whose it is
+	note    *string // for the heading, until the next fresh one
+	block   *string // why no message is typed into the prompt; empty when nothing the person did is in the way
+	dialog  *bool   // with block: whether a dialog is open; nil when the daemon does not know
 }

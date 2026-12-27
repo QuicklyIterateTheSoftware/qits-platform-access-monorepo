@@ -16,6 +16,7 @@ import (
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/handwritten"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/idp"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/index"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/operation"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/platform"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/safetext"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/signin"
@@ -29,10 +30,13 @@ var Commands = []handwritten.Command{
 		Command: "users invite",
 		Summary: "Mints a register token for one new user, and prints it.",
 		Notes: []string{
-			"The token registers one user, once, with the platform's bootstrap roles. It is printed alone on stdout and nowhere else: hand it to the person privately, and they run `qits users register`. Lost, it is simply never spent; mint another. Needs qits:admin.",
-			"-o json prints the idp's answer: the token's id, the token and when it was minted.",
+			"The token registers one user, once, with the platform's bootstrap roles. It is printed alone on stdout and nowhere else: hand it to the person privately, and they run `qits users register`. It ends after --ttl. Lost, take it back with `qits users invitations revoke <id>` and mint another. Needs qits:admin.",
+			"-o json prints the idp's answer: the token's id, the token, when it was minted and when it ends.",
 		},
-		Examples: []string{"qits users invite", "qits users invite -o json"},
+		Examples: []string{"qits users invite", "qits users invite --ttl 7d", "qits users invite -o json"},
+		Args: []index.Arg{
+			{Key: "ttl", Options: []string{"--ttl"}, Type: "string", Label: "duration", Description: "How long the token lasts, at most 7d (e.g. 2h, 3d). Default: the service's, 24h."},
+		},
 	}},
 	{NoMCP: secret, Behaves: handwritten.Local, Run: register, Command: index.Command{
 		Command: "users register",
@@ -44,7 +48,7 @@ var Commands = []handwritten.Command{
 		},
 		Examples: []string{"qits users register --token <token> jan", "qits users register --token <token> jan -o json"},
 		ExitCodes: []string{"Done.",
-			"The idp refused the token (unknown or spent) or the username (taken, or not a valid one), or cannot be reached.",
+			"The idp refused the token (unknown, spent, expired or revoked) or the username (taken, or not a valid one), or cannot be reached.",
 			"Used wrongly."},
 		Args: []index.Arg{
 			{Key: "username", Type: "string", Position: 1, Required: true, Label: "username", Description: "The new user's name."},
@@ -54,7 +58,17 @@ var Commands = []handwritten.Command{
 }
 
 func invite(ctx context.Context, call *handwritten.Call) error {
-	minted, err := answer.Call(ctx, call.Platform, platform.Request{App: "idp", Method: http.MethodPost, Path: "/idp/api/register-tokens"}, nil)
+	var body any
+	if ttl := call.Text("ttl"); ttl != "" {
+		lasts, ok := operation.Duration(ttl)
+		if !ok {
+			return failure.Usagef("--ttl '%s' is not a duration. Write 2h, 1h30m, 3d or ISO-8601 (PT2H).", ttl)
+		}
+		body = struct {
+			TTL string `json:"ttl"`
+		}{lasts.String()}
+	}
+	minted, err := answer.Call(ctx, call.Platform, platform.Request{App: "idp", Method: http.MethodPost, Path: "/idp/api/register-tokens"}, body)
 	if err != nil {
 		return err
 	}
@@ -63,7 +77,14 @@ func invite(ctx context.Context, call *handwritten.Call) error {
 	}
 	return call.Print(minted, func() {
 		call.Println(minted.Text("token"))
-		call.Warn("Register token %s: one registration, once. Hand it over privately; it is spent by `qits users register --token <token> <username>`.", safetext.Line(minted.Text("id")))
+		id, ends := safetext.Line(minted.Text("id")), ""
+		if at := minted.Text("expiresAt"); at != "" {
+			ends = ", until " + safetext.Line(at)
+		}
+		call.Warn("Register token %s: one registration, once%s. Hand it over privately; it is spent by `qits users register --token <token> <username>`. `qits users invitations revoke %s` takes it back.", id, ends, id)
+		if body != nil && ends == "" {
+			call.Warn("The idp did not say when it ends: it is older than --ttl and ignored it. The token may stay valid for longer than you asked.")
+		}
 	})
 }
 
@@ -138,7 +159,7 @@ func refused(address string, status int, said *answer.Value) error {
 	text := failure.Failedf("POST %s answered HTTP %d%s", address, status, why)
 	switch status {
 	case 401, 403:
-		text = failure.Failedf("The idp refused the register token (HTTP %d%s). It is unknown or already spent; ask an admin for a new one (`qits users invite`).", status, why)
+		text = failure.Failedf("The idp refused the register token (HTTP %d%s). It is unknown, spent, expired or revoked; ask an admin for a new one (`qits users invite`).", status, why)
 	case 400, 409:
 		text = failure.Failedf("The idp refused the registration (HTTP %d%s). The token was not spent; fix the username and run it again.", status, why)
 	}

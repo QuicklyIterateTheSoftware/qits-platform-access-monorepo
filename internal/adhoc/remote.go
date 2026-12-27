@@ -108,6 +108,8 @@ var (
 	reconnects = []time.Duration{200 * time.Millisecond, time.Second, 2 * time.Second, 5 * time.Second}
 	// relaunch is the time a harness that ended has to start again.
 	relaunch = 5 * time.Second
+	// patience is the time that Docker and the daemon have to say so.
+	patience = time.Minute
 )
 
 func attachTo(ctx context.Context, at site, agent, command string, width, height int) *remote {
@@ -176,7 +178,8 @@ func (r *remote) pass(ctx context.Context, p piece) {
 
 // next is the command after the one that ended, or "" when the agent ended.
 func (r *remote) next(ctx context.Context) (string, error) {
-	for until := time.Now().Add(relaunch); ; pause(ctx, relaunch/10) {
+	var refused *failure.Error
+	for began := time.Now(); ; pause(ctx, relaunch/10) {
 		command, running, err := r.at.harness(ctx, r.agent)
 		switch {
 		case ctx.Err() != nil:
@@ -185,8 +188,11 @@ func (r *remote) next(ctx context.Context) (string, error) {
 			return "", err
 		case err == nil && running && command != "" && command != r.command:
 			return command, nil
-		case time.Now().After(until):
+		case time.Since(began) <= relaunch:
+		case err == nil, errors.As(err, &refused), time.Since(began) > patience:
 			return "", nil
+		default: // Docker does not answer: that is no end
+			r.say(ctx, "connecting again … ")
 		}
 	}
 }
@@ -221,7 +227,7 @@ func (r *remote) connect(ctx context.Context) (ended, connected bool, err error)
 		r.mu.Unlock()
 		r.size(socket, width, height)
 	}()
-	r.pass(ctx, piece{fresh: true})
+	r.pass(ctx, piece{fresh: true, command: r.command})
 	replay := true
 	for {
 		kind, text, err := socket.Read(ctx)

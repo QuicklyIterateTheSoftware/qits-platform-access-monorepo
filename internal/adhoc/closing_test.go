@@ -69,6 +69,7 @@ func two(t *testing.T, prepare func(b *bench)) (*bench, *person, chan error) {
 		b.cloud.agents["agent-two"] = &placed{ID: "agent-two", Name: "adhoc-two", Project: "qits", Workspace: "ws-7", Lease: "lease-1", Running: true, Created: time.Now()}
 		b.cloud.leases["lease-1"] = "QUEUED"
 		b.cloud.commands["agent-one"], b.cloud.commands["agent-two"] = "command-one", "command-agent-two"
+		b.cloud.runs["agent-one"], b.cloud.runs["agent-two"] = 1, 1
 	})
 	p := newPerson(t, b)
 	b.line(map[string]any{"agent": "adhoc-two"})
@@ -306,7 +307,7 @@ func TestAStopThatWorksAtTheSecondTry(t *testing.T) {
 func TestAnAgentThatIsGone(t *testing.T) {
 	b := newBench(t, nobody)
 	all := b.local(t).all
-	if err := all.stop(t.Context(), "gone"); err != nil {
+	if _, err := all.stop(t.Context(), "gone", ""); err != nil {
 		t.Error(err)
 	}
 	if last, err := all.remove(t.Context(), "gone", false); last || err != nil {
@@ -316,7 +317,7 @@ func TestAnAgentThatIsGone(t *testing.T) {
 		http.NotFound(w, nil)
 		return true
 	}
-	if err := all.stop(t.Context(), "gone"); err == nil {
+	if _, err := all.stop(t.Context(), "gone", ""); err == nil {
 		t.Error("a stop that nobody took")
 	}
 	if _, err := all.remove(t.Context(), "gone", false); err == nil {
@@ -1001,7 +1002,7 @@ func TestALateStopWhenQitsCloses(t *testing.T) {
 	p := b.closer(t)
 	c := p.a.crew
 	late := c.begins(c.at, stopping)
-	c.forgets(c.at.ID, true)
+	c.forgets(c.at.ID, "")
 	c.finishes(late, nil)
 	c.partings <- parted{of: c.at, errand: late, stopped: true}
 	if err := p.closed(t.Context(), true); err != nil {

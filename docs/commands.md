@@ -10,13 +10,13 @@ A test holds the verdicts and their numbers to the commands `qits` has.
 
 | Verdict | Meaning | Commands |
 |---|---|---|
-| generated | One operation. Its options are parameters or body fields, and the JSON passes through. | 282 |
+| generated | One operation. Its options are parameters or body fields, and the JSON passes through. | 284 |
 | hand-written | Needs logic, a local file, a program, a terminal, a secret on stdout, or more than a plain stream. | 91 |
 | hand-written, "until ..." | Generated once the service has the named change. S: a parameter, a name beside an id, or a returned field (0). M: one new combined operation (2). L: more (2). Or its spec only lacks the command (2). | 6 |
 | change S, M, L | Not there yet: generated once the service has the named change. | 10 |
 | planned | Not there yet: will be hand-written. | 2 |
 
-`qits` has 379 commands, 12 more are planned, and 17 [left it](#commands-that-leave-qits).
+`qits` has 381 commands, 12 more are planned, and 17 [left it](#commands-that-leave-qits).
 
 The verdict judges `-o json`. Tables may get plainer. "Table only" marks a change that just keeps a fact in the table.
 
@@ -316,11 +316,13 @@ A project's image store (qits-5210): PNG, JPEG, GIF and WebP up to 5 MiB, readab
 
 | Command | Operations | Not in the spec | stdin | JSON differs | Notes | MCP | Verdict | Reason or service change |
 |---|---|---|---|---|---|---|---|---|
-| `users invite` | `POST /idp/api/register-tokens` | - | none | no, but it holds the token | prints a one-time token on stdout, a note on stderr | no tool | hand-written | a secret on stdout |
+| `users invite` | `POST /idp/api/register-tokens` | `--ttl` is read as a duration and sent in hours, minutes and seconds | none | no, but it holds the token | prints a one-time token on stdout, a note on stderr | no tool | hand-written | a secret on stdout |
 | `users register` | `POST /idp/api/auth/register` | the idp address works without a session | none | yes: only username and password | prints the password on stdout; calls without a sign-in; own texts for each refusal | no tool | hand-written | a secret on stdout, and no credential |
 | `users list` | `GET /idp/api/users` | - | none | no | adds a fixed sentence to a 403 | read | generated | - |
 | `users subjects` | `GET /idp/api/user-subjects` | - | none | no | adds a fixed sentence to a 403 | read | generated | - |
 | `users delete` | `DELETE /idp/api/users/{username}` | - | none | 204; prints a sentence for json too | adds a fixed sentence to a 403; own texts for 404 and 409 | write | generated | the service's messages replace the own texts |
+| `users invitations list` | `GET /idp/api/register-tokens` | - | none | no | never carries a token | read | generated | - |
+| `users invitations revoke` | `DELETE /idp/api/register-tokens/{id}` | asks first; `--yes` skips the question | none | no | an agent cannot revoke | no tool | generated | - |
 
 ## remembered-devices
 
@@ -560,7 +562,7 @@ An agent is named by its id or by the work item it works on, as the first word o
 | `agents adhoc list` | `GET /workspaces/api/adhoc/agents` | - | none | yes: names the fields for a person | none | no tool | hand-written | it is for the caller's machine |
 | `agents adhoc restore` | as `agents adhoc new` | as `agents adhoc new`; a picker without a name | no | none | as `agents adhoc new` | no tool | hand-written | needs a terminal, starts a process, local files |
 | `agents open` | `GET /workspaces/api/agents`, `GET /workspaces/api/agents/{id}`, `GET /workspaces/api/adhoc/agents`, `POST /workspaces/api/adhoc/agents/{id}/replace`, `GET /workspaces/api/workspaces/{id}`, `GET /githost/api/repositories/{name}/branches?project={slug}`; `WS /workspaces/agent/{id}/terminal`; the reads of the heading as `agents adhoc new` | the agent's terminal below a heading; a list of workspaces without an agent | no | none | 0 closed or ended, 1 failed, 2 used wrongly | no tool | hand-written | needs a terminal, local files |
-| `agents adhoc stop` | `GET /workspaces/api/adhoc/agents/{id}`, `POST …/{id}/stop`, `GET /workspaces/api/adhoc/agents`, `POST /workspaces/api/adhoc/leases/{id}/report` | - | no | none | stops the container with its last agent | no tool | hand-written | local Docker |
+| `agents adhoc stop` | `GET /workspaces/api/adhoc/agents/{id}`, `POST …/{id}/stop?command={commandId}`, `GET /workspaces/api/adhoc/agents`, `POST /workspaces/api/adhoc/leases/{id}/report` | - | no | none | stops the container with its last agent | no tool | hand-written | local Docker |
 | `agents adhoc remove` | `GET` and `DELETE /workspaces/api/adhoc/agents/{id}`, `POST /workspaces/api/adhoc/leases/{id}/report` | - | no | none | removes the container and its volumes with the last agent | no tool | hand-written | local Docker |
 | `agents adhoc hold` | `GET /workspaces/api/adhoc/agents`, `POST /workspaces/api/adhoc/agents/{id}/replace`, `POST /workspaces/api/adhoc/leases/{id}/report` and `/claim` | hidden; qits starts it | no | none | runs as long as the container | no tool | hand-written | local Docker |
 | `agents claude hook work-links` | `GET /projects/api/projects`, in a detached process | hidden `--refresh` | json (a Claude event) | makes its own json for Claude | cache and state files; always exit 0 | no tool | hand-written | client logic, local files, starts a process |

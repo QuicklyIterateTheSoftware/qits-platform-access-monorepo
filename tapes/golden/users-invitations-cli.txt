@@ -1,0 +1,36 @@
+==== $ qits users invitations list (exit 0)
+  # an open invitation, read by an admin signed in to the CLI
+  $ qits users invitations list
+  ID                                    STATE  MINTED BY NAME  CREATED AT  EXPIRES AT        CREATED USERNAME
+  00000000-0000-4000-8000-000000000001  OPEN   opaque          2026-01-01  2026-01-01 00:00  -
+
+==== $ qits users invitations list -o json (exit 0)
+  $ qits users invitations list -o json
+  [ {
+    "id" : "00000000-0000-4000-8000-000000000001",
+    "state" : "OPEN",
+    "mintedBy" : "opaque",
+    "mintedByName" : "opaque",
+    "createdAt" : "2026-01-01T00:00:00Z",
+    "expiresAt" : "2026-01-01T00:00:01Z",
+    "consumedAt" : null,
+    "createdUserId" : null,
+    "createdUsername" : null,
+    "revokedAt" : null,
+    "revokedBy" : null,
+    "revokedByName" : null
+  } ]
+
+==== $ qits users invitations revoke 00000000-0000-4000-8000-000000000001
+  $ qits users invitations revoke 00000000-0000-4000-8000-000000000001
+  This takes back the invitation: whoever holds it cannot register any more. Type yes to go on:
+
+==== type no, press Enter (exit 1)
+  $ qits users invitations revoke 00000000-0000-4000-8000-000000000001
+  This takes back the invitation: whoever holds it cannot register any more. Type yes to go on: no
+  Nothing was sent. Without a terminal, pass --yes.
+
+==== $ qits users invitations revoke 00000000-0000-4000-8000-000000000001 --yes (exit 0)
+  $ qits users invitations revoke 00000000-0000-4000-8000-000000000001 --yes
+  Done.
+
