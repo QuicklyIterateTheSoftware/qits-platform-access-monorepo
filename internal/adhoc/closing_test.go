@@ -2,11 +2,13 @@ package adhoc
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 	"os"
 	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"syscall"
 	"testing"
 	"time"
@@ -194,27 +196,6 @@ func TestAFailedStopIsNotSaidToBeDone(t *testing.T) {
 	b.lacks(t, err, "adhoc-two is stopped", "keeps running")
 }
 
-// The stop failed, but the platform has seen the end by itself since.
-func TestAFailedStopThatHappened(t *testing.T) {
-	b, p, done := two(t, func(b *bench) {
-		b.cloud.first = func(w http.ResponseWriter, r *http.Request) bool {
-			if !strings.HasSuffix(r.URL.Path, "/stop") {
-				return false
-			}
-			b.cloud.do(func() { b.cloud.agents["agent-two"].Running = false })
-			w.WriteHeader(503)
-			return true
-		}
-	})
-	p.types("Q")
-	eventually(t, "that it has ended", func() bool { return p.sees("adhoc-two has ended") })
-	p.types("q")
-	if err := result(t, done); err != nil {
-		t.Error(err)
-	}
-	b.contains(t, nil, "adhoc-two is stopped. Workspace ws-7 goes on with its other agents.")
-}
-
 // The person says yes in the list and closes qits before the platform answers.
 func TestAnAnswerInTheListOutlivesQits(t *testing.T) {
 	for name, c := range map[string]struct {
@@ -326,18 +307,6 @@ func TestTheOtherAgentStoppedMeanwhile(t *testing.T) {
 	}
 }
 
-// Somebody stops the agent that is shown, and its terminal does not know yet.
-func TestTheShownAgentStoppedMeanwhile(t *testing.T) {
-	b, p, done := two(t, func(*bench) {})
-	b.cloud.do(func() { b.cloud.agents["agent-two"].Running = false })
-	p.types("\x1d")
-	if err := result(t, done); err != nil {
-		t.Error(err)
-	}
-	b.contains(t, nil, "adhoc-two is stopped. Workspace ws-7 goes on with its other agents.")
-	b.lacks(t, nil, "keeps running")
-}
-
 // The old background process takes its time to end. A signal does not leave the
 // workspace without one: the new one starts at once.
 func TestASignalHurriesTheNewHolder(t *testing.T) {
@@ -383,16 +352,290 @@ func TestAStopHasALimitAfterClosing(t *testing.T) {
 	c.tellEnd(ctx, placed{ID: "a", Name: "adhoc-a"})
 	h.asked(t)
 	closes()
-	over := done(c.calls.Wait)
-	eventually(t, "the limit", func() bool {
-		select {
-		case <-over:
+	over := make(chan error, 1)
+	go func() { c.calls.Wait(); over <- nil }()
+	_ = result(t, over)
+	if left := c.under(); len(left) != 1 || left[0].over || !strings.HasPrefix(left[0].bad(), "It is not known whether adhoc-a is stopped.") {
+		t.Error(left)
+	}
+}
+
+// The container is stopped only when the platform has just said, in the list of
+// the person's own agents, that nobody runs in it. The list of the platform's
+// agents says nothing of that, whatever its answer.
+func TestTheContainerIsStoppedOnlyOnProof(t *testing.T) {
+	for _, own := range []int{200, 503} {
+		for _, others := range []int{200, 503} {
+			for _, runs := range []bool{true, false} {
+				t.Run(fmt.Sprint("own ", own, " platform ", others, " another runs ", runs), func(t *testing.T) {
+					var closes, stopped atomic.Bool
+					b, p, done := two(t, func(b *bench) {
+						b.cloud.placed = []any{}
+						b.cloud.first = func(w http.ResponseWriter, r *http.Request) bool {
+							status := map[string]int{adhocPath: own, agentsPath: others}[r.URL.Path]
+							if !closes.Load() || r.Method != "GET" || status != 503 {
+								return false
+							}
+							w.WriteHeader(503)
+							return true
+						}
+					})
+					p.types("Q")
+					eventually(t, "that it has ended", func() bool { return p.sees("adhoc-two has ended") })
+					eventually(t, "the stop", func() bool { _, runs := b.there("agent-two"); return !runs })
+					ended := b.docker.ended
+					b.docker.do(func() {
+						b.docker.ended = func() {
+							stopped.Store(true)
+							b.cloud.do(func() {
+								calls := slices.DeleteFunc(slices.Clone(b.cloud.calls), func(one string) bool { return !strings.Contains(one, "/agents") }) // else of the process that holds the workspace
+								if last := calls[len(calls)-1]; last != "GET "+adhocPath {
+									t.Error("asked before the stop:", last)
+								}
+							})
+							ended()
+						}
+					})
+					b.cloud.do(func() { b.cloud.agents["agent-one"].Running = runs })
+					closes.Store(true)
+					p.types("q")
+					err := result(t, done)
+					if want := own == 200 && !runs; stopped.Load() != want || (b.docker.box("qits-adhoc-ws-7") == nil) != want {
+						t.Error("the container is stopped:", stopped.Load())
+					}
+					switch {
+					case own != 200:
+						b.contains(t, err, "adhoc-two is stopped. Whether another agent runs in workspace ws-7 is not known, so its container goes on: ")
+						if err == nil {
+							t.Error("no failure")
+						}
+					case err != nil:
+						t.Error(err)
+					case runs:
+						b.contains(t, err, "adhoc-two is stopped. Workspace ws-7 goes on with its other agents.")
+					default:
+						b.contains(t, err, "adhoc-two was the last agent of workspace ws-7")
+					}
+				})
+			}
+			t.Run(fmt.Sprint("detached, own ", own, " platform ", others), func(t *testing.T) {
+				var closes atomic.Bool
+				b, p, done := two(t, func(b *bench) {
+					b.cloud.placed = []any{}
+					b.cloud.first = func(w http.ResponseWriter, r *http.Request) bool {
+						status := map[string]int{adhocPath: own, agentsPath: others}[r.URL.Path]
+						if closes.Load() && status == 503 {
+							w.WriteHeader(503)
+						}
+						return closes.Load() && status == 503
+					}
+				})
+				closes.Store(true)
+				p.types("\x1d")
+				if err := result(t, done); err != nil {
+					t.Error(err)
+				}
+				b.contains(t, nil, "Detached: adhoc-two keeps running in workspace ws-7.")
+				b.lacks(t, nil, "deleted", "stopped")
+				if _, runs := b.there("agent-two"); !runs || b.docker.box("qits-adhoc-ws-7") == nil {
+					t.Error("it is stopped")
+				}
+			})
+		}
+	}
+}
+
+// The person ends the wait for the list: then nobody knows who runs.
+func TestASignalEndsTheWaitForTheList(t *testing.T) {
+	var closes atomic.Bool
+	b, p, done := two(t, func(b *bench) {
+		b.cloud.first = func(_ http.ResponseWriter, r *http.Request) bool {
+			if !closes.Load() || r.URL.Path != adhocPath {
+				return false
+			}
+			<-r.Context().Done()
 			return true
-		default:
-			return false
 		}
 	})
-	if left := c.under(); !slices.Equal([]string{left[0].unknown()}, []string{errand{placed{Name: "adhoc-a"}, stopping}.unknown()}) || len(c.stops) != 0 {
-		t.Error(left, c.stops)
+	p.types("Q")
+	eventually(t, "that it has ended", func() bool { return p.sees("adhoc-two has ended") })
+	b.cloud.do(func() { b.cloud.agents["agent-one"].Running = false })
+	closes.Store(true)
+	p.types("q")
+	eventually(t, "what it waits for", func() bool { return strings.Contains(b.said(), "the list of the agents that run. Ctrl-C") })
+	_ = syscall.Kill(os.Getpid(), syscall.SIGINT)
+	err := result(t, done)
+	b.contains(t, err, "is not known, so its container goes on.")
+	if err == nil || b.docker.box("qits-adhoc-ws-7") == nil {
+		t.Error("the container is stopped", err)
 	}
+}
+
+// Another terminal has started the agent again since it ended in this one.
+func TestTheEndedAgentRunsAgain(t *testing.T) {
+	b, p, done := two(t, func(*bench) {})
+	p.types("Q")
+	eventually(t, "that it has ended", func() bool { return p.sees("adhoc-two has ended") })
+	eventually(t, "the stop", func() bool { _, runs := b.there("agent-two"); return !runs })
+	b.cloud.do(func() { b.cloud.agents["agent-one"].Running, b.cloud.agents["agent-two"].Running = false, true })
+	p.types("q")
+	if err := result(t, done); err != nil {
+		t.Error(err)
+	}
+	b.contains(t, nil, "adhoc-two runs again, so workspace ws-7 goes on.")
+	if b.docker.box("qits-adhoc-ws-7") == nil {
+		t.Error("the container is stopped")
+	}
+}
+
+// An agent by way of the platform has ended, and the platform does not know yet.
+// That is nothing that the person can mend.
+func TestAnAgentOfThePlatformHasEnded(t *testing.T) {
+	b := newBench(t, nobody)
+	b.call.Err, b.errs = &says{}, nil
+	newFleet(b)
+	p := newPerson(t, b)
+	b.line(map[string]any{"agent": "qits-9", "project": "qits"})
+	done := make(chan error, 1)
+	go func() { done <- openAgents(t.Context(), b.call) }()
+	eventually(t, "the agent", func() bool { return p.sees("ready-far-1") })
+	p.types("\x03")
+	time.Sleep(50 * time.Millisecond)
+	p.types("\x03")
+	eventually(t, "the question", func() bool { return p.sees("Ctrl-C again to do so") })
+	p.types("\x03")
+	eventually(t, "that it has ended", func() bool { return p.sees("has ended") })
+	p.types("q")
+	if err := result(t, done); err != nil {
+		t.Error(err)
+	}
+	b.contains(t, nil, "Closed. All agents go on working.")
+	b.lacks(t, nil, "not known", "adhoc stop")
+}
+
+// A signal reaches the terminal and its caller one after the other. Whichever is
+// the first, it is no /exit: the agent goes on (qits-5466).
+func TestASignalIsNoExit(t *testing.T) {
+	for name, showFirst := range map[string]bool{"the terminal first": true, "its caller first": false} {
+		t.Run(name, func(t *testing.T) {
+			b := newBench(t, echo)
+			b.call.Err, b.errs = &says{}, nil
+			p, l := newPerson(t, b), b.local(t)
+			b.line(map[string]any{})
+			b.cloud.do(func() {
+				for i, name := range []string{"one", "two"} {
+					b.cloud.agents["agent-"+name] = &placed{ID: "agent-" + name, Name: "adhoc-" + name, Project: "qits", Workspace: "ws-7", Lease: "lease-1", Running: true, Created: time.Now().Add(time.Duration(i) * time.Second)}
+					b.cloud.commands["agent-"+name] = "command-" + name
+				}
+			})
+			w := b.workspace(t, "ws-7", "lease-1")
+			if err := w.up(t.Context(), b.call, 0); err != nil {
+				t.Fatal(err)
+			}
+			at, err := l.all.get(t.Context(), "agent-two")
+			if err != nil {
+				t.Fatal(err)
+			}
+			from, err := prepare(t.Context(), b.call, at.Name, at.Project)
+			if err != nil {
+				t.Fatal(err)
+			}
+			caller, ends := context.WithCancel(t.Context())
+			defer ends()
+			a := &agent{call: b.call, in: p.theirs, out: p.theirs, width: 100, height: 30, head: head{number: 1}, crew: newCrew(caller, l)}
+			a.crew.entered = at.Workspace
+			a.turn(opened{at: at, site: w, source: from})
+			over := make(chan error, 1)
+			go func() { over <- l.run(caller, t.Context(), func() {}, a) }()
+			eventually(t, "the agent", func() bool { return p.sees("ready-command-two") && p.sees("F3 agent 2 of 2") })
+			if showFirst {
+				_ = syscall.Kill(os.Getpid(), syscall.SIGHUP) // caller hears of it only with its own handler
+			} else {
+				ends()
+			}
+			if err := result(t, over); err != nil {
+				t.Error(err)
+			}
+			b.contains(t, nil, "Detached: adhoc-two keeps running")
+			if _, runs := b.there("agent-two"); !runs {
+				t.Error("the agent is stopped")
+			}
+		})
+	}
+}
+
+// closer is qits after the terminal of adhoc-two, in a workspace without a
+// container.
+func (b *bench) closer(t *testing.T) *closer {
+	b.call.Err = &says{}
+	b.cloud.do(func() {
+		b.cloud.agents["agent-two"] = &placed{ID: "agent-two", Name: "adhoc-two", Project: "qits", Workspace: "ws-7", Lease: "lease-1", Running: true}
+		b.cloud.agents["agent-one"] = &placed{ID: "agent-one", Name: "adhoc-one", Project: "qits", Workspace: "ws-7", Lease: "lease-1", Running: true}
+	})
+	l := b.local(t)
+	c := newCrew(t.Context(), l)
+	c.w, c.term = b.workspace(t, "ws-7", "lease-1"), &remote{}
+	c.at = placed{ID: "agent-two", Name: "adhoc-two", Workspace: "ws-7"}
+	return &closer{local: l, a: &agent{call: b.call, crew: c}, came: make(chan os.Signal, 1)}
+}
+
+// The harness ended while the person was deleting its agent, and the deletion
+// failed: the platform hears of the end after all.
+func TestAFailedDeletionOfAnEndedAgent(t *testing.T) {
+	b := newBench(t, nobody)
+	p := b.closer(t)
+	p.a.crew.over = true
+	p.a.crew.goesOn(t.Context(), p.a.crew.at, deleting, func(context.Context, *errand) error {
+		p.a.crew.partings <- parted{of: p.a.crew.at, err: errGone}
+		return nil
+	})
+	if err := p.closed(t.Context(), true); err != nil {
+		t.Error(err)
+	}
+	if _, runs := b.there("agent-two"); runs {
+		t.Error("the platform thinks that it runs")
+	}
+	b.contains(t, nil, "adhoc-two is stopped. Workspace ws-7 goes on with its other agents.")
+	if len(p.bad) != 1 || !strings.HasPrefix(p.bad[0], "The deletion of adhoc-two failed") {
+		t.Error(p.bad)
+	}
+}
+
+// Nobody writes down why the container is gone. qits says that it looks.
+func TestASignalEndsTheLookForTheReason(t *testing.T) {
+	b := newBench(t, nobody)
+	p := b.closer(t)
+	p.a.crew.term = &remote{failure: errGone}
+	over := make(chan error, 1)
+	go func() { over <- p.closed(t.Context(), false) }()
+	eventually(t, "what it waits for", func() bool {
+		return strings.Contains(b.said(), "qits closes once this is done: finding out why workspace ws-7 ended. Ctrl-C closes it now.")
+	})
+	p.came <- syscall.SIGINT
+	if err := result(t, over); err == nil || err.Error() != "Workspace ws-7 ended: its container is gone." {
+		t.Error(err)
+	}
+	if _, runs := b.there("agent-two"); !runs {
+		t.Error("the agent is stopped")
+	}
+}
+
+// Half an update would leave the workspace without a container.
+func TestASignalDoesNotEndAnUpdate(t *testing.T) {
+	b := newBench(t, nobody)
+	p := b.closer(t)
+	p.a.crew.updates.Add(1)
+	over := make(chan error, 1)
+	go func() { over <- p.closed(t.Context(), true) }()
+	eventually(t, "what it waits for", func() bool { return strings.Contains(b.said(), "Ctrl-C does not end this wait.") })
+	p.came <- syscall.SIGINT
+	time.Sleep(50 * time.Millisecond)
+	if len(over) > 0 {
+		t.Error("it did not wait")
+	}
+	p.a.crew.updates.Done()
+	if err := result(t, over); err != nil {
+		t.Error(err)
+	}
+	b.contains(t, nil, "adhoc-two keeps running")
 }

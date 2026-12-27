@@ -162,9 +162,6 @@ type hosts struct {
 const hostsLast = 2 * time.Minute // a workspace seldom moves
 
 func (h *hosts) of(ctx context.Context, p *platform.Platform, workspace string) string {
-	if h == nil { // nobody asks
-		return ""
-	}
 	if h.at == nil || time.Since(h.since) > hostsLast {
 		h.at, h.since = map[string]string{}, time.Now()
 	}

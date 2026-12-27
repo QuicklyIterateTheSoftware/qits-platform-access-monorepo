@@ -412,31 +412,41 @@ func (l *local) stopped(ctx context.Context, w *workspace, at placed) error {
 	if err := l.all.stop(ctx, at.ID); err != nil {
 		return failure.Failedf("The agent ended, but qits-workspaces did not take it: %v", err)
 	}
-	agents, err := l.all.list(ctx)
+	return l.empties(ctx, w, at, func(_ string, do func()) bool { do(); return true })
+}
+
+// empties stops the container of an agent that is stopped, when no other one
+// runs in it. The platform has said so right before; on any doubt the container
+// goes on. step does one thing, and says whether it waited for its end.
+func (l *local) empties(ctx context.Context, w *workspace, at placed, step func(what string, do func()) bool) error {
+	asking, end := context.WithTimeout(ctx, closing)
+	defer end()
+	var all []placed
+	var err error
+	unknown := at.Name + " is stopped. Whether another agent runs in workspace " + w.id + " is not known, so its container goes on"
+	if !step("the list of the agents that run", func() { all, err = l.all.list(asking) }) {
+		return failure.Failedf("%s.", unknown)
+	}
 	if err != nil {
-		return failure.Failedf("The agent ended. Whether another one runs in workspace %s is not known, so it goes on: %v", w.id, err)
+		return failure.Failedf("%s: %v", unknown, err)
 	}
-	others := slices.ContainsFunc(agents, func(one placed) bool { return one.Workspace == at.Workspace && one.ID != at.ID && one.Running })
-	if !others {
-		if err := w.emptied(ctx); err != nil {
-			return err
-		}
-	}
-	l.saysStopped(w, at, others)
-	return nil
-}
-
-// emptied stops the container of a workspace whose last agent is stopped.
-func (w *workspace) emptied(ctx context.Context) error {
-	return w.finish(ctx, stateExited, "its last agent is stopped", nil, false)
-}
-
-func (l *local) saysStopped(w *workspace, at placed, others bool) {
-	if others {
+	all = slices.DeleteFunc(all, func(one placed) bool { return one.Workspace != at.Workspace || !one.Running })
+	switch {
+	case slices.ContainsFunc(all, func(one placed) bool { return one.ID == at.ID }): // somebody has started it again since
+		l.call.Warn("%s runs again, so workspace %s goes on.", at.Name, w.id)
+		return nil
+	case len(all) > 0:
 		l.call.Warn("%s is stopped. Workspace %s goes on with its other agents.", at.Name, w.id)
-		return
+		return nil
+	}
+	if !step("the end of the container of workspace "+w.id, func() { err = w.finish(ctx, stateExited, "its last agent is stopped", nil, false) }) { // its background process goes on with it
+		return failure.Failedf("%s is stopped. It is not known whether the container of workspace %s is stopped too.", at.Name, w.id)
+	}
+	if err != nil {
+		return err
 	}
 	l.call.Warn("%s was the last agent of workspace %s, so its container is stopped. Its files stay on this machine.", at.Name, w.id)
+	return nil
 }
 
 // record is what the heading has to know from an earlier run.

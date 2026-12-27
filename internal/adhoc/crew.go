@@ -73,7 +73,6 @@ type crew struct {
 	hurry   func() // ends cut: the person does not wait
 	mu      sync.Mutex
 	errands []*errand
-	stops   map[string]ending // of the agents, since they were shown last
 
 	newest   string // the released qits that is newer than this one, or ""
 	newests  chan string
@@ -101,7 +100,7 @@ type opened struct {
 
 func newCrew(ctx context.Context, l *local) *crew {
 	cut, hurry := context.WithCancel(context.WithoutCancel(ctx))
-	return &crew{cut: cut, hurry: hurry, stops: map[string]ending{}, known: map[string]time.Time{}, last: map[string]string{}, drafts: map[string]*workspace{}, marked: map[string]time.Time{}, hosts: &hosts{}, records: map[string]*record{}, partings: make(chan parted, 4), gone: map[string]bool{}, ctx: ctx, l: l, looks: make(chan []placed, 1), opens: make(chan opened, mostAgents), harnessesCh: make(chan []harnessOption, 1), newests: make(chan string, 1)}
+	return &crew{cut: cut, hurry: hurry, known: map[string]time.Time{}, last: map[string]string{}, drafts: map[string]*workspace{}, marked: map[string]time.Time{}, hosts: &hosts{}, records: map[string]*record{}, partings: make(chan parted, 4), gone: map[string]bool{}, ctx: ctx, l: l, looks: make(chan []placed, 1), opens: make(chan opened, mostAgents), harnessesCh: make(chan []harnessOption, 1), newests: make(chan string, 1)}
 }
 
 // Of the released qits.
@@ -399,7 +398,7 @@ func (a *agent) turn(next opened) {
 	a.pasting, a.waited, a.began = false, nil, false
 	c.at, c.opening, c.over, c.entered, a.wait = at, false, false, at.Workspace, nil
 	c.last[at.Workspace] = at.ID
-	c.runsAgain(at.ID)
+	c.forgets(at.ID)
 	delete(c.known, at.ID)
 	a.gather(c.all, false)
 	if before.pending && before.open != noTile { // the person is about to choose another one

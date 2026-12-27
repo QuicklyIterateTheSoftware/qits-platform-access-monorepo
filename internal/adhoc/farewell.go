@@ -144,7 +144,7 @@ func (a *agent) reply(ctx context.Context, t token) {
 	c.goesOn(ctx, q.of, at, func(ctx context.Context, e *errand) error {
 		out := parted{of: q.of, stopped: stop}
 		if stop {
-			out.err = c.stop(ctx, q.of)
+			out.err = c.l.all.stop(ctx, q.of.ID)
 		} else if out.last, out.err = c.l.all.remove(ctx, q.of.ID, q.lost); out.err == nil && out.last {
 			c.reaches(e, clearing)
 			out.err = q.w.clear(ctx)
@@ -168,6 +168,9 @@ func (a *agent) reply(ctx context.Context, t token) {
 			out.ask, out.err = &question{of: q.of, w: q.w, from: q.from, last: q.last, lost: true, text: q.of.Name + " is not deleted: " + why}, nil
 		}
 		c.partings <- out
+		if stop {
+			return out.err
+		}
 		return nil
 	})
 }
@@ -203,6 +206,7 @@ func (a *agent) parted(ctx context.Context, p parted) (over bool) {
 	}
 	switch {
 	case p.err != nil:
+		c.forgets(p.of.ID) // the person sees it now, so nobody says it at the end
 		a.head.news = safetext.Line(p.err.Error()) + " "
 		c.look(ctx)
 		return false

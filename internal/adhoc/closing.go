@@ -15,14 +15,13 @@ import (
 // What goes on for a moment when the person closes qits, and what qits says of
 // it in the terminal: the list is gone by then (qits-5466).
 
-// askLast is the most that qits asks who runs when it closes.
-var askLast = 5 * time.Second
-
 // errand is what has to be over before qits closes. The person can end the
-// wait for it.
+// wait for it. A stop is kept when it is over, for the end of qits.
 type errand struct {
 	of   placed
 	step step
+	over bool
+	err  error // of a stop that is over
 }
 
 type step int
@@ -50,9 +49,15 @@ func (e errand) waits() string {
 	return "the new background process of workspace " + e.of.Workspace
 }
 
-// unknown says what is not known when the wait ended before the errand.
-func (e errand) unknown() string {
+// bad says what failed, or is not known when the wait ended before the errand.
+func (e errand) bad() string {
 	name := e.of.Name
+	switch {
+	case e.err != nil:
+		return "The stop of " + name + " failed: " + e.err.Error() + "\n" + stopIt(name)
+	case e.over:
+		return ""
+	}
 	switch e.step {
 	case stopping:
 		return "It is not known whether " + name + " is stopped. " + stopIt(name)
@@ -69,17 +74,11 @@ func stopIt(name string) string {
 	return "The platform may still count it as running. Stop it with: qits agents adhoc stop " + name
 }
 
-// ending is how the platform took the stop of an agent.
-type ending struct {
-	of  placed
-	err error
-}
-
 // begins keeps an errand until it is over.
 func (c *crew) begins(of placed, at step) *errand {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	e := &errand{of, at}
+	e := &errand{of: of, step: at}
 	c.errands = append(c.errands, e)
 	return e
 }
@@ -90,13 +89,21 @@ func (c *crew) reaches(e *errand, at step) {
 	e.step = at
 }
 
-func (c *crew) finishes(e *errand) {
+func (c *crew) finishes(e *errand, err error) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	c.errands = slices.DeleteFunc(c.errands, func(one *errand) bool { return one == e })
+	e.over, e.err = true, err
+	c.errands = slices.DeleteFunc(c.errands, func(one *errand) bool { return one == e && e.step != stopping })
 }
 
-// under are the errands that are not over.
+// forgets how the last stop of the agent went.
+func (c *crew) forgets(agent string) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.errands = slices.DeleteFunc(c.errands, func(e *errand) bool { return e.of.ID == agent && e.over })
+}
+
+// under are the errands, and the stops that are over.
 func (c *crew) under() (out []errand) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -116,39 +123,21 @@ func (c *crew) goesOn(ctx context.Context, of placed, at step, do func(context.C
 		defer end()
 		defer context.AfterFunc(c.cut, end)()
 		if err := do(ctx, e); err == nil || ctx.Err() == nil {
-			c.finishes(e)
+			c.finishes(e, err)
 		}
 	})
-}
-
-// stop ends the agent at the platform, and keeps how that went.
-func (c *crew) stop(ctx context.Context, of placed) error {
-	err := c.l.all.stop(ctx, of.ID)
-	if err == nil || ctx.Err() == nil {
-		c.mu.Lock()
-		defer c.mu.Unlock()
-		c.stops[of.ID] = ending{of, err}
-	}
-	return err
-}
-
-// runsAgain forgets how the last stop of the agent went.
-func (c *crew) runsAgain(agent string) {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	delete(c.stops, agent)
 }
 
 // tellEnd says to the platform that the agent has ended, so that it does not
 // start it again.
 func (c *crew) tellEnd(ctx context.Context, of placed) {
-	c.goesOn(ctx, of, stopping, func(ctx context.Context, _ *errand) error { return c.stop(ctx, of) })
+	c.goesOn(ctx, of, stopping, func(ctx context.Context, _ *errand) error { return c.l.all.stop(ctx, of.ID) })
 }
 
 // keeps starts the background process of the workspace.
 func (c *crew) keeps(w *workspace) {
 	e, wait := c.begins(placed{Workspace: w.id}, holding), keepsHold(c.cut, w, c.l.call.Spawn)
-	c.holds.Go(func() { wait(); c.finishes(e) })
+	c.holds.Go(func() { wait(); c.finishes(e, nil) })
 }
 
 // kept waits for the background processes when qits closes without a word, for
@@ -158,20 +147,14 @@ func (c *crew) kept(ctx context.Context) {
 	c.holds.Wait()
 }
 
-// runs says whether the agent runs, as far as c.all knows.
-func (c *crew) runs(agent string) bool {
-	return slices.ContainsFunc(c.all, func(one placed) bool { return one.ID == agent && one.Running })
-}
-
 // closer is qits after the last terminal that was shown.
 type closer struct {
 	*local
-	a       *agent
-	came    chan os.Signal // which end the wait
-	cut     bool           // one came
-	fresh   bool           // the platform has just said who runs
-	bad     []string       // what failed, or is not known to be done
-	unclear bool           // whether the agent that was shown runs, and bad says so
+	a    *agent
+	came chan os.Signal // which end the wait
+	cut  bool           // one came
+	rest []errand       // what was done by then, and what not
+	bad  []string       // what failed, or is not known to be done
 }
 
 // run shows the agents until the person closes qits, and says how it goes on.
@@ -179,17 +162,19 @@ func (l *local) run(ctx, shown context.Context, leave func(), a *agent) error {
 	err := a.show(shown)
 	p := &closer{local: l, a: a, came: make(chan os.Signal, 1)}
 	ends := []os.Signal{syscall.SIGINT, syscall.SIGTERM}
-	left := a.detached || ctx.Err() != nil
-	if ctx.Err() == nil { // else a second one may only say again that the terminal is closed
+	// show and the caller each wait for the signal, and either may be the first.
+	signalled := a.signalled || ctx.Err() != nil
+	if !signalled { // else a second one may only say again that the terminal is closed
 		ends = append(ends, syscall.SIGHUP)
 	}
 	signal.Notify(p.came, ends...)
 	defer signal.Stop(p.came)
 	leave()
 	if err == nil {
-		err = p.closed(ctx, left)
+		err = p.closed(ctx, a.detached || signalled)
 	} else {
 		p.settle()
+		p.failures()
 	}
 	if len(p.bad) == 0 {
 		return err
@@ -206,63 +191,60 @@ func (l *local) run(ctx, shown context.Context, leave func(), a *agent) error {
 }
 
 // awaits says after a second what qits waits for. It says whether that is over:
-// the person can end the wait.
-func (p *closer) awaits(over <-chan struct{}, came <-chan os.Signal, what func() string) bool {
+// the person can end the wait, and then qits waits for nothing more.
+func (p *closer) awaits(what func() string, do func()) bool {
+	over := make(chan struct{})
+	go func() { do(); close(over) }()
+	if p.cut {
+		return false
+	}
 	late := time.After(time.Second)
 	for {
 		select {
 		case <-over:
 			return true
-		case <-came:
+		case <-p.came:
 			p.cut = true
 			return false
 		case <-late:
-			p.call.Warn("%s", what())
+			p.call.Warn("qits closes once this is done: %s. Ctrl-C closes it now.", what())
 		}
 	}
 }
 
-// done closes when all of it is over.
-func done(all ...func()) <-chan struct{} {
-	over := make(chan struct{})
-	go func() {
-		for _, wait := range all {
-			wait()
-		}
-		close(over)
-	}()
-	return over
-}
-
-func closesAfter(what string) string {
-	return "qits closes once this is done: " + what + ". Ctrl-C closes it now."
+// step is awaits for one thing.
+func (p *closer) step(what string, do func()) bool {
+	return p.awaits(func() string { return what }, do)
 }
 
 // settle waits for the errands, and says how the ones went that the list did
 // not show any more.
 func (p *closer) settle() {
 	c := p.a.crew
-	if !p.awaits(done(c.holds.Wait, c.calls.Wait), p.came, func() string {
+	if !p.awaits(func() string {
 		var what []string
 		for _, e := range c.under() {
-			what = append(what, e.waits())
+			if !e.over {
+				what = append(what, e.waits())
+			}
 		}
-		return closesAfter(strings.Join(what, ", "))
-	}) {
+		return strings.Join(what, ", ")
+	}, func() { c.holds.Wait(); c.calls.Wait() }) {
 		c.hurry()
 		c.holds.Wait() // no workspace is left without one
 	}
-	for _, e := range c.under() { // before the answers: an errand is over once its answer is there
-		p.bad = append(p.bad, e.unknown())
-		if e.step >= clearing {
-			p.gone(e.of)
-		} else if e.of.ID == c.at.ID {
-			p.unclear = true
-		}
-	}
+	p.rest = c.under() // before the answers: an errand is over once its answer is there
 	for {
 		select {
 		case one := <-c.partings:
+			for i := range p.rest {
+				if e := &p.rest[i]; e.of.ID == one.of.ID && !e.over {
+					e.over = true
+					if one.stopped {
+						e.err = one.err
+					}
+				}
+			}
 			p.parted(one)
 			continue
 		default:
@@ -278,13 +260,11 @@ func (p *closer) parted(one parted) {
 	case one.ask != nil && one.ask.lost:
 		p.bad = append(p.bad, one.ask.text+"\nDelete it anyway, and lose that work, with: qits agents adhoc remove "+name+" --force")
 	case one.ask != nil: // the person did not answer
-	case one.stopped && one.err == nil:
-		if c.at.ID == one.of.ID {
-			c.over = true
-			return
-		}
+	case one.stopped && one.err != nil: // failures says it
+	case one.stopped && c.at.ID == one.of.ID:
+		c.over = true
+	case one.stopped:
 		p.call.Warn("%s is stopped.", name)
-	case one.stopped: // see stops
 	case one.err != nil && one.last:
 		p.bad = append(p.bad, name+" is deleted, but this machine still has something of it. "+one.err.Error())
 		p.gone(one.of)
@@ -306,101 +286,75 @@ func (p *closer) gone(of placed) {
 	if c.at.ID == of.ID {
 		c.at = placed{Workspace: of.Workspace}
 	}
+	p.a.head.open = noTile // else the list keeps the workspaces that are empty now
+	p.a.gather(c.all, false)
 }
 
-// look asks once more who runs: an agent may have stopped since the last time.
-func (p *closer) look(ctx context.Context) {
-	c := p.a.crew
-	ctx, end := context.WithTimeout(context.WithoutCancel(ctx), askLast)
-	defer end()
-	all := c.all
-	if !p.cut {
-		var now []placed
-		var err error
-		asked := done(func() { now, err = p.everyone(ctx, nil) })
-		if p.awaits(asked, p.came, func() string { return closesAfter("the list of the agents that run") }) && err == nil {
-			all, p.fresh = now, true
+// failures says what did not happen, or is not known to be done.
+func (p *closer) failures() {
+	for _, e := range p.rest {
+		if text := e.bad(); text != "" && !p.a.crew.gone[e.of.ID] {
+			p.bad = append(p.bad, text)
+		}
+		if e.step >= clearing && !e.over {
+			p.gone(e.of)
 		}
 	}
-	p.a.head.open = noTile
-	p.a.gather(all, false)
 }
 
 // closed says how it goes on. left: the person closed qits, and the agent did
 // not end.
 func (p *closer) closed(ctx context.Context, left bool) error {
-	a, c, call := p.a, p.a.crew, p.call
-	there, w := c.term, c.w
-	p.awaits(done(c.updates.Wait), nil, func() string {
-		return "The update of the workspace has begun. qits closes once the new container runs."
-	})
-	shown := c.at.ID != "" && a.wait == nil
-	if a.restart == nil && shown && w != nil && !left && !c.over && there.failure == nil {
+	a, c, w := p.a, p.a.crew, p.a.crew.w
+	updated := make(chan struct{})
+	go func() { c.updates.Wait(); close(updated) }()
+	select {
+	case <-updated:
+	case <-time.After(time.Second):
+		p.call.Warn("The update of the workspace has begun. qits closes once the new container runs, and Ctrl-C does not end this wait.")
+		<-updated
+	}
+	// Of an agent by way of the platform, qits knows no more than its terminal.
+	here := func() bool { return c.at.ID != "" && a.wait == nil && w != nil }
+	if a.restart == nil && here() && !left && c.term.failure == nil {
 		c.over = true // the last one
-		c.tellEnd(c.ctx, c.at)
 	}
-	p.settle()
-	if a.restart != nil {
-		p.failures()
-		return a.restart
+	for range 2 { // the second time is for an agent that has ended, and whose deletion failed
+		told := slices.ContainsFunc(c.under(), func(e errand) bool { return e.of.ID == c.at.ID })
+		if a.restart == nil && here() && c.over && !told {
+			c.tellEnd(c.ctx, c.at)
+		}
+		p.settle()
 	}
-	p.look(ctx)
 	p.failures()
 	at := c.at
-	later := func() { call.Warn("Restore this agent with: qits agents adhoc restore %s", at.Name) }
+	undone := slices.IndexFunc(p.rest, func(e errand) bool { return e.of.ID == at.ID && e.bad() != "" })
 	switch {
-	case at.ID == "" || a.wait != nil || w == nil:
+	case a.restart != nil:
+		return a.restart
+	case !here():
 		if len(c.places) == 0 {
-			call.Warn("Closed. No agent runs any more.")
+			p.call.Warn("Closed. No agent runs any more.")
 			return nil
 		}
-		call.Warn("Closed. All agents go on working. `qits agents open` shows them again.")
+		p.call.Warn("Closed. All agents go on working. `qits agents open` shows them again.")
 		return nil
-	case p.unclear:
+	case undone >= 0 && p.rest[undone].step == deleting:
 		return nil
+	}
+	defer p.call.Warn("Restore this agent with: qits agents adhoc restore %s", at.Name)
+	switch {
 	case !left && !c.over: // the container is gone, not only the agent
-		later()
-		return failure.Failedf("Workspace %s ended: %s.", w.id, w.ending())
-	case !c.over && p.fresh && !slices.ContainsFunc(c.agents, func(one placed) bool { return one.ID == at.ID }):
-		call.Warn("Closed. %s is deleted.", at.Name)
+		looking, end := context.WithCancel(context.WithoutCancel(ctx))
+		why := make(chan string, 1)
+		p.step("finding out why workspace "+w.id+" ended", func() { why <- w.ending(looking) })
+		end()
+		return failure.Failedf("Workspace %s ended: %s.", w.id, <-why)
+	case undone >= 0: // failures has said it
 		return nil
-	case !c.over && (!p.fresh || c.runs(at.ID)):
-		call.Warn("Detached: %s keeps running in workspace %s.", at.Name, w.id)
-		later()
+	case !c.over:
+		p.call.Warn("Detached: %s keeps running in workspace %s.", at.Name, w.id)
 		return nil
 	}
-	defer later()
-	if !c.others() {
-		if !p.fresh && !p.cut {
-			return failure.Failedf("%s is stopped. Whether another agent runs in workspace %s is not known, so its container goes on.", at.Name, w.id)
-		}
-		var err error
-		ended := func() { err = w.emptied(context.WithoutCancel(ctx)) } // goes on in the background process when qits is gone
-		if p.cut || !p.awaits(done(ended), p.came, func() string { return closesAfter("the end of the container of workspace " + w.id) }) {
-			return failure.Failedf("%s is stopped. It is not known whether the container of workspace %s is stopped too.", at.Name, w.id)
-		}
-		if err != nil {
-			return err
-		}
-	}
-	p.saysStopped(w, at, c.others())
-	return nil
-}
-
-// failures says which agents the platform may take for running ones, for it did
-// not take their stop.
-func (p *closer) failures() {
-	c := p.a.crew
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	if one, told := c.stops[c.at.ID]; c.over && p.a.wait == nil && c.at.ID != "" && !p.unclear && !told && !(p.fresh && !c.runs(c.at.ID)) {
-		p.bad, p.unclear = append(p.bad, errand{c.at, stopping}.unknown()), true
-	} else if told && one.err != nil {
-		p.unclear = p.unclear || !p.fresh || c.runs(c.at.ID)
-	}
-	for _, one := range c.stops {
-		if one.err != nil && !c.gone[one.of.ID] && (!p.fresh || c.runs(one.of.ID)) {
-			p.bad = append(p.bad, "The stop of "+one.of.Name+" failed: "+one.err.Error()+"\n"+stopIt(one.of.Name))
-		}
-	}
+	return p.empties(context.WithoutCancel(ctx), w, at, p.step)
 }
