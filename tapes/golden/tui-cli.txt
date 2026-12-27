@@ -77,7 +77,7 @@
 
 ==== $ qits help guide --for workstation | head -n 25 (exit 0)
   $ qits help guide --for workstation | head -n 25
-  guide-hash: fab1fdd7b28964f7
+  guide-hash: 5bfdaa1eb84de001
   # Development guide: workstation
 
   How to develop on the qits platform from your own machine. Inside the platform, run
