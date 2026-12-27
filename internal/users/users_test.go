@@ -32,7 +32,7 @@ func TestInviteAndRegister(t *testing.T) {
 	w.Want("", "users invite", 1, "carries none")
 	w.Want("", "users invite", 1, "HTTP 403")
 	const line = "users register --token t jan"
-	if asked := w.Want("", line, 0, "pw\n", "Registered jan"); len(asked) != 2 || asked[0] != device+` {"token":"t"}` || asked[1] != register+` {"token":"t","username":"jan"}` {
+	if asked := w.Want("", line, 0, "pw\n", "Registered jan", "not know the question. If one was, it is not kept"); len(asked) != 2 || asked[0] != device+` {"token":"t"}` || asked[1] != register+` {"token":"t","username":"jan"}` {
 		t.Error(asked)
 	}
 	w.Want("", line+" -o json", 0, "{\n  \"username\" : \"jan\",\n  \"password\" : \"pw\"\n}\n")
@@ -77,12 +77,35 @@ func TestRegisterWithoutADevice(t *testing.T) {
 	const line = "users register --token t --keep-device jan"
 	w := clitest.New(t, Commands, device, "{}", device, `401 {"error":"invalid_credentials"}`, device, "500 {}", register, `{"username":"jan","password":"pw"}`)
 	w.Terminal = true
-	if asked := w.Want("", line, 0, "pw\n", "!device"); len(asked) != 2 || asked[1] != register+` {"token":"t","username":"jan"}` {
+	if asked := w.Want("", line, 0, "pw\n", "!device", "!Cannot ask"); len(asked) != 2 || asked[1] != register+` {"token":"t","username":"jan"}` {
 		t.Error(asked)
 	}
 	for _, text := range []string{"refused the register token (HTTP 401", "answered HTTP 500"} { // nothing is spent
 		if asked := w.Want("", line, 1, text); len(asked) != 1 {
 			t.Error(asked)
 		}
+	}
+}
+
+// When the question cannot be asked, the person hears of it. Who counts on their device is refused before
+// the token is spent.
+func TestRegisterCannotAskAboutTheDevice(t *testing.T) {
+	const register, device = "POST /idp/api/auth/register", "POST /idp/api/auth/register-device"
+	const line = "users register --token t jan"
+	for said, why := range map[string]string{
+		"404 no":   "does not know the question",
+		"200 <!d>": "cannot be read", "200 ": "cannot be read", "200 []": "cannot be read", `200 {"joinedAt":"2026-12-27T08:00:00Z"}`: "cannot be read",
+	} {
+		w := clitest.New(t, Commands, device, said, register, `{"username":"jan","password":"pw"}`)
+		if asked := w.Want("", line, 0, "pw\n", why, "it is not kept"); len(asked) != 2 || asked[1] != register+` {"token":"t","username":"jan"}` {
+			t.Error(said, asked)
+		}
+		if asked := w.Want("", line+" --keep-device", 1, why, "token was not spent", "!pw"); len(asked) != 1 {
+			t.Error(said, asked)
+		}
+	}
+	w := clitest.New(t, Commands, device, `400 {"error":"invalid_request","error_description":"malformed json"}`)
+	if asked := w.Want("", line, 1, "HTTP 400: invalid_request, malformed json", "token was not spent", "!username"); len(asked) != 1 {
+		t.Error(asked)
 	}
 }

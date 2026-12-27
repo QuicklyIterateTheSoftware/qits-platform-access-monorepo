@@ -145,10 +145,16 @@ func joinedDevice(ctx context.Context, call *handwritten.Call, base, token strin
 	switch {
 	case err != nil:
 		return "", false, err
-	case status == http.StatusNotFound: // an idp from before qits-5479 connects no device with a token
-		return "", false, nil
+	case status == http.StatusNotFound: // an idp from before qits-5479, or a rollback to one
+		return "", false, unasked(call, "the idp does not know the question")
+	case status == http.StatusBadRequest:
+		text := failure.Failedf("The idp did not take the question which device was connected with the token (HTTP 400%s). Nothing was registered, and the token was not spent.", reason(said))
+		text.Status = status
+		return "", false, text
 	case status < 200 || status >= 300:
 		return "", false, refused(address, status, said)
+	case !said.Object() || said.Text("name") == "" && said.Text("joinedAt") != "":
+		return "", false, unasked(call, "the idp's answer cannot be read")
 	case said.Text("name") == "":
 		return "", false, nil
 	}
@@ -164,6 +170,15 @@ func joinedDevice(ctx context.Context, call *handwritten.Call, base, token strin
 	fmt.Fprint(call.Err, "If you did not connect it, somebody else used your token: say no, and tell an admin.\nIs it yours? Type yes to keep it [no]: ")
 	typed, _ := bufio.NewReader(call.In).ReadString('\n')
 	return device, strings.EqualFold(strings.TrimSpace(typed), "yes"), nil
+}
+
+// unasked goes on without the question, unless the person counts on their device.
+func unasked(call *handwritten.Call, why string) error {
+	if call.On("keep-device") {
+		return failure.Failedf("Cannot keep a device: %s. Nothing was registered, and the token was not spent. Try again later, or leave out --keep-device.", why)
+	}
+	call.Warn("Cannot ask whether a device was connected with this token: %s. If one was, it is not kept.", why)
+	return nil
 }
 
 // post calls the idp without a sign-in: the register token in the body is the credential.
@@ -200,7 +215,8 @@ func idpBase(p *platform.Platform) (string, error) {
 	return signin.Idp(p, false)
 }
 
-func refused(address string, status int, said *answer.Value) error {
+// reason is ": " and what the idp says of a refusal, or "".
+func reason(said *answer.Value) string {
 	why, more := said.Text("error"), said.Text("error_description")
 	switch {
 	case why == "" && more == "":
@@ -213,6 +229,11 @@ func refused(address string, status int, said *answer.Value) error {
 	if why != "" {
 		why = ": " + safetext.Line(why)
 	}
+	return why
+}
+
+func refused(address string, status int, said *answer.Value) error {
+	why := reason(said)
 	text := failure.Failedf("POST %s answered HTTP %d%s", address, status, why)
 	switch status {
 	case 401, 403:
