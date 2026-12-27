@@ -24,7 +24,8 @@ func TestThePersonUnblocksThePrompt(t *testing.T) {
 	})
 	p := newPerson(t, b)
 	b.line(map[string]any{"name": "adhoc-one", "project": "qits"})
-	go func() { _ = start(t.Context(), b.call) }()
+	done := make(chan error, 1)
+	go func() { done <- start(t.Context(), b.call) }()
 	eventually(t, "the heading", func() bool { return p.sees("notifications blocked") })
 	if p.sees(`"blocked"`) {
 		t.Error("the frame is shown as output")
@@ -46,6 +47,10 @@ func TestThePersonUnblocksThePrompt(t *testing.T) {
 	eventually(t, "the word of the person", func() bool { return said("freePrompt") })
 	if !said("watchPrompt") || len(b.inside.data()) != 0 {
 		t.Error("a key went to the harness, or it was not asked", b.inside.data())
+	}
+	p.types("\x1d")
+	if err := result(t, done); err != nil { // it reads the times that fast gives back
+		t.Error(err)
 	}
 }
 

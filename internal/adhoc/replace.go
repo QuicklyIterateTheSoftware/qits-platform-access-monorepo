@@ -29,7 +29,7 @@ var (
 	waitReplace = time.Minute      // between two looks, and so between two tries
 	typingFor   = 15 * time.Second // a draft that was touched so long ago is not one any more
 	touchEvery  = 2 * time.Second  // the terminal says that a draft is there
-	closing     = time.Minute      // the most that a start goes on after qits was closed
+	closing     = time.Minute      // the most that a start or a stop goes on after qits was closed
 	mostRefused = 5                // refusals or failed pulls in a row, after which it gives up or tells the person what to do
 )
 

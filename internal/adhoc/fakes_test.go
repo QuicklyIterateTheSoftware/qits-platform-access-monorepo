@@ -16,6 +16,7 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
 	"sync"
@@ -844,9 +845,17 @@ func eventually(t *testing.T, what string, is func() bool) {
 	t.Helper()
 	for until := time.Now().Add(20 * time.Second); !is(); time.Sleep(5 * time.Millisecond) {
 		if time.Now().After(until) {
-			t.Fatalf("never: %s", what)
+			stacks := make([]byte, 4<<20) // what everything waits for
+			t.Fatalf("never: %s\n%s", what, stacks[:runtime.Stack(stacks, true)])
 		}
 	}
+}
+
+// result waits for the end of a run, but not without a limit.
+func result(t *testing.T, run <-chan error) error {
+	t.Helper()
+	eventually(t, "the end of the run", func() bool { return len(run) > 0 })
+	return <-run
 }
 
 func has(list []string, want string) bool {

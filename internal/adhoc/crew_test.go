@@ -1,6 +1,7 @@
 package adhoc
 
 import (
+	"context"
 	"strings"
 	"testing"
 	"time"
@@ -84,6 +85,24 @@ func TestOneTerminalForSeveralAgents(t *testing.T) {
 	if box := b.docker.box("qits-adhoc-ws-7"); box == nil || !box.running {
 		t.Error("the container is gone")
 	}
+}
+
+// The person closes qits right after an agent has ended: the platform hears of
+// that end anyway, else it takes the agent for one that runs (qits-5453).
+func TestAnEndIsToldAlthoughQitsCloses(t *testing.T) {
+	b := newBench(t, nobody)
+	b.cloud.do(func() { b.cloud.agents["a"] = &placed{ID: "a", Name: "adhoc-a", Workspace: "ws-7", Running: true} })
+	ctx, closes := context.WithCancel(t.Context())
+	closes()
+	a := &agent{crew: newCrew(ctx, b.local(t))}
+	a.crew.at, a.crew.w, a.crew.term = placed{ID: "a", Name: "adhoc-a"}, b.workspace(t, "ws-7", "l1"), &remote{}
+	a.ended(ctx)
+	a.crew.holds.Wait()
+	b.cloud.do(func() {
+		if b.cloud.agents["a"].Running {
+			t.Error("the platform thinks that it runs")
+		}
+	})
 }
 
 func TestAnAgentThatCannotBeShown(t *testing.T) {

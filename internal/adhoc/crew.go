@@ -51,7 +51,7 @@ type crew struct {
 	over    bool // the harness that was shown has ended
 
 	updates  sync.WaitGroup        // of workspaces, which go on for a moment when qits closes
-	holds    sync.WaitGroup        // the background processes that are replaced now
+	holds    sync.WaitGroup        // what has to be over before qits closes: background processes that are replaced, agents that are stopped
 	drafts   map[string]*workspace // of the agents whose prompt has the person's unsent text
 	touched  time.Time             // when the workspaces were last told of them
 	marked   map[string]time.Time  // when the marker of each workspace was last touched, by its path
@@ -413,8 +413,13 @@ func (a *agent) ended(ctx context.Context) {
 	if c.parting == c.at.ID { // the person has ended it in the list
 		return
 	}
-	if c.w != nil { // so that the platform does not start it again
-		go func(id string) { _ = c.l.all.stop(ctx, id) }(c.at.ID)
+	if c.w != nil { // so that the platform does not start it again, also when the person closes qits at once (qits-5453)
+		id := c.at.ID
+		c.holds.Go(func() {
+			ctx, end := lasting(ctx, closing)
+			defer end()
+			_ = c.l.all.stop(ctx, id)
+		})
 	}
 	a.head.news = c.at.Name + " has ended "
 	if c.term.failure != nil {

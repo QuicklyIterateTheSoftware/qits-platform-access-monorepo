@@ -21,8 +21,7 @@ import (
 // process of its own version. It must never run the tests then.
 //
 // No test here is about a crash of the machine, and together they write some
-// 400 files: on a busy disk, waiting for it took longer than all tests may
-// (qits-5453).
+// 400 files: they do not wait for the disk.
 func TestMain(m *testing.M) {
 	private.Sync = func(*os.File) error { return nil }
 	if len(os.Args) < 2 || os.Args[1] != "agents" {

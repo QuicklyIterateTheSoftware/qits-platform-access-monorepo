@@ -215,7 +215,7 @@ func TestARunInAWorkspace(t *testing.T) {
 		return slices.ContainsFunc(b.inside.frames, func(f map[string]any) bool { return f["cols"] == 120.0 })
 	})
 	p.types("\x1d") // detach
-	if err := <-one; err != nil {
+	if err := result(t, one); err != nil {
 		t.Error(err)
 	}
 	box := b.docker.box("qits-adhoc-ws-7")
@@ -228,14 +228,14 @@ func TestARunInAWorkspace(t *testing.T) {
 
 	// A second one joins the workspace that runs.
 	two := begins("adhoc-two")
-	eventually(t, "the second agent", func() bool { return p.sees("ready-command-agent-adhoc-two") })
+	eventually(t, "the second agent, which knows of the first", func() bool { return p.sees("ready-command-agent-adhoc-two") && p.sees("F3 agent 2 of 2") })
 	if b.docker.box("qits-adhoc-ws-7") != box || b.docker.started != 2 { // the probe and the container
 		t.Error("another container")
 	}
 	p.types("Q")
 	eventually(t, "that it has ended", func() bool { return p.sees("adhoc-two has ended") })
 	p.types("q")
-	if err := <-two; err != nil {
+	if err := result(t, two); err != nil {
 		t.Error(err)
 	}
 	if !strings.Contains(b.errs.String(), "goes on with its other agents") || !box.running {
@@ -247,7 +247,7 @@ func TestARunInAWorkspace(t *testing.T) {
 	three := opens("adhoc-one")
 	eventually(t, "the first agent again", func() bool { return b.dials() > before && b.sized() > sized })
 	p.types("Q")
-	if err := <-three; err != nil {
+	if err := result(t, three); err != nil {
 		t.Error(err)
 	}
 	if b.docker.box("qits-adhoc-ws-7") != nil || b.cloud.state("lease-1") != stateExited || !strings.Contains(b.errs.String(), "last agent of workspace ws-7") {
@@ -260,7 +260,7 @@ func TestARunInAWorkspace(t *testing.T) {
 	eventually(t, "the terminal", func() bool { b.inside.mu.Lock(); defer b.inside.mu.Unlock(); return len(b.inside.dials) > before+1 })
 	// The platform ends it.
 	b.cloud.do(func() { b.cloud.leases["lease-2"] = stateEnding })
-	if err := <-four; err == nil || !strings.Contains(err.Error(), "the platform stopped it") {
+	if err := result(t, four); err == nil || !strings.Contains(err.Error(), "the platform stopped it") {
 		t.Error(err)
 	}
 	if strings.Contains(b.errs.String(), secret) || strings.Contains(b.errs.String(), "access-one") {

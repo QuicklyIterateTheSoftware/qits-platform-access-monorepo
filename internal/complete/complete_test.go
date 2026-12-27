@@ -369,6 +369,36 @@ func TestAListStartsOneProcess(t *testing.T) {
 	}
 }
 
+// The first TAB waits for the list, more than a second and less than two.
+func TestTheFirstTABShowsTheList(t *testing.T) {
+	quick(t)
+	dir := t.TempDir()
+	l := &Lists{Dir: dir, Platform: &platform.Platform{Env: platform.Env{"QITS_TOKEN": "a", "QITS_DOMAIN": "example.org"}}}
+	line := []string{"projects", "list"}
+	file := l.file(l.Platform.Caller(), line, "ID")
+	l.Program = filepath.Join(t.TempDir(), "program")
+	if err := os.WriteFile(l.Program, []byte("#!/bin/sh\numask 077\necho '{\"choices\":[{\"value\":\"x\"}]}' > "+file+"\n"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	now = func() time.Time { // as old as the list, whatever the test takes
+		if info, err := os.Stat(file); err == nil {
+			return info.ModTime()
+		}
+		return time.Now()
+	}
+	l.until = time.Now().Add(time.Hour) // however busy the machine is
+	if got := l.Get(line, "ID"); len(got) != 1 || got[0].Value != "x" {
+		t.Error(got)
+	}
+	// How long it waits otherwise is only read, not measured.
+	l.until, l.Program = time.Time{}, "/bin/true"
+	before := time.Now()
+	l.Get([]string{"another"}, "ID")
+	if l.until.Before(before.Add(time.Second)) || l.until.After(time.Now().Add(2*time.Second)) {
+		t.Error("it waits", l.until.Sub(before))
+	}
+}
+
 func TestTheCallingShell(t *testing.T) {
 	if got := caller(os.Getpid()); got != "" {
 		t.Error(got)
