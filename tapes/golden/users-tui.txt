@@ -23,12 +23,13 @@
    qits tui · qits.example.test · signed in as jordan
    ┌ users ────────────────────────────────────────────────────────────────────────────────────────────────────┐
 >  │   delete              ▸ Delete a user: their sign-ins and sessions go with them.                          │
+   │   invitations           The invitations of `qits users invite`: list shows who made each, its state and t │
    │   invite                Mints a register token for one new user, and prints it.                           │
    │   list                  List the users: name, when each registered, and their roles.                      │
    │   register              Spends a register token on a new username, and prints the password the idp genera │
    │   subjects              List each user's subject id beside their name: the id a toggle's user rule names  │
    │                                                                                                           │
-  (4 more rows like this)
+  (3 more rows like this)
 .  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                                  │
    └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
    $ qits users

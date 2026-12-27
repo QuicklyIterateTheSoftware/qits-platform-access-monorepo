@@ -10,13 +10,13 @@ A test holds the verdicts and their numbers to the commands `qits` has.
 
 | Verdict | Meaning | Commands |
 |---|---|---|
-| generated | One operation. Its options are parameters or body fields, and the JSON passes through. | 278 |
+| generated | One operation. Its options are parameters or body fields, and the JSON passes through. | 280 |
 | hand-written | Needs logic, a local file, a program, a terminal, a secret on stdout, or more than a plain stream. | 91 |
 | hand-written, "until ..." | Generated once the service has the named change. S: a parameter, a name beside an id, or a returned field (0). M: one new combined operation (2). L: more (2). Or its spec only lacks the command (2). | 6 |
 | change S, M, L | Not there yet: generated once the service has the named change. | 10 |
 | planned | Not there yet: will be hand-written. | 2 |
 
-`qits` has 375 commands, 12 more are planned, and 17 [left it](#commands-that-leave-qits).
+`qits` has 377 commands, 12 more are planned, and 17 [left it](#commands-that-leave-qits).
 
 The verdict judges `-o json`. Tables may get plainer. "Table only" marks a change that just keeps a fact in the table.
 
@@ -321,6 +321,8 @@ A project's image store (qits-5210): PNG, JPEG, GIF and WebP up to 5 MiB, readab
 | `users list` | `GET /idp/api/users` | - | none | no | adds a fixed sentence to a 403 | read | generated | - |
 | `users subjects` | `GET /idp/api/user-subjects` | - | none | no | adds a fixed sentence to a 403 | read | generated | - |
 | `users delete` | `DELETE /idp/api/users/{username}` | - | none | 204; prints a sentence for json too | adds a fixed sentence to a 403; own texts for 404 and 409 | write | generated | the service's messages replace the own texts |
+| `users invitations list` | `GET /idp/api/register-tokens` | - | none | no | never carries a token | read | generated | - |
+| `users invitations revoke` | `DELETE /idp/api/register-tokens/{id}` | asks first; `--yes` skips the question | none | no | an agent cannot revoke | no tool | generated | - |
 
 ## remembered-devices
 

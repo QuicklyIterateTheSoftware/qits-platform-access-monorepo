@@ -2295,8 +2295,8 @@
   {
    "service": "idp",
    "specVersion": "2026.1209.162656",
-   "etag": "\"9d11af7fdd14df6187eaa61122a0806f5caeb6be22bdc6c3a404277e4179277a\"",
-   "madeAt": "2026-12-26T12:00:22Z",
+   "etag": "\"888cddfc8c75a9f007db3f6ea490e9d82fa19c5b0321f7bf92db40985ad04d49\"",
+   "madeAt": "2026-12-27T11:04:48Z",
    "groups": {
     "remembered-devices": {
      "summary": "Your remembered browsers at the idp: the browsers that sign back in without a password. list shows them, and revoke forgets one and ends every session it opened.",
@@ -2311,9 +2311,15 @@
      ]
     },
     "users": {
-     "summary": "The people who sign in to the platform, on the idp: invite mints a register token, register spends one on a new username and shows the generated password once, list shows the users and their roles, subjects shows each user's subject id (what a toggle's user rule names), and delete removes one.",
+     "summary": "The people who sign in to the platform, on the idp: invite mints a register token, which ends after a day or --ttl, invitations lists and revokes them, register spends one on a new username and shows the generated password once, list shows the users and their roles, subjects shows each user's subject id (what a toggle's user rule names), and delete removes one.",
      "notes": [
-      "invite, list and delete need qits:admin; subjects needs qits:admin or the delivery desk; register needs only the token, and no sign-in."
+      "invite, invitations, list and delete need qits:admin; subjects needs qits:admin or the delivery desk; register needs only the token, and no sign-in."
+     ]
+    },
+    "users invitations": {
+     "summary": "The invitations of `qits users invite`: list shows who made each, its state and the user it made, and revoke takes back an open one.",
+     "notes": [
+      "Both need qits:admin. No token is ever shown."
      ]
     }
    },
@@ -2434,6 +2440,70 @@
        "completes": "users list"
       }
      ]
+    },
+    {
+     "command": "users invitations list",
+     "summary": "List the invitations, newest first: who made each, its state, when it ends, and the user it made.",
+     "notes": [
+      "It never shows a token. `qits users invite` makes one and prints it once.",
+      "OPEN: one person can still register with it. USED, EXPIRED and REVOKED are final.",
+      "Needs qits:admin.",
+      "HTTP 403: managing users needs qits:admin."
+     ],
+     "examples": [
+      "qits users invitations list",
+      "qits users invitations list -o json"
+     ],
+     "operationId": "listRegisterTokens",
+     "method": "GET",
+     "path": "/idp/api/register-tokens",
+     "roles": [
+      "qits:admin"
+     ],
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "id",
+       "state",
+       "mintedByName",
+       "createdAt",
+       "expiresAt",
+       "createdUsername"
+      ]
+     }
+    },
+    {
+     "command": "users invitations revoke",
+     "summary": "Take back an open invitation: nobody can register with it any more.",
+     "notes": [
+      "The id is the ID column of `qits users invitations list`.",
+      "A user who has registered already stays; `qits users delete` removes one.",
+      "HTTP 403: managing users needs qits:admin.",
+      "HTTP 404: there is no such invitation. HTTP 409: it is not open any more."
+     ],
+     "examples": [
+      "qits users invitations revoke 6f1c2d3e-4a5b-4c6d-8e7f-0a1b2c3d4e5f",
+      "qits users invitations revoke 6f1c2d3e-4a5b-4c6d-8e7f-0a1b2c3d4e5f --yes"
+     ],
+     "operationId": "revokeRegisterToken",
+     "method": "DELETE",
+     "path": "/idp/api/register-tokens/{id}",
+     "roles": [
+      "qits:admin"
+     ],
+     "args": [
+      {
+       "key": "id",
+       "in": "path",
+       "name": "id",
+       "position": 1,
+       "type": "string",
+       "description": "The invitation to take back: its id, from `qits users invitations list`.",
+       "required": true,
+       "completes": "users invitations list"
+      }
+     ],
+     "confirm": "This takes back the invitation: whoever holds it cannot register any more."
     },
     {
      "command": "users list",
