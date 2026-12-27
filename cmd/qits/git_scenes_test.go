@@ -119,6 +119,43 @@ func worktrees(m *machine.Machine) {
 	platformOf(m, "IMPLEMENTING", "")
 }
 
+const ofNodes = "home/repos/work/worktrees/nodes-33"
+
+// manyProjects has the checkout of the project nodes beside that of the own project, which is wrap here.
+func manyProjects(m *machine.Machine) {
+	worktrees(m)
+	bare(m, "agent", map[string]string{"agent.go": "1"})
+	bare(m, "nodes-nodes", map[string]string{"README": "1"})
+	addSubmodule(m, "nodes-nodes", "agent", "parts/agent")
+	m.Git("home/repos/host", "clone", "-q", "--recurse-submodules", "nodes-nodes.git", "../work/nodes")
+	m.Env["QITS_WORKTREE_WRAPPER"] = "wrap-wrap"
+	nodesItem(m, "IMPLEMENTING")
+}
+
+func nodesItem(m *machine.Machine, status string) {
+	m.Answers["GET /projects/api/work/nodes-33"] = `200 {"id":"u-33","qualifiedId":"nodes-33","archetype":"TICKET","projectId":"n","projectSlug":"nodes","repositoryId":"r-agent","repositoryName":"agent","status":"` + status + `","assignee":""}`
+	m.Answers["PATCH /projects/api/work/nodes-33"] = `200 {"assignee":"dev","assigneeType":"AGENT","assigneeId":"a"}`
+	m.Answers["GET /githost/api/projects/nodes/repositories"] = `200 {"entries":[{"repository":{"id":"r-agent","name":"agent"}},{"repository":{"id":"r-nodes","name":"nodes-nodes"}}]}`
+	m.Answers["GET /githost/api/repositories/r-agent/branches"] = `200 {"branches":[]}`
+}
+
+// ownProject makes qits-7 an item of the project wrap.
+func ownProject(m *machine.Machine) {
+	m.Answers["GET /projects/api/work/qits-7"] = strings.Replace(m.Answers["GET /projects/api/work/qits-7"], `"projectSlug":"qits"`, `"projectSlug":"wrap"`, 1)
+	m.Answers["GET /githost/api/projects/wrap/repositories"] = m.Answers["GET /githost/api/projects/qits/repositories"]
+}
+
+// lookAtNodes is what is in the folder of nodes-33, which repository each is of, and where the own checkout is.
+func lookAtNodes(m *machine.Machine) string {
+	out := heads(m)
+	for _, name := range []string{"nodes-nodes", "agent", "wrap-wrap"} {
+		if _, err := os.Stat(m.Path(ofNodes + "/" + name)); err == nil {
+			out += "\n" + name + ": " + m.Git(ofNodes+"/"+name, "remote", "get-url", "origin") + " " + m.Git(ofNodes+"/"+name, "branch", "--show-current")
+		}
+	}
+	return out
+}
+
 // lookAtItem is what is in the item's folder, and the clone's state.
 func lookAtItem(m *machine.Machine) string {
 	out := heads(m)
@@ -294,6 +331,34 @@ var gitScenes = []machineScene{
 			m.Env["QITS_WORKTREE_COMMANDS"], m.Env["QITS_WORKTREE_CHECKOUT"], m.Env["QITS_WORKTREE_WRAPPER"] = "", "", "no-such-wrapper"
 		},
 		11: func(m *machine.Machine) { m.Env["QITS_WORKTREE_WRAPPER"] = "" },
+	}},
+	// A standing agent holds items of every project (qits-5421). Its checkouts are beside each other, and its own is wrap's.
+	{name: "worktree of another project's item", setup: manyProjects, look: lookAtNodes, steps: []machineStep{
+		{"", "worktree take nodes-33", 0, "worktrees/nodes-33/agent  created on ticket/nodes-33 from origin/main"},
+		{"", "worktree create nodes-33", 0, "worktrees/nodes-33/nodes-nodes  reused, on ticket/nodes-33"},
+		{"", "worktree show nodes-33", 0, "nodes-nodes  "},
+		{"", "worktree finish nodes-33", 1, "agent: 1 commit(s) the platform does not hold on ticket/nodes-33"},
+		{"", "worktree finish nodes-33", 0, "removed"},
+		{"", "worktree create nodes-33 --repo agent", 0, "worktrees/nodes-33/nodes-nodes  created on ticket/nodes-33"},
+		{"", "worktree drop-artifact nodes-33 a.b:c", 0, "nothing to drop"},
+		{"", "worktree remove nodes-33", 0, "removed"},
+		{"", "worktree take qits-7", 0, "worktrees/qits-7/wrap-wrap  created on ticket/qits-7"},
+		{"", "worktree create nodes-33 --repo agent --checkout repos/work/wrap", 1, "declares no submodule agent"},
+		{"", "worktree take nodes-33", 2, "The item is of the project nodes, and there is no checkout of it at "},
+	}, before: map[int]func(*machine.Machine){
+		3: func(m *machine.Machine) { nodesItem(m, "DONE"); commitIn(m, ofNodes+"/agent", "e") },
+		4: func(m *machine.Machine) {
+			head := m.Git(ofNodes+"/agent", "rev-parse", "HEAD")
+			m.Answers["GET /githost/api/repositories/r-agent/branches"] = `200 {"branches":[{"name":"ticket/nodes-33"}]}`
+			m.Answers["GET /githost/api/repositories/r-agent/commits"] = `200 {"commits":[{"hash":"` + head + `"}]}`
+			m.Answers["GET /release/api/branch-deliveries"] = `200 {"deliveries":[{"repository":"agent","projectSlug":"nodes","step":"LIVE","changedAt":"x"}]}`
+		},
+		8: func(m *machine.Machine) { platformOf(m, "IMPLEMENTING", ""); ownProject(m) },
+		9: func(m *machine.Machine) { nodesItem(m, "IMPLEMENTING") },
+		10: func(m *machine.Machine) {
+			os.Rename(m.Path("home/repos/work/nodes"), m.Path("home/repos/work/gone"))
+			delete(m.Answers, "PATCH /projects/api/work/nodes-33") // it is not taken either
+		},
 	}},
 	{name: "worktree of an item that somebody else took", setup: worktrees, steps: []machineStep{
 		{"", "worktree take qits-7", 1, "Somebody else took qits-7 first; nothing was made."},

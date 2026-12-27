@@ -28,6 +28,7 @@ const main = "refs/remotes/origin/main"
 
 var (
 	qualifiedID    = regexp.MustCompile(`^[a-z0-9][a-z0-9-]*-[0-9]+$`)
+	projectSlug    = regexp.MustCompile(`^[a-z0-9]([a-z0-9-]*[a-z0-9])?$`)
 	repositoryName = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]*$`)
 	mavenPart      = regexp.MustCompile(`^[A-Za-z0-9_][A-Za-z0-9._-]*$`)
 	commitHash     = regexp.MustCompile(`^([0-9a-f]{40}|[0-9a-f]{64})$`)
@@ -67,6 +68,24 @@ func open(call *handwritten.Call) (*tree, error) {
 	}
 	return &tree{Call: call, checkout: checkout, wrapper: cmp.Or(wrapper, filepath.Base(checkout)),
 		root: filepath.Join(filepath.Dir(checkout), "worktrees")}, nil
+}
+
+// ofProject turns to the checkout of the item's project, beside that of QITS_WORKTREE_CHECKOUT, when the item is of
+// another project than that one. Whose that is says the name of its wrapper, <slug>-<slug>; without such a name, and
+// with --checkout, the checkout stays. The worktrees of all projects are in one folder, so the local commands, which
+// know no project, find them all the same.
+func (t *tree) ofProject(project string) error {
+	own := t.wrapper[:len(t.wrapper)/2]
+	if t.Text("checkout") != "" || t.wrapper != own+"-"+own || project == own || !projectSlug.MatchString(project) {
+		return nil
+	}
+	checkout := filepath.Join(filepath.Dir(t.checkout), project)
+	if !repo.Exists(checkout, ".git") {
+		return failure.Usagef("The item is of the project %s, and there is no checkout of it at %s: this container has that of %s. Nothing was changed. Name one with --checkout <wrapper clone>.",
+			project, safetext.Line(checkout), own)
+	}
+	t.checkout, t.wrapper = checkout, project+"-"+project
+	return nil
 }
 
 func (t *tree) in(dir string) repo.Repo { return repo.Repo{Dir: dir, Env: t.Platform.Env} }
