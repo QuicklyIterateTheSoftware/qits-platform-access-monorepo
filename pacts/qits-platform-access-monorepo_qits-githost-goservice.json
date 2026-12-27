@@ -8,6 +8,87 @@
         "references": {
           "qits-call": {
             "app": "qits-githost-goservice",
+            "operationId": "listProjectRepositoryRecords"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits agents adhoc new",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits agents adhoc new: listProjectRepositoryRecords",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a project whose components back up to twins, asked for by its slug",
+          "params": {
+            "failedRepositoryId": "00000000-0000-4000-8000-000000000001",
+            "projectId": "00000000-0000-4000-8000-000000000002",
+            "projectSlug": "contract",
+            "repositoryId": "00000000-0000-4000-8000-000000000003",
+            "wrapperRepositoryId": "00000000-0000-4000-8000-000000000004"
+          }
+        }
+      ],
+      "request": {
+        "generators": {
+          "path": {
+            "dataType": "RAW",
+            "expression": "/githost/api/projects/${projectSlug}/repositories",
+            "type": "ProviderState"
+          }
+        },
+        "method": "GET",
+        "path": "/githost/api/projects/contract/repositories"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "wrapper": {
+              "repositoryName": "contract-qits"
+            }
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.wrapper.repositoryName": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-githost-goservice",
             "operationId": "listRepositoryBranches"
           },
           "qits-trigger": {

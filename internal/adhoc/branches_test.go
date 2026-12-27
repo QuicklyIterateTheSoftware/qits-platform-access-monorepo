@@ -32,7 +32,7 @@ func TestBranchesWithoutARequest(t *testing.T) {
 	eventually(t, "the agent", func() bool { return p.sees("ready-command-agent-adhoc-one") })
 	eventually(t, "the request of a pushed branch", func() bool { return p.sees("F2 1 rr") })
 	b.cloud.do(func() {
-		if slices.ContainsFunc(b.cloud.calls, func(call string) bool { return strings.Contains(call, "/githost/") }) {
+		if slices.ContainsFunc(b.cloud.calls, func(call string) bool { return strings.HasSuffix(call, "/branches") }) {
 			t.Error("it asks before anybody looks")
 		}
 	})

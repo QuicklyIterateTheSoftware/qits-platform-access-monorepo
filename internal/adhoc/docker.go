@@ -31,6 +31,9 @@ type engine struct {
 	secrets []string // never in an error
 }
 
+// elsewhere is what a person can do on a machine that cannot run a workspace.
+const elsewhere = "`qits agents open` needs neither Docker nor a git mirror here: it shows the agents that run on other machines, and you can work with them."
+
 const (
 	engineLimit = time.Minute
 	stopSeconds = 15
@@ -53,7 +56,7 @@ func missing(err error) bool {
 // engineOf is the Docker that the docker command uses, if it runs here.
 func engineOf(ctx context.Context, env platform.Env) (*engine, error) {
 	if program.Find(env, "docker") == "" {
-		return nil, failure.Failedf("There is no docker on the PATH. An ad-hoc agent runs in a container: install Docker.")
+		return nil, failure.Failedf("There is no docker on the PATH. An ad-hoc agent runs in a container: install Docker.\n%s", elsewhere)
 	}
 	address := env["DOCKER_HOST"]
 	if address == "" {
@@ -67,7 +70,7 @@ func engineOf(ctx context.Context, env platform.Env) (*engine, error) {
 	}
 	socket, ok := strings.CutPrefix(address, "unix://")
 	if !ok {
-		return nil, failure.Failedf("Docker is at %s, not on this machine. An ad-hoc agent needs the Docker of this machine.", safetext.Line(address))
+		return nil, failure.Failedf("Docker is at %s, not on this machine. An ad-hoc agent needs the Docker of this machine.\n%s", safetext.Line(address), elsewhere)
 	}
 	e := &engine{socket: socket, client: &http.Client{Transport: &http.Transport{DisableKeepAlives: true,
 		DialContext: func(ctx context.Context, _, _ string) (net.Conn, error) {
@@ -121,7 +124,11 @@ func (e *engine) masked(text string) string {
 }
 
 func (e *engine) call(ctx context.Context, method, path string, body, into any) error {
-	ctx, cancel := context.WithTimeout(ctx, engineLimit)
+	return e.within(ctx, engineLimit, method, path, body, into)
+}
+
+func (e *engine) within(ctx context.Context, limit time.Duration, method, path string, body, into any) error {
+	ctx, cancel := context.WithTimeout(ctx, limit)
 	defer cancel()
 	var content io.Reader
 	if body != nil {
@@ -181,14 +188,6 @@ func (e *engine) inspect(ctx context.Context, name string) (*inspected, error) {
 
 func (e *engine) hasImage(ctx context.Context, image string) (bool, error) {
 	err := e.call(ctx, http.MethodGet, "/images/"+image+"/json", nil, nil)
-	if missing(err) {
-		return false, nil
-	}
-	return err == nil, err
-}
-
-func (e *engine) hasVolume(ctx context.Context, name string) (bool, error) {
-	err := e.call(ctx, http.MethodGet, "/volumes/"+name, nil, nil)
 	if missing(err) {
 		return false, nil
 	}

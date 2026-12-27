@@ -29,10 +29,11 @@ type local struct {
 	memory int64
 	asked  extras
 	wide   bool // the platform's own agents too
+	refill bool // of the workspace that is opened first
 }
 
 func localOf(ctx context.Context, call *handwritten.Call, s store) (*local, error) {
-	l := &local{call: call, store: s, all: service{call.Platform}, asked: extras{Docker: call.On("docker"), Kvm: call.On("kvm")}, wide: true}
+	l := &local{call: call, store: s, all: service{call.Platform}, asked: extras{Docker: call.On("docker"), Kvm: call.On("kvm")}, wide: true, refill: call.On("refill")}
 	if text := call.Text("memory"); text != "" {
 		var err error
 		if l.memory, err = size(text); err != nil {
@@ -90,7 +91,11 @@ func (l *local) new(ctx context.Context, name string) error {
 			return err
 		}
 	}
-	if where != "" {
+	if where == "" { // before the platform makes a workspace that cannot start
+		if _, err := l.engine.mirrored(ctx, l.call.Platform); err != nil {
+			return err
+		}
+	} else {
 		if w, err := workspaceOf(l.call.Platform, l.engine, l.store, where, ""); err == nil {
 			w.syncIfRunning(ctx)
 		}
@@ -223,6 +228,7 @@ func (l *local) place(ctx context.Context, at placed) (*workspace, placed, error
 			if err != nil {
 				return nil, at, err
 			}
+			w.refill = l.refill
 			if err = w.up(ctx, l.call, l.memory); !errors.Is(err, errAgain) {
 				return w, at, err
 			}
@@ -386,7 +392,7 @@ func removeAgent(ctx context.Context, call *handwritten.Call) error {
 	if err := w.clear(ctx); err != nil {
 		return failure.Failedf("%s is removed, but this machine still has something of it. %v", at.Name, err)
 	}
-	call.Warn("%s was the last agent of workspace %s: both are removed, with the container and its volumes on this machine.", at.Name, at.Workspace)
+	call.Warn("%s was the last agent of workspace %s: both are removed, with the container and its files on this machine.", at.Name, at.Workspace)
 	return nil
 }
 
@@ -467,7 +473,11 @@ func (l *local) leftBehind(ctx context.Context, w *workspace) error {
 	if here, err := w.here(ctx); err != nil || !here {
 		return nil
 	}
-	return failure.Failedf("Its workspace %s was deleted elsewhere, and this machine still has its files. This deletes them: docker volume rm %s %s", w.id, w.filesVolume(), w.homeVolume())
+	command := "docker volume rm " + w.filesVolume() + " " + w.homeVolume()
+	if hand := w.byHand(ctx); hand != "" { // the volume only names them
+		command += " && " + hand
+	}
+	return failure.Failedf("Its workspace %s was deleted elsewhere, and this machine still has its files. This deletes them: %s", w.id, command)
 }
 
 // record is what the heading has to know from an earlier run.

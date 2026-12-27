@@ -304,6 +304,11 @@ package does not build. `QITS_GOLDEN_UPDATE=true go test ./internal/nodes/pact` 
   token, and nothing that stands in the container reaches this machine: not its login file, and no question
   for the clipboard. The lease's spec gives the image, the environment, the user and the limits; mounts, port
   and network are in `internal/adhoc/workspace.go` alone.
+- **The files of an ad-hoc workspace** (`internal/adhoc/mirror.go`, qits-5400) are hard links to the git mirror of the
+  machine, in `/srv/qits/workspaces/<id>`. The volume `qits-adhoc-<id>-files` only names that directory; one made before
+  is a volume of Docker's own, and keeps working. A container fills and deletes the directory, with `workspacefill` of
+  qits-integrations-golib and with `eraseScript`. qits never opens `/srv` itself: with Docker Desktop it is not on the
+  person's file system. A directory that is gone is never filled anew without `restore --refill`. No mirror, no workspace.
 - **Only Claude Code renews Claude's login.** qits reads `~/.claude/.credentials.json` and never writes it.
   When its end is near, qits runs `claude auth status --text`, which renews in the last five minutes and asks
   no model (tried with 2.1.337 and 2.1.356; Claude's documentation does not say it).
