@@ -123,7 +123,7 @@
   OMAIN>/> --if-changed` publishes a module as v0.YYYYMMDD.HMMSS.
   - qits never prints a token. The two exceptions are `qits git-credential get`, which Git runs, and `qits docke
   r-credential get`, which Docker runs. Two commands print a secret meant for one person: `qits users invite` (a
-   register token) and `qits users register` (the new password, once).
+   link that is worth an account) and `qits users register` (the new password, once).
   - To wait for something on the platform, declare it with `qits wait` and end your turn: you get a new turn whe
   n it happens. Never poll for it in a background loop.
   - A command that says `Not signed in` or `Session ended` exits with 2: run `qits login`.

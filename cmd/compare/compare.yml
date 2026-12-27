@@ -1610,14 +1610,14 @@ data: "line":"two"}
     - { line: "users register --token t jan", says: POST /idp/api/auth/register 500 }
     - { line: "users register --token t jan", says: POST /idp/api/auth/register 200, body: "{}" }
   onboarding tokens mint:
-    - { line: "onboarding tokens mint --kind device --label lap" }
+    - { line: "onboarding tokens mint --kind workstation --label lap" }
     - { line: "onboarding tokens mint --kind target --label lab --target-id t1 --ttl 2h" }
     - { line: "onboarding tokens mint --kind workstation --label lab --owner-user-id u1" }
     - { line: "onboarding tokens mint --kind target --label lab" }
-    - { line: "onboarding tokens mint --kind device --label lab --target-id x" }
+    - { line: "onboarding tokens mint --kind workstation --label lab --target-id x" }
     - { line: "onboarding tokens mint --kind nonsense --label lab" }
     - { line: "onboarding tokens mint" }
-    - { line: "onboarding tokens mint --kind device --label lap", says: POST /onboarding/api/tokens 403 }
+    - { line: "onboarding tokens mint --kind workstation --label lap", says: POST /onboarding/api/tokens 403 }
   wait:
     - { line: "wait --agent 7c1e2d3f-0000-4000-8000-000000000001 --event EntityTransitioned --when entities[].status=VERIFIED --when a=1 --timeout 1h30m --label x" }
     - { line: "wait --agent 7c1e2d3f-0000-4000-8000-000000000001 --event EntityTransitioned" }

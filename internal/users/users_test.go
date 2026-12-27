@@ -1,21 +1,57 @@
 package users
 
 import (
+	"strings"
 	"testing"
 
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/testkit/clitest"
 )
 
-func TestInviteSaysHowLongTheTokenLasts(t *testing.T) {
-	const invite = "POST /idp/api/register-tokens"
-	w := clitest.New(t, Commands, invite, `201 {"id":"7","token":"secret-token","expiresAt":"2026-12-30T08:00:00Z"}`, invite, `201 {"id":"7","token":"secret-token"}`,
-		invite, `201 {"id":"7","token":"secret-token"}`, invite, `400 {"error":"invalid_request","error_description":"ttl must be between 1m and 168h (7 days)"}`)
-	if asked := w.Want("", "users invite --ttl 3d", 0, "secret-token\n", "until 2026-12-30T08:00:00Z", "!ignored", "qits users invitations revoke 7"); asked[0] != invite+` {"ttl":"72h0m0s"}` {
+const (
+	mintRoute = "POST /idp/api/register-tokens"
+	linked    = `201 {"id":"7","token":"secret-token","expiresAt":"2026-12-30T08:00:00Z","privateUrl":"https://idp.x/idp/join/#t=secret-token","publicUrl":"https://public.x/connect/?k=key#t=secret-token","publicOpen":`
+)
+
+func TestInvitePrintsALinkThatConnects(t *testing.T) {
+	w := clitest.New(t, Commands, mintRoute, linked+"true}", mintRoute, linked+"false}", mintRoute, `201 {"id":"7","token":"secret-token"}`, mintRoute, linked+"true}")
+	asked := w.Want("", "users invite", 0, "https://public.x/connect/?k=key#t=secret-token\n", "until 2026-12-30T08:00:00Z", "worth an admin account", "one person only", "qits users invitations revoke 7", "!did not open")
+	if asked[0] != mintRoute+` {"connect":true}` {
 		t.Error(asked)
 	}
-	if asked := w.Want("", "users invite", 0, "secret-token\n", "!until", "!ignored"); asked[0] != invite {
-		t.Error("without --ttl the service decides:", asked)
+	w.Want("", "users invite", 0, "https://idp.x/idp/join/#t=secret-token\n", "!public.x", "already reaches the private network")
+	w.Want("", "users invite", 0, "secret-token\n", "older than this qits")
+	// The secret is on stdout alone, and stdout holds nothing else.
+	out, notes, _ := w.Run("", "users invite")
+	if out != "https://public.x/connect/?k=key#t=secret-token\n" || strings.Contains(notes, "secret-token") {
+		t.Error(out, notes)
 	}
+}
+
+func TestInviteWithoutALink(t *testing.T) {
+	w := clitest.New(t, Commands, mintRoute, `201 {"id":"7","token":"secret-token"}`)
+	if asked := w.Want("", "users invite --no-connect", 0, "secret-token\n", "worth an admin account", "one person only", "!older than"); asked[0] != mintRoute+" {}" {
+		t.Error(asked)
+	}
+}
+
+// A person pastes what they were given: the link, or the token in it.
+func TestRegisterTakesTheWholeLink(t *testing.T) {
+	const register, device = "POST /idp/api/auth/register", "POST /idp/api/auth/register-device"
+	w := clitest.New(t, Commands, device, "{}", register, `{"username":"jan","password":"pw"}`)
+	for _, given := range []string{"https://public.x/connect/?k=key#t=qits_idp_key~s", "https://idp.x/idp/register#token=qits_idp_key~s", "qits_idp_key~s"} {
+		if asked := w.Want("", "users register --token "+given+" jan", 0, "pw\n"); len(asked) != 2 || asked[1] != register+` {"token":"qits_idp_key~s","username":"jan"}` {
+			t.Error(given, asked)
+		}
+	}
+}
+
+func TestInviteSaysHowLongTheTokenLasts(t *testing.T) {
+	w := clitest.New(t, Commands, mintRoute, linked+"true}", mintRoute, `201 {"id":"7","token":"secret-token"}`,
+		mintRoute, `201 {"id":"7","token":"secret-token"}`, mintRoute, `400 {"error":"invalid_request","error_description":"ttl must be between 1m and 168h (7 days)"}`)
+	if asked := w.Want("", "users invite --ttl 3d", 0, "until 2026-12-30T08:00:00Z", "!ignored"); asked[0] != mintRoute+` {"connect":true,"ttl":"72h0m0s"}` {
+		t.Error(asked)
+	}
+	w.Want("", "users invite", 0, "secret-token\n", "!until", "!ignored it")
 	w.Want("", "users invite --ttl 2h", 0, "secret-token\n", "older than --ttl and ignored it")
 	w.Want("", "users invite --ttl 8d", 1, "between 1m and 168h")
 	if asked := w.Want("", "users invite --ttl soon", 2, "is not a duration"); len(asked) != 0 {

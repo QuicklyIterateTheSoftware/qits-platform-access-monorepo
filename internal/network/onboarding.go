@@ -27,7 +27,8 @@ import (
 )
 
 var (
-	kinds = []any{"PERSON", "DEVICE", "WORKSTATION", "TARGET"}
+	// A phone and a person connect by the idp's link instead (qits-5480). These two stay until qits-5485.
+	kinds = []any{"WORKSTATION", "TARGET"}
 	// A token of the old shape, or one that carries its download key before
 	// the ~ (qits-5197).
 	token = regexp.MustCompile(`^qits_onb_[pdwt]_(qk1\.[A-Za-z0-9_-]{11}\.[A-Za-z0-9_-]{32}\.[A-Za-z0-9_-]{86}~)?[A-Za-z0-9_-]{43}$`)
@@ -42,7 +43,7 @@ var onboarding = handwritten.Command{NoMCP: onThisMachine, Behaves: handwritten.
 	Summary: "Joins this workstation to the platform's private network with a one-time onboarding token, and manages those tokens.",
 	Notes: []string{
 		"Bare, `qits onboarding` redeems the token (no sign-in needed) and brings the network-access companion up on the new device, exactly as `qits network-access up` does: the companion's key is made on this machine and never leaves it. Then sign in with `qits login`.",
-		"The token comes from --token, else QITS_ONBOARDING_TOKEN, else a prompt that does not echo it. Prefer the latter two: a command line is visible to every user of this machine. A device, workstation or person token works here; a target joins with its install line.",
+		"The token comes from --token, else QITS_ONBOARDING_TOKEN, else a prompt that does not echo it. Prefer the latter two: a command line is visible to every user of this machine. A target joins with its install line instead.",
 		"Needs Docker, checked before the token is spent: a token is single-use. It is used only after Docker, the companion's image and its key are ready; a refusal leaves nothing installed.",
 		"The companion's image: --companion-image when given (an image already in Docker); else the one network-access names, when a session can ask it; else the newest one on the public host, downloaded, held to its sha256 and size, and loaded into Docker unless Docker has it already.",
 		"The public address is QITS_ONBOARDING_PUBLIC_BASE, else https://public.qits.<QITS_DOMAIN>/onboarding.",
@@ -277,19 +278,20 @@ var mint = handwritten.Command{NoMCP: "it prints a secret, which would land in a
 	Command: "onboarding tokens mint",
 	Summary: "Mints a one-time onboarding token, and prints it with its page and its line, once.",
 	Notes: []string{
-		"PERSON: someone new, sponsored by you until they register. DEVICE and WORKSTATION: a machine of yours (or of --owner-user-id). TARGET: an execution target qits-system knows (--target-id); its install line from System, Targets carries such a token already.",
+		"WORKSTATION: a computer of yours (or of --owner-user-id). TARGET: an execution target qits-system knows (--target-id); its install line from System, Targets carries such a token already.",
+		"A phone and a new person need no such token: Add device on the Network access page shows a link that connects a phone, and `qits users invite` prints the link for a person.",
 		"The token, the page (the token in its #t= fragment) and the line are printed on stdout and nowhere else: hand them over privately. Single use; it expires after --ttl. Needs qits:admin.",
 		"-o json prints the service's answer: id, kind, label, state, expiresAt, token, pageUrl, redeemUrl and line.",
 	},
-	Examples: []string{"qits onboarding tokens mint --kind device --label laptop", "qits onboarding tokens mint --kind person --label jan --ttl 72h",
-		"qits onboarding tokens mint --kind target --label lab --target-id <target id>", "qits onboarding tokens mint --kind device --label phone -o json"},
+	Examples: []string{"qits onboarding tokens mint --kind workstation --label laptop", "qits onboarding tokens mint --kind workstation --label lab --ttl 72h -o json",
+		"qits onboarding tokens mint --kind target --label lab --target-id <target id>"},
 	ExitCodes: []string{"Done.", "The service refused (HTTP 400 names the broken rule, 403: not qits:admin), or cannot be reached.", "Used wrongly, not signed in, or the session ended (run `qits login`)."},
 	Args: []index.Arg{
-		{Key: "kind", Options: []string{"--kind"}, Type: "string", Required: true, Enum: kinds, Label: "person|device|workstation|target", Description: "Who or what the token is for."},
+		{Key: "kind", Options: []string{"--kind"}, Type: "string", Required: true, Enum: kinds, Label: "workstation|target", Description: "What the token is for."},
 		{Key: "label", Options: []string{"--label"}, Type: "string", Required: true, Label: "label", Description: "What the token is for, as lists show it: 1 to 64 characters."},
 		{Key: "ttl", Options: []string{"--ttl"}, Type: "string", Label: "duration", Description: "How long the token lasts, from 1h to 168h (e.g. 24h). Default: the service's, 24h."},
 		{Key: "target-id", Options: []string{"--target-id"}, Type: "string", Label: "id", Description: "TARGET only, and required there: the target the token joins."},
-		{Key: "owner-user-id", Options: []string{"--owner-user-id"}, Type: "string", Label: "user id", Description: "DEVICE and WORKSTATION only: whose device it is. Default: yours."},
+		{Key: "owner-user-id", Options: []string{"--owner-user-id"}, Type: "string", Label: "user id", Description: "WORKSTATION only: whose computer it is. Default: yours."},
 	},
 }}
 

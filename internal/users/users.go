@@ -5,12 +5,14 @@ package users
 import (
 	"bufio"
 	"bytes"
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"strings"
 	"time"
 
@@ -31,13 +33,16 @@ const secret = "it prints a secret, which would land in a transcript"
 var Commands = []handwritten.Command{
 	{NoMCP: secret, Behaves: handwritten.Local, Run: invite, Command: index.Command{
 		Command: "users invite",
-		Summary: "Mints a register token for one new user, and prints it.",
+		Summary: "Invites one new user: prints a link that connects their first device and registers them.",
 		Notes: []string{
-			"The token registers one user, once, with the platform's bootstrap roles. It is printed alone on stdout and nowhere else: hand it to the person privately, and they run `qits users register`. It ends after --ttl. Lost, take it back with `qits users invitations revoke <id>` and mint another. Needs qits:admin.",
-			"-o json prints the idp's answer: the token's id, the token, when it was minted and when it ends.",
+			"THE LINK IS WORTH AN ADMIN ACCOUNT: it registers one user, once, with the platform's bootstrap roles, which include qits:admin, and it connects one device to the private network before that. Give it to one person only, privately. It is printed alone on stdout and nowhere else.",
+			"The person opens the link on their device, or scans or pastes it in the qits app for Android. It ends after --ttl. Lost or in the wrong hands, take it back with `qits users invitations revoke <id>` and invite again. Needs qits:admin.",
+			"--no-connect mints a bare register token instead, for a person whose device is in the network already: they run `qits users register`.",
+			"-o json prints the idp's answer: the token's id, the token, its links, when it was minted and when it ends.",
 		},
-		Examples: []string{"qits users invite", "qits users invite --ttl 7d", "qits users invite -o json"},
+		Examples: []string{"qits users invite", "qits users invite --ttl 7d", "qits users invite --no-connect", "qits users invite -o json"},
 		Args: []index.Arg{
+			{Key: "no-connect", Options: []string{"--no-connect"}, Type: "boolean", Description: "Print a token that only registers, and connects no device."},
 			{Key: "ttl", Options: []string{"--ttl"}, Type: "string", Label: "duration", Description: "How long the token lasts, at most 7d (e.g. 2h, 3d). Default: the service's, 24h."},
 		},
 	}},
@@ -56,22 +61,24 @@ var Commands = []handwritten.Command{
 			"Used wrongly."},
 		Args: []index.Arg{
 			{Key: "username", Type: "string", Position: 1, Required: true, Label: "username", Description: "The new user's name."},
-			{Key: "token", Options: []string{"--token"}, Type: "string", Required: true, Label: "token", Description: "The register token `qits users invite` printed. This call spends it."},
+			{Key: "token", Options: []string{"--token"}, Type: "string", Required: true, Label: "token", Description: "What `qits users invite` printed: the whole link, or the bare token. This call spends it."},
 			{Key: "keep-device", Options: []string{"--keep-device"}, Type: "boolean", Description: "The device that was connected with this token is yours: keep it, and do not ask."},
 		},
 	}},
 }
 
 func invite(ctx context.Context, call *handwritten.Call) error {
-	var body any
+	var body struct {
+		Connect bool   `json:"connect,omitempty"`
+		TTL     string `json:"ttl,omitempty"`
+	}
+	body.Connect = !call.On("no-connect")
 	if ttl := call.Text("ttl"); ttl != "" {
 		lasts, ok := operation.Duration(ttl)
 		if !ok {
 			return failure.Usagef("--ttl '%s' is not a duration. Write 2h, 1h30m, 3d or ISO-8601 (PT2H).", ttl)
 		}
-		body = struct {
-			TTL string `json:"ttl"`
-		}{lasts.String()}
+		body.TTL = lasts.String()
 	}
 	minted, err := answer.Call(ctx, call.Platform, platform.Request{App: "idp", Method: http.MethodPost, Path: "/idp/api/register-tokens"}, body)
 	if err != nil {
@@ -81,13 +88,28 @@ func invite(ctx context.Context, call *handwritten.Call) error {
 		return failure.Failedf("The idp minted a register token, but its answer carries none.")
 	}
 	return call.Print(minted, func() {
-		call.Println(minted.Text("token"))
+		link, public := minted.Text("privateUrl"), minted.Text("publicOpen") == "true" && minted.Text("publicUrl") != ""
+		if public {
+			link = minted.Text("publicUrl")
+		}
 		id, ends := safetext.Line(minted.Text("id")), ""
 		if at := minted.Text("expiresAt"); at != "" {
 			ends = ", until " + safetext.Line(at)
 		}
-		call.Warn("Register token %s: one registration, once%s. Hand it over privately; it is spent by `qits users register --token <token> <username>`. `qits users invitations revoke %s` takes it back.", id, ends, id)
-		if body != nil && ends == "" {
+		if body.Connect && link != "" {
+			call.Println(link)
+			call.Warn("Invitation %s: one device and one registration, once%s. This link is worth an admin account: give it to one person only, privately. `qits users invitations revoke %s` takes it back.", id, ends, id)
+			if !public {
+				call.Warn("The public page did not open, so the link works only for a device that already reaches the private network.")
+			}
+		} else {
+			call.Println(minted.Text("token"))
+			call.Warn("Register token %s: one registration, once%s. It is worth an admin account: give it to one person only, privately. It is spent by `qits users register --token <token> <username>`. `qits users invitations revoke %s` takes it back.", id, ends, id)
+			if body.Connect {
+				call.Warn("The idp gave no link: it is older than this qits. The token connects no device.")
+			}
+		}
+		if body.TTL != "" && ends == "" {
 			call.Warn("The idp did not say when it ends: it is older than --ttl and ignored it. The token may stay valid for longer than you asked.")
 		}
 	})
@@ -98,7 +120,7 @@ func register(ctx context.Context, call *handwritten.Call) error {
 	if err != nil {
 		return err
 	}
-	name, token := call.Text("username"), call.Text("token")
+	name, token := call.Text("username"), bare(call.Text("token"))
 	device, keep, err := joinedDevice(ctx, call, base, token)
 	if err != nil {
 		return err
@@ -119,7 +141,7 @@ func register(ctx context.Context, call *handwritten.Call) error {
 	case device != "" && keep:
 		call.Warn("The device %s stays connected and is yours now.", device)
 	case device != "":
-		call.Warn("The device %s is not kept: it is disconnected in a minute or two. If it is yours, connect it again with a new key: `qits network-access up` on a workstation, or a device token from an admin for any other device.", device)
+		call.Warn("The device %s is not kept: it is disconnected in a minute or two. If it is yours, connect it again with a new key: `qits network-access up` on a workstation, or Add device on the Network access page for any other device.", device)
 	}
 	password := said.Text("password")
 	if password == "" { // the body is not quoted: the password would be in it
@@ -135,6 +157,19 @@ func register(ctx context.Context, call *handwritten.Call) error {
 		call.Println(password)
 		call.Warn("Registered %s. The password on stdout is shown only this once: store it now. Then sign in with `qits login`.", safetext.Line(name))
 	})
+}
+
+// bare is the token of an invitation's link, which has it behind the #, or what was given.
+func bare(given string) string {
+	link, err := url.Parse(strings.TrimSpace(given))
+	if err != nil || link.Host == "" {
+		return given
+	}
+	behind, err := url.ParseQuery(link.Fragment)
+	if err != nil {
+		return given
+	}
+	return cmp.Or(behind.Get("t"), behind.Get("token"), given)
 }
 
 // joinedDevice is the device that somebody connected with the token, or "", and whether the person says

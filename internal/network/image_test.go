@@ -165,14 +165,16 @@ func TestFetchRefuses(t *testing.T) {
 	}
 }
 
+// A docker that never ends is stopped at its limit. One that ends has its own
+// answer, however slow the machine is: only what waits in vain has a short
+// limit here (qits-5537).
 func TestDockerIsSlowOrSilent(t *testing.T) {
-	dockerLimit, pullLimit = 100*time.Millisecond, 100*time.Millisecond
-	defer func() { dockerLimit, pullLimit = time.Minute, 10*time.Minute }()
-	d, _ := fakeDocker(t, "[ $1 = load ] && exit 0\n[ $1 = image ] && exit 1\nsleep 5\n")
-	if _, err := d.try(context.Background(), dockerLimit, "", "pull", "x"); err == nil || !strings.Contains(err.Error(), "`docker pull x` did not finish within") {
+	silent, _ := fakeDocker(t, "exec tail -f /dev/null\n")
+	if _, err := silent.try(t.Context(), time.Second, "", "pull", "x"); err == nil || err.Error() != "`docker pull x` did not finish within 1 s and was stopped." {
 		t.Error(err)
 	}
-	if err := d.load(context.Background(), "a.tar", "x:1", "the archive"); err == nil || !strings.Contains(err.Error(), "does not find x:1") {
+	ends, _ := fakeDocker(t, "[ $1 = load ]\n")
+	if err := ends.load(t.Context(), "a.tar", "x:1", "the archive"); err == nil || !strings.Contains(err.Error(), "does not find x:1") {
 		t.Error(err)
 	}
 }
