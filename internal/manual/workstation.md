@@ -1,4 +1,4 @@
-guide-hash: 5cfca5b9d6ed8d39
+guide-hash: ebaa6ab7aff6990f
 # Development guide: workstation
 
 How to develop on the qits platform from your own machine. Inside the platform, run
@@ -108,6 +108,7 @@ If your session hands work to subagents:
   one across steps, neither resuming it nor sending it follow-up work: a subagent's prompt
   cache expires early, so a reused one pays for its whole context again. Start a fresh
   subagent with a complete brief for each new piece of work instead.
+- Whoever checks a piece of work did not build it: each phase gets a new subagent.
 - Only the main session declares waits. A wait (a release request, a build, an automation, a
   review) lasts far longer than a subagent's prompt cache, about 5 minutes. So a subagent never
   waits idle: no `qits wait`, and no monitor or sleep loop of its own. When only a wait is left,

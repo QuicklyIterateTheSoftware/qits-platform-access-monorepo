@@ -30,7 +30,7 @@
  },
  "worktree": {
   "description": [
-   "An item's worktrees, for a project's long-running agent: take assigns the item to you and makes its worktrees, create and remove add or drop one, finish removes them all once the work is pushed, released and resolved, show prints them, and drop-artifact deletes a stale version from the item's own Maven repository.",
+   "An item's worktrees, for a long-running agent or a worker: take assigns the item to you and makes its worktrees, create and remove add or drop one, finish removes them all once the work is pushed, released and resolved, show prints them, and drop-artifact deletes a stale version from the item's own Maven repository.",
    "Each worktree is <checkout parent>/worktrees/<qualified id>/<repository> on ticket/<qualified id> (epic/<qualified id> for an epic), made through the clone it belongs to: the checkout for the wrapper, the submodule .gitmodules names for any other repository. The checkout's working tree is never written.",
    "Off when QITS_WORKTREE_COMMANDS is false, 0, off or no: then every command here refuses with exit 2. The delivery desk and its refinement rooms run with it off."
   ],
@@ -83,7 +83,7 @@
    "- --entity is the item's qualified id (qits-100) or its id, sent to the service as it is; the service resolves either. So is every id inside a payload (parent, membership.parent, supersededBy, and needs[].item, as in {\"needs\":[{\"item\":\"qits-90\",\"status\":\"VERIFIED\"}]}).",
    "- Reading takes qits:admin or qits:agent; so does writing, except an epic's status move, which takes qits:admin. An agent writes only in its own project.",
    "- REFINED to READY_FOR_DEV takes a person signed in with their own `qits` CLI or the browser. An ad-hoc agent (`qits agents adhoc`), which a person leads, may do it on an item of its project assigned to its name. The platform's one delivery desk, that of the project qits, may do it in every project while the project qits sets front_desk.delivery.start_refined. A project agent may do it on an item assigned to it while its own project sets start_refined. Any other agent credential is refused (HTTP 409).",
-   "- An issue is one thing the delivery desk cannot resolve. Only the desk creates one; a person resolves it (see create and status). Open ones, of all projects: qits work list --archetype ISSUE --status OPEN. Comment with qits work comment create."
+   "- An issue is one thing that a person has to do or decide. The delivery desk creates one, or the agent that holds the item it is about; a person or the desk resolves it (see create and status). Open ones, of all projects: qits work list --archetype ISSUE --status OPEN. Comment with qits work comment create."
   ]
  },
  "work branch": {
