@@ -116,6 +116,13 @@ func TestWriteWaitsForTheDisk(t *testing.T) {
 	if len(*names) != 2 || filepath.Dir((*names)[0]) != dir || (*names)[1] != dir {
 		t.Error(*names)
 	}
+	*names = nil
+	if err := Cache(filepath.Join(dir, "x"), []byte("new")); err != nil || len(*names) != 0 {
+		t.Error(err, *names)
+	}
+	if raw, info, err := Read(filepath.Join(dir, "x")); err != nil || string(raw) != "new" || info.Mode().Perm() != 0o600 {
+		t.Error(string(raw), info, err)
+	}
 }
 
 func TestWriteAndRead(t *testing.T) {
