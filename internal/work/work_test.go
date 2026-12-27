@@ -53,6 +53,17 @@ func TestList(t *testing.T) {
 	asked(t, all, "", "work list --archetype ISSUE --assignee x", []string{"GET /projects/api/work?archetype=ISSUE&assignee=x"})
 	asked(t, all, "", "work list --archetype ISSUE --project qits", []string{"GET /projects/api/projects/qits/work?archetype=ISSUE"})
 	asked(t, all, "", "work list --archetype ISSUE --unassigned", []string{me, "GET /projects/api/projects/qits/work?archetype=ISSUE&unassigned=true"})
+	// A list the service cut says so on stderr, whatever stdout prints; a whole one does not.
+	cut := clitest.New(t, Commands, "GET /projects/api/work", `{"truncated":true,"entities":[`+plain+`]}`, "GET /projects/api/projects/qits/work", `{"truncated":true,"entities":[`+plain+`]}`)
+	for _, line := range []string{"--archetype ISSUE", "--archetype ISSUE -o json", "--project qits --limit 1"} {
+		out, errs, exit := cut.Run("", "work list "+line)
+		if want := "The list was cut at 1; more items match. Narrow it with --status or --project, or set --limit (at most 200).\n"; exit != 0 || errs != want || !strings.Contains(out, "qits-22") {
+			t.Errorf("%s: exit %d, %q, %q", line, exit, out, errs)
+		}
+	}
+	if _, errs, _ := all.Run("", "work list --archetype ISSUE"); errs != "" {
+		t.Errorf("a whole list says %q", errs)
+	}
 	for line, says := range map[string]string{
 		"--archetype ticket":             "Name the project",
 		"--status OPEN":                  "Name the project",
