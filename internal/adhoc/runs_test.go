@@ -1,0 +1,464 @@
+package adhoc
+
+import (
+	"context"
+	"net/http"
+	"slices"
+	"strings"
+	"sync"
+	"sync/atomic"
+	"testing"
+	"time"
+
+	"github.com/coder/websocket"
+	"golang.org/x/term"
+
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/failure"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/private"
+)
+
+// A stop is for the run of the agent that the person meant (qits-5470).
+
+// elsewhere starts the agent again as another terminal does.
+func (b *bench) elsewhere(agent string) {
+	b.cloud.do(func() { b.cloud.agents[agent].Running, b.cloud.commands[agent] = true, "elsewhere" })
+}
+
+// shows says that qits has opened the terminal of this command.
+func (b *bench) shows(command string) bool {
+	b.inside.mu.Lock()
+	defer b.inside.mu.Unlock()
+	return slices.Contains(b.inside.dials, command)
+}
+
+func (b *bench) stops() []string {
+	b.cloud.mu.Lock()
+	defer b.cloud.mu.Unlock()
+	return slices.Clone(b.cloud.stops)
+}
+
+func TestAStopNamesItsRun(t *testing.T) {
+	const named = "command=command-agent-two"
+	for name, stop := range map[string]func(b *bench, p *person, done chan error) string{
+		"after the end": func(_ *bench, p *person, _ chan error) string { p.types("Q"); return named },
+		"in the list":   func(_ *bench, p *person, _ chan error) string { answersInTheList(t, p, "s"); return named },
+		"a command of its own": func(b *bench, p *person, done chan error) string {
+			p.types("\x1d")
+			if err := result(t, done); err != nil {
+				t.Error(err)
+			}
+			b.line(map[string]any{"agent": "adhoc-two"})
+			if err := stopAgent(t.Context(), b.call); err != nil {
+				t.Error(err)
+			}
+			done <- nil
+			return named
+		},
+		"with another command in the same terminal": func(b *bench, p *person, _ chan error) string {
+			b.cloud.do(func() { b.cloud.commands["agent-two"] = "relaunched" })
+			p.types("Q")
+			eventually(t, "the next command", func() bool { return b.shows("relaunched") })
+			answersInTheList(t, p, "s")
+			return "command=relaunched"
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			b, p, done := two(t, func(*bench) {})
+			want := stop(b, p, done)
+			eventually(t, "the stop", func() bool { return len(b.stops()) > 0 })
+			if len(done) == 0 {
+				p.types("\x1d")
+			}
+			if err := result(t, done); err != nil {
+				t.Error(err)
+			}
+			if got := b.stops(); !slices.Equal(got, []string{want}) {
+				t.Error(got)
+			}
+			if _, runs := b.there("agent-two"); runs {
+				t.Error("it runs")
+			}
+		})
+	}
+}
+
+// The list was asked before the harness got its next command.
+func TestTheListIsOlderThanTheTerminal(t *testing.T) {
+	b := newBench(t, nobody)
+	a := b.closer(t).a
+	c := a.crew
+	old := c.at
+	old.Command, c.at.Command, c.agents = "before", "now", []placed{old}
+	a.source.p = b.call.Platform
+	a.part(t.Context(), 0)
+	select {
+	case one := <-c.partings:
+		if one.ask == nil || one.ask.of.Command != "now" {
+			t.Errorf("%+v", one)
+		}
+	case <-time.After(20 * time.Second):
+		t.Fatal("no question")
+	}
+}
+
+// The stop arrives only after another terminal has started the agent again. That
+// run goes on, and nothing failed. An older service still stops it.
+func TestALateStopDoesNotEndTheNextRun(t *testing.T) {
+	for name, nameless := range map[string]bool{"this service": false, "an older one": true} {
+		for how, inTheList := range map[string]bool{"after the end": false, "in the list": true} {
+			for _, closed := range []bool{true, false} {
+				t.Run(name+", "+how+map[bool]string{true: ", closed before"}[closed], func(t *testing.T) {
+					var h *held
+					b, p, done := two(t, func(b *bench) { b.cloud.nameless, h = nameless, holdBack(b, "POST", "/stop", 0) })
+					defer h.answers()
+					alone(t, b, p)
+					if inTheList {
+						p.forget()
+						answersInTheList(t, p, "s")
+					} else {
+						b.cloud.do(func() { b.cloud.agents["agent-one"].Running = true })
+						p.forget()
+						p.types("\x1bOR")
+						eventually(t, "the other one", func() bool { return p.sees("adhoc-one") && !p.sees("stopped") })
+						p.types("\x1b")
+						time.Sleep(50 * time.Millisecond) // else both keys are one
+						p.types("Q")
+					}
+					h.asked(t)
+					if closed {
+						p.types("\x1d")
+						eventually(t, "what it waits for", func() bool { return strings.Contains(b.said(), "the stop of adhoc-two") })
+					}
+					b.elsewhere("agent-two")
+					h.answers()
+					eventually(t, "the stop", func() bool { return len(b.stops()) == 1 })
+					if !closed {
+						if inTheList && !nameless {
+							eventually(t, "that it goes on", func() bool { return p.sees("adhoc-two was started again, and goes on") })
+						}
+						time.Sleep(50 * time.Millisecond)
+						if len(done) == 0 {
+							p.types("\x1d")
+						}
+					}
+					if err := result(t, done); err != nil {
+						t.Error(err)
+					}
+					if _, runs := b.there("agent-two"); runs == nameless {
+						t.Error("it runs:", runs)
+					}
+					b.lacks(t, nil, "fail", "not known")
+					if !nameless {
+						b.lacks(t, nil, "adhoc-two is stopped", "the last agent")
+						if b.docker.box("qits-adhoc-ws-7") == nil {
+							t.Error("the container is stopped")
+						}
+					}
+				})
+			}
+		}
+	}
+}
+
+// The person stopped an agent that is not shown, and closed qits before the
+// answer.
+func TestAnotherAgentWasStartedAgainWhenQitsCloses(t *testing.T) {
+	b := newBench(t, nobody)
+	p := b.closer(t)
+	c := p.a.crew
+	one := placed{ID: "agent-one", Name: "adhoc-one", Workspace: "ws-7", Command: "before"}
+	b.elsewhere("agent-one")
+	c.asks = &question{of: one, w: c.w}
+	c.asks.of.Running = true
+	p.a.reply(t.Context(), token{raw: []byte("s")})
+	if err := p.closed(t.Context(), true); err != nil || len(p.bad) != 0 {
+		t.Error(err, p.bad)
+	}
+	b.contains(t, nil, "adhoc-one was started again, and goes on.", "Detached: adhoc-two keeps running")
+	b.lacks(t, nil, "adhoc-one is stopped")
+}
+
+// The stop worked and a deletion failed. Another terminal has started the agent
+// again: closing qits asks for no second stop.
+func TestAFailedDeletionForgetsNoStop(t *testing.T) {
+	for _, works := range []bool{true, false} {
+		b := newBench(t, nobody)
+		if !works {
+			holdBack(b, "POST", "/stop", 503).answers()
+		}
+		p := b.closer(t)
+		c := p.a.crew
+		c.looking, c.over, c.parting = true, true, c.at.ID
+		c.tellEnd(t.Context(), c.at)
+		c.calls.Wait()
+		p.a.parted(t.Context(), parted{of: c.at, err: failure.Failedf("HTTP 503")})
+		b.elsewhere("agent-two")
+		err := p.closed(t.Context(), true)
+		if err != nil {
+			t.Error(err)
+		}
+		if _, runs := b.there("agent-two"); !runs {
+			t.Error("the next run is stopped")
+		}
+		if works && (len(b.stops()) != 1 || len(p.bad) != 0) || !works && (len(p.bad) != 1 || !strings.HasPrefix(p.bad[0], "The stop of adhoc-two failed")) {
+			t.Error("stops", b.stops(), "said", p.bad)
+		}
+	}
+}
+
+// The stop of the run before gets no answer, another terminal has started the
+// agent, and the person has opened it here. Its end is told all the same.
+func TestTheEndOfARunFromElsewhereIsTold(t *testing.T) {
+	var n, lists atomic.Int32
+	goes := make(chan struct{})
+	answer := sync.OnceFunc(func() { close(goes) })
+	defer answer()
+	b, p, done := two(t, func(b *bench) {
+		b.cloud.first = func(_ http.ResponseWriter, r *http.Request) bool {
+			if strings.HasSuffix(r.URL.Path, "agent-two/stop") && n.Add(1) == 1 {
+				<-goes
+			}
+			if r.URL.Path == adhocPath {
+				lists.Add(1)
+			}
+			return false
+		}
+	})
+	p.types("Q")
+	eventually(t, "that it has ended", func() bool { return p.sees("adhoc-two has ended") && n.Load() == 1 })
+	b.elsewhere("agent-two")
+	before := lists.Load()
+	p.types("\x1bOR") // closes the list
+	time.Sleep(50 * time.Millisecond)
+	p.types("\x1bOR") // asks who runs
+	eventually(t, "the list", func() bool { return lists.Load() > before })
+	time.Sleep(100 * time.Millisecond) // qits knows that it runs, and does not start it
+	p.types("2")
+	eventually(t, "the next run", func() bool { return p.sees("ready-elsewhere") })
+	alone(t, b, p)
+	p.types("Q")
+	eventually(t, "the second stop", func() bool { return len(b.stops()) == 1 })
+	answer()
+	if err := result(t, done); err != nil {
+		t.Error(err)
+	}
+	if got := b.stops(); !slices.Equal(got, []string{"command=elsewhere", "command=command-agent-two"}) {
+		t.Error(got)
+	}
+	b.contains(t, nil, "so its container is stopped")
+}
+
+// The agent was stopped, started again and left for another one before it
+// opened. Then the answer to the stop says nothing any more.
+func TestALateStopOfAnAgentThatWasLeft(t *testing.T) {
+	stopped, started := make(chan struct{}), make(chan struct{})
+	var stops, starts atomic.Int32
+	b, p, done := two(t, func(b *bench) {
+		b.cloud.first = func(w http.ResponseWriter, r *http.Request) bool {
+			switch {
+			case strings.HasSuffix(r.URL.Path, "agent-two/stop"):
+				b.cloud.do(func() { b.cloud.agents["agent-two"].Running = false; delete(b.cloud.commands, "agent-two") })
+				stops.Add(1)
+				<-stopped
+				_, _ = w.Write([]byte("{}"))
+				return true
+			case strings.HasSuffix(r.URL.Path, "agent-two/start"):
+				if starts.Add(1) == 2 { // restore asks for the first
+					<-started
+				}
+			}
+			return false
+		}
+	})
+	stop, start := sync.OnceFunc(func() { close(stopped) }), sync.OnceFunc(func() { close(started) })
+	defer start()
+	defer stop()
+	answersInTheList(t, p, "s")
+	eventually(t, "the stop", func() bool { return stops.Load() == 1 })
+	p.types("1")
+	eventually(t, "the other one", func() bool { return p.sees("F3 agent 1 of 2") })
+	p.forget()
+	p.types("\x1bOR")
+	eventually(t, "that it is stopped", func() bool { return p.sees("stopped") })
+	p.types("2")
+	eventually(t, "the start", func() bool { return starts.Load() == 2 })
+	p.forget()
+	p.types("\x1bOR")
+	time.Sleep(50 * time.Millisecond)
+	p.types("1")
+	eventually(t, "the other one again", func() bool { return p.sees("F3 agent 1 of 2") && p.sees("ready-command-one") })
+	start()
+	eventually(t, "that it runs", func() bool { _, runs := b.there("agent-two"); return runs })
+	p.types("\x1d")
+	eventually(t, "what it waits for", func() bool { return strings.Contains(b.said(), "the stop of adhoc-two") })
+	stop()
+	if err := result(t, done); err != nil {
+		t.Error(err)
+	}
+	b.contains(t, nil, "Detached: adhoc-one keeps running")
+	b.lacks(t, nil, "adhoc-two is stopped")
+}
+
+// The window closes just after the agent has ended: its terminal cannot be given
+// back, or the signal comes before qits closes. It is stopped all the same.
+func TestTheWindowClosesRightAfterTheEnd(t *testing.T) {
+	for name, gone := range map[string]bool{"the terminal is gone": true, "a signal": false} {
+		t.Run(name, func(t *testing.T) {
+			ends := make(chan struct{})
+			b := newBench(t, func(b *bench, command string, s *websocket.Conn) {
+				tell(s, "\x1b[?2004hready-"+command)
+				if b.inside.read(s, "Q") {
+					<-ends
+					b.cloud.do(func() { delete(b.cloud.commands, "agent-two") })
+					_ = s.Close(websocket.StatusNormalClosure, "")
+				}
+			})
+			end := sync.OnceFunc(func() { close(ends) })
+			defer end()
+			b.call.Err, b.errs = &says{}, nil
+			p, l := newPerson(t, b), b.local(t)
+			b.line(map[string]any{})
+			b.cloud.do(func() {
+				b.cloud.agents["agent-two"] = &placed{ID: "agent-two", Name: "adhoc-two", Project: "qits", Workspace: "ws-7", Lease: "lease-1", Running: true}
+				b.cloud.commands["agent-two"] = "command-two"
+			})
+			w := b.workspace(t, "ws-7", "lease-1")
+			if err := w.up(t.Context(), b.call, 0); err != nil {
+				t.Fatal(err)
+			}
+			at, err := l.all.get(t.Context(), "agent-two")
+			if err != nil {
+				t.Fatal(err)
+			}
+			from, err := prepare(t.Context(), b.call, at.Name, at.Project)
+			if err != nil {
+				t.Fatal(err)
+			}
+			caller, hangup := context.WithCancel(t.Context())
+			defer hangup()
+			a := &agent{call: b.call, in: p.theirs, out: p.theirs, width: 100, height: 30, head: head{number: 1}, crew: newCrew(caller, l)}
+			a.crew.entered = at.Workspace
+			a.turn(opened{at: at, site: w, source: from})
+			over := make(chan error, 1)
+			go func() {
+				over <- l.run(caller, t.Context(), func() { // when its terminal is over
+					if !gone {
+						hangup()
+					}
+				}, a)
+			}()
+			eventually(t, "the agent", func() bool { return p.sees("ready-command-two") })
+			p.types("Q")
+			if gone {
+				eventually(t, "the end of the harness", func() bool { return slices.Contains(b.inside.data(), "Q") })
+				_ = p.ours.Close() // it closes only when nobody reads from it any more
+				eventually(t, "the hangup", func() bool { return !term.IsTerminal(int(p.theirs.Fd())) })
+			}
+			end()
+			if err := result(t, over); gone != (err != nil && strings.Contains(err.Error(), "Cannot give this terminal back")) {
+				t.Error(err)
+			}
+			if _, runs := b.there("agent-two"); runs || b.docker.box("qits-adhoc-ws-7") != nil {
+				t.Error("it is not stopped:", runs)
+			}
+		})
+	}
+}
+
+// Another process has the workspace while qits closes. That wait has a limit.
+func TestALockThatIsHeldWhenQitsCloses(t *testing.T) {
+	for _, deletes := range []bool{false, true} {
+		t.Run(map[bool]string{false: "stop", true: "delete"}[deletes], func(t *testing.T) {
+			before := closing
+			closing = 300 * time.Millisecond
+			defer func() { closing = before }()
+			b, p, done := two(t, func(*bench) {})
+			if deletes {
+				b.cloud.do(func() { delete(b.cloud.agents, "agent-one") })
+				p.types("\x1bOR")
+				eventually(t, "that it is the only one", func() bool { return p.sees("1 adhoc-two ◂") })
+				p.types("\x1b")
+				time.Sleep(50 * time.Millisecond) // else both keys are one
+				p.forget()
+			} else {
+				alone(t, b, p)
+			}
+			lock, err := private.Acquire(b.workspace(t, "ws-7", "lease-1").file(".start.lock"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer lock.Release()
+			want := "adhoc-two is stopped, but maybe not the container of workspace ws-7"
+			if deletes {
+				answersInTheList(t, p, "y")
+				eventually(t, "the deletion", func() bool { there, _ := b.there("agent-two"); return !there })
+				p.types("\x1d")
+				want = "It is not known whether this machine still has something of its workspace"
+			} else {
+				p.types("Q")
+			}
+			err = result(t, done)
+			b.contains(t, err, want)
+			if err == nil || b.docker.box("qits-adhoc-ws-7") == nil {
+				t.Error("the container is stopped", err)
+			}
+		})
+	}
+}
+
+// The last agent is deleted here after somebody deleted it elsewhere. Its files
+// are here, and the person hears how to delete them.
+func TestTheLastAgentWasDeletedElsewhere(t *testing.T) {
+	b, p, done := two(t, func(*bench) {})
+	b.cloud.do(func() { delete(b.cloud.agents, "agent-one") })
+	p.types("\x1bOR")
+	eventually(t, "that it is the only one", func() bool { return p.sees("1 adhoc-two ◂") })
+	p.types("\x1b")
+	time.Sleep(50 * time.Millisecond) // else both keys are one
+	p.forget()
+	p.types("\x1bOR")
+	eventually(t, "the list", func() bool { return p.sees("adhoc-two ◂") })
+	p.types("\x1b[3~")
+	eventually(t, "the question", func() bool { return p.sees("and workspace ws-7 with it") })
+	b.cloud.do(func() { delete(b.cloud.agents, "agent-two") })
+	p.types("y")
+	if err := result(t, done); err != nil { // nobody is left to show
+		t.Error(err)
+	}
+	b.contains(t, nil, "this machine still has its files. This deletes them: docker volume rm qits-adhoc-ws-7-files qits-adhoc-ws-7-home")
+}
+
+// Docker does not answer while qits looks whether the harness goes on. That is
+// no /exit, but it has a limit.
+func TestDockerThatDoesNotAnswerIsNoEnd(t *testing.T) {
+	for _, answers := range []bool{true, false} {
+		t.Run(map[bool]string{true: "it answers again", false: "never"}[answers], func(t *testing.T) {
+			before := patience
+			defer func() { patience = before }()
+			b, p, done := two(t, func(*bench) {})
+			if !answers {
+				patience = 3 * relaunch
+			}
+			b.docker.do(func() { b.docker.refuse["GET /containers/"] = "busy" })
+			b.cloud.do(func() { b.cloud.commands["agent-two"] = "relaunched" })
+			p.types("Q")
+			if !answers {
+				eventually(t, "the end", func() bool { return p.sees("adhoc-two has ended") })
+				p.types("\x1d")
+				_ = result(t, done)
+				return
+			}
+			eventually(t, "that qits waits", func() bool { return p.sees("connecting again") })
+			if len(b.stops()) != 0 || p.sees("has ended") {
+				t.Error("it is stopped")
+			}
+			b.docker.do(func() { delete(b.docker.refuse, "GET /containers/") })
+			eventually(t, "the agent", func() bool { return b.shows("relaunched") })
+			p.types("\x1d")
+			if err := result(t, done); err != nil {
+				t.Error(err)
+			}
+			b.contains(t, nil, "Detached: adhoc-two keeps running")
+		})
+	}
+}

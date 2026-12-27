@@ -409,7 +409,7 @@ func localAgent(ctx context.Context, call *handwritten.Call) (*local, placed, er
 // last one.
 func (l *local) stopped(ctx context.Context, w *workspace, at placed) error {
 	defer l.call.Warn("Restore this agent with: qits agents adhoc restore %s", at.Name)
-	if err := l.all.stop(ctx, at.ID); err != nil {
+	if _, err := l.all.stop(ctx, at.ID, at.Command); err != nil { // empties says when it runs again
 		return failure.Failedf("The agent ended, but qits-workspaces did not take it: %v", err)
 	}
 	return l.empties(ctx, w, at, func(_ string, do func()) bool { do(); return true })
@@ -441,18 +441,33 @@ func (l *local) empties(ctx context.Context, w *workspace, at placed, step func(
 	}
 	var left *inspected
 	var unseen error
+	ending, stop := context.WithTimeout(ctx, closing) // another process may have the workspace
+	defer stop()
 	if !step("the end of the container of workspace "+w.id, func() {
-		if err = w.finish(ctx, stateExited, "its last agent is stopped", nil, false); err == nil { // its background process goes on with it
+		if err = w.finish(ending, stateExited, "its last agent is stopped", nil, false); err == nil { // its background process goes on with it
 			left, unseen = w.engine.inspect(ctx, w.name)
 		}
 	}) || unseen != nil || left != nil && left.State.Running { // finish does not say what Docker refused
 		return failure.Failedf("%s is stopped. It is not known whether the container of workspace %s is stopped too.", at.Name, w.id)
 	}
 	if err != nil {
-		return err
+		return failure.Failedf("%s is stopped, but maybe not the container of workspace %s: %v", at.Name, w.id, err)
 	}
 	l.call.Warn("%s was the last agent of workspace %s, so its container is stopped. Its files stay on this machine.", at.Name, w.id)
 	return nil
+}
+
+// leftBehind says that this machine still has the files of a workspace that is
+// gone: its last agent was deleted elsewhere.
+func (l *local) leftBehind(ctx context.Context, w *workspace) error {
+	all, err := l.all.list(ctx)
+	if err != nil || slices.ContainsFunc(all, func(one placed) bool { return one.Workspace == w.id }) {
+		return nil
+	}
+	if here, err := w.here(ctx); err != nil || !here {
+		return nil
+	}
+	return failure.Failedf("Its workspace %s was deleted elsewhere, and this machine still has its files. This deletes them: docker volume rm %s %s", w.id, w.filesVolume(), w.homeVolume())
 }
 
 // record is what the heading has to know from an earlier run.

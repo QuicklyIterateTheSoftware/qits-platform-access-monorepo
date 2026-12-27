@@ -287,6 +287,7 @@ func (a *agent) loop(ctx context.Context) {
 					continue
 				}
 				if !c.outlives() {
+					c.over = c.over || c.term.failure == nil // whatever comes for the terminal now
 					return
 				}
 				a.ended(ctx) // the person can go to another one
@@ -295,6 +296,9 @@ func (a *agent) loop(ctx context.Context) {
 				continue
 			}
 			if piece.fresh {
+				if a.crew != nil {
+					a.crew.at.Command = piece.command
+				}
 				a.head.note = ""
 				a.block, a.blockKnown, a.dialog, a.dialogKnown = "", false, false, false // the daemon tells it anew
 				a.layBlock()
