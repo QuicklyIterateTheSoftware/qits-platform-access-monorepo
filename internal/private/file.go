@@ -71,6 +71,10 @@ func Ours(info os.FileInfo) bool {
 	return ownedByUs(info) && info.Mode().Perm()&0o022 == 0
 }
 
+// Sync waits until the disk has the file. A test that no crash can hurt has its
+// own: on a busy disk each call takes seconds.
+var Sync = (*os.File).Sync
+
 // Write replaces the file in one step, so a reader never sees half of it and
 // a crash loses neither the old content nor the new.
 func Write(path string, content []byte) error {
@@ -78,6 +82,16 @@ func Write(path string, content []byte) error {
 		return err
 	}
 	return Swap(path, content, 0o600)
+}
+
+// Cache is Write for what can be had again: it does not wait for the disk. A
+// reader never sees half of the file, but after a crash of the machine it may
+// be empty.
+func Cache(path string, content []byte) error {
+	if err := Folder(filepath.Dir(path)); err != nil {
+		return err
+	}
+	return swap(path, content, 0o600, func(*os.File) error { return nil })
 }
 
 // Replace is Write for a file in a folder of the person's own: the folder
@@ -99,6 +113,10 @@ func Replace(path string, content []byte, mode os.FileMode) error {
 
 // Swap replaces what is at the path, a symbolic link too. The folder is there.
 func Swap(path string, content []byte, mode os.FileMode) error {
+	return swap(path, content, mode, Sync)
+}
+
+func swap(path string, content []byte, mode os.FileMode, sync func(*os.File) error) error {
 	dir := filepath.Dir(path)
 	temporary, err := os.CreateTemp(dir, filepath.Base(path)+".*.tmp") // 0600
 	if err != nil {
@@ -110,7 +128,7 @@ func Swap(path string, content []byte, mode os.FileMode) error {
 		err = temporary.Chmod(mode)
 	}
 	if err == nil {
-		err = temporary.Sync()
+		err = sync(temporary)
 	}
 	if closed := temporary.Close(); err == nil {
 		err = closed
@@ -122,7 +140,7 @@ func Swap(path string, content []byte, mode os.FileMode) error {
 		return err
 	}
 	if folder, err := os.Open(dir); err == nil {
-		folder.Sync() // not every file system can; the rename is done
+		_ = sync(folder) // not every file system can; the rename is done
 		folder.Close()
 	}
 	return nil

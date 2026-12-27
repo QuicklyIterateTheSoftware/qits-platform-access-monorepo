@@ -232,7 +232,7 @@ func TestTheEndsOfALease(t *testing.T) {
 			w, gone := b.up(t)
 			c.do(b, w)
 			<-gone
-			if got := w.about().Ended; got != c.why || w.ending() != c.why {
+			if got := w.about().Ended; got != c.why || w.ending(t.Context()) != c.why {
 				t.Error(got)
 			}
 			if b.docker.box(w.name) != nil {

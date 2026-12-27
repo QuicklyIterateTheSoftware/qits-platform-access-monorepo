@@ -1,6 +1,7 @@
 package adhoc
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"net/http"
@@ -10,6 +11,7 @@ import (
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/answer"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/failure"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/platform"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/resolve"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/safetext"
 )
 
@@ -30,11 +32,13 @@ type question struct {
 // parted is how it went.
 type parted struct {
 	of      placed
+	errand  *errand
 	ask     *question // to ask now
 	stopped bool      // it is stopped, not deleted
+	again   bool      // or not: it was started again since
 	last    bool
 	err     error
-	items   error // some are still assigned
+	items   error // some are still assigned, or files are still on this machine
 }
 
 // part asks whether the agent of a line in the list is to go.
@@ -44,6 +48,9 @@ func (a *agent) part(ctx context.Context, line int) {
 		return
 	}
 	one := c.agents[line]
+	if one.ID == c.at.ID && !c.over { // the list may be older than the terminal
+		one.Command = c.at.Command
+	}
 	switch {
 	case one.Platform:
 		a.head.news = "The platform ends its own agents "
@@ -72,7 +79,7 @@ func (a *agent) part(ctx context.Context, line int) {
 // unverified are the items of the agent that somebody still has to finish,
 // each with its status.
 func (s source) unverified(ctx context.Context, agent string) (out []string, err error) {
-	said, err := answer.Get(ctx, s.p, "projects", answer.Path("/projects/api/projects/{}/work", s.slug)+answer.Query("assigneeId", agent))
+	said, err := resolve.Held(ctx, s.p, answer.Query("assigneeId", agent))
 	for _, item := range said.Items("entities") {
 		id, status := item.Text("qualifiedId"), item.Text("status")
 		if status != "VERIFIED" && !slices.Contains(endedWork, status) && strings.EqualFold(item.Text("assigneeId"), agent) && qualified.MatchString(id) {
@@ -80,6 +87,22 @@ func (s source) unverified(ctx context.Context, agent string) (out []string, err
 		}
 	}
 	return out, err
+}
+
+// forgets the stops of the agent that are not for this run of it; "" is all.
+func (c *crew) forgets(agent, command string) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	for _, e := range c.errands {
+		e.past = e.past || e.step == stopping && e.of.ID == agent && (command == "" || e.of.Command != command)
+	}
+}
+
+// past: starts of agents forget stops beside the loop.
+func (c *crew) past(e *errand) bool {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return e.past
 }
 
 // unassign frees the items of an agent that is gone, so that another one can
@@ -135,16 +158,27 @@ func (a *agent) reply(ctx context.Context, t token) {
 		a.head.news = "stopping " + q.of.Name + " … "
 	}
 	c.deletes = remove
-	go func() {
-		out := parted{of: q.of, stopped: stop}
+	at := deleting
+	if stop {
+		at = stopping
+	}
+	c.goesOn(ctx, q.of, at, func(ctx context.Context, e *errand) error {
+		out := parted{of: q.of, errand: e, stopped: stop}
 		if stop {
-			out.err = c.l.all.stop(ctx, q.of.ID)
+			out.again, out.err = c.l.all.stop(ctx, q.of.ID, q.of.Command)
 		} else if out.last, out.err = c.l.all.remove(ctx, q.of.ID, q.lost); out.err == nil && out.last {
-			// Else half of it would stay when qits closes meanwhile.
-			out.err = q.w.clear(context.WithoutCancel(ctx))
+			c.reaches(e, clearing)
+			out.err = q.w.clear(ctx)
 		}
 		if !stop && out.err == nil {
-			out.items = q.from.unassign(context.WithoutCancel(ctx), q.of)
+			c.reaches(e, freeing)
+			out.items = q.from.unassign(ctx, q.of)
+			if q.last && !out.last {
+				out.items = errors.Join(out.items, c.l.leftBehind(ctx, q.w))
+			}
+		}
+		if err := cmp.Or(out.err, out.items); err != nil && ctx.Err() != nil { // the wait ended, so nothing is known
+			return err
 		}
 		var refused *failure.Error
 		if errors.As(out.err, &refused) && refused.Status == http.StatusConflict && !stop && !q.lost {
@@ -157,8 +191,16 @@ func (a *agent) reply(ctx context.Context, t token) {
 			}
 			out.ask, out.err = &question{of: q.of, w: q.w, from: q.from, last: q.last, lost: true, text: q.of.Name + " is not deleted: " + why}, nil
 		}
+		if !stop {
+			c.partings <- out
+			return nil
+		}
+		if out.err != nil {
+			c.finishes(e, out.err) // before the list shows it, which forgets it then
+		}
 		c.partings <- out
-	}()
+		return out.err
+	})
 }
 
 func (a *agent) asks(q *question) { a.crew.asks, a.head.question = q, q.text+"  "+q.keys() }
@@ -187,18 +229,29 @@ func (a *agent) parted(ctx context.Context, p parted) (over bool) {
 		return false
 	}
 	c.parting, c.deletes = "", false
-	if p.err == nil {
+	if p.stopped && c.past(p.errand) { // the agent was started again since
+		return false
+	}
+	if p.err == nil && !p.again {
 		delete(c.drafts, p.of.ID)
 	}
 	switch {
 	case p.err != nil:
+		if p.stopped { // the person sees it now, so nobody says it at the end
+			c.forgets(p.of.ID, "") // those before are forgotten since it began
+		}
 		a.head.news = safetext.Line(p.err.Error()) + " "
+		c.look(ctx)
+		return false
+	case p.again:
+		a.head.news = p.of.Name + " was started again, and goes on "
 		c.look(ctx)
 		return false
 	case p.stopped: // when it is the one that is shown, its terminal ends too
 		a.head.news = p.of.Name + " is stopped "
 		if c.at.ID == p.of.ID {
 			if !c.others() {
+				c.over = true
 				return true
 			}
 			c.over, a.head.open = true, agentTile

@@ -23,6 +23,7 @@
    qits tui · qits.example.test · signed in as jordan
    ┌ work ─────────────────────────────────────────────────────────────────────────────────────────────────────┐
 >  │   block               ▸ Block a ticket or an epic: say that the phase its status started cannot go on, an │
+   │   branch                The branches of an epic or a ticket: give-up says that the work of one is never r │
    │   comment               The comment thread of a work entity: create adds a comment, update edits one, del │
    │   create                File a new work item of an archetype.                                             │
    │   delete                Delete a work item, its children and their comment threads. The audit log keeps t │
@@ -31,7 +32,6 @@
    │   dispatch              Put an agent on an epic or a ticket: the Dispatch and Run the next phase buttons  │
    │   dossier               The dossier of an epic or a ticket: Markdown pages in reading order, for what the │
    │   list                  A project's work items, every archetype, in the service's order: id (qualified),  │
-   │   orphaned              List a project's orphaned work: the items assigned to a user or an agent that is  │
 .  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                                  │
    └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
    $ qits work

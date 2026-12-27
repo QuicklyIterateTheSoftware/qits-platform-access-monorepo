@@ -1,0 +1,48 @@
+==== $ qits work branch give-up --entity contract-00000001-1 --repository contract-service --reason "Another change does the same." (exit 0)
+  # a ticket with a branch to give up
+  $ qits work branch give-up --entity contract-00000001-1 --repository contract-service --reason "Another change
+   does the same."
+  givenUp.repository  contract-service
+  givenUp.branch      ticket/contract-00000001-1
+  givenUp.commit      0000000000000000000000000000000000000001
+  givenUp.reason      Another change does the same.
+  givenUp.by          dev
+  givenUp.at          2026-01-01 00:00:00 UTC
+
+==== $ qits work details --entity contract-00000001-1 (exit 0)
+  # a ticket with a given-up branch
+  $ qits work details --entity contract-00000001-1
+  TICKET contract-00000001-1
+  title        Export the invoices as CSV
+  status       REPORTED
+  blocked      no
+  ticket type  BUG
+  impetus      Seeded work.
+  created by   contract-seeder
+  created      2026-01-01 00:00:00 UTC
+  updated      2026-01-01 00:00:00 UTC
+  Description:
+    (none)
+  Acceptance criteria:
+    1. It does what it says.
+  Given-up branches (1):
+  REPOSITORY        BRANCH             COMMIT             BY          AT                       REASON
+  contract-service  ticket/contract-…  0000000000000000…  dana.weber  2026-01-01 00:00:00 UTC  The export of qi…
+  Comments: none.
+  Children (2):
+  ID                   ARCHETYPE  STATUS        TITLE       UPDATED
+  contract-00000001-2  FEATURE    IMPLEMENTED   CSV export  2026-01-01 00:00:00 UTC
+  contract-00000001-5  FEATURE    IMPLEMENTING  PDF export  2026-01-01 00:00:00 UTC
+  Closes (2):
+  ID                   ARCHETYPE  STATUS                TITLE                            UPDATED
+  contract-00000001-2  TICKET     DROPPED (SUPERSEDED)  Deploys fail on a refused conn…  2026-01-01 00:00:00 UTC
+  contract-00000001-3  TICKET     DROPPED (SUPERSEDED)  Retry the migration on boot      2026-01-01 00:00:00 UTC
+
+==== $ qits work details --entity contract-00000001-1 | grep -A 2 "Given-up" (exit 0)
+  $ qits work details --entity contract-00000001-1 | grep -A 2 "Given-up"
+  Given-up branches (1):
+  REPOSITORY        BRANCH                      COMMIT                                    BY          AT
+                 REASON
+  contract-service  ticket/contract-00000001-1  0000000000000000000000000000000000000001  dana.weber  2026-01-01
+   00:00:00 UTC  The export of qits-invoices does the same.
+

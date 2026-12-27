@@ -53,6 +53,7 @@ type agent struct {
 	loading       bool
 	again         bool
 	detached      bool
+	signalled     bool                 // one ended the terminal, not the harness
 	restart       *handwritten.Restart // a newer qits, which goes on here
 	goesOn        string               // the workspace whose update the qits before this one began
 	goesOnUntil   time.Time
@@ -141,6 +142,7 @@ func (a *agent) show(ctx context.Context) error {
 	ctx, cancel := context.WithCancel(ctx)
 	a.renew()
 	a.loop(ctx)
+	a.signalled = ctx.Err() != nil
 	cancel()
 	stop()
 	a.screen.left(a.out)
@@ -270,7 +272,7 @@ func (a *agent) loop(ctx context.Context) {
 		case piece, ok := <-output:
 			if !ok {
 				c := a.crew
-				if ctx.Err() != nil || c == nil {
+				if ctx.Err() != nil || c == nil || c.ctx.Err() != nil { // the terminal hangs on that of the crew, which may end first
 					return
 				}
 				output = nil
@@ -281,10 +283,12 @@ func (a *agent) loop(ctx context.Context) {
 						at, next, err := c.moved(ctx, w, at, nil)
 						moves <- moved{at, w, next, err == nil}
 					}(c.w, c.at)
+					c.at.Command = "" // the platform has ended that run: a stop is for the next one
 					paint()
 					continue
 				}
 				if !c.outlives() {
+					c.over = c.over || c.term.failure == nil // whatever comes for the terminal now
 					return
 				}
 				a.ended(ctx) // the person can go to another one
@@ -293,6 +297,9 @@ func (a *agent) loop(ctx context.Context) {
 				continue
 			}
 			if piece.fresh {
+				if a.crew != nil {
+					a.crew.at.Command = piece.command
+				}
 				a.head.note = ""
 				a.block, a.blockKnown, a.dialog, a.dialogKnown = "", false, false, false // the daemon tells it anew
 				a.layBlock()

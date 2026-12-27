@@ -74,6 +74,7 @@ var Commands = []handwritten.Command{
 		Notes: []string{
 			"It refuses, removing nothing, while a worktree has uncommitted changes or untracked files, while a worktree has commits the platform does not hold (on the branch, or in the release request that carried it), while the item is not VERIFIED, DONE or DROPPED, or while a repository its branch is delivered in is not LIVE. A DROPPED item skips the delivery check, never the other two.",
 			"Each repository is judged by the branch's latest delivery there. One whose latest request was withdrawn or moved the branch on counts as done when nothing of the branch is off that repository's main.",
+			"A branch that was given up (`qits work branch give-up`) counts as done while it is gone at the git host, which keeps its last commit: the worktree may have that commit and all before it. Commits after it refuse. A branch that was pushed again is open work again.",
 			"stdout has one line per worktree removed; a refusal names every reason on stderr.",
 			"What is pushed is asked of the platform (GET /githost/api/repositories/{id}/commits), never of the worktree's remote-tracking refs, which may lag the git host.",
 			"There is no --force: commit, wait for the push, or drop the item.",

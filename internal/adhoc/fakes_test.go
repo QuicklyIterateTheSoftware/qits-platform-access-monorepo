@@ -17,6 +17,7 @@ import (
 	"os/exec"
 	"path"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
 	"sync"
@@ -357,49 +358,53 @@ const (
 // with one lease after the other.
 type cloud struct {
 	*httptest.Server
-	mu       sync.Mutex
-	leases   map[string]string // id to state
-	lacks    int               // qits-workspaces refuses each call for a lease with this status and no code
-	claimant string
-	agents   map[string]*placed
-	commands map[string]string // agent to command, once its harness runs
-	reports  []string
-	claims   int
-	code     string // refuses each call for a lease with this code
-	status   int
-	down     bool
-	problem  string
-	spec     map[string]any
-	calls    []string
-	silent   bool // agents get no harness
-	stopping int  // so often the last container still stops
-	leftover bool // removing an agent would lose work
-	assignee any
-	patched  []string
-	requests []any
-	ended    map[string]any    // those that the list leaves out; nil is out of order
-	alone    []string          // the ids that were read one by one
-	events   []any             // the log
-	live     string            // the stream, before it stays quiet
-	items    map[string]string // to status, besides qits-1
-	placed   []any             // the agents of the platform; nil is refused
-	proxied  func(agent string, w http.ResponseWriter, r *http.Request)
-	daemon   string // the version of the connected daemon, "" for none
-	image    string // the version of a new lease
-	refusal  int    // the status that refuses each replacement, 0 for none
-	why      string // its code
-	unforced bool   // the service is of before qits-5151: it ignores force
-	forced   int    // how often it was asked with force
-	replaced int    // how often it was asked to replace
-	machine   string           // the name of the target of the platform's workspaces
-	before    bool             // qits-workspaces is that of before qits-5065
-	harnesses     []map[string]any // served at /projects/api/agent-capabilities when non-empty
-	created       []string         // harnesses requested on POST adhocPath
-	agyEgressHeld bool             // served at /egress/api/agy-credential
+	mu            sync.Mutex
+	leases        map[string]string // id to state
+	lacks         int               // qits-workspaces refuses each call for a lease with this status and no code
+	claimant      string
+	agents        map[string]*placed
+	commands      map[string]string // agent to command, once its harness runs
+	runs          map[string]int    // how often it was started
+	nameless      bool              // the service is of before qits-5470: a stop ends any run
+	stops         []string          // the query of each stop that arrived
+	reports       []string
+	claims        int
+	code          string // refuses each call for a lease with this code
+	status        int
+	down          bool
+	problem       string
+	spec          map[string]any
+	calls         []string
+	silent        bool // agents get no harness
+	stopping      int  // so often the last container still stops
+	leftover      bool // removing an agent would lose work
+	assignee      any
+	patched       []string
+	requests      []any
+	ended         map[string]any    // those that the list leaves out; nil is out of order
+	alone         []string          // the ids that were read one by one
+	events        []any             // the log
+	live          string            // the stream, before it stays quiet
+	items         map[string]string // to status, besides qits-1
+	placed        []any             // the agents of the platform; nil is refused
+	proxied       func(agent string, w http.ResponseWriter, r *http.Request)
+	daemon        string                                                       // the version of the connected daemon, "" for none
+	image         string                                                       // the version of a new lease
+	refusal       int                                                          // the status that refuses each replacement, 0 for none
+	why           string                                                       // its code
+	unforced      bool                                                         // the service is of before qits-5151: it ignores force
+	forced        int                                                          // how often it was asked with force
+	replaced      int                                                          // how often it was asked to replace
+	machine       string                                                       // the name of the target of the platform's workspaces
+	before        bool                                                         // qits-workspaces is that of before qits-5065
+	harnesses     []map[string]any                                             // served at /projects/api/agent-capabilities when non-empty
+	created       []string                                                     // harnesses requested on POST adhocPath
+	agyEgressHeld bool                                                         // served at /egress/api/agy-credential
+	first         func(w http.ResponseWriter, r *http.Request) (answered bool) // sees each request first; set before the first one
 }
 
 func newCloud(t *testing.T) *cloud {
-	c := &cloud{leases: map[string]string{}, agents: map[string]*placed{}, commands: map[string]string{}, status: 409, machine: "ws-proof",
+	c := &cloud{leases: map[string]string{}, agents: map[string]*placed{}, commands: map[string]string{}, runs: map[string]int{}, status: 409, machine: "ws-proof",
 		spec: map[string]any{"image": testImage, "user": "1000", "limits": map[string]any{"memory": "4g", "memorySwap": "5g", "pidsLimit": 100, "cpus": "2", "oomScoreAdj": 5},
 			"env": map[string]any{"QITS_TOKEN": secret, "QITS_WORKSPACE_DAEMON_URL": "wss://workspaces.test/x", "QITS_TRUST_ANCHORS": "two\nlines", "QITS_WORKSPACE_DAEMON_GIT_BASE_URL": gitBase,
 				"QITS_WORKSPACE_DAEMON_API_TOKEN": "local-token", "QITS_WORKSPACE_DAEMON_API_BASE_PATH": "/workspaces/container/7/"}}}
@@ -447,10 +452,16 @@ func (c *cloud) ready(at *placed) {
 	at.Running = true
 	if !c.silent && c.commands[at.ID] == "" {
 		c.commands[at.ID] = "command-" + at.ID
+		if c.runs[at.ID]++; c.runs[at.ID] > 1 { // no two runs have the same
+			c.commands[at.ID] += fmt.Sprint("-", c.runs[at.ID])
+		}
 	}
 }
 
 func (c *cloud) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	if c.first != nil && c.first(w, r) {
+		return
+	}
 	if strings.HasSuffix(r.URL.Path, "/api/stream") {
 		_, _ = io.WriteString(w, c.live)
 		w.(http.Flusher).Flush()
@@ -576,7 +587,7 @@ func (c *cloud) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 		if at == nil {
-			answer(404, map[string]string{"message": "no such agent"})
+			answer(404, map[string]string{"message": "Ad-hoc agent not found: " + parts[4]})
 			return
 		}
 		switch verb := parts[len(parts)-1]; {
@@ -624,6 +635,12 @@ func (c *cloud) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			at.Session = "a session"
 			answer(200, c.view(at))
 		case verb == "stop":
+			c.stops = append(c.stops, r.URL.RawQuery)
+			// One whose harness has just ended has no command here, and is still that run.
+			if command, now := r.URL.Query().Get("command"), c.commands[at.ID]; command != "" && now != "" && command != now && at.Running && !c.nameless {
+				answer(409, map[string]string{"code": codeOtherRun, "message": "The agent was started again."})
+				return
+			}
 			at.Running = false
 			delete(c.commands, at.ID)
 			answer(200, c.view(at))
@@ -675,7 +692,7 @@ func (c *cloud) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			c.patched = append(c.patched, r.Header.Get("Content-Type")+" "+string(raw))
 		}
 		answer(200, map[string]any{"qualifiedId": "qits-5", "assignee": c.assignee})
-	case strings.HasPrefix(r.URL.Path, "/projects/api/projects") && strings.HasSuffix(r.URL.Path, "/work"):
+	case r.Method == http.MethodGet && r.URL.Path == "/projects/api/work": // of every project
 		item := func(id, status string) any {
 			return map[string]any{"qualifiedId": id, "status": status, "title": "A title", "assigneeType": "AGENT", "assigneeId": r.URL.Query().Get("assigneeId")}
 		}
@@ -935,9 +952,17 @@ func eventually(t *testing.T, what string, is func() bool) {
 	t.Helper()
 	for until := time.Now().Add(20 * time.Second); !is(); time.Sleep(5 * time.Millisecond) {
 		if time.Now().After(until) {
-			t.Fatalf("never: %s", what)
+			stacks := make([]byte, 4<<20) // what everything waits for
+			t.Fatalf("never: %s\n%s", what, stacks[:runtime.Stack(stacks, true)])
 		}
 	}
+}
+
+// result waits for the end of a run, but not without a limit.
+func result(t *testing.T, run <-chan error) error {
+	t.Helper()
+	eventually(t, "the end of the run", func() bool { return len(run) > 0 })
+	return <-run
 }
 
 func has(list []string, want string) bool {

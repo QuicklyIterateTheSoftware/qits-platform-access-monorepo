@@ -87,8 +87,11 @@ type workspaces interface {
 	// start makes sure that the agent is to run and that its workspace has a
 	// lease to claim. It may be called again at any time.
 	start(ctx context.Context, agent string) (placed, error)
-	// stop ends the agent's harness. Its worktree and its session stay.
-	stop(ctx context.Context, agent string) error
+	// stop ends the agent's harness while it runs with that command, "" is with
+	// any. again: that run is over, and the agent was started again, which goes on;
+	// a service of before qits-5470 stops it. Its worktree and its session stay. An
+	// agent that is gone is no failure, here and for remove.
+	stop(ctx context.Context, agent, command string) (again bool, err error)
 	// remove deletes the agent and its worktree. last says that the workspace
 	// went with it. Without force it is refused when work would be lost.
 	remove(ctx context.Context, agent string, force bool) (last bool, err error)
@@ -107,6 +110,7 @@ const (
 	codeDaemonCurrent = "ADHOC_DAEMON_CURRENT"
 	codeAgentBusy     = "ADHOC_AGENT_BUSY"
 	codeBusy          = "AGENT_BUSY"
+	codeOtherRun      = "ADHOC_OTHER_RUN"
 )
 
 type service struct{ p *platform.Platform }
@@ -175,9 +179,19 @@ func (s service) start(ctx context.Context, agent string) (placed, error) {
 	return placedOf(s.call(ctx, http.MethodPost, answer.Path(adhocPath+"/{}/start", agent), nil))
 }
 
-func (s service) stop(ctx context.Context, agent string) error {
-	_, err := s.call(ctx, http.MethodPost, answer.Path(adhocPath+"/{}/stop", agent), nil)
-	return err
+func (s service) stop(ctx context.Context, agent, command string) (again bool, err error) {
+	_, err = s.call(ctx, http.MethodPost, answer.Path(adhocPath+"/{}/stop", agent)+answer.Query("command", command), nil)
+	if again = codeOf(err) == codeOtherRun; again || isGone(err) {
+		return again, nil
+	}
+	return false, err
+}
+
+// isGone: the service itself says that it has no such agent. Any other 404 is
+// of something on the way, or of a wrong address. The service has no code for it.
+func isGone(err error) bool {
+	var refused *failure.Error
+	return errors.As(err, &refused) && refused.Status == http.StatusNotFound && strings.Contains(refused.Message, "Ad-hoc agent not found")
 }
 
 func (s service) replace(ctx context.Context, agent string, force bool) (placed, error) {
@@ -194,6 +208,9 @@ func (s service) remove(ctx context.Context, agent string, force bool) (bool, er
 		path += "?force=true"
 	}
 	said, err := s.call(ctx, http.MethodDelete, path, nil)
+	if isGone(err) { // whoever deleted it knows whether the workspace went too
+		return false, nil
+	}
 	return err == nil && said.True("workspaceRemoved"), err
 }
 

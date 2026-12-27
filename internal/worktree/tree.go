@@ -30,6 +30,7 @@ var (
 	qualifiedID    = regexp.MustCompile(`^[a-z0-9][a-z0-9-]*-[0-9]+$`)
 	repositoryName = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]*$`)
 	mavenPart      = regexp.MustCompile(`^[A-Za-z0-9_][A-Za-z0-9._-]*$`)
+	commitHash     = regexp.MustCompile(`^([0-9a-f]{40}|[0-9a-f]{64})$`)
 	repoLocal      = regexp.MustCompile(`-Dmaven\.repo\.local=(\S+)`)
 )
 
@@ -328,6 +329,20 @@ func (t *tree) localCommits(ctx context.Context, path string) ([]string, error) 
 	}
 	out, err := t.in(path).Run(ctx, args...)
 	return repo.Lines(out), err
+}
+
+// upTo are those of the commits that the given one has in its history, itself
+// too. known is false when the clone does not have the given one.
+func (t *tree) upTo(ctx context.Context, path string, commits []string, last string) (held []string, known bool, _ error) {
+	if known, err := t.in(path).Has(ctx, last); err != nil || !known {
+		return nil, false, err
+	}
+	out, err := t.in(path).Run(ctx, "rev-list", "HEAD", "^"+last)
+	if err != nil {
+		return nil, true, err
+	}
+	after := repo.Lines(out)
+	return slices.DeleteFunc(slices.Clone(commits), func(commit string) bool { return slices.Contains(after, commit) }), true, nil
 }
 
 // --- the item's Maven repository
