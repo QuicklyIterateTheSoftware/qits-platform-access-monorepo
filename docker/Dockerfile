@@ -15,8 +15,14 @@ ARG GOPROXY
 ARG GONOSUMDB
 ENV CGO_ENABLED=0 GOTOOLCHAIN=local
 WORKDIR /src
-COPY go.mod go.sum ./
-RUN --mount=type=secret,id=qits-client-id \
+COPY . .
+# The version: the build argument, or the file the release writes, else "dev".
+# The MCP service has the tag telemetry: its exporters would slow every start of the CLI.
+ARG QITS_VERSION
+RUN echo "${QITS_VERSION:-$(cat version 2>/dev/null || echo dev)}" > /version
+RUN --mount=type=cache,target=/root/.cache/go-build \
+    --mount=type=cache,target=/go/pkg/mod \
+    --mount=type=secret,id=qits-client-id \
     --mount=type=secret,id=qits-client-secret \
     set -eu; \
     export GOPROXY="${GOPROXY:-https://registry.qits.$QITS_DOMAIN/artifacts/go/go,https://registry.qits.$QITS_DOMAIN/artifacts/go/golang,off}"; \
@@ -30,19 +36,10 @@ RUN --mount=type=secret,id=qits-client-id \
     status=0; \
     go mod download || status=$?; \
     rm -f /tmp/qits-netrc; \
-    exit "$status"
-COPY . .
-# The version: the build argument, or the file the release writes, else "dev".
-# The MCP service has the tag telemetry: its exporters would slow every start of the CLI.
-ARG QITS_VERSION
-RUN --mount=type=cache,target=/root/.cache/go-build \
-    set -eu; \
-    version="${QITS_VERSION:-$(cat version 2>/dev/null || echo dev)}"; \
-    export GOPROXY=off; \
-    flags="-s -w -X main.version=$version"; \
-    go build -trimpath -ldflags "$flags" -o /out/qits ./cmd/qits; \
-    go build -trimpath -ldflags "$flags" -tags telemetry -o /out/mcp/qits ./cmd/qits; \
-    for one in /out/qits /out/mcp/qits; do test "$($one -V)" = "$version"; $one --help > /dev/null; done
+    [ "$status" = 0 ] || exit "$status"; \
+    GOPROXY=off go build -trimpath -ldflags "-s -w -X main.version=$(cat /version)" -o /out/qits ./cmd/qits; \
+    GOPROXY=off go build -trimpath -ldflags "-s -w -X main.version=$(cat /version)" -tags telemetry -o /out/mcp/qits ./cmd/qits; \
+    for one in /out/qits /out/mcp/qits; do test "$($one -V)" = "$(cat /version)"; $one --help > /dev/null; done
 
 FROM registry.qits.${QITS_DOMAIN}/redhat/ubi9/ubi-minimal:9.6 AS service
 WORKDIR /work
