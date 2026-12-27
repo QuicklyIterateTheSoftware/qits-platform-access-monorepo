@@ -71,6 +71,10 @@ func Ours(info os.FileInfo) bool {
 	return ownedByUs(info) && info.Mode().Perm()&0o022 == 0
 }
 
+// Sync waits until the disk has the file. A test that no crash can hurt has its
+// own: on a busy disk each call takes seconds.
+var Sync = (*os.File).Sync
+
 // Write replaces the file in one step, so a reader never sees half of it and
 // a crash loses neither the old content nor the new.
 func Write(path string, content []byte) error {
@@ -110,7 +114,7 @@ func Swap(path string, content []byte, mode os.FileMode) error {
 		err = temporary.Chmod(mode)
 	}
 	if err == nil {
-		err = temporary.Sync()
+		err = Sync(temporary)
 	}
 	if closed := temporary.Close(); err == nil {
 		err = closed
@@ -122,7 +126,7 @@ func Swap(path string, content []byte, mode os.FileMode) error {
 		return err
 	}
 	if folder, err := os.Open(dir); err == nil {
-		folder.Sync() // not every file system can; the rename is done
+		_ = Sync(folder) // not every file system can; the rename is done
 		folder.Close()
 	}
 	return nil
