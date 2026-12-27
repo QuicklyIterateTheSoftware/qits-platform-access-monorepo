@@ -98,7 +98,7 @@ func (w *workspace) fetch(ctx context.Context, version string, show *pending) er
 }
 
 func (w *workspace) updateLocked(ctx context.Context, agent string, spawn func(...string), show *pending) (began bool, err error) {
-	lock, err := private.Acquire(w.file(".start.lock"))
+	lock, err := w.startLock(ctx)
 	if err != nil {
 		return false, failure.Failedf("Not updated: cannot lock workspace %s: %v", w.id, err)
 	}

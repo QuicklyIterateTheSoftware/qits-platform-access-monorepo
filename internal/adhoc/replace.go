@@ -256,7 +256,7 @@ func (w *workspace) moveTo(ctx context.Context, agent, next string) {
 }
 
 func (w *workspace) moveLocked(ctx context.Context, agent, lease string) error {
-	lock, err := private.Acquire(w.file(".start.lock"))
+	lock, err := w.startLock(ctx)
 	if err != nil {
 		return err
 	}

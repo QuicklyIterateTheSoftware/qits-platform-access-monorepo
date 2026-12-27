@@ -46,7 +46,8 @@ var (
 	waitReport    = time.Minute
 	waitRetry     = 15 * time.Second
 	waitLook      = 5 * time.Second
-	waitRenew     = time.Minute     // between two tries
+	waitRenew     = time.Minute // between two tries
+	waitLock      = 50 * time.Millisecond
 	graceOfLeases = 5 * time.Minute // a longer silence is a reason for the end
 )
 
@@ -103,6 +104,20 @@ func workspaceOf(p *platform.Platform, e *engine, s store, id, leaseID string) (
 }
 
 func (w *workspace) file(kind string) string { return filepath.Join(w.folder, w.id+kind) }
+
+// startLock is for whoever starts or ends the container. The wait for another
+// process ends with the context.
+func (w *workspace) startLock(ctx context.Context) (*private.Lock, error) {
+	for {
+		lock, err := private.TryAcquire(w.file(".start.lock"))
+		if lock != nil || err != nil {
+			return lock, err
+		}
+		if pause(ctx, waitLock); ctx.Err() != nil {
+			return nil, errors.New("another process has had it all the time")
+		}
+	}
+}
 
 func (w *workspace) about() (a kept) {
 	raw, _ := os.ReadFile(w.file(".json"))
@@ -180,7 +195,7 @@ func (w *workspace) here(ctx context.Context) (bool, error) {
 
 // clear removes all that this machine has of a workspace that is gone.
 func (w *workspace) clear(ctx context.Context) error {
-	lock, err := private.Acquire(w.file(".start.lock"))
+	lock, err := w.startLock(ctx)
 	if err != nil {
 		return failure.Failedf("Cannot lock workspace %s: %v", w.id, err)
 	}
@@ -219,7 +234,7 @@ func (w *workspace) runs(found *inspected) bool {
 // up makes sure that the workspace's container runs for the lease. One that
 // runs already is not claimed again: what qits needs of it is in Docker.
 func (w *workspace) up(ctx context.Context, call *handwritten.Call, memory int64) error {
-	lock, err := private.Acquire(w.file(".start.lock"))
+	lock, err := w.startLock(ctx)
 	if err != nil {
 		return failure.Failedf("Cannot lock workspace %s: %v", w.id, err)
 	}
@@ -412,7 +427,7 @@ func (w *workspace) away(ctx context.Context) {
 // another run has taken its place. With gone, the container was seen ended or
 // removed: one that runs by now is another one.
 func (w *workspace) finish(ctx context.Context, state, why string, exit *int, gone bool) error {
-	lock, err := private.Acquire(w.file(".start.lock"))
+	lock, err := w.startLock(ctx)
 	if err != nil {
 		return failure.Failedf("Cannot lock workspace %s: %v", w.id, err)
 	}
@@ -427,6 +442,9 @@ func (w *workspace) finish(ctx context.Context, state, why string, exit *int, go
 		}
 	}
 	w.away(ctx)
+	if ctx.Err() != nil { // the container may run on, and its background process has to watch it
+		return failure.Failedf("there was no time to stop its container")
+	}
 	a = w.about()
 	a.Ended = why
 	if err := w.keep(a); err != nil {

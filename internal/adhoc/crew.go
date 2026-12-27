@@ -12,7 +12,6 @@ import (
 
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/failure"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/handwritten"
-	"qits.wohlben.eu/qits-platform-access-monorepo/internal/private"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/safetext"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/update"
 )
@@ -93,7 +92,6 @@ type opened struct {
 	source source
 	list   bool   // the person sees the agents of the workspace too
 	news   string // what the heading says of it
-	again  bool   // it was started: a stop from before says nothing of it any more
 	err    error
 
 	restart *handwritten.Restart // instead of an agent
@@ -269,7 +267,6 @@ func (c *crew) ready(ctx context.Context, now *workspace, want placed, from sour
 		return opened{at: want, site: away{c.l.call.Platform}, source: from, err: err}
 	}
 	var err error
-	again := false
 	if want.ID == "" {
 		now.syncIfRunning(ctx)
 		show.says("The platform registers it")
@@ -282,9 +279,10 @@ func (c *crew) ready(ctx context.Context, now *workspace, want placed, from sour
 		}
 	} else if !want.Running || want.Command == "" {
 		now.syncIfRunning(ctx)
-		again = true
 		show.says("The platform starts it")
-		at, err = c.l.all.start(ctx, want.ID)
+		if at, err = c.l.all.start(ctx, want.ID); err == nil { // also when the person has gone to another one since
+			c.forgets(want.ID, at.Command)
+		}
 	}
 	if err != nil {
 		return fail(err)
@@ -300,7 +298,7 @@ func (c *crew) ready(ctx context.Context, now *workspace, want placed, from sour
 		}
 	}
 	from, err = c.l.sourceOf(ctx, at, from)
-	return opened{at: at, site: where, source: from, again: again, err: err}
+	return opened{at: at, site: where, source: from, err: err}
 }
 
 // comes waits until the agent's harness runs, and shows what the container does
@@ -341,7 +339,7 @@ func (l *local) sourceOf(ctx context.Context, at placed, before source) (source,
 // way to one with a new daemon (qits-4990). The process that replaced it holds
 // the lock until the new container runs.
 func (c *crew) moved(ctx context.Context, w *workspace, at placed, show *pending) (placed, *workspace, error) {
-	lock, err := private.Acquire(w.file(".start.lock"))
+	lock, err := w.startLock(ctx)
 	if err != nil {
 		return at, nil, err
 	}
@@ -399,7 +397,7 @@ func (a *agent) turn(next opened) {
 	c.farewell = ""
 	a.owner, a.guard = false, guard{}
 	a.pasting, a.waited, a.began = false, nil, false
-	c.forgets(at.ID, next.again)
+	c.forgets(at.ID, at.Command) // it may have been started elsewhere
 	c.at, c.opening, c.over, c.entered, a.wait = at, false, false, at.Workspace, nil
 	c.last[at.Workspace] = at.ID
 	delete(c.known, at.ID)
