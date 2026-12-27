@@ -6,6 +6,9 @@ state a project with no work
 $ qits work list --project 00000000-0000-4000-8000-000000000001
 state two projects with open issues
 $ qits work list --archetype ISSUE --status OPEN
+# What an agent holds, in every project.
+state work of two projects that one agent holds
+$ qits work list --assigned-to-me
 state no entity with the given id
 $ qits work details --entity 00000000-0000-4000-8000-000000000001
 # Work whose holder is gone.

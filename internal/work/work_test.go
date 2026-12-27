@@ -38,12 +38,20 @@ func asked(t *testing.T, w *clitest.World, stdin, line string, want []string, te
 func TestList(t *testing.T) {
 	const me = "GET /workspaces/api/agents/me"
 	w := clitest.New(t, Commands, "GET /projects/api/projects/qits/work", `{"entities":[`+full+`,`+plain+`]}`,
-		me, `{"id":"a1","name":"developer","projectId":"p1","project":"qits"}`)
+		me, `{"id":"a1","name":"developer","projectId":"p1","project":"qits"}`,
+		"GET /projects/api/work", `{"entities":[{"qualifiedId":"qits-22","projectSlug":"qits","archetype":"EPIC","status":"REPORTED","title":"Second"},`+
+			`{"qualifiedId":"nodes-32","projectSlug":"nodes","archetype":"TICKET","status":"REFINED","title":"Third"}]}`)
 	asked(t, w, "", "work list --project qits --archetype epic --status refined --parent qits-9 --tag x --outcome duplicate --by-priority --limit 3",
 		[]string{"GET /projects/api/projects/qits/work?archetype=EPIC&status=REFINED&parent=qits-9&outcome=DUPLICATE&tag=x&order=priority&limit=3"},
 		"ID       ARCHETYPE  STATUS               BLOCKED  NEEDS", "qits-1   TICKET     DROPPED (DUPLICATE)  yes      qits-3@DONE, qits-4@DONE, a-rr-9@FINALIZED, nodes/app:ticket/nodes-1@LIVE, nodes/app:b@LIVE (cannot be met), 2099-01-01 09:00:00 UTC  reserved for human  dev       First",
 		"qits-22  EPIC       REPORTED             -        -")
-	asked(t, w, "", "work list --assigned-to-me", []string{me, "GET /projects/api/projects/qits/work?assigneeId=a1&active=true"}, "qits-22")
+	asked(t, w, "", "work list --assigned-to-me", []string{me, "GET /projects/api/work?assigneeId=a1&active=true"}, "qits-22   EPIC", "nodes-32  TICKET")
+	asked(t, w, "", "work list --assigned-to-me --archetype ticket --status refined --by-priority --limit 5",
+		[]string{me, "GET /projects/api/work?archetype=TICKET&status=REFINED&assigneeId=a1&active=true&order=priority&limit=5"}, "nodes-32")
+	asked(t, w, "", "work list --assigned-to-me --project qits --parent qits-9 --outcome duplicate --tag x",
+		[]string{me, "GET /projects/api/projects/qits/work?parent=qits-9&outcome=DUPLICATE&tag=x&assigneeId=a1&active=true"})
+	asked(t, w, "", "work list --assigned-to-me --parent qits-9 --outcome duplicate --tag x",
+		[]string{me, "GET /projects/api/work?parent=qits-9&outcome=DUPLICATE&tag=x&assigneeId=a1&active=true"})
 	asked(t, w, "", "work list --unassigned", []string{me, "GET /projects/api/projects/qits/work?unassigned=true"})
 	asked(t, w, "", "work list --assignee x --project qits -o json", []string{"GET /projects/api/projects/qits/work?assignee=x"}, `"title" : "First"`, `\u001B[31m`)
 	// The issues of all projects (qits-5417); no other archetype, and not with a filter that means the agent's own project.
@@ -56,7 +64,7 @@ func TestList(t *testing.T) {
 	for line, says := range map[string]string{
 		"--archetype ticket":             "Name the project",
 		"--status OPEN":                  "Name the project",
-		"":                               "Name the project: --project <id, slug or name>. Only --archetype ISSUE lists all projects without it.\n",
+		"":                               "Name the project: --project <id, slug or name>. Only --archetype ISSUE and --assigned-to-me list all projects without it.\n",
 		"--assigned-to-me --assignee x":  "exclude each other",
 		"--assigned-to-me --unassigned":  "exclude each other",
 		"--assignee x --unassigned":      "exclude each other",
@@ -70,16 +78,28 @@ func TestList(t *testing.T) {
 	for answer, want := range map[string][3]string{
 		"404 {}":                     {"--assigned-to-me is for a project's long-running agent", "does not know this caller"},
 		`{"project":"p"}`:            {"without the agent's id", "501"},
-		`{"id":"a","projectId":"p"}`: {"without the agent's project", "does not know this caller"},
+		`{"id":"a","projectId":"p"}`: {"/projects/api/work?assigneeId=a&active=true answered HTTP 501", "does not know this caller"},
 	} {
 		w := clitest.New(t, Commands, me, answer)
-		w.Want("", "work list --assigned-to-me", 2, want[0])
+		exit := 2
+		if strings.Contains(want[0], "HTTP") { // a caller without a project is asked about all of them
+			exit = 1
+		}
+		w.Want("", "work list --assigned-to-me", exit, want[0])
 		_, errs, _ := w.Run("", "work list --unassigned")
 		if !strings.Contains(errs, want[1]) {
 			t.Errorf("%s: %s", answer, errs)
 		}
 	}
 	clitest.New(t, Commands, me, "500 {}").Want("", "work list --assigned-to-me", 1, "HTTP 500")
+	// What cannot be read is never "you hold nothing".
+	for answer, says := range map[string]string{
+		"404 {}": "answered HTTP 404, so qits-projects is older than this qits", "405 {}": "answered HTTP 405, so qits-projects is older",
+		"500 {}": "HTTP 500", `{}`: "without a list of items", `{"entities":null}`: "without a list of items",
+	} {
+		w := clitest.New(t, Commands, me, `{"id":"a1"}`, "GET /projects/api/work", answer)
+		w.Want("", "work list --assigned-to-me", 1, says, "!Nothing to show", "!ARCHETYPE")
+	}
 	clitest.New(t, Commands).Want("", "work list --project x", 1, "HTTP 501")
 }
 
@@ -100,8 +120,9 @@ func TestDetailsNameTheCreator(t *testing.T) {
 func TestDetails(t *testing.T) {
 	answers := []string{"GET " + one, full, "GET " + one + "/comments", `{"entries":[{"comment":{"id":"c1","author":"a","authorAgentOf":"qits-5","body":"x\ny"}},{"comment":{"author":"b","authorName":"Bea"}},{}]}`,
 		"GET " + one + "/children", `{"children":[` + plain + `]}`, "GET /projects/api/projects/p1/work", `{"entities":[{"qualifiedId":"qits-5","supersededByQualifiedId":"qits-1"},{"qualifiedId":"qits-6","supersededByQualifiedId":"qits-16","supersededBy":"u1"},{"qualifiedId":"qits-7"}]}`}
-	w := clitest.New(t, Commands, answers...)
-	reads := []string{"GET " + one, "GET " + one + "/comments", "GET " + one + "/children", "GET /projects/api/projects/p1/work?supersededBy=qits-1"}
+	w := clitest.New(t, Commands, append(answers[:8:8], "GET /projects/api/projects", `{"entries":[{"project":{"slug":"p1"}}]}`)...)
+	reads := []string{"GET " + one, "GET " + one + "/comments", "GET " + one + "/children", "GET /projects/api/projects/p1/work?supersededBy=qits-1",
+		"GET /projects/api/projects"}
 	asked(t, w, "", "work --entity qits-1 details", reads, "TICKET qits-1\n", "parent        qits-0\n", "repository    a-service\n", "!u0", "!r1", "status        DROPPED (DUPLICATE)\n",
 		"blocked       yes: no disk (by qits-8), agent waiting\n", "needs         qits-3 at DONE (now REFINED)\n              qits-4 at DONE\n              a-rr-9 at FINALIZED (now PENDING)\n"+
 			"              nodes/app:ticket/nodes-1 at LIVE (in no release request yet)\n              nodes/app:b at LIVE (can no longer be met: it was deleted)\n"+
@@ -161,6 +182,19 @@ func TestGiveUpABranch(t *testing.T) {
 		if len(sent) != 1 {
 			t.Errorf("%s is sent %d times", status, len(sent)) // a person sends it again, not the command
 		}
+	}
+}
+
+// An item of another project can name this one as its supersededBy.
+func TestDetailsCloseAcrossProjects(t *testing.T) {
+	answers := []string{"GET " + one, `{"qualifiedId":"qits-1","projectSlug":"qits"}`, "GET " + one + "/comments", `{}`, "GET " + one + "/children", `{}`,
+		"GET /projects/api/projects/qits/work", `{"entities":[]}`,
+		"GET /projects/api/projects", `{"entries":[{"project":{"slug":"qits"}},{"project":{"slug":"nodes"}}]}`}
+	other := "GET /projects/api/projects/nodes/work"
+	w := clitest.New(t, Commands, append(answers, other, `{"entities":[{"qualifiedId":"nodes-4","supersededByQualifiedId":"qits-1"}]}`)...)
+	w.Want("", "work details --entity qits-1", 0, "Closes (1):\n", "\nnodes-4 ")
+	for _, broken := range [][]string{append(answers, other, "500 {}"), append(answers[:8:8], "GET /projects/api/projects", "500 {}"), append(answers[:8:8], "GET /projects/api/projects", `{}`)} {
+		clitest.New(t, Commands, broken...).Want("", "work details --entity qits-1", 0, "The items this one closes could not be read: ", "Closes: could not be read.\n")
 	}
 }
 

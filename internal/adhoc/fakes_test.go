@@ -584,7 +584,7 @@ func (c *cloud) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			c.patched = append(c.patched, r.Header.Get("Content-Type")+" "+string(raw))
 		}
 		answer(200, map[string]any{"qualifiedId": "qits-5", "assignee": c.assignee})
-	case strings.HasPrefix(r.URL.Path, "/projects/api/projects") && strings.HasSuffix(r.URL.Path, "/work"):
+	case r.Method == http.MethodGet && r.URL.Path == "/projects/api/work": // of every project
 		item := func(id, status string) any {
 			return map[string]any{"qualifiedId": id, "status": status, "title": "A title", "assigneeType": "AGENT", "assigneeId": r.URL.Query().Get("assigneeId")}
 		}

@@ -8,6 +8,7 @@ package resolve
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net/http"
 	"regexp"
 	"slices"
@@ -130,6 +131,24 @@ func withIDs(found []*answer.Value) string {
 // is a slug and entityId a qualified id. Any other caller gets the service's 404.
 func Me(ctx context.Context, p *platform.Platform) (*answer.Value, error) {
 	return answer.Get(ctx, p, "workspaces", "/workspaces/api/agents/me")
+}
+
+// Held are the work items of one assignee in every project. query is that of
+// GET /projects/api/work, with its "?". An answer that does not list them is an
+// error: it never means that the assignee holds nothing.
+func Held(ctx context.Context, p *platform.Platform, query string) (*answer.Value, error) {
+	found, err := answer.Get(ctx, p, "projects", "/projects/api/work"+query)
+	var refused *failure.Error
+	switch {
+	case errors.As(err, &refused) && (refused.Status == http.StatusNotFound || refused.Status == http.StatusMethodNotAllowed):
+		return nil, &failure.Error{Exit: failure.Failed, Status: refused.Status, Message: fmt.Sprintf("The work of every project cannot be listed: "+
+			"GET /projects/api/work answered HTTP %d, so qits-projects is older than this qits. What is held is not known; try again later.", refused.Status)}
+	case err != nil:
+		return nil, err
+	case !found.At("entities").IsList():
+		return nil, failure.Failedf("GET /projects/api/work answered without a list of items. What is held is not known.")
+	}
+	return found, nil
 }
 
 var uuid = regexp.MustCompile(`^[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$`)
