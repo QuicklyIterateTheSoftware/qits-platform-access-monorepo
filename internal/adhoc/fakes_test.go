@@ -63,12 +63,13 @@ type docker struct {
 	named   map[string]string // the directory that a volume names
 	helped  []string          // the containers that ran as root
 	exits   []int             // of the next fillings, which then do nothing
+	real    bool              // host has a mirror; else what runs as root only succeeds
 }
 
 func newDocker(t *testing.T) (*docker, string) {
 	t.Helper()
 	d := &docker{boxes: map[string]*box{}, volumes: map[string]map[string][]byte{}, images: map[string]bool{testImage: true}, refuse: map[string]string{}, port: "1", loose: map[string][]byte{}, host: t.TempDir(), named: map[string]string{}}
-	d.mirror() // of an older runner, for there is no /srv/qits
+	d.mirror()
 	folder, err := os.MkdirTemp("", "adhoc") // a socket's path is short
 	if err != nil {
 		t.Fatal(err)
@@ -103,6 +104,9 @@ func mountsOf(b *box) (out []map[string]any) {
 // help runs the command of a container that has directories of the machine,
 // for real, on those of the test. It says what Docker does when one is missing.
 func (d *docker) help(name string, b *box) string {
+	if !d.real {
+		return ""
+	}
 	words := []string{}
 	for _, word := range b.body["Entrypoint"].([]any) {
 		words = append(words, word.(string))

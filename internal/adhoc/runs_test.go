@@ -393,7 +393,7 @@ func TestALockThatIsHeldWhenQitsCloses(t *testing.T) {
 				answersInTheList(t, p, "y")
 				eventually(t, "the deletion", func() bool { there, _ := b.there("agent-two"); return !there })
 				p.types("\x1d")
-				want = "It is not known whether this machine still has something of its workspace"
+				want = "still has something of its workspace: the container qits-adhoc-ws-7, the volumes qits-adhoc-ws-7-files and qits-adhoc-ws-7-home, and the directory /srv/qits/workspaces/ws-7."
 			} else {
 				p.types("Q")
 			}
@@ -425,7 +425,7 @@ func TestTheLastAgentWasDeletedElsewhere(t *testing.T) {
 	if err := result(t, done); err != nil { // nobody is left to show
 		t.Error(err)
 	}
-	b.contains(t, nil, "this machine still has its files. This deletes them: docker volume rm qits-adhoc-ws-7-files qits-adhoc-ws-7-home")
+	b.contains(t, nil, "this machine still has its files. This deletes them: docker volume rm qits-adhoc-ws-7-files qits-adhoc-ws-7-home && docker run --rm ")
 }
 
 // Docker does not answer while qits looks whether the harness goes on. That is

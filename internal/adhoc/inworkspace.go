@@ -473,7 +473,12 @@ func (l *local) leftBehind(ctx context.Context, w *workspace) error {
 	if here, err := w.here(ctx); err != nil || !here {
 		return nil
 	}
-	return failure.Failedf("Its workspace %s was deleted elsewhere, and this machine still has its files. This deletes them: docker volume rm %s %s", w.id, w.filesVolume(), w.homeVolume())
+	command := "docker volume rm " + w.filesVolume() + " " + w.homeVolume()
+	filler := w.about().Filler
+	if _, path, err := w.engine.volume(ctx, w.filesVolume()); filler != "" || err == nil && path != "" { // the volume only names them
+		command += " && " + w.directoryByHand(filler)
+	}
+	return failure.Failedf("Its workspace %s was deleted elsewhere, and this machine still has its files. This deletes them: %s", w.id, command)
 }
 
 // record is what the heading has to know from an earlier run.

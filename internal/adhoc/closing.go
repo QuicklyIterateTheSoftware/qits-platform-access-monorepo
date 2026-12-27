@@ -10,6 +10,7 @@ import (
 	"syscall"
 	"time"
 
+	"qits.wohlben.eu/qits-integrations-golib/workspacefill"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/failure"
 )
 
@@ -67,7 +68,7 @@ func (e errand) bad() string {
 		return "It is not known whether " + name + " is deleted. `qits agents adhoc list` shows it if not."
 	case clearing:
 		box := prefix + e.of.Workspace
-		return name + " is deleted. It is not known whether this machine still has something of its workspace: the container " + box + ", and the volumes " + box + "-files and " + box + "-home."
+		return name + " is deleted. It is not known whether this machine still has something of its workspace: the container " + box + ", the volumes " + box + "-files and " + box + "-home, and the directory " + workspacefill.Directory(e.of.Workspace) + "."
 	}
 	return name + " is deleted, but work items may still be assigned to it."
 }

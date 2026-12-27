@@ -2,12 +2,11 @@ package adhoc
 
 import (
 	"context"
+	"crypto/rand"
 	"errors"
-	"fmt"
 	"io"
 	"net/http"
 	"net/url"
-	"os"
 	"regexp"
 	"slices"
 	"strings"
@@ -35,11 +34,9 @@ const (
 	fillLimit   = 8 * time.Minute // up to 4 of them it waits for another filling
 	fillMemory  = 2 << 30
 
-	// The exit codes of lookScript.
-	lookLacks = 3
-	lookOld   = 4
+	lookLacks = 3 // the exit code of lookScript
 	// lookScript says whether the mirror's directory is there and holds the wrappers.
-	lookScript = `cd "$1" 2>/dev/null || exit 4
+	lookScript = `cd "$1" 2>/dev/null || exit 3
 shift
 for one; do [ -d "$one.git/objects" ] || exit 3; done`
 
@@ -62,7 +59,7 @@ var (
 		"  2. `qits targets update --target <name of this machine> --git-mirror on` starts the mirror. The first time it takes some minutes to fill.\n" +
 		"If the runner is here already, the second step is enough. If it is being updated just now, try again in a few minutes.\n" +
 		"Workspaces that are on this machine already need no mirror: `qits agents adhoc restore` opens their agents.\n" + elsewhere)
-	errMirrorFills = failure.Failedf("The git mirror of this machine does not have all projects yet, and a new workspace gets its repositories from it. A new mirror takes some minutes to fill: try again then.\n%s", elsewhere)
+	errMirrorFills = failure.Failedf("The git mirror of this machine does not have all projects yet, and a new workspace gets its repositories from it. One that is new, or was reset, takes some minutes to fill: try again then. If it stays like this, the platform's runner on this machine may be too old: `qits targets list` shows its version.\n%s", elsewhere)
 )
 
 // mirrorImage is the image of this machine's git mirror, "" without a mirror.
@@ -85,9 +82,8 @@ func (e *engine) mirrorImage(ctx context.Context) (string, error) {
 	return "", nil
 }
 
-// mirrored are the projects to link from this machine's mirror. None without an
-// error: the runner is older than the CLI, and its mirror still is in a volume of
-// Docker, from which nothing can be linked.
+// mirrored are the projects to link from this machine's mirror. Without a
+// mirror that has them all it is an error: no mirror, no workspace.
 func (e *engine) mirrored(ctx context.Context, p *platform.Platform) ([]workspacefill.Project, error) {
 	image, err := e.mirrorImage(ctx)
 	if err != nil {
@@ -104,14 +100,12 @@ func (e *engine) mirrored(ctx context.Context, p *platform.Platform) ([]workspac
 	for _, one := range projects {
 		command = append(command, one.ID+"/"+one.Wrapper)
 	}
-	exit, said, err := e.asRoot(ctx, helperLimit, fmt.Sprintf("%slook-%d", prefix, os.Getpid()), image, []any{directory("", workspacefill.Root, workspacefill.Root, true)}, command...)
+	exit, said, err := e.asRoot(ctx, helperLimit, prefix+"look-"+strings.ToLower(rand.Text()), image, []any{directory("", workspacefill.Root, workspacefill.Root, true)}, command...)
 	switch {
-	case errors.Is(err, errNoDirectory) || err == nil && exit == lookOld:
-		return nil, nil
+	case errors.Is(err, errNoDirectory) || err == nil && exit == lookLacks:
+		return nil, errMirrorFills
 	case err != nil:
 		return nil, failure.Failedf("Cannot look into the git mirror of this machine: %v", err)
-	case exit == lookLacks:
-		return nil, errMirrorFills
 	case exit != 0:
 		return nil, failure.Failedf("Cannot look into the git mirror of this machine: %s", said)
 	}
@@ -234,13 +228,6 @@ func (w *workspace) prepareFiles(ctx context.Context, call *handwritten.Call, s 
 			return failed(err)
 		}
 	}
-	if projects == nil { // Docker makes the volume with the container
-		if err := w.keepFiller("", false); err != nil {
-			return err
-		}
-		call.Warn("The git mirror of this machine is of an older runner, so the workspace gets its repositories from the platform. That takes longer.")
-		return nil
-	}
 	command, err := workspacefill.Command(w.id, s.env["QITS_WORKSPACE_DAEMON_GIT_BASE_URL"], projects)
 	if err != nil {
 		return failed(err)
@@ -253,7 +240,7 @@ func (w *workspace) prepareFiles(ctx context.Context, call *handwritten.Call, s 
 	var said string
 	for try := 1; ; try++ {
 		if err := w.alive(ctx, func() (err error) {
-			exit, said, err = w.engine.asRoot(ctx, fillLimit, w.name+"-fill", s.image, []any{directory("", workspacefill.Root, workspacefill.Root, false)}, command...)
+			exit, said, err = w.engine.asRoot(ctx, fillLimit, w.fillBox(), s.image, []any{directory("", workspacefill.Root, workspacefill.Root, false)}, command...)
 			return err
 		}); err != nil {
 			return failed(err)
@@ -302,13 +289,31 @@ func (w *workspace) keepFiller(image string, filled bool) error {
 	return nil
 }
 
+// fillBox is the container that fills the directory.
+func (w *workspace) fillBox() string { return w.name + "-fill" }
+
+// directoryByHand is the command by which a person deletes the workspace's
+// directory. It names the volume's options, for -v may mean another file system.
+func (w *workspace) directoryByHand(image string) string {
+	if !imageForm.MatchString(image) {
+		image = "alpine"
+	}
+	return "docker run --rm --user 0 --network none --entrypoint rm --mount type=volume,dst=/w,volume-driver=local,volume-opt=type=none,volume-opt=o=bind,volume-opt=device=" +
+		workspacefill.Workspaces + " " + image + " -rf /w/" + w.id + " /w/." + w.id + ".part"
+}
+
 // erase deletes the workspace's directory. The files are root's, and may be on
 // another file system than the person's, so a container does it.
 func (w *workspace) erase(ctx context.Context, image string) error {
 	path := workspacefill.Directory(w.id)
+	filler := image
 	err := func() error {
 		image, err := w.helperImage(ctx, image)
 		if err != nil {
+			return err
+		}
+		// One whose qits was killed goes on, and would bring the directory back.
+		if err := w.engine.remove(ctx, w.fillBox()); err != nil {
 			return err
 		}
 		// The other one is what a filling that broke off leaves.
@@ -322,12 +327,14 @@ func (w *workspace) erase(ctx context.Context, image string) error {
 			if err == nil && exit != 0 {
 				err = errors.New(safetext.Line(said))
 			}
-			return err
+			if err != nil {
+				return err
+			}
 		}
 		return nil
 	}()
 	if err != nil {
-		return failure.Failedf("Cannot delete %s, the files of workspace %s: %v", path, w.id, err)
+		return failure.Failedf("Cannot delete %s, the files of workspace %s: %v\nThis deletes them: %s", path, w.id, err, w.directoryByHand(filler))
 	}
 	return nil
 }

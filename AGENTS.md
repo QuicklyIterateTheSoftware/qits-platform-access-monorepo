@@ -308,8 +308,7 @@ package does not build. `QITS_GOLDEN_UPDATE=true go test ./internal/nodes/pact` 
   machine, in `/srv/qits/workspaces/<id>`. The volume `qits-adhoc-<id>-files` only names that directory; one made before
   is a volume of Docker's own, and keeps working. A container fills and deletes the directory, with `workspacefill` of
   qits-integrations-golib and with `eraseScript`. qits never opens `/srv` itself: with Docker Desktop it is not on the
-  person's file system. A directory that is gone is never filled anew without `restore --refill`. No mirror, no workspace; only a mirror of an older runner, still in a volume, lets the
-  workspace's daemon clone as before. That exception (`mirrored` answers nothing) goes once all runners have moved.
+  person's file system. A directory that is gone is never filled anew without `restore --refill`. No mirror, no workspace.
 - **Only Claude Code renews Claude's login.** qits reads `~/.claude/.credentials.json` and never writes it.
   When its end is near, qits runs `claude auth status --text`, which renews in the last five minutes and asks
   no model (tried with 2.1.337 and 2.1.356; Claude's documentation does not say it).

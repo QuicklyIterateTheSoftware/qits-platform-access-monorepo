@@ -2,6 +2,7 @@ package adhoc
 
 import (
 	"encoding/json"
+	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -22,6 +23,7 @@ func (b *bench) moved(t *testing.T) {
 			t.Fatalf("git %v: %v: %s", args, err, out)
 		}
 	}
+	b.docker.do(func() { b.docker.real = true })
 	mirror, work := b.host("/srv/qits/mirror/githost/p1"), t.TempDir()
 	if err := os.MkdirAll(b.host("/srv/qits/workspaces"), 0o700); err != nil {
 		t.Fatal(err)
@@ -188,7 +190,9 @@ func TestNoMirrorNoWorkspace(t *testing.T) {
 		"only images": {func(b *bench) {
 			b.docker.boxes[mirrorBox].body["HostConfig"] = map[string]any{}
 		}, "--git-mirror on"},
-		"it fills": {func(b *bench) { _ = os.RemoveAll(b.host("/srv/qits/mirror/githost/p1/qits-qits.git")) }, "does not have all projects yet"},
+		"no /srv/qits": {func(b *bench) { _ = os.RemoveAll(b.host("/srv/qits")) }, "does not have all projects yet"},
+		"it is reset":  {func(b *bench) { _ = os.RemoveAll(b.host("/srv/qits/mirror/githost")) }, "does not have all projects yet"},
+		"it fills":     {func(b *bench) { _ = os.RemoveAll(b.host("/srv/qits/mirror/githost/p1/qits-qits.git")) }, "does not have all projects yet"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			b := newBench(t, nobody)
@@ -211,33 +215,108 @@ func TestNoMirrorNoWorkspace(t *testing.T) {
 	}
 }
 
-// The CLI may be newer than the runner: then all goes on as before.
-func TestAMirrorOfAnOlderRunner(t *testing.T) {
-	for name, runs := range map[string]string{"no /srv/qits": "", "no mirror in it": "/srv/qits/workspaces"} {
-		t.Run(name, func(t *testing.T) {
-			b := newBench(t, nobody)
-			if err := os.MkdirAll(b.host(runs), 0o700); err != nil {
-				t.Fatal(err)
-			}
-			w := b.workspace(t, "ws-7", "l1")
-			if err := w.up(t.Context(), b.call, 0); err != nil || !strings.Contains(b.errs.String(), "of an older runner") {
-				t.Fatal(err, b.errs)
-			}
-			if b.docker.volumes[w.filesVolume()] == nil || b.docker.named[w.filesVolume()] != "" || b.has("/srv/qits/workspaces/ws-7") || w.about().Filler != "" {
-				t.Error("it is no volume of Docker's own")
-			}
-			// It keeps the volume when the mirror moves, and goes without a helper.
-			b.moved(t)
-			w.away(t.Context())
-			again := b.workspace(t, "ws-7", "l2")
-			helped := len(b.docker.helped)
-			if err := again.up(t.Context(), b.call, 0); err != nil || b.docker.named[w.filesVolume()] != "" {
-				t.Error(err)
-			}
-			if err := again.clear(t.Context()); err != nil || len(b.docker.volumes) != 0 || len(b.docker.helped) != helped {
-				t.Error(err, b.docker.volumes, b.docker.helped)
-			}
-		})
+// A workspace of before keeps its volume of Docker's own, also with the mirror
+// off, and nothing below /srv/qits is touched for it.
+func TestAWorkspaceOfBeforeKeepsItsVolume(t *testing.T) {
+	b := newBench(t, nobody)
+	b.moved(t)
+	w := b.workspace(t, "ws-7", "l1")
+	b.docker.do(func() {
+		b.docker.volumes[w.filesVolume()] = map[string][]byte{"/workspace/work": []byte("mine")}
+		delete(b.docker.boxes, mirrorBox)
+	})
+	for _, lease := range []string{"l1", "l2"} { // it is restored, stopped, and restored
+		again := b.workspace(t, "ws-7", lease)
+		if err := again.up(t.Context(), b.call, 0); err != nil || b.docker.file(w.filesVolume(), "/workspace/work") != "mine" || again.about().Filler != "" {
+			t.Fatal(err, b.docker.volumes)
+		}
+		if err := again.finish(t.Context(), stateExited, "stopped", nil, false); err != nil || b.docker.volumes[w.filesVolume()] == nil {
+			t.Fatal(err)
+		}
+	}
+	if err := w.clear(t.Context()); err != nil || len(b.docker.volumes) != 0 || len(b.docker.helped) != 0 || b.has("/srv/qits/workspaces/ws-7") {
+		t.Error(err, b.docker.volumes, b.docker.helped)
+	}
+}
+
+// qits was killed while it filled a workspace: the container goes on, and must
+// not bring back what is deleted. Nor does what is half done stay.
+func TestAFillingWhoseQitsWasKilled(t *testing.T) {
+	b := newBench(t, nobody)
+	b.moved(t)
+	w := b.workspace(t, "ws-7", "l1")
+	if err := w.keepFiller(testImage, false); err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"ws-7", ".ws-7.part", ".ws-8.part"} {
+		if err := os.MkdirAll(b.host("/srv/qits/workspaces/"+name+"/base"), 0o700); err != nil {
+			t.Fatal(err)
+		}
+	}
+	b.docker.do(func() { b.docker.boxes[w.name+"-fill"] = &box{running: true, body: map[string]any{}} })
+	if err := w.clear(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	if b.docker.box(w.name+"-fill") != nil {
+		t.Error("the filling goes on")
+	}
+	if b.has("/srv/qits/workspaces/ws-7") || b.has("/srv/qits/workspaces/.ws-7.part") || !b.has("/srv/qits/workspaces/.ws-8.part") {
+		t.Error("its own files go, and no other")
+	}
+}
+
+// The next start after that begins the filling anew.
+func TestAnInterruptedFillingIsDoneAgain(t *testing.T) {
+	b := newBench(t, nobody)
+	b.moved(t)
+	w := b.workspace(t, "ws-7", "l1")
+	if err := w.keepFiller(testImage, false); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(b.host("/srv/qits/workspaces/.ws-7.part/base/qits"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := w.up(t.Context(), b.call, 0); err != nil || !b.has("/srv/qits/workspaces/ws-7/base/qits/.git") || b.has("/srv/qits/workspaces/.ws-7.part") {
+		t.Error(err)
+	}
+}
+
+// Two at once on one machine: the lock of the filling has one wait for the other.
+func TestTwoWorkspacesAtOnce(t *testing.T) {
+	b := newBench(t, nobody)
+	b.moved(t)
+	done := make(chan error, 2)
+	for _, id := range []string{"ws-7", "ws-8"} {
+		w, call := b.workspace(t, id, "l-"+id), *b.call
+		call.Err = io.Discard
+		go func() { done <- w.up(t.Context(), &call, 0) }()
+	}
+	for range 2 {
+		if err := <-done; err != nil {
+			t.Error(err)
+		}
+	}
+	for _, id := range []string{"ws-7", "ws-8"} {
+		if !b.has("/srv/qits/workspaces/"+id+"/base/qits/components/a/.git") || b.docker.named["qits-adhoc-"+id+"-files"] != "/srv/qits/workspaces/"+id {
+			t.Error(id, "is not whole")
+		}
+	}
+}
+
+// Its last agent was deleted elsewhere: the volume only names the files, so the
+// person needs a command for the directory too.
+func TestADirectoryLeftBehind(t *testing.T) {
+	b := newBench(t, nobody)
+	b.moved(t)
+	w := b.workspace(t, "ws-7", "l1")
+	if err := w.up(t.Context(), b.call, 0); err != nil {
+		t.Fatal(err)
+	}
+	l := &local{call: b.call, engine: w.engine, all: service{b.call.Platform}}
+	err := l.leftBehind(t.Context(), w)
+	if err == nil || !strings.Contains(err.Error(), "docker volume rm qits-adhoc-ws-7-files qits-adhoc-ws-7-home && docker run --rm --user 0 ") ||
+		!strings.Contains(err.Error(), "volume-opt=device=/srv/qits/workspaces "+testImage+" -rf /w/ws-7 /w/.ws-7.part") {
+		t.Error(err)
 	}
 }
 
