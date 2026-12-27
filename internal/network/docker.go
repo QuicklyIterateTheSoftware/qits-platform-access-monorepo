@@ -23,7 +23,7 @@ const (
 )
 
 // The time a docker call may take: a pull may move a whole image.
-var (
+const (
 	dockerLimit = time.Minute
 	pullLimit   = 10 * time.Minute
 )
