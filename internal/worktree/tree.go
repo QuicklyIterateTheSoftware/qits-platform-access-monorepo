@@ -28,6 +28,7 @@ const main = "refs/remotes/origin/main"
 
 var (
 	qualifiedID    = regexp.MustCompile(`^[a-z0-9][a-z0-9-]*-[0-9]+$`)
+	projectSlug    = regexp.MustCompile(`^[a-z0-9]([a-z0-9-]*[a-z0-9])?$`)
 	repositoryName = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]*$`)
 	mavenPart      = regexp.MustCompile(`^[A-Za-z0-9_][A-Za-z0-9._-]*$`)
 	commitHash     = regexp.MustCompile(`^([0-9a-f]{40}|[0-9a-f]{64})$`)
@@ -45,7 +46,7 @@ type tree struct {
 }
 
 // open refuses where the commands are turned off, before anything is read.
-func open(call *handwritten.Call) (*tree, error) {
+func open(ctx context.Context, call *handwritten.Call) (*tree, error) {
 	env := call.Platform.Env
 	if off := strings.TrimSpace(env["QITS_WORKTREE_COMMANDS"]); slices.Contains([]string{"false", "0", "off", "no"}, strings.ToLower(off)) {
 		return nil, failure.Usagef("qits worktree is turned off here: QITS_WORKTREE_COMMANDS=%s. This container works items in per-ticket workspaces (the delivery desk, a refinement room); nothing was read or changed.", safetext.Line(off))
@@ -65,8 +66,89 @@ func open(call *handwritten.Call) (*tree, error) {
 	if !repo.Exists(checkout, ".git") {
 		return nil, failure.Usagef("%s is not a clone of a wrapper: it has no .git.", safetext.Line(checkout))
 	}
-	return &tree{Call: call, checkout: checkout, wrapper: cmp.Or(wrapper, filepath.Base(checkout)),
-		root: filepath.Join(filepath.Dir(checkout), "worktrees")}, nil
+	t := &tree{Call: call, checkout: checkout, wrapper: cmp.Or(wrapper, filepath.Base(checkout)),
+		root: filepath.Join(filepath.Dir(checkout), "worktrees")}
+	if call.Text("checkout") != "" { // QITS_WORKTREE_WRAPPER names that of another checkout
+		name, err := t.originName(ctx, checkout)
+		if err != nil {
+			return nil, err
+		}
+		t.wrapper = cmp.Or(name, filepath.Base(checkout))
+	}
+	return t, nil
+}
+
+// originName is the name of the repository that the clone's origin is, "" when that says none.
+func (t *tree) originName(ctx context.Context, clone string) (string, error) {
+	url, _, err := t.in(clone).Ask(ctx, "config", "--get", "remote.origin.url")
+	url = strings.TrimSuffix(strings.TrimRight(url, "/"), ".git")
+	name := url[strings.LastIndexAny(url, "/:")+1:]
+	if !repositoryName.MatchString(name) || strings.Contains(name, "..") {
+		name = ""
+	}
+	return name, err
+}
+
+// ofProject turns to the checkout of the item's project, beside that of QITS_WORKTREE_CHECKOUT, when the item is of
+// another project than that one. Whose that is says the name of its wrapper, <slug>-<slug>; without such a name, and
+// with --checkout, the checkout stays. The worktrees of all projects are in one folder, so the local commands, which
+// know no project, find them all the same.
+func (t *tree) ofProject(ctx context.Context, project string) error {
+	own := t.wrapper[:len(t.wrapper)/2]
+	if t.Text("checkout") != "" || t.wrapper != own+"-"+own || project == own || !projectSlug.MatchString(project) {
+		return nil
+	}
+	checkout := filepath.Join(filepath.Dir(t.checkout), project)
+	if !repo.Exists(checkout, ".git") {
+		return failure.Usagef("The item is of the project %s, and there is no checkout of it at %s: this container has that of %s. Nothing was changed. Name one with --checkout <wrapper clone>.",
+			project, safetext.Line(checkout), own)
+	}
+	wrapper := project + "-" + project
+	switch name, err := t.originName(ctx, checkout); {
+	case err != nil:
+		return err
+	case name != wrapper:
+		return failure.Usagef("The item is of the project %s, and %s is no checkout of its wrapper %s: its origin is %s. Nothing was changed. Name one with --checkout <wrapper clone>.",
+			project, safetext.Line(checkout), wrapper, cmp.Or(name, "not known"))
+	}
+	t.checkout, t.wrapper = checkout, wrapper
+	return nil
+}
+
+// misnamed refuses when the item's worktree of the wrapper is there under another name: git checks a branch out only
+// once. A CLI from before qits-5421 took the name from QITS_WORKTREE_WRAPPER, also with --checkout.
+func (t *tree) misnamed(ctx context.Context, item workItem) error {
+	existing, err := t.existing(item.id)
+	if err != nil {
+		return err
+	}
+	common := func(dir string) (string, error) {
+		at, _, err := t.in(dir).Ask(ctx, "rev-parse", "--path-format=absolute", "--git-common-dir")
+		return at, err
+	}
+	for _, name := range existing {
+		path := t.path(item.id, name)
+		on, err := t.branch(ctx, path)
+		if err != nil {
+			return err
+		}
+		if name == t.wrapper || on != item.branch {
+			continue
+		}
+		its, err := common(path)
+		if err != nil {
+			return err
+		}
+		wrappers, err := common(t.checkout)
+		if err != nil {
+			return err
+		}
+		if its != "" && repo.Same(its, wrappers) {
+			return failure.Failedf("The item's worktree of %s is at %s, under the name of another repository. Nothing was changed. Move it, then try again: git -C %s worktree move %s %s",
+				t.wrapper, safetext.Line(path), safetext.Line(t.checkout), safetext.Line(path), safetext.Line(t.path(item.id, t.wrapper)))
+		}
+	}
+	return nil
 }
 
 func (t *tree) in(dir string) repo.Repo { return repo.Repo{Dir: dir, Env: t.Platform.Env} }
