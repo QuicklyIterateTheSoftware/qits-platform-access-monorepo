@@ -259,3 +259,295 @@ func TestFollowALineInParts(t *testing.T) {
 		t.Errorf("exit %d %s\n%s", exit, errs, out)
 	}
 }
+
+func TestKeptParts(t *testing.T) {
+	const (
+		hBuild1 = "--- build of the image app 1.0, command cmd-b1 ---"
+		hPush1  = "--- push of the image app 1.0, command cmd-p1 ---"
+		hBuild2 = "--- build of the image web 1.0, command cmd-b2 ---"
+		hPush2  = "--- push of the image web 1.0, command cmd-p2 ---"
+		hOwn    = "--- PUBLISH/publish artifacts: the step's own output ---"
+
+		lineNone     = "qits-release: no output yet."
+		lineAway     = "qits-release: the output cannot be read from qits-system now."
+		lineWithheld = "qits-release: the output of this command is withheld: it was started with a secret and its step daemon restarted since, so it can no longer be masked. The command itself runs on."
+		lineLost     = "qits-release: the rest of the output of cmd-b1, if there was any, could not be read."
+		lineNothing  = "qits-release: this command wrote nothing."
+	)
+	manyOwn := make([]string, 25)
+	for i := range manyOwn {
+		manyOwn[i] = fmt.Sprintf("own %d", i+1)
+	}
+	bigBuild := make([]string, 80)
+	for i := range bigBuild {
+		bigBuild[i] = fmt.Sprintf("build line %d", i+1)
+	}
+	const gap = "… [qits-release: 30 lines cut here] …"
+	cutBuild := slices.Concat([]string{hBuild1}, bigBuild[:20], []string{gap}, bigBuild[50:])
+
+	equalMissed := func(a, b [][]string) bool {
+		if len(a) != len(b) {
+			return false
+		}
+		for i := range a {
+			if !slices.Equal(a[i], b[i]) {
+				return false
+			}
+		}
+		return true
+	}
+
+	for name, c := range map[string]struct {
+		all     []string
+		printed []string
+		missed  [][]string
+		from    int
+		sure    bool
+	}{
+		"ticket fake case with no output yet": {
+			all:     []string{hPush1, "pushed", "digest", "", hOwn, "line 1", "line 2"},
+			printed: []string{hPush1, lineNone, "pushed", "digest", "", hOwn, "line 1"},
+			from:    6,
+			sure:    true,
+		},
+		"live-only away line excluded": {
+			all:     []string{hBuild1, "step 1", "", hOwn, "ok", "done"},
+			printed: []string{hBuild1, lineAway, "step 1", "", hOwn, "ok"},
+			from:    5,
+			sure:    true,
+		},
+		"live-only withheld line excluded when nothing missed": {
+			all:     []string{hBuild1, lineNothing, "", hOwn, "ok", "done"},
+			printed: []string{hBuild1, lineWithheld, "", hOwn, "ok"},
+			from:    5,
+			sure:    true,
+		},
+		"live-only lost line excluded when nothing missed": {
+			all:     []string{hBuild1, "step 1", "", hOwn, "ok", "done"},
+			printed: []string{hBuild1, "step 1", lineLost, "", hOwn, "ok"},
+			from:    5,
+			sure:    true,
+		},
+		"kept qits-release lines still compared": {
+			all:     []string{hBuild1, "qits-release: building on the node's shared builder", "built", "", hOwn, "ok", "done"},
+			printed: []string{hBuild1, "qits-release: building on the node's shared builder", "built", "", hOwn, "ok"},
+			from:    6,
+			sure:    true,
+		},
+		"missed middle section with under 20 trailing lines": {
+			all:     []string{hBuild1, "built", "", hPush1, "pushed", "digest", "", hOwn, "line 1", "line 2"},
+			printed: []string{hBuild1, "built", "", hOwn, "line 1"},
+			missed:  [][]string{{hPush1, "pushed", "digest"}},
+			from:    9,
+			sure:    true,
+		},
+		"missed middle section with 20+ trailing lines": {
+			all:     slices.Concat([]string{hBuild1, "built", "", hPush1, "pushed", "digest", "", hOwn}, manyOwn),
+			printed: slices.Concat([]string{hBuild1, "built", "", hOwn}, manyOwn[:22]),
+			missed:  [][]string{{hPush1, "pushed", "digest"}},
+			from:    8 + 22,
+			sure:    true,
+		},
+		"missed earlier section when from reaches end": {
+			all:     []string{hBuild1, "built", "", hPush1, "pushed", "", hOwn, "line 1", "line 2"},
+			printed: []string{hBuild1, "built", "", hOwn, "line 1", "line 2"},
+			missed:  [][]string{{hPush1, "pushed"}},
+			from:    9,
+			sure:    true,
+		},
+		"multiple missed sections": {
+			all:     []string{hBuild1, "b1", "", hPush1, "p1", "", hBuild2, "b2", "", hPush2, "p2", "", hOwn, "o1", "o2"},
+			printed: []string{hBuild1, "b1", "", hOwn, "o1"},
+			missed:  [][]string{{hPush1, "p1"}, {hBuild2, "b2"}, {hPush2, "p2"}},
+			from:    14,
+			sure:    true,
+		},
+		"missed tail of earlier section after lost": {
+			all:     []string{hBuild1, "b1", "b2", "b3", "", hPush1, "p1", "", hOwn, "o1", "o2"},
+			printed: []string{hBuild1, "b1", lineLost, "", hPush1, "p1", "", hOwn, "o1"},
+			missed:  [][]string{{hBuild1, "b2", "b3"}},
+			from:    10,
+			sure:    true,
+		},
+		"missed body of earlier section after withheld": {
+			all:     []string{hBuild1, "secret-free line 1", "secret-free line 2", "", hOwn, "o1", "o2"},
+			printed: []string{hBuild1, lineWithheld, "", hOwn, "o1"},
+			missed:  [][]string{{hBuild1, "secret-free line 1", "secret-free line 2"}},
+			from:    6,
+			sure:    true,
+		},
+		"benign wrote-nothing placeholder after no output yet": {
+			all:     []string{hBuild1, lineNothing, "", hOwn, "o1", "o2"},
+			printed: []string{hBuild1, lineNone, "", hOwn, "o1"},
+			from:    5,
+			sure:    true,
+		},
+		"duplicate heading when first builder attempt was missed": {
+			all:     []string{hBuild1, "local attempt", "", hBuild1, "qits-release: building on the node's shared builder", "ok", "", hOwn, "o1", "o2"},
+			printed: []string{hBuild1, "qits-release: building on the node's shared builder", "ok", "", hOwn, "o1"},
+			missed:  [][]string{{hBuild1, "local attempt"}},
+			from:    9,
+			sure:    true,
+		},
+		"late attach during own output": {
+			all:     []string{hBuild1, "b1", "", hPush1, "p1", "", hOwn, "o1", "o2", "o3"},
+			printed: []string{"o1", "o2"},
+			missed:  [][]string{{hBuild1, "b1"}, {hPush1, "p1"}},
+			from:    9,
+			sure:    true,
+		},
+		"late attach during own output caught up to end": {
+			all:     []string{hBuild1, "b1", "", hOwn, "o1", "o2"},
+			printed: []string{"o1", "o2"},
+			missed:  [][]string{{hBuild1, "b1"}},
+			from:    6,
+			sure:    true,
+		},
+		"late attach with empty own output falls back": {
+			all:     []string{hBuild1, "b1", "", hOwn},
+			printed: []string{"unrelated"},
+			from:    0,
+			sure:    false,
+		},
+		"normal publish log with cut gap in earlier image build": {
+			all:     slices.Concat(cutBuild, []string{"", hOwn, "o1", "o2"}),
+			printed: slices.Concat([]string{hBuild1}, bigBuild, []string{"", hOwn, "o1"}),
+			from:    len(cutBuild) + 3,
+			sure:    true,
+		},
+		"live stopped inside first section before later sections": {
+			all:     []string{hBuild1, "b1", "b2", "", hPush1, "p1", "", hOwn, "o1"},
+			printed: []string{hBuild1, "b1"},
+			from:    2,
+			sure:    true,
+		},
+		"single image section delegates to unprinted": {
+			all:     []string{hBuild1, "b1", "b2", "b3"},
+			printed: []string{hBuild1, lineNone, "b1"},
+			from:    2,
+			sure:    true,
+		},
+		"non-publish log with cut gap unchanged": {
+			all:     slices.Concat(bigBuild[:20], []string{gap}, bigBuild[50:]),
+			printed: bigBuild[:75],
+			from:    46,
+			sure:    true,
+		},
+		"tail-only kept log unchanged": {
+			all:     bigBuild[50:],
+			printed: bigBuild[:60],
+			from:    10,
+			sure:    true,
+		},
+	} {
+		missed, from, sure := keptParts(c.all, marks(c.printed))
+		if !equalMissed(missed, c.missed) || from != c.from || sure != c.sure {
+			t.Errorf("%s:\n got missed=%q from=%d sure=%v\nwant missed=%q from=%d sure=%v",
+				name, missed, from, sure, c.missed, c.from, c.sure)
+		}
+	}
+}
+
+func TestFollowPublishArtifactsKeptLog(t *testing.T) {
+	hurry(t)
+	const (
+		state   = "GET " + theStep
+		running = aStep + `,"state":"RUNNING"}}`
+		over    = aStep + `,"state":"SUCCEEDED","exitCode":0,"finishedAt":"x","durationSeconds":3}}`
+		earlier = "--- the container is gone; earlier in the kept log, not printed above ---"
+		rest    = "--- the rest of the log, as kept when the step ended ---"
+
+		hBuild1 = "--- build of the image app 1.0, command cmd-b1 ---"
+		hPush1  = "--- push of the image app 1.0, command cmd-p1 ---"
+		hBuild2 = "--- build of the image web 1.0, command cmd-b2 ---"
+		hOwn    = "--- PUBLISH/publish artifacts: the step's own output ---"
+	)
+	page := func(source, text, next string) string {
+		return answer.Of(map[string]any{"source": source, "text": text, "next": next, "truncated": false}).JSON()
+	}
+	join := func(ls ...string) string { return strings.Join(ls, "\n") + "\n" }
+
+	manyOwn := make([]string, 24)
+	for i := range manyOwn {
+		manyOwn[i] = fmt.Sprintf("own %d", i+1)
+	}
+
+	for name, c := range map[string]struct {
+		live string
+		kept string
+		want string
+	}{
+		"ticket fake case with no output yet": {
+			live: join(hPush1, "qits-release: no output yet.", "pushed", "digest", "", hOwn, "line 1"),
+			kept: join(hPush1, "pushed", "digest", "", hOwn, "line 1", "line 2"),
+			want: join(hPush1, "qits-release: no output yet.", "pushed", "digest", "", hOwn, "line 1", remainder, "line 2"),
+		},
+		"all four live-only status lines without repetition": {
+			live: join(
+				hBuild1, "qits-release: no output yet.", "qits-release: the output cannot be read from qits-system now.", "b1",
+				"qits-release: the rest of the output of cmd-b1, if there was any, could not be read.", "",
+				hPush1, "qits-release: the output of this command is withheld: secret", "",
+				hOwn, "o1",
+			),
+			kept: join(
+				hBuild1, "b1", "",
+				hPush1, "qits-release: this command wrote nothing.", "",
+				hOwn, "o1", "o2",
+			),
+			want: join(
+				hBuild1, "qits-release: no output yet.", "qits-release: the output cannot be read from qits-system now.", "b1",
+				"qits-release: the rest of the output of cmd-b1, if there was any, could not be read.", "",
+				hPush1, "qits-release: the output of this command is withheld: secret", "",
+				hOwn, "o1",
+				remainder, "o2",
+			),
+		},
+		"missed middle image section with under 20 trailing lines": {
+			live: join(hBuild1, "built", "", hOwn, "line 1"),
+			kept: join(hBuild1, "built", "", hPush1, "pushed", "digest", "", hOwn, "line 1", "line 2"),
+			want: join(hBuild1, "built", "", hOwn, "line 1", earlier, hPush1, "pushed", "digest", rest, "line 2"),
+		},
+		"missed middle image section with 20+ trailing lines": {
+			live: join(append([]string{hBuild1, "built", "", hOwn}, manyOwn[:22]...)...),
+			kept: join(append([]string{hBuild1, "built", "", hPush1, "pushed", "", hOwn}, manyOwn...)...),
+			want: join(slices.Concat(
+				[]string{hBuild1, "built", "", hOwn}, manyOwn[:22],
+				[]string{earlier, hPush1, "pushed", rest}, manyOwn[22:],
+			)...),
+		},
+		"missed earlier section with no trailing lines left": {
+			live: join(hBuild1, "built", "", hOwn, "line 1", "line 2"),
+			kept: join(hBuild1, "built", "", hPush1, "pushed", "", hOwn, "line 1", "line 2"),
+			want: join(hBuild1, "built", "", hOwn, "line 1", "line 2", earlier, hPush1, "pushed"),
+		},
+		"multiple missed sections separated by blank line": {
+			live: join(hBuild1, "b1", "", hOwn, "o1"),
+			kept: join(hBuild1, "b1", "", hPush1, "p1", "", hBuild2, "b2", "", hOwn, "o1", "o2"),
+			want: join(hBuild1, "b1", "", hOwn, "o1", earlier, hPush1, "p1", "", hBuild2, "b2", rest, "o2"),
+		},
+		"late attach during own output": {
+			live: join("o1", "o2"),
+			kept: join(hBuild1, "b1", "", hPush1, "p1", "", hOwn, "o1", "o2", "o3"),
+			want: join("o1", "o2", earlier, hBuild1, "b1", "", hPush1, "p1", rest, "o3"),
+		},
+		"missed tail of earlier image section": {
+			live: join(hBuild1, "b1", "qits-release: the rest of the output of cmd-b1, if there was any, could not be read.", "", hOwn, "o1"),
+			kept: join(hBuild1, "b1", "b2", "b3", "", hOwn, "o1", "o2"),
+			want: join(hBuild1, "b1", "qits-release: the rest of the output of cmd-b1, if there was any, could not be read.", "", hOwn, "o1",
+				earlier, hBuild1, "b2", "b3", rest, "o2"),
+		},
+	} {
+		w := world(t,
+			state, running,
+			state, over,
+			log, page("LEASE", c.live, "10"),
+			log+"?after=10", page("STORED", c.kept, ""),
+		)
+		out, errs, exit := w.Run("", followed)
+		_, out, _ = strings.Cut(out, beginning)
+		out, _, ended := strings.Cut(out, "--- step 7 ended")
+		if out != c.want || !ended || exit != 0 || errs != "" {
+			t.Errorf("%s: exit %d %s\n got:\n%s\nwant:\n%s", name, exit, errs, out, c.want)
+		}
+	}
+}
