@@ -3483,6 +3483,77 @@
        "config"
       ]
      }
+    },
+    {
+     "command": "network-access upload-limit",
+     "summary": "Limit what the nodes behind one internet address upload to the platform together, so that one big upload does not cut off the others on that line.",
+     "notes": [
+      "It counts for each internet address behind which qits-gateway has heard two nodes or more. A node that is alone behind its address has no limit. The first MB of each connection is free.",
+      "The gateway has it within seconds, without a restart, and connections stay. With --seconds it ends by itself, also when the platform cannot be reached then.",
+      "While it brakes, qits-gateway logs `upload limit` every 5 s with the address, the nodes and what each sent: `qits observe query --filter 'body~\"upload limit\"' --since 10m`.",
+      "`qits network-access edge` shows the limit in force.",
+      "HTTP 404: no row for that application. HTTP 400: a number out of bounds."
+     ],
+     "examples": [
+      "qits network-access upload-limit qits-gateway --mbit 60 --seconds 600",
+      "qits network-access upload-limit qits-gateway --mbit 60",
+      "qits network-access upload-limit qits-gateway --mbit 0"
+     ],
+     "operationId": "putUploadLimit",
+     "method": "PUT",
+     "path": "/network-access/api/private-edges/{application}/upload-limit",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:desk-admin"
+     ],
+     "args": [
+      {
+       "key": "application",
+       "in": "path",
+       "name": "application",
+       "position": 1,
+       "type": "string",
+       "description": "The edge's application, as `edge` names it.",
+       "required": true
+      },
+      {
+       "key": "body.mbit",
+       "in": "body",
+       "name": "mbit",
+       "options": [
+        "--mbit"
+       ],
+       "type": "integer",
+       "description": "The limit in Mbit/s, 10 to 10000. 0 is no limit.",
+       "minimum": -2147483648,
+       "maximum": 2147483647,
+       "required": true
+      },
+      {
+       "key": "body.seconds",
+       "in": "body",
+       "name": "seconds",
+       "options": [
+        "--seconds"
+       ],
+       "type": "integer",
+       "description": "How long it is there, up to a day, for example for a measurement. Without it the limit stays.",
+       "minimum": -2147483648,
+       "maximum": 2147483647
+      }
+     ],
+     "bodyType": "application/json",
+     "bodyRequired": true,
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "application",
+       "publicAddress",
+       "uploadLimit.mbit",
+       "uploadLimit.until"
+      ]
+     }
     }
    ]
   },

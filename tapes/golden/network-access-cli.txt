@@ -23,6 +23,13 @@
   $ qits network-access delete-edge qits-gateway
   Done.
 
+==== $ qits network-access upload-limit qits-gateway --mbit 60 (exit 0)
+  $ qits network-access upload-limit qits-gateway --mbit 60
+  application        qits-gateway
+  publicAddress      46.224.171.33
+  uploadLimit.mbit   60
+  uploadLimit.until  -
+
 ==== $ qits network-access peers (exit 0)
   # a device peer behind an announced private edge
   $ qits network-access peers
