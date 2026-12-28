@@ -4,7 +4,9 @@ import (
 	"encoding/json"
 	"maps"
 	"os"
+	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -55,6 +57,9 @@ func (h *home) line(stdin string) string {
 	return strings.Join(h.spawned, "\n")
 }
 
+// ages are those of a report that is sent at once.
+var ages = regexp.MustCompile(`,"ageSeconds":[0-9](\.[0-9]+)?\b`)
+
 func used(stdin, percent string) string { return strings.Replace(stdin, `41,`, percent+`,`, 1) }
 
 func TestTheQuotaIsReported(t *testing.T) {
@@ -77,7 +82,8 @@ func TestTheQuotaIsReported(t *testing.T) {
 		if got := h.run(workItems, "", map[string]any{"report-quota": session}); got != "" {
 			t.Error(got)
 		}
-		if asked := services.Asked(); len(asked) != 1 || asked[0] != quotaDoor+" "+c.body {
+		if asked := services.Asked(); len(asked) != 1 || ages.ReplaceAllString(asked[0], "") != quotaDoor+" "+c.body ||
+			len(ages.FindAllString(asked[0], -1)) != 2 {
 			t.Errorf("%q\nwant\n%s", asked, c.body)
 		}
 		files, _ := os.ReadDir(h.env["XDG_CACHE_HOME"] + "/qits")
@@ -124,13 +130,75 @@ func TestWhenTheQuotaIsReported(t *testing.T) {
 		t.Error(got)
 	}
 	old := all["s-2"]
-	old.SeenAt -= (25 * time.Hour).Milliseconds()
+	old.SeenAt -= (9 * 24 * time.Hour).Milliseconds()
 	all["s-2"] = old
 	raw, _ := json.Marshal(all)
 	h.write(quotaFile, string(raw), 0)
 	reports(true, strings.Replace(ofClaude, "s-1", "s-3", 1))
 	if _, still := readQuotas(h.env)["s-2"]; still {
-		t.Error("a session of yesterday is kept")
+		t.Error("a session of last week is kept")
+	}
+}
+
+// The age of a value counts from when a session first said it, not from when it is sent.
+func TestTheAgeOfAValue(t *testing.T) {
+	h := newHome(t)
+	other := strings.Replace(ofClaude, "s-1", "s-2", 1)
+	// back lets d pass.
+	back := func(d time.Duration) {
+		t.Helper()
+		h.ago(d)
+		all := readQuotas(h.env)
+		for _, entry := range all {
+			for _, l := range entry.Said.Limits {
+				if l.SeenAt != nil {
+					*l.SeenAt -= d.Milliseconds()
+				}
+			}
+		}
+		raw, _ := json.Marshal(all)
+		h.write(quotaFile, string(raw), 0)
+	}
+	ages := func(session string, want ...time.Duration) {
+		t.Helper()
+		for i, l := range h.quotas(session).Said.aged(time.Now().UnixMilli()).Limits {
+			if l.SeenAt != nil || l.AgeSeconds == nil || *l.AgeSeconds < want[i].Seconds() || *l.AgeSeconds > want[i].Seconds()+30 {
+				t.Errorf("%s of %s: %+v, want %v", l.Window, session, l, want[i])
+			}
+		}
+	}
+	h.line(ofClaude)
+	ages("s-1", 0, 0)
+	h.line(used(ofClaude, "42")) // too soon to be sent, but seen now
+	if sent := h.quotas("s-1").Sent; sent == nil || sent.Limits[1].UsedPercent != 41 {
+		t.Errorf("%+v", sent)
+	}
+	back(2 * time.Hour)
+	if h.line(used(ofClaude, "42")) == "" {
+		t.Error("it is not sent later")
+	}
+	ages("s-1", 2*time.Hour, 2*time.Hour)
+	h.line(used(ofClaude, "40")) // lower
+	ages("s-1", 2*time.Hour, 0)
+	back(time.Hour)
+	h.line(used(other, "40")) // after /clear
+	ages("s-2", 3*time.Hour, time.Hour)
+	h.line(used(other, "43"))
+	ages("s-2", 3*time.Hour, 0)
+	ages("s-1", 3*time.Hour, time.Hour)
+	h.line(used(other, "40")) // the provider gave some back: new, though the idle one says the same
+	ages("s-2", 3*time.Hour, 0)
+	h.line(ofAgy)
+	back(time.Hour)
+	h.line(strings.Replace(strings.Replace(ofAgy, "0.75", "0.7", 1), "2026-12-28T23:00:00.5", "2026-12-29T00:00:00.5", 1))
+	ages("c-1", 0, 0) // 0% with another reset is another answer
+
+	// The cache of a CLI from before does not say it, so neither does the report until the value changes.
+	h.write(quotaFile, `{"s-1":{"said":{"limits":[{"window":"WEEKLY","usedPercent":41,"resetsAt":"2027-01-03T18:13:20Z"}]},"sentAt":0,"seenAt":`+
+		strconv.FormatInt(time.Now().UnixMilli(), 10)+`}}`, 0)
+	h.line(ofClaude)
+	if l := h.quotas("s-1").Said.aged(0).Limits; l[0].AgeSeconds == nil || l[1].AgeSeconds != nil {
+		t.Errorf("%+v", l)
 	}
 }
 

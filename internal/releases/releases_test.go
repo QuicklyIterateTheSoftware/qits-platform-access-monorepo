@@ -90,6 +90,98 @@ func TestStep(t *testing.T) {
 	world(t, at, aStep+`}}`, log, `{"text":""}`).Want("", of+" --logs", 0, "(no output yet)")
 }
 
+func TestStepLogLineSplits(t *testing.T) {
+	const at, of = "GET " + inP + "/steps/7", "release-request step 7 --project qits"
+	failed := aStep + `,"state":"FAILED","exitCode":1}}`
+	page := func(text, source, next string) string {
+		v := answer.Of(map[string]any{"text": text, "source": source, "next": next, "truncated": next != ""})
+		return v.JSON()
+	}
+
+	// --logs joins lines split across 2 and 3+ pages, empty pages, CRLF, ANSI
+	// escapes, UTF-8 text, and an unterminated final line.
+	w := world(t, at, failed,
+		log, page("one\ntw", "STORED", "c2"),
+		log+"?after=c2", page("", "STORED", "c3"),
+		log+"?after=c3", page("o-mid", "STORED", "c4"),
+		log+"?after=c4", page("-end\r", "STORED", "c5"),
+		log+"?after=c5", page("\n\x1b[3", "STORED", "c6"),
+		log+"?after=c6", page("1mred\x1b[0m\ncaf", "STORED", "c7"),
+		log+"?after=c7", page("é\nlast-", "STORED", "c8"),
+		log+"?after=c8", page("part", "STORED", ""))
+	out, errs, exit := w.Run("", of+" --logs")
+	const wantLog = "--- log of step 7 ---\none\ntwo-mid-end\nred\ncafé\nlast-part\n--- the log, as kept when the step ended ---\n"
+	if exit != 0 || errs != "" || !strings.HasSuffix(out, wantLog) {
+		t.Errorf("--logs split pages: exit %d %s\n got %q\nwant suffix %q", exit, errs, out, wantLog)
+	}
+
+	// Single unterminated line on a live step is printed once without empty-log text.
+	out, errs, exit = world(t, at, aStep+`,"state":"RUNNING"}}`, log, page("only", "LIVE", "")).Run("", of+" --logs")
+	const wantSingle = "--- log of step 7 ---\nonly\n"
+	if exit != 0 || errs != "" || !strings.HasSuffix(out, wantSingle) {
+		t.Errorf("--logs unterminated single line: exit %d %s\n got %q\nwant suffix %q", exit, errs, out, wantSingle)
+	}
+
+	// Mid-stream error after a partial line still flushes the partial line once.
+	out, errs, exit = world(t, at, failed,
+		log, page("one\ntw", "STORED", "c2"),
+		log+"?after=c2", "500 {}").Run("", of+" --logs")
+	if exit != 1 || !strings.HasSuffix(out, "--- log of step 7 ---\none\ntw\n") || !strings.Contains(errs, "HTTP 500") {
+		t.Errorf("--logs mid-stream error: exit %d %s\n got %q", exit, errs, out)
+	}
+
+	// Failed-step tail joins split lines before counting the last 20 lines,
+	// including a 3-page split, CRLF split, ANSI split, and unterminated final line.
+	var firstNine strings.Builder
+	for i := 1; i <= 9; i++ {
+		fmt.Fprintf(&firstNine, "line %d\n", i)
+	}
+	w = world(t, at, failed,
+		log, page(firstNine.String()+"line ", "STORED", "c2"),
+		log+"?after=c2", page("", "STORED", "c3"),
+		log+"?after=c3", page("1", "STORED", "c4"),
+		log+"?after=c4", page("0\nline 11\r", "STORED", "c5"),
+		log+"?after=c5", page("\n\x1b[3", "STORED", "c6"),
+		log+"?after=c6", page("1mline 12\x1b[0m\nline 13\nline 14\nline 15\nline 16\nline 17\nline 18\nline 19\nline ", "STORED", "c7"),
+		log+"?after=c7", page("20", "STORED", ""))
+	out, errs, exit = w.Run("", of)
+	var wantTail20 strings.Builder
+	wantTail20.WriteString("--- its last 20 lines ---\n")
+	for i := 1; i <= 20; i++ {
+		fmt.Fprintf(&wantTail20, "line %d\n", i)
+	}
+	wantTail20.WriteString("All of it: qits release-request --project qits step 7 --logs\n")
+	if exit != 0 || errs != "" || !strings.HasSuffix(out, wantTail20.String()) {
+		t.Errorf("failed tail 20 lines: exit %d %s\n got %q\nwant suffix %q", exit, errs, out, wantTail20.String())
+	}
+
+	// Failed-step tail with >20 lines, trailing blank lines, and a split line near the end.
+	var prefix21 strings.Builder
+	for i := 1; i <= 21; i++ {
+		fmt.Fprintf(&prefix21, "line %d\n", i)
+	}
+	w = world(t, at, failed,
+		log, page(prefix21.String()+"line 2", "STORED", "c2"),
+		log+"?after=c2", page("2\nline 23\nline 24\nline 25\n\n  \n", "STORED", ""))
+	out, errs, exit = w.Run("", of)
+	var wantTail25 strings.Builder
+	wantTail25.WriteString("--- its last 20 lines ---\n")
+	for i := 6; i <= 25; i++ {
+		fmt.Fprintf(&wantTail25, "line %d\n", i)
+	}
+	wantTail25.WriteString("All of it: qits release-request --project qits step 7 --logs\n")
+	if exit != 0 || errs != "" || !strings.HasSuffix(out, wantTail25.String()) {
+		t.Errorf("failed tail >20 lines: exit %d %s\n got %q\nwant suffix %q", exit, errs, out, wantTail25.String())
+	}
+
+	// Single unterminated line on a failed step.
+	out, errs, exit = world(t, at, failed, log, page("boom", "STORED", "")).Run("", of)
+	const wantTailOne = "--- its last 1 line ---\nboom\nAll of it: qits release-request --project qits step 7 --logs\n"
+	if exit != 0 || errs != "" || !strings.HasSuffix(out, wantTailOne) {
+		t.Errorf("failed tail 1 unterminated line: exit %d %s\n got %q\nwant suffix %q", exit, errs, out, wantTailOne)
+	}
+}
+
 func TestStepTests(t *testing.T) {
 	const at, of = "GET " + inP + "/steps/7", "release-request step 7 --project qits"
 	counted := func(rest string) string {

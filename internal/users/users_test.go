@@ -1,8 +1,11 @@
 package users
 
 import (
+	"io"
+	"net/http"
 	"strings"
 	"testing"
+	"time"
 
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/testkit/clitest"
 )
@@ -143,5 +146,34 @@ func TestRegisterCannotAskAboutTheDevice(t *testing.T) {
 	w := clitest.New(t, Commands, device, `400 {"error":"invalid_request","error_description":"malformed json"}`)
 	if asked := w.Want("", line, 1, "HTTP 400: invalid_request, malformed json", "token was not spent", "!username"); len(asked) != 1 {
 		t.Error(asked)
+	}
+}
+
+// The idp stops in the middle of its answer: the person is told that the user is there.
+func TestRegisterWhoseAnswerStops(t *testing.T) {
+	limit := answered
+	answered = 200 * time.Millisecond
+	t.Cleanup(func() { answered = limit })
+	w := clitest.New(t, Commands)
+	asked := 0
+	w.Config.Handler = http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if strings.HasSuffix(r.URL.Path, "/register-device") {
+			w.WriteHeader(http.StatusNotFound)
+			return
+		}
+		_, _ = io.Copy(io.Discard, r.Body)
+		asked++
+		w.WriteHeader(http.StatusCreated)
+		_, _ = w.Write([]byte(`{"username":"jan","pass`))
+		w.(http.Flusher).Flush()
+		select {
+		case <-r.Context().Done():
+		case <-time.After(5 * time.Second):
+		}
+	})
+	begun := time.Now()
+	w.Want("", "users register --token qits_idp_key~s jan", 1, "The idp registered the user, but its answer carries no password this command can read")
+	if asked != 1 || time.Since(begun) > 4*time.Second {
+		t.Error(asked, time.Since(begun))
 	}
 }

@@ -133,3 +133,11 @@ func TestAttach(t *testing.T) {
 		t.Error(err, remote.Path, out.String())
 	}
 }
+
+// A process may say nothing for long.
+func TestALogMayBeSilent(t *testing.T) {
+	w := clitest.New(t, Commands)
+	w.Silence = 20 * time.Millisecond
+	w.Config.Handler = testkit.Pauses(200*time.Millisecond, "text/event-stream", "data: {\"kind\":\"line\",\"line\":\"one\"}\n\n", "data: {\"kind\":\"done\",\"status\":\"OK\"}\n\n")
+	w.Want("", "workspaces log p1", 0, "one\n== done: OK\n")
+}

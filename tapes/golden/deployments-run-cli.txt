@@ -13,6 +13,10 @@
   serviceName      contract-00000001-contract-app-00000001
   previousStatus   ACTIVE
 
+  The database contract_app_00000001 is deleted for good after 2026-01-01T00:00:00Z, with its role.
+  To keep it: qits deployments retire --application contract-app-00000001 --environment contract-00000001 --keep
+  -database
+
 ==== $ qits deployments rollback --application contract-app-00000001 --environment contract-00000001 --version 2026.101.110000 --reason "the newer version answers 500" (exit 0)
   # an application to roll back asked for by its name
   $ qits deployments rollback --application contract-app-00000001 --environment contract-00000001 --version 2026
@@ -22,6 +26,14 @@
   fromVersion      2026.102.120000
   toVersion        2026.101.120000
   deploymentId     00000000-0000-4000-8000-000000000002
+
+==== $ qits deployments rollback --application contract-app --environment dev --version 2026.1.1 --reason "trying older version" (exit 1)
+  # an application with a rollback floor
+  $ qits deployments rollback --application contract-app --environment dev --version 2026.1.1 --reason "trying o
+  lder version"
+  POST https://deployments.qits.example.test/deployments/api/applications/contract-app/rollback?environment=dev
+  answered HTTP 409: contract-app cannot be rolled back to 2026.1.1: its rollback floor is 2026.1.2 (V0045 dropp
+  ed the old project ids)
 
 ==== $ qits deployments decommission --application contract-app-00000001 --environment contract-00000001 (exit 0)
   # a retired application asked for by its name

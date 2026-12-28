@@ -23,7 +23,7 @@
    qits tui · qits.example.test · signed in as jordan
    ┌ repositories ─────────────────────────────────────────────────────────────────────────────────────────────┐
 >  │   archive             ▸ Archive a repository in the catalog: rename it to archived_<name> and hide it fro │
-   │   backup                A repository's backup twin, the copy on the forge the project's backups push to:  │
+   │   backup                The copies of a project's repositories on a forge outside of the platform: set sa │
    │   branches              List a repository's branches: each with its parent, how far it is ahead of and be │
    │   commit-changes        List the files one commit changed against its first parent, or against --parent:  │
    │   commit-diff           Print the unified diff of one file in one commit, against the same base as commit │

@@ -6,7 +6,7 @@
   "address": "100.99.0.2",
   "managed": true,
   "createdAt": "2026-01-01T00:00:00Z",
-  "createdBy": "a-qits:system",
+  "createdBy": "dev-qits-idp-goservice",
   "lastSeenAt": null,
   "removedAt": null,
   "removedBy": null,

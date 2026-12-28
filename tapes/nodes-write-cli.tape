@@ -15,6 +15,8 @@ $ qits nodes ports --node laptop </dev/null | head -n 20
 $ qits nodes proxy --node laptop --state on
 $ echo '{"addresses":[{"address":"203.0.113.9","port":27812}]}' | qits nodes address --node laptop
 $ qits nodes memory --node laptop --memory 256
+$ qits nodes usable-memory set --node laptop --memory 6144
+$ qits nodes usable-memory clear --node laptop
 $ qits nodes direct set --node laptop --to platform --address 192.168.1.5 --port 27813
 $ qits nodes direct delete --node laptop --to platform
 $ qits nodes revoke-invite --node laptop

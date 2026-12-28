@@ -325,6 +325,8 @@ package does not build. `QITS_GOLDEN_UPDATE=true go test ./internal/nodes/pact` 
   node, and never gets the token (`TestTheTokenGoesToNoNode`).
 - **`internal/platform` alone decides addresses and credentials.** Never send `X-Qits-User` or
   `X-Qits-Roles`.
+- **An answer that brings nothing for 30 s is cut short** (`internal/platform/silence.go`). A call whose answer is a
+  stream or a download sets `Stream` in its `platform.Request`, and has a rule of its own.
 - **Text of others is untrusted**: telemetry, logs, titles, comments. It goes through `safetext`.
 - **Git setup is per host**: `credential.<git host>.helper`, never `credential.helper`. A test that runs
   `git config --global` sets `GIT_CONFIG_GLOBAL`.

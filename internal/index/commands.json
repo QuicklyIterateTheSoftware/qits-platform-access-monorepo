@@ -1,32 +1,32 @@
 {
  "format": 4,
- "madeAt": "2026-12-28T09:44:25Z",
+ "madeAt": "2026-12-28T21:33:04Z",
  "services": [
   {
    "service": "certificates",
    "specVersion": "0",
    "etag": "\"1ae7efa21f440f169bf824034c1af382525b0a9833a9c4664f76d91bc884da71\"",
-   "madeAt": "2026-12-28T09:44:25Z",
+   "madeAt": "2026-12-28T21:33:04Z",
    "commands": []
   },
   {
    "service": "database",
    "specVersion": "1",
    "etag": "\"9ffeae3b22b4ca6e4d2c18fe2c43d0760e02676461f4ce8a742f8ee9de9cfd34\"",
-   "madeAt": "2026-12-28T09:44:25Z",
+   "madeAt": "2026-12-28T21:33:04Z",
    "commands": []
   },
   {
    "service": "deployments",
    "specVersion": "2026.1219.215302",
-   "etag": "\"f97e01268b80610b84d271522bacf2dbde33f00b8cb479d7b2ee470db4a4f2b3\"",
-   "madeAt": "2026-12-28T09:44:25Z",
+   "etag": "\"427b5942484419084378291d00e54693d4aa1402880d284cea4b19cbcccfddad\"",
+   "madeAt": "2026-12-28T21:33:04Z",
    "groups": {
     "deployments": {
      "summary": "The deployer, qits-deployments.",
      "notes": [
       "`settings` reads and writes the values it hands each application in each environment. `requests` shows a deployment request and starts or declines one held for manual deployment. `endpoints` shows what is public. `public-edge` shows what the public ingress really serves. `rollback` puts one application back on a version that served before. `redeploy` deploys one application again at the version it is serving, so changed settings reach it.",
-      "`retire` removes one application that nothing replaces. `decommission` then deletes the packages it published, for good; `decommissions` lists those runs.",
+      "`retire` removes one application that nothing replaces, and its databases 7 days later. `decommission` then deletes the packages it published, for good; `decommissions` lists those runs.",
       "`resolver-drift` shows which private services resolve through other DNS servers than a deployment would hand them now; `resolver-drift align` moves the ones a rolling update can move.",
       "`environments` lists the environments, `applications` every application in every environment, and `list` one environment's deployments."
      ]
@@ -59,7 +59,8 @@
      "command": "deployments applications",
      "summary": "List every application the deployer deploys, one row per environment it is in: its name, the environment's name, the repository it was last deployed from, the branch an environment build follows, and when it was first deployed there.",
      "notes": [
-      "The commands take the name of the application with the name of its environment."
+      "The commands take the name of the application with the name of its environment.",
+      "The table shows rollbackFloor when declared; -o json also includes rollbackFloorReason."
      ],
      "examples": [
       "qits deployments applications",
@@ -82,6 +83,7 @@
        "name",
        "environmentName",
        "repositoryName",
+       "rollbackFloor",
        "branch",
        "createdAt"
       ]
@@ -92,6 +94,7 @@
      "summary": "Retire what is left of one application in one environment and DELETE FOR GOOD the packages its repositories published: images, maven, npm and the other artifacts in qits-artifacts. Nothing restores them. The deployer marks its deployments DECOMMISSIONED and purges what the application's own project published: the artifacts of every repository of that project its release ledger knows, plus each --repository. It prints what it deleted; an empty table means that no published artifact was left.",
      "notes": [
       "It takes the name after `retire` too. `qits deployments decommissions` shows every run.",
+      "It gives no date in its answer, but the databases of the application go too: the hourly sweep deletes each one for good 7 days after `retire`, or, for an application that never ran it, 7 days after this command. `qits deployments retire` with --keep-database holds them, before or after this command.",
       "The deleted packages are gone for good. Run it only for an application nothing will deploy again.",
       "Calling it again retries a purge that failed; it deletes nothing a first run already deleted.",
       "A name that the deployer never deployed is taken only together with its environment's name, as --application dev:qits-stt, without --environment and with --repository.",
@@ -844,12 +847,14 @@
     },
     {
      "command": "deployments retire",
-     "summary": "Remove one application in one environment that nothing replaces. The deployer removes its swarm service, its catalogue row, its settings and its idp client (unless a setting still names that client), and marks its deployments DECOMMISSIONED. It keeps its databases and volumes. A rollback does not undo it: only a new release of its repository deploys the application again, and its settings are gone. It prints the service it removes.",
+     "summary": "Remove one application in one environment that nothing replaces. The deployer removes its swarm service, its catalogue row, its settings and its idp client (unless a setting still names that client), and marks its deployments DECOMMISSIONED. Its DATABASES ARE DELETED FOR GOOD 7 days later, each with its role, unless --keep-database holds them. Its volumes stay. A rollback does not undo it: only a new release of its repository deploys the application again, and its settings are gone. It prints the service it removes, and each database with the time after which it is deleted.",
      "notes": [
+      "The databases are deleted by an hourly sweep, the first one after the printed time. Nothing restores them. A deployment of the application before that keeps them. A hold ends once a later deployment is ACTIVE, not when one fails.",
+      "To hold the databases of an application that is retired already, call it again with --keep-database. --no-keep-database ends the hold: they are deleted 7 days after that. Without either, a hold and a date stay as they are.",
       "The deployer does the work after it answers; `qits deployments` listings show the result.",
       "When its service cannot be removed, nothing else is removed either and its deployment stays as it is: call it again.",
       "Calling it again on a retired application finishes what was left.",
-      "HTTP 400: not an application's name, or no --environment. HTTP 404: no such application in that environment, or nothing was ever deployed for it. HTTP 409: a deployment of it is still in flight, or it is the deployer itself. Each is exit 1, and nothing was queued."
+      "HTTP 400: not an application's name, or no --environment. HTTP 404: no such application in that environment, or nothing was ever deployed for it. HTTP 409: a deployment of it is still in flight, or it is the deployer itself, or --keep-database came while the database was being deleted. Each is exit 1, and nothing was queued."
      ],
      "examples": [
       "qits deployments retire --application qits-stt --environment dev"
@@ -877,6 +882,18 @@
        "completes": "deployments applications"
       },
       {
+       "key": "body.keepDatabase",
+       "in": "body",
+       "name": "keepDatabase",
+       "options": [
+        "--no-keep-database",
+        "--keep-database"
+       ],
+       "type": "boolean",
+       "description": "Holds the application's databases: they are not deleted until somebody ends the hold with --no-keep-database, or a later deployment of the application is ACTIVE. Without it they are deleted for good 7 days later.",
+       "negate": true
+      },
+      {
        "key": "environment",
        "in": "query",
        "name": "environment",
@@ -888,6 +905,7 @@
        "completes": "deployments environments"
       }
      ],
+     "bodyType": "application/json",
      "answerType": "application/json",
      "output": {
       "columns": [
@@ -895,14 +913,15 @@
        "environmentName",
        "serviceName",
        "previousStatus"
-      ]
+      ],
+      "text": "databaseNotice"
      }
     },
     {
      "command": "deployments rollback",
      "summary": "Put one application in one environment back on an earlier version that already served there. No build: the deployer queues a deployment of that version, and the serving one stays until the new one passes its health check, so a rollback that fails changes nothing. An application that updates stop-first is stopped first and is away in between: it needs acceptDowntime. Only that application moves, never the rest of its release. It prints the versions it moves between and the deployment it replaces.",
      "notes": [
-      "HTTP 400: not an application's name, or no --environment, no version or reason, or a reason over 500 characters. HTTP 404: no such application in that environment, or nothing was ever deployed for it. HTTP 409: the version never served there or is the one serving now, it updates stop-first there and acceptDowntime is not true, it declares no deployment at that version, it is the deployer itself, a deployment of it is still in flight, or nothing of it is ACTIVE. HTTP 502: the git host could not be read. Each is exit 1, and nothing was queued."
+      "HTTP 400: not an application's name, or no --environment, no version or reason, or a reason over 500 characters. HTTP 404: no such application in that environment, or nothing was ever deployed for it. HTTP 409: the version never served there or is the one serving now, the version is below the application's declared rollback floor (the message names the floor and its reason), it updates stop-first there and acceptDowntime is not true, it declares no deployment at that version, it is the deployer itself, a deployment of it is still in flight, or nothing of it is ACTIVE. HTTP 502: the git host could not be read. Each is exit 1, and nothing was queued."
      ],
      "examples": [
       "qits deployments rollback --application qits-ci --environment dev --version 2026.1120.90000 --reason \"the newer version answers 500\""
@@ -1225,7 +1244,7 @@
    "service": "dns",
    "specVersion": "1",
    "etag": "\"5e92df90e0cce7f3dd03fdbfb1f959cceb3685c9cb57a9365b35daa9f69590e1\"",
-   "madeAt": "2026-12-28T09:44:25Z",
+   "madeAt": "2026-12-28T21:33:04Z",
    "groups": {
     "dns": {
      "summary": "The platform's DNS records in qits-dns: every name with what it answers in the public zone and in its two views, and the shadow report of what it would change.",
@@ -1290,14 +1309,14 @@
    "service": "egress",
    "specVersion": "0",
    "etag": "\"52331aa3912aae249deb9ccf06b2c5aa1105207ac5c61c549d52cb352edab9a3\"",
-   "madeAt": "2026-12-28T09:44:25Z",
+   "madeAt": "2026-12-28T21:33:04Z",
    "commands": []
   },
   {
    "service": "events",
    "specVersion": "2026.1208.151428",
-   "etag": "\"723a2614385d6a777ec5436e77344d85d9e1d61d930d54e2ee341667c97403c3\"",
-   "madeAt": "2026-12-28T09:44:25Z",
+   "etag": "\"3cda90c1e750e1b380679132a2aa6748d476e5b0f6880dfe6258008d111f926c\"",
+   "madeAt": "2026-12-28T21:33:04Z",
    "commands": [
     {
      "command": "events names",
@@ -1366,8 +1385,8 @@
   {
    "service": "githost",
    "specVersion": "2026.1026.181411",
-   "etag": "\"e46985ddc631da4e58602678494bfd8a9306572b07ec9c6d7f2185ca8e43a602\"",
-   "madeAt": "2026-12-28T09:44:25Z",
+   "etag": "\"ad87336de793e57f13a6206ae254119cf2cd0d01394e1ac030a0227c0ecff4eb\"",
+   "madeAt": "2026-12-28T21:33:04Z",
    "groups": {
     "repositories": {
      "summary": "The repositories of one project: list shows them, create stands a new one up, archive retires one, delete removes an archived one (or one with no history) for good, reconcile brings the rows in line with the wrapper.",
@@ -1379,7 +1398,7 @@
      ]
     },
     "repositories backup": {
-     "summary": "A repository's backup twin, the copy on the forge the project's backups push to: reset makes the twin's main ours when it shares no history with ours."
+     "summary": "The copies of a project's repositories on a forge outside of the platform: set says where the wrapper is copied to and the others follow, show tells where and with which sign-in, remove ends the copies, reset makes one copy's main ours when it shares no history with ours."
     }
    },
    "commands": [
@@ -1458,6 +1477,77 @@
      }
     },
     {
+     "command": "repositories backup remove",
+     "summary": "End the copies of a project's repositories outside of the platform. What is on the forge stays there.",
+     "notes": [
+      "Without --confirm nothing is changed: the answer lists the repositories whose copies would stop.",
+      "It takes the address of every repository of the project, archived ones too. The old addresses stay readable with `qits repositories backup show`.",
+      "Only a person (qits:admin, signed in as a person), an admin agent or the platform's delivery desk may do this. Other agents, CI and another project's desk are refused (HTTP 403). Who did it, when and why is recorded: `qits repositories backup show`."
+     ],
+     "examples": [
+      "qits repositories backup remove --project qits --reason \"The organisation closes\"",
+      "qits repositories backup remove --project qits --reason \"The organisation closes\" --confirm"
+     ],
+     "operationId": "removeProjectBackupAddress",
+     "method": "DELETE",
+     "path": "/githost/api/projects/{project}/backup-address",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:desk",
+      "qits:system"
+     ],
+     "args": [
+      {
+       "key": "body.confirm",
+       "in": "body",
+       "name": "confirm",
+       "options": [
+        "--confirm"
+       ],
+       "type": "boolean",
+       "description": "Take the addresses away. Without it nothing is changed: the answer says which copies would stop"
+      },
+      {
+       "key": "body.reason",
+       "in": "body",
+       "name": "reason",
+       "options": [
+        "--reason"
+       ],
+       "type": "string",
+       "description": "Why, in a sentence. It is recorded with who decided it",
+       "required": true
+      },
+      {
+       "key": "project",
+       "in": "path",
+       "name": "project",
+       "options": [
+        "--project"
+       ],
+       "type": "string",
+       "description": "The project: its slug, or its id",
+       "required": true,
+       "completes": "projects list"
+      }
+     ],
+     "bodyType": "application/json",
+     "bodyRequired": true,
+     "answerType": "application/json",
+     "output": {
+      "rows": "repositories",
+      "columns": [
+       "repository",
+       "outcome",
+       "previousBackupUrl"
+      ],
+      "warn": {
+       "preview": "Nothing was changed. Run it again with --confirm to do this."
+      }
+     }
+    },
+    {
      "command": "repositories backup reset",
      "summary": "Reset a repository's backup twin whose main shares no history with ours, such as a forge's seed commit (a README the forge created): ordinary backups are refused on such a twin, and this makes its main ours.",
      "notes": [
@@ -1526,6 +1616,139 @@
        "pushedSha",
        "decidedBy",
        "reason"
+      ]
+     }
+    },
+    {
+     "command": "repositories backup set",
+     "summary": "Set where a project's wrapper is copied to outside of the platform. The project's other repositories follow from it. This publishes code: the forge decides who can read the copies.",
+     "notes": [
+      "Without --confirm nothing is changed: the answer lists the repositories that would be copied, and where to. Run it again with --confirm to store the address and queue a first backup of each.",
+      "Create the repositories on the forge first, empty: one for the wrapper and one for each repository the wrapper declares, in the same organisation. One whose copy is missing or refused is listed as NOT_COPIED with the reason and gets no address.",
+      "The address has to be https, on the forge of the present address or else the one the platform is configured for, and hold no credentials, query or dot segments. A copy that cannot be reached, needs a sign-in, or holds something else is refused (HTTP 409) with the reason and what to do.",
+      "Only a person (qits:admin, signed in as a person), an admin agent or the platform's delivery desk may do this. Other agents, CI and another project's desk are refused (HTTP 403). Who did it, when and why is recorded: `qits repositories backup show`."
+     ],
+     "examples": [
+      "qits repositories backup set --project qits --backup-url https://github.com/example-org/qits-qits.git --reason \"A copy outside of the platform\"",
+      "qits repositories backup set --project qits --backup-url https://github.com/example-org/qits-qits.git --reason \"A copy outside of the platform\" --confirm"
+     ],
+     "operationId": "setProjectBackupAddress",
+     "method": "PUT",
+     "path": "/githost/api/projects/{project}/backup-address",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:desk",
+      "qits:system"
+     ],
+     "args": [
+      {
+       "key": "body.backupUrl",
+       "in": "body",
+       "name": "backupUrl",
+       "options": [
+        "--backup-url"
+       ],
+       "type": "string",
+       "description": "Where the project's wrapper is copied to: https://<forge>/<organisation>/<repository>.git. The other repositories go next to it, each under the name its .gitmodules entry has",
+       "required": true
+      },
+      {
+       "key": "body.confirm",
+       "in": "body",
+       "name": "confirm",
+       "options": [
+        "--confirm"
+       ],
+       "type": "boolean",
+       "description": "Store the address and copy. Without it nothing is changed: the answer says what would be copied"
+      },
+      {
+       "key": "body.reason",
+       "in": "body",
+       "name": "reason",
+       "options": [
+        "--reason"
+       ],
+       "type": "string",
+       "description": "Why, in a sentence. It is recorded with who decided it",
+       "required": true
+      },
+      {
+       "key": "project",
+       "in": "path",
+       "name": "project",
+       "options": [
+        "--project"
+       ],
+       "type": "string",
+       "description": "The project: its slug, or its id",
+       "required": true,
+       "completes": "projects list"
+      }
+     ],
+     "seconds": 600,
+     "bodyType": "application/json",
+     "bodyRequired": true,
+     "answerType": "application/json",
+     "output": {
+      "rows": "repositories",
+      "columns": [
+       "repository",
+       "outcome",
+       "backupUrl",
+       "previousBackupUrl",
+       "detail"
+      ],
+      "warn": {
+       "preview": "Nothing was changed. Run it again with --confirm to do this."
+      }
+     }
+    },
+    {
+     "command": "repositories backup show",
+     "summary": "Show where a project's wrapper is copied to outside of the platform, with which sign-in, and who decided it when and why.",
+     "notes": [
+      "The other repositories of the project take their address from the wrapper's. `qits repositories list` shows how each one's last backup went.",
+      "The table has the decisions; -o json has the address and the sign-in too, with what to do when there is none."
+     ],
+     "examples": [
+      "qits repositories backup show --project qits -o json"
+     ],
+     "operationId": "getProjectBackupAddress",
+     "method": "GET",
+     "path": "/githost/api/projects/{project}/backup-address",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:agent",
+      "qits:desk",
+      "qits:desk-admin",
+      "qits:system"
+     ],
+     "args": [
+      {
+       "key": "project",
+       "in": "path",
+       "name": "project",
+       "options": [
+        "--project"
+       ],
+       "type": "string",
+       "description": "The project: its slug, or its id",
+       "required": true,
+       "completes": "projects list"
+      }
+     ],
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "wrapper",
+       "backupUrl",
+       "signIn.kind",
+       "signIn.route",
+       "signIn.detail",
+       "changes"
       ]
      }
     },
@@ -2308,8 +2531,8 @@
   {
    "service": "idp",
    "specVersion": "2026.1209.162656",
-   "etag": "\"f96cfebdfffcf0691228f101b7e1a72cfba571df674a6ca803488a8595f15627\"",
-   "madeAt": "2026-12-28T09:44:25Z",
+   "etag": "\"623d6fe8e566b84652007469011e1d2dd16595d9cf1800059e8ce468d5cc1248\"",
+   "madeAt": "2026-12-28T21:33:04Z",
    "groups": {
     "remembered-devices": {
      "summary": "Your remembered browsers at the idp: the browsers that sign back in without a password. list shows them, and revoke forgets one and ends every session it opened.",
@@ -2586,7 +2809,7 @@
    "service": "maintenance",
    "specVersion": "2026.1216.170033",
    "etag": "\"8e209d7db455d81067ad6e8ee2b2be52a43452766cd073cfd6f47fca9bde756e\"",
-   "madeAt": "2026-12-28T09:44:25Z",
+   "madeAt": "2026-12-28T21:33:04Z",
    "groups": {
     "maintenance": {
      "summary": "Jobs of qits-maintenance.",
@@ -3287,8 +3510,8 @@
   {
    "service": "network-access",
    "specVersion": "0",
-   "etag": "\"552078f8b19cf7633b2cb2b0765348c1843eed7d84659652390abb097e19b548\"",
-   "madeAt": "2026-12-28T11:54:25Z",
+   "etag": "\"48bccbae07624bf95b0915a41a888115177b303679432d84460a2db1eac35edd\"",
+   "madeAt": "2026-12-28T21:33:04Z",
    "groups": {
     "network-access": {
      "summary": "Reach the platform's private apps from this workstation: `up` runs the network-access companion in Docker, a WireGuard tunnel to the platform's WireGuard gateway (qits-gateway) with a proxy on 127.0.0.1:47813, and from then on every qits command, and a browser too, dials the platform's hosts through it.",
@@ -3490,7 +3713,7 @@
      "command": "network-access upload-limit",
      "summary": "Limit what the nodes behind one internet address upload to the platform together, so that one big upload does not cut off the others on that line.",
      "notes": [
-      "It counts for each internet address behind which qits-gateway has heard two nodes or more. A node that is alone behind its address has no limit. The first MB of each connection is free.",
+      "It counts for each internet address behind which qits-gateway has heard two nodes or more. A node that is alone behind its address has no limit. Every byte counts, but the first 16 KiB of a connection never wait.",
       "The gateway has it within seconds, without a restart, and connections stay. With --seconds it ends by itself, also when the platform cannot be reached then.",
       "While it brakes, qits-gateway logs `upload limit` every 5 s with the address, the nodes and what each sent: `qits observe query --filter 'body~\"upload limit\"' --since 10m`.",
       "`qits network-access edge` shows the limit in force.",
@@ -3562,7 +3785,8 @@
   {
    "service": "nodes",
    "specVersion": "0",
-   "madeAt": "2026-12-28T15:41:02Z",
+   "etag": "\"b4690a3ff26aafa349d80ffdc4230171eb894c33531d0ebbd3f70fbe44d89f30\"",
+   "madeAt": "2026-12-28T21:33:04Z",
    "groups": {
     "devices": {
      "summary": "Phones and WireGuard clients in the network of the project nodes: add, list and remove them. Not used yet: they connect once an admin opens the entrance.",
@@ -3666,7 +3890,7 @@
         "--owner"
        ],
        "type": "string",
-       "description": "Whose it is, the subject at the idp. Left out: the caller's. Only an admin may name another one, and a service has to."
+       "description": "Whose it is, the subject at the idp. Left out: the caller's. Only qits-idp may name somebody else, and has to."
       },
       {
        "key": "body.publicKey",
@@ -5774,7 +5998,7 @@
      "command": "nodes shares upload-limit",
      "summary": "Limit what the nodes behind one internet address upload together into the shared network of a node, so that one big upload does not cut off the others on that line.",
      "notes": [
-      "It counts for each internet address behind which the node that shares has heard two nodes or more. A node that is alone behind its address has no limit. The first MB of each connection is free.",
+      "It counts for each internet address behind which the node that shares has heard two nodes or more. A node that is alone behind its address has no limit. Every byte counts, but the first 16 KiB of a connection never wait.",
       "The relay has it within seconds, without a restart, and connections stay. With --seconds it ends by itself.",
       "While it brakes, the relay on the node that shares logs `upload limit` every 5 s with the address, the nodes and what each sent.",
       "The way over qits-gateway has a limit of its own: `qits network-access upload-limit`. Two limits on one line add up."
@@ -6437,9 +6661,11 @@
     },
     {
      "command": "nodes update show",
-     "summary": "Show how far the update of the agents is: the newest release, and the node that has stopped it, with the reason.",
+     "summary": "Show how far the update of the agents is: the release that nodes-control offers, and the node that has stopped it, with the reason.",
      "notes": [
-      "The table counts the nodes. -o json lists them, in the order in which they update."
+      "The table counts the nodes. -o json lists them, in the order in which they update.",
+      "The release is the one with the agent that was built with the running nodes-control. So while a deployment is held, its agent is not offered.",
+      "unavailable: nodes-control has not found that release in the store, just after its start or because it is gone. Its log says which build it looks for."
      ],
      "examples": [
       "qits nodes update show",
@@ -6467,6 +6693,118 @@
        "build"
       ]
      }
+    },
+    {
+     "command": "nodes usable-memory clear",
+     "summary": "Take back the setting for the usable memory of a node: containers may use what the machine has less 2 GiB.",
+     "examples": [
+      "qits nodes usable-memory clear --node buildbox"
+     ],
+     "operationId": "deleteUsableMemory",
+     "method": "DELETE",
+     "path": "/nodes/api/nodes/{node}/usable-memory",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:desk-admin"
+     ],
+     "args": [
+      {
+       "key": "node",
+       "in": "path",
+       "name": "node",
+       "options": [
+        "--node"
+       ],
+       "type": "string",
+       "description": "The node's target, by its name in qits-system or its id.",
+       "required": true,
+       "completes": "nodes list"
+      }
+     ],
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "target",
+       "name",
+       "nameProblem",
+       "address",
+       "joinedAt",
+       "lastContactAt",
+       "publicAddresses",
+       "allowedPorts",
+       "memoryLimitMb",
+       "report.agentVersion",
+       "joinTokenExpiresAt",
+       "id"
+      ]
+     }
+    },
+    {
+     "command": "nodes usable-memory set",
+     "summary": "Set how much memory of a node containers may use, when the machine reports more than it has or should keep some for itself.",
+     "notes": [
+      "It counts for new containers, starts and more memory. Nothing that runs is stopped.",
+      "Without a setting it is what the machine has less 2 GiB. A value above what the machine has is taken and has no effect.",
+      "`qits nodes resources` shows what the machine has and what of it containers may use. `qits nodes memory` is another setting: the memory of the agent itself."
+     ],
+     "examples": [
+      "qits nodes usable-memory set --node buildbox --memory 40960"
+     ],
+     "operationId": "putUsableMemory",
+     "method": "PUT",
+     "path": "/nodes/api/nodes/{node}/usable-memory",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:desk-admin"
+     ],
+     "args": [
+      {
+       "key": "body.usableMemoryMb",
+       "in": "body",
+       "name": "usableMemoryMb",
+       "options": [
+        "--memory"
+       ],
+       "type": "integer",
+       "description": "The memory of the machine in MiB that containers may use.",
+       "minimum": 1,
+       "maximum": 16777216,
+       "required": true
+      },
+      {
+       "key": "node",
+       "in": "path",
+       "name": "node",
+       "options": [
+        "--node"
+       ],
+       "type": "string",
+       "description": "The node's target, by its name in qits-system or its id.",
+       "required": true,
+       "completes": "nodes list"
+      }
+     ],
+     "bodyType": "application/json",
+     "bodyRequired": true,
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "target",
+       "name",
+       "nameProblem",
+       "address",
+       "joinedAt",
+       "lastContactAt",
+       "publicAddresses",
+       "allowedPorts",
+       "memoryLimitMb",
+       "report.agentVersion",
+       "joinTokenExpiresAt",
+       "id"
+      ]
+     }
     }
    ]
   },
@@ -6474,7 +6812,7 @@
    "service": "observability",
    "specVersion": "2026.1210.140655",
    "etag": "\"418dae3146aff190639cc25d19b3e47adebf96d898af3a392706b0eff783e9e6\"",
-   "madeAt": "2026-12-28T09:44:25Z",
+   "madeAt": "2026-12-28T21:33:04Z",
    "groups": {
     "observe issues": {
      "summary": "Stored error issues: every ERROR log of a platform service, folded by its fingerprint into one issue with a count, hourly counts, versions and a sample stack trace.",
@@ -7111,7 +7449,7 @@
    "service": "orchestrator",
    "specVersion": "2026.1121.75621",
    "etag": "\"26fe0039705265ab7831edc8ac9fe3fa983c9dc85118507ce8958729ef9e50fe\"",
-   "madeAt": "2026-12-28T09:44:25Z",
+   "madeAt": "2026-12-28T21:33:04Z",
    "commands": [
     {
      "command": "orchestrator processes",
@@ -7319,8 +7657,8 @@
   {
    "service": "projects",
    "specVersion": "0",
-   "etag": "\"21026ac30d0d85e138d8ca1396242c3ccbcfeaf5454b813e5effa63f0b192566\"",
-   "madeAt": "2026-12-28T07:55:36Z",
+   "etag": "\"985a7515d10a16f8a51271f7e241b0082f8db5dba5aee39684ee5c5509e70058\"",
+   "madeAt": "2026-12-28T21:33:04Z",
    "groups": {
     "agent-mcp": {
      "summary": "The catalog of MCP servers the platform gives its agents, in qits-projects.",
@@ -11657,7 +11995,7 @@
    "service": "registry",
    "specVersion": "2026.1207.43722",
    "etag": "\"55615e0efdfcfdff226f42b58df87e85ddd3a7e42f3bf0b913e02b2687e74273\"",
-   "madeAt": "2026-12-28T09:44:25Z",
+   "madeAt": "2026-12-28T21:33:04Z",
    "groups": {
     "artifacts": {
      "summary": "The platform's artifacts store, qits-artifacts."
@@ -12184,8 +12522,8 @@
   {
    "service": "release",
    "specVersion": "planned",
-   "etag": "\"dc182aeccb972dd9ac4167ac3ddd396780a7a02813403f31cebf3604ed09da95\"",
-   "madeAt": "2026-12-28T09:44:25Z",
+   "etag": "\"84c014a0e109365ca93eb80b5332a9bd6d4af80b51208d8cae8679fe883cf686\"",
+   "madeAt": "2026-12-28T21:33:04Z",
    "groups": {
     "parity": {
      "summary": "CLI/landing feature parity: the operations one of the two mirrored apps (qits-platform-access-monorepo and qits-landing-app) makes and the other does not.",
@@ -15296,14 +15634,14 @@
    "service": "stt",
    "specVersion": "2026.812.171728",
    "etag": "\"d17e53562e4bf9c5e7c62b2af27190308da8814b0a9f40df50674b904e67f6c6\"",
-   "madeAt": "2026-12-28T09:44:25Z",
+   "madeAt": "2026-12-28T21:33:04Z",
    "commands": []
   },
   {
    "service": "system",
    "specVersion": "2026.1217.114945",
-   "etag": "\"c8f43be54c457c0fa9c10a8ce42e5f4e0bc2f68d7f127777f438b94eb577f9b2\"",
-   "madeAt": "2026-12-28T09:44:25Z",
+   "etag": "\"633852e29352ba8478ea83e92ea68ea3ebc43df8bc3d7c6c060e1832d1924d60\"",
+   "madeAt": "2026-12-28T21:33:04Z",
    "groups": {
     "swarm": {
      "summary": "The platform's own docker swarm, read by qits-system: its nodes, services, configs and secrets, and the containers, images, networks and volumes of one node.",
@@ -18444,7 +18782,7 @@
    "service": "toggles",
    "specVersion": "0",
    "etag": "\"98908c80c722c66f3423dd6639a8c66e946ac7758f8dda710daccaacb6200cae\"",
-   "madeAt": "2026-12-28T09:44:25Z",
+   "madeAt": "2026-12-28T21:33:04Z",
    "groups": {
     "toggles": {
      "summary": "The platform's feature toggles in qits-toggles: list them, show one with its ordered rules, and replace a toggle's rules.",
@@ -18627,8 +18965,8 @@
   {
    "service": "workspaces",
    "specVersion": "0",
-   "etag": "\"4cc8e1848554846d0089517a483c03990f69b2cfa71f3f7ae65f7f6d006b7456\"",
-   "madeAt": "2026-12-28T09:44:25Z",
+   "etag": "\"d49ecfcda91cdc69289414d9e1a8b0f928f51f44983d5da06085067d9af479d0\"",
+   "madeAt": "2026-12-28T21:33:04Z",
    "groups": {
     "agents": {
      "summary": "The platform's agents: list them, show one, prompt, interrupt, stop or restart it, read its sessions, its chat and its worktree, attach to its terminal, keep its prompt draft, and discard it.",

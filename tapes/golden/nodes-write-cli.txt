@@ -135,6 +135,36 @@
   joinTokenExpiresAt   -
   id                   00000000-0000-4000-8000-000000000001
 
+==== $ qits nodes usable-memory set --node laptop --memory 6144 (exit 0)
+  $ qits nodes usable-memory set --node laptop --memory 6144
+  target               laptop
+  name                 laptop
+  nameProblem          -
+  address              100.97.0.2
+  joinedAt             2026-01-01 00:00:00 UTC
+  lastContactAt        2026-01-01 00:00:00 UTC
+  publicAddresses      -
+  allowedPorts         1
+  memoryLimitMb        128
+  report.agentVersion  2026.1224.93000
+  joinTokenExpiresAt   -
+  id                   00000000-0000-4000-8000-000000000001
+
+==== $ qits nodes usable-memory clear --node laptop (exit 0)
+  $ qits nodes usable-memory clear --node laptop
+  target               laptop
+  name                 laptop
+  nameProblem          -
+  address              100.97.0.2
+  joinedAt             2026-01-01 00:00:00 UTC
+  lastContactAt        2026-01-01 00:00:00 UTC
+  publicAddresses      -
+  allowedPorts         1
+  memoryLimitMb        128
+  report.agentVersion  2026.1224.93000
+  joinTokenExpiresAt   -
+  id                   00000000-0000-4000-8000-000000000001
+
 ==== $ qits nodes direct set --node laptop --to platform --address 192.168.1.5 --port 27813 (exit 0)
   $ qits nodes direct set --node laptop --to platform --address 192.168.1.5 --port 27813
   caller.target  laptop

@@ -27,8 +27,9 @@ const (
 	quotaLock = "quota-reports.lock"
 	// quotaPause is the least time between two reports of a session.
 	quotaPause = time.Minute
-	// quotaKept is how long a session stays that shows no line any more.
-	quotaKept = 24 * time.Hour
+	// quotaKept is how long a session stays that says nothing new: longer than the
+	// longest window, else its old values would look new.
+	quotaKept = 8 * 24 * time.Hour
 	// quotaAnswer is how long the report waits for its answer.
 	quotaAnswer = 20 * time.Second
 )
@@ -41,6 +42,30 @@ type limit struct {
 	Window      string     `json:"window"`
 	UsedPercent float64    `json:"usedPercent"`
 	ResetsAt    *time.Time `json:"resetsAt,omitempty"`
+	// SeenAt is when a session first said this value, in milliseconds. Only the
+	// cache has it. It is nil in a cache from before.
+	SeenAt *int64 `json:"seenAt,omitempty"`
+	// AgeSeconds is how long that is ago. Only the report has it: an age holds
+	// also where the clock of the service differs.
+	AgeSeconds *float64 `json:"ageSeconds,omitempty"`
+}
+
+// same: b says nothing else than a. The reset of a limit that nobody uses moves
+// on with the clock.
+func (a limit) same(b limit) bool {
+	return a.repeats(b) || a.UsedPercent == 0 && b.UsedPercent == 0 && a.Group == b.Group && a.Window == b.Window
+}
+
+// repeats: a may be the very answer of the provider that b is. One with another
+// reset is not.
+func (a limit) repeats(b limit) bool {
+	if a.Group != b.Group || a.Window != b.Window || a.UsedPercent != b.UsedPercent {
+		return false
+	}
+	if a.ResetsAt == nil || b.ResetsAt == nil {
+		return a.ResetsAt == b.ResetsAt
+	}
+	return a.ResetsAt.Sub(*b.ResetsAt).Abs() < time.Minute
 }
 
 // quotaReport is what a session's status line said last.
@@ -93,7 +118,7 @@ func quotaOf(stdin []byte) (session string, said quotaReport) {
 	}
 	add := func(group, name string, used float64, resets *time.Time) {
 		if !math.IsNaN(used) && !math.IsInf(used, 0) {
-			said.Limits = append(said.Limits, limit{group, name, math.Round(max(used, 0)*100) / 100, resets})
+			said.Limits = append(said.Limits, limit{Group: group, Window: name, UsedPercent: math.Round(max(used, 0)*100) / 100, ResetsAt: resets})
 		}
 	}
 	for _, w := range []struct {
@@ -133,18 +158,55 @@ func quotaOf(stdin []byte) (session string, said quotaReport) {
 	return session, said
 }
 
-// same: nothing in r is news after sent. The reset of a limit that nobody uses
-// moves on with the clock.
+// same: nothing in r is news after sent.
 func (r quotaReport) same(sent *quotaReport) bool {
-	return sent != nil && r.Model == sent.Model && slices.EqualFunc(r.Limits, sent.Limits, func(a, b limit) bool {
-		if a.Group != b.Group || a.Window != b.Window || a.UsedPercent != b.UsedPercent {
-			return false
+	return sent != nil && r.Model == sent.Model && slices.EqualFunc(r.Limits, sent.Limits, limit.same)
+}
+
+// date notes when each limit's value was first said. That is now for one that
+// the session did not say before. A new session may repeat what another one was
+// told, as after /clear, so its value is as old as there.
+func (r quotaReport) date(session string, all map[string]quotaEntry, now int64) {
+	for i, l := range r.Limits {
+		own := func(o limit) bool { return o.Group == l.Group && o.Window == l.Window }
+		before := all[session].Said.Limits
+		if at := slices.IndexFunc(before, own); at >= 0 {
+			if l.repeats(before[at]) {
+				r.Limits[i].SeenAt = before[at].SeenAt
+			} else {
+				r.Limits[i].SeenAt = &now
+			}
+			continue
 		}
-		if a.UsedPercent == 0 || a.ResetsAt == nil || b.ResetsAt == nil {
-			return a.UsedPercent == 0 || a.ResetsAt == b.ResetsAt
+		known := false
+		for _, entry := range all {
+			for _, o := range entry.Said.Limits {
+				if !l.repeats(o) {
+					continue
+				}
+				known = true
+				if seen := r.Limits[i].SeenAt; o.SeenAt != nil && (seen == nil || *o.SeenAt > *seen) {
+					r.Limits[i].SeenAt = o.SeenAt
+				}
+			}
 		}
-		return a.ResetsAt.Sub(*b.ResetsAt).Abs() < time.Minute
-	})
+		if !known {
+			r.Limits[i].SeenAt = &now
+		}
+	}
+}
+
+// aged is r for the service, with ages in place of times.
+func (r quotaReport) aged(now int64) quotaReport {
+	r.Limits = slices.Clone(r.Limits)
+	for i, l := range r.Limits {
+		if l.SeenAt != nil {
+			age := float64(max(now-*l.SeenAt, 0)) / 1000
+			r.Limits[i].AgeSeconds = &age
+		}
+		r.Limits[i].SeenAt = nil
+	}
+	return r
 }
 
 // noteQuota keeps what the line said, and starts the report when it is news.
@@ -159,10 +221,15 @@ func noteQuota(call *handwritten.Call, stdin []byte) {
 	now, due := time.Now().UnixMilli(), false
 	err := changeQuotas(call.Platform.Env, false, func(all map[string]quotaEntry) bool {
 		entry := all[session]
-		if due = !said.same(entry.Sent) && entry.SentAt+quotaPause.Milliseconds() <= now; !due {
+		due = !said.same(entry.Sent) && entry.SentAt+quotaPause.Milliseconds() <= now
+		if !due && said.same(&entry.Said) {
 			return false
 		}
-		entry.Said, entry.Sent, entry.SentAt, entry.SeenAt = said, &said, now, now
+		said.date(session, all, now) // also when it is not due yet: it may be sent much later
+		entry.Said, entry.SeenAt = said, now
+		if due {
+			entry.Sent, entry.SentAt = &said, now
+		}
 		all[session] = entry
 		return true
 	})
@@ -182,7 +249,7 @@ func reportQuota(ctx context.Context, call *handwritten.Call, session string) er
 	body := struct {
 		SessionID string `json:"sessionId"`
 		quotaReport
-	}{session, entry.Said}
+	}{session, entry.Said.aged(time.Now().UnixMilli())}
 	_, err := answer.Call(ctx, call.Platform, platform.Request{App: "workspaces", Method: http.MethodPost,
 		Path: "/workspaces/api/agents/me/quota", Timeout: quotaAnswer}, body)
 	if err != nil {

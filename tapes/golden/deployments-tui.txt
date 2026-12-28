@@ -90,7 +90,7 @@
 ==== press Enter
    qits tui · qits.example.test · signed in as jordan
    ┌ --application ────────────────────────────────────────────────────────────────────────────────────────────┐
->  │   ▸ contract-app-00000001  contract-00000001  contract-app-00000001  -       2026-01-01 00:00:00 UTC      │
+>  │   ▸ contract-app-00000001  contract-00000001  contract-app-00000001  -               -       2026-01-01 0 │
    │                                                                                                           │
   (8 more rows like this)
 .  │ type to search · ↑↓ move · ⏎ take · ⌃L refetch · ␛ leave unchanged                                        │

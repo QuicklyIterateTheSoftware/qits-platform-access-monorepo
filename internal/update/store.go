@@ -20,9 +20,11 @@ var sha256Digest = regexp.MustCompile(`^sha256:[0-9a-f]{64}$`)
 // store is qits-artifacts' daemons, which install.sh reads too.
 type store struct{ platform *platform.Platform }
 
+const binary = "application/octet-stream"
+
 func (s store) do(ctx context.Context, method, path, accept string) (*http.Response, error) {
 	return s.platform.Do(ctx, platform.Request{App: "registry", Method: method, Path: path,
-		Header: http.Header{"Accept": {accept}}})
+		Header: http.Header{"Accept": {accept}}, Stream: accept == binary})
 }
 
 func (s store) latest(ctx context.Context) (string, error) {
@@ -53,7 +55,7 @@ func filePath(version string) string { return "/artifacts/daemons/" + published 
 
 // describe is the size and the digest (sha256:...) of a version's file.
 func (s store) describe(ctx context.Context, version string) (int64, string, error) {
-	response, err := s.do(ctx, http.MethodHead, filePath(version), "application/octet-stream")
+	response, err := s.do(ctx, http.MethodHead, filePath(version), binary)
 	if err != nil {
 		return 0, "", err
 	}
@@ -66,7 +68,7 @@ func (s store) describe(ctx context.Context, version string) (int64, string, err
 }
 
 func (s store) download(ctx context.Context, version string, to io.Writer) error {
-	response, err := s.do(ctx, http.MethodGet, filePath(version), "application/octet-stream")
+	response, err := s.do(ctx, http.MethodGet, filePath(version), binary)
 	if err != nil {
 		return err
 	}
