@@ -166,7 +166,8 @@ func TestAMessageStopsOnItsWay(t *testing.T) {
 		"nothing known":             {func(a *agent, _ *remote) { a.dialogKnown = false }, 1, "connection was lost", true},
 	} {
 		line := &remote{socket: &websocket.Conn{}}
-		a := &agent{crew: newCrew(t.Context(), nil), input: make(chan []byte, 8), width: 80, term: line, blockKnown: true, dialogKnown: true}
+		a := &agent{crew: newCrew(t.Context(), nil), input: make(chan []byte, 8), width: 80, term: line, blockKnown: true, dialogKnown: true,
+			heldKnown: true, held: true} // blocked notifications do not hold the person's own message
 		a.crew.at, a.boxOpen = placed{ID: "a"}, true
 		b := a.box()
 		b.insert(strings.Repeat("x", 3*mostTyped-1))

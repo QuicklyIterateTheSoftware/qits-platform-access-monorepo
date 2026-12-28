@@ -3188,6 +3188,73 @@
         "references": {
           "qits-call": {
             "app": "qits-workspaces-goservice",
+            "operationId": "reportQuota"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits agents claude statusline work-items",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits agents claude statusline work-items: reportQuota",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a running standing agent",
+          "params": {
+            "agentId": "00000000-0000-4000-8000-0000000000a0",
+            "authorization": "Bearer contract-project-agent-token"
+          }
+        }
+      ],
+      "request": {
+        "body": {
+          "content": {
+            "limits": [
+              {
+                "group": "gemini",
+                "resetsAt": "2026-01-01T03:00:00Z",
+                "usedPercent": 62,
+                "window": "FIVE_HOUR"
+              }
+            ],
+            "model": "gemini-4-neon",
+            "sessionId": "session-1"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "generators": {
+          "header": {
+            "Authorization": {
+              "dataType": "RAW",
+              "expression": "${authorization}",
+              "type": "ProviderState"
+            }
+          }
+        },
+        "headers": {
+          "Authorization": [
+            "Bearer contract-project-agent-token"
+          ],
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "method": "POST",
+        "path": "/workspaces/api/agents/me/quota"
+      },
+      "response": {
+        "status": 204
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-workspaces-goservice",
             "operationId": "discardAgent"
           },
           "qits-trigger": {

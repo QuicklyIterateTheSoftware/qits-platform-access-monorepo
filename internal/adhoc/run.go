@@ -44,6 +44,8 @@ type agent struct {
 
 	block      string    // what the person did that keeps messages from the prompt, as the daemon says
 	blockKnown bool      // it said something: an older one does not
+	held       bool      // the person blocked the platform's messages, whatever is in the prompt
+	heldKnown  bool      // the daemon can do that
 	typedAt    time.Time // when the person's last key went to the harness
 
 	width, height int
@@ -151,6 +153,7 @@ func (a *agent) show(ctx context.Context) error {
 // renew begins an empty screen for the harness.
 func (a *agent) renew() {
 	a.block, a.blockKnown = "", false // of the terminal before
+	a.held, a.heldKnown = false, false
 	a.dialog, a.dialogKnown = false, false
 	a.layBlock()
 	next, to := newScreen(a.width, max(1, a.height-a.head.height-a.footHeight())), a.term
@@ -281,6 +284,7 @@ func (a *agent) loop(ctx context.Context) {
 				}
 				a.head.note = ""
 				a.block, a.blockKnown, a.dialog, a.dialogKnown = "", false, false, false // the daemon tells it anew
+				a.held, a.heldKnown = false, false
 				a.layBlock()
 				a.renew()
 			}
@@ -292,6 +296,8 @@ func (a *agent) loop(ctx context.Context) {
 				if a.dialogKnown = piece.dialog != nil; a.dialogKnown {
 					a.dialog = *piece.dialog
 				}
+				a.heldKnown = piece.held != nil
+				a.held = a.heldKnown && *piece.held
 				a.layBlock()
 				paint()
 				continue

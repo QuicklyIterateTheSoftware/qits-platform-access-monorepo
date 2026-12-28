@@ -1,6 +1,7 @@
 // Package claude is what Claude Code runs on a person's machine: a hook that
 // shows work ids as links, and a status line. Claude waits for both, so they
-// use no network, and an error prints nothing and exits with 0.
+// use no network, and an error prints nothing and exits with 0. What needs the
+// network runs in the background.
 package claude
 
 import (
@@ -159,7 +160,11 @@ func workItems(ctx context.Context, call *handwritten.Call) error {
 	if ids, ok := call.Line.Values["refresh"].([]any); ok {
 		return refreshStates(ctx, call, ids)
 	}
+	if session := call.Text("report-quota"); session != "" {
+		return reportQuota(ctx, call, session)
+	}
 	return quietly(call, "Claude's status line JSON", func(stdin []byte) string {
+		noteQuota(call, stdin) // also before the first id
 		var event struct {
 			Transcript string `json:"transcript_path"`
 		}
