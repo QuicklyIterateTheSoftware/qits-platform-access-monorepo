@@ -312,10 +312,14 @@ func lasting(ctx context.Context, d time.Duration) (context.Context, func()) {
 }
 
 // holdOn holds the workspace, and each lease that follows it on this machine.
+// When the person removed the workspace, its files go at the end.
 func (w *workspace) holdOn(ctx context.Context) {
 	for at := w; ; {
 		at.hold(ctx)
 		a := at.about()
+		if ctx.Err() == nil && a.Ended != "" {
+			_, _ = at.clearRemoved(ctx) // what fails, the next command does
+		}
 		if ctx.Err() != nil || a.Lease == at.lease.id || a.Ended != "" || a.Lease == "" {
 			return
 		}

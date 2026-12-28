@@ -132,7 +132,7 @@ func answersInTheList(t *testing.T, p *person, key string) {
 	p.types("\x1bOR")
 	eventually(t, "the list", func() bool { return p.sees("adhoc-two ◂") })
 	p.types("\x1b[3~")
-	eventually(t, "the question", func() bool { return p.sees("Delete adhoc-two with its checkout") && p.sees("s only stop it") })
+	eventually(t, "the question", func() bool { return p.sees("Remove adhoc-two with its checkout") && p.sees("s only stop it") })
 	p.types(key)
 }
 
@@ -178,7 +178,7 @@ func TestOtherSignalsLetTheCallsGoOn(t *testing.T) {
 				h.asked(t)
 				if closed {
 					p.types("\x1d")
-					eventually(t, "what it waits for", func() bool { return strings.Contains(b.said(), "the deletion of adhoc-two") })
+					eventually(t, "what it waits for", func() bool { return strings.Contains(b.said(), "the removal of adhoc-two") })
 				}
 				for range 2 {
 					_ = syscall.Kill(os.Getpid(), one)
@@ -191,7 +191,7 @@ func TestOtherSignalsLetTheCallsGoOn(t *testing.T) {
 				if err := result(t, done); err != nil {
 					t.Error(err)
 				}
-				b.contains(t, nil, "adhoc-two is deleted.")
+				b.contains(t, nil, "adhoc-two is removed.")
 				b.lacks(t, nil, "not known")
 				if there, _ := b.there("agent-two"); there {
 					t.Error("it is not deleted")
@@ -256,7 +256,7 @@ func alone(t *testing.T, b *bench, p *person) {
 	p.forget()
 	p.types("\x1bOR") // asks who runs
 	eventually(t, "that the other one is stopped", func() bool { return p.showsStopped("adhoc-one") })
-	p.shuts(t, "Delete ends it")
+	p.shuts(t, "Delete removes it")
 }
 
 // The first stop fails, and the one that the person asks for in the list works.
@@ -279,7 +279,7 @@ func TestAStopThatWorksAtTheSecondTry(t *testing.T) {
 				b.cloud.do(func() { b.cloud.agents["agent-one"].Running = false })
 			}
 			p.types("\x1b[B\x1b[3~")
-			eventually(t, "the question", func() bool { return p.sees("Delete adhoc-two with") && p.sees("s only stop it") })
+			eventually(t, "the question", func() bool { return p.sees("Remove adhoc-two with") && p.sees("s only stop it") })
 			p.types("s")
 			eventually(t, "the stop", func() bool { _, runs := b.there("agent-two"); return !runs })
 			time.Sleep(50 * time.Millisecond)
@@ -469,9 +469,9 @@ func TestAnAnswerInTheListOutlivesQits(t *testing.T) {
 	}{
 		"stop":        {"s", "POST", "/stop", 0, false, []string{"adhoc-two is stopped. Workspace ws-7 goes on with its other agents."}, []string{"keeps running"}, true, false},
 		"failed stop": {"s", "POST", "/stop", 503, false, []string{"The stop of adhoc-two failed", stopTwo}, []string{"adhoc-two is stopped", "keeps running"}, true, true},
-		"delete":      {"y", "DELETE", "agent-two", 0, false, []string{"adhoc-two is deleted.", "All agents go on working"}, []string{"keeps running", "restore"}, false, false},
-		"refused":     {"y", "DELETE", "agent-two", 0, true, []string{"adhoc-two is not deleted: it has work that is not pushed.", "qits agents adhoc remove adhoc-two --force", "adhoc-two keeps running"}, []string{"is deleted."}, true, true},
-		"failed":      {"y", "DELETE", "agent-two", 503, false, []string{"The deletion of adhoc-two failed", "adhoc-two keeps running"}, []string{"is deleted"}, true, true},
+		"delete":      {"y", "DELETE", "agent-two", 0, false, []string{"adhoc-two is removed.", "All agents go on working"}, []string{"keeps running", "restore"}, false, false},
+		"refused":     {"y", "DELETE", "agent-two", 0, true, []string{"adhoc-two is not removed: it has work that is not pushed.", "qits agents adhoc remove adhoc-two --force", "adhoc-two keeps running"}, []string{"is deleted."}, true, true},
+		"failed":      {"y", "DELETE", "agent-two", 503, false, []string{"The removal of adhoc-two failed", "adhoc-two keeps running"}, []string{"is deleted"}, true, true},
 	} {
 		t.Run(name, func(t *testing.T) {
 			var h *held
@@ -506,17 +506,17 @@ func TestTheLastDeletionOutlivesQits(t *testing.T) {
 	b.cloud.do(func() { delete(b.cloud.agents, "agent-one") })
 	p.types("\x1bOR") // asks who runs
 	eventually(t, "that it is the only one", func() bool { return p.sees("1 adhoc-two ◂") })
-	p.shuts(t, "Delete ends it")
+	p.shuts(t, "Delete removes it")
 	p.forget()
 	answersInTheList(t, p, "y")
 	h.asked(t)
 	p.types("\x1d")
-	eventually(t, "that the list is gone", func() bool { return strings.Contains(b.said(), "the deletion of adhoc-two") })
+	eventually(t, "that the list is gone", func() bool { return strings.Contains(b.said(), "the removal of adhoc-two") })
 	h.answers()
 	if err := result(t, done); err != nil {
 		t.Error(err)
 	}
-	b.contains(t, nil, "adhoc-two is deleted.", "Closed. No agent runs any more.")
+	b.contains(t, nil, "adhoc-two is removed.", "Closed. No agent runs any more.")
 	if b.docker.box("qits-adhoc-ws-7") != nil {
 		t.Error("the container stays")
 	}
@@ -534,10 +534,10 @@ func TestASignalEndsTheWaitForADeletion(t *testing.T) {
 	answersInTheList(t, p, "y")
 	h.asked(t)
 	p.types("\x1d")
-	eventually(t, "what it waits for", func() bool { return strings.Contains(b.said(), "the deletion of adhoc-two") })
+	eventually(t, "what it waits for", func() bool { return strings.Contains(b.said(), "the removal of adhoc-two") })
 	_ = syscall.Kill(os.Getpid(), syscall.SIGINT)
 	err := result(t, done)
-	b.contains(t, err, "It is not known whether adhoc-two is deleted", "qits agents adhoc list")
+	b.contains(t, err, "It is not known whether adhoc-two is removed", "qits agents adhoc list")
 	b.lacks(t, err, "keeps running")
 }
 
@@ -855,7 +855,7 @@ func TestAFailedDeletionOfAnEndedAgent(t *testing.T) {
 		t.Error("the platform thinks that it runs")
 	}
 	b.contains(t, nil, "adhoc-two is stopped. Workspace ws-7 goes on with its other agents.")
-	if len(p.bad) != 1 || !strings.HasPrefix(p.bad[0], "The deletion of adhoc-two failed") {
+	if len(p.bad) != 1 || !strings.HasPrefix(p.bad[0], "The removal of adhoc-two failed") {
 		t.Error(p.bad)
 	}
 }
@@ -939,7 +939,7 @@ func TestAFailedStopOfADeletedAgent(t *testing.T) {
 	if err := p.closed(t.Context(), true); err != nil || len(p.bad) != 0 {
 		t.Error(err, p.bad)
 	}
-	b.contains(t, nil, "adhoc-two is deleted.")
+	b.contains(t, nil, "adhoc-two is removed.")
 }
 
 // The person has chosen an agent that did not start, or not yet. Closing qits is

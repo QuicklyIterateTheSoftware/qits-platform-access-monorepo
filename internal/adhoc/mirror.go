@@ -219,7 +219,7 @@ func (w *workspace) prepareFiles(ctx context.Context, call *handwritten.Call, s 
 		case known && !refill:
 			return failure.Failedf("The files of workspace %s are no longer on this machine: %s is gone. Work in it that was not pushed is lost, for all agents of the workspace. Nothing was started. You can go on in two ways:\n"+
 				"  - `qits agents adhoc restore <agent> --refill` starts the workspace with new checkouts.\n"+
-				"  - `qits agents adhoc remove <agent> --force` deletes the agent, and the workspace with its last one.", w.id, workspacefill.Directory(w.id))
+				"  - `qits agents adhoc remove <agent> --force` removes the agent, and the workspace with its last one.", w.id, workspacefill.Directory(w.id))
 		}
 		if known {
 			call.Warn("The files of workspace %s are gone from this machine, so it gets new ones. Work that was not pushed is lost.", w.id)

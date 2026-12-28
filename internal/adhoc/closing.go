@@ -44,7 +44,7 @@ func (e errand) waits() string {
 	case stopping:
 		return "the stop of " + e.of.Name
 	case deleting:
-		return "the deletion of " + e.of.Name
+		return "the removal of " + e.of.Name
 	case clearing:
 		return "the removal of workspace " + e.of.Workspace + " from this machine"
 	case freeing:
@@ -66,15 +66,15 @@ func (e errand) bad() string {
 	case stopping:
 		return "It is not known whether " + name + " is stopped. " + stopIt(name)
 	case deleting:
-		return "It is not known whether " + name + " is deleted. `qits agents adhoc list` shows it if not."
+		return "It is not known whether " + name + " is removed. `qits agents adhoc list` shows it if not."
 	case clearing:
 		box, directory := prefix+e.of.Workspace, "."
 		if e.hand != "" {
 			directory = ", and the directory " + workspacefill.Directory(e.of.Workspace) + ". When the container is gone, this deletes the directory: " + e.hand
 		}
-		return name + " is deleted. It is not known whether this machine still has something of its workspace: the container " + box + ", the volumes " + box + "-files and " + box + "-home" + directory
+		return name + " is removed. It is not known whether this machine still has something of its workspace: the container " + box + ", the volumes " + box + "-files and " + box + "-home" + directory
 	}
-	return name + " is deleted, but work items may still be assigned to it."
+	return name + " is removed, but work items may still be assigned to it."
 }
 
 func stopIt(name string) string {
@@ -265,7 +265,7 @@ func (p *closer) parted(one parted) {
 	c, name := p.a.crew, one.of.Name
 	switch {
 	case one.ask != nil && one.ask.lost:
-		p.bad = append(p.bad, one.ask.text+"\nDelete it anyway, and lose that work, with: qits agents adhoc remove "+name+" --force")
+		p.bad = append(p.bad, one.ask.text+"\nRemove it anyway, and lose that work, with: qits agents adhoc remove "+name+" --force")
 	case one.ask != nil: // the person did not answer
 	case one.stopped && one.err != nil, one.again && c.at.ID == one.of.ID: // failures and closed say it
 	case one.again:
@@ -275,15 +275,15 @@ func (p *closer) parted(one parted) {
 	case one.stopped:
 		p.call.Warn("%s is stopped.", name)
 	case one.err != nil && one.last:
-		p.bad = append(p.bad, name+" is deleted, but this machine still has something of it. "+one.err.Error())
+		p.bad = append(p.bad, name+" is removed, but this machine still has something of it. "+one.err.Error())
 		p.gone(one.of)
 	case one.err != nil:
-		p.bad = append(p.bad, "The deletion of "+name+" failed: "+one.err.Error())
+		p.bad = append(p.bad, "The removal of "+name+" failed: "+one.err.Error())
 	case one.items != nil:
 		p.bad = append(p.bad, one.items.Error())
 		p.gone(one.of)
 	default:
-		p.call.Warn("%s is deleted.", name)
+		p.call.Warn("%s is removed.", name)
 		p.gone(one.of)
 	}
 }
@@ -350,6 +350,22 @@ func (p *closer) closed(ctx context.Context, left bool) error {
 		return nil
 	case undone >= 0 && p.rest[undone].step == deleting:
 		return nil
+	}
+	if !left || c.over { // the person may have removed it in the app
+		var cleared bool
+		var failed error
+		ending, end := context.WithTimeout(context.WithoutCancel(ctx), closing)
+		defer end()
+		if p.step("the removal of workspace "+w.id+" from this machine, if you removed it", func() {
+			cleared, failed = w.clearRemoved(ending)
+			cleared = cleared || w.about().Lease == "" // its background process was faster
+		}) && cleared {
+			if failed != nil {
+				return failure.Failedf("Workspace %s was removed, but this machine still has something of it. %v", w.id, failed)
+			}
+			p.call.Warn("Workspace %s was removed, so its container and its files on this machine are deleted.", w.id)
+			return nil
+		}
 	}
 	defer p.call.Warn("Restore this agent with: qits agents adhoc restore %s", at.Name)
 	switch {
