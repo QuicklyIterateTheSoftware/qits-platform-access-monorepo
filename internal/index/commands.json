@@ -3562,8 +3562,7 @@
   {
    "service": "nodes",
    "specVersion": "0",
-   "etag": "\"0703e02160f3ac79632926b6bec136550a70416a8d9e4dddbf51b07323449847\"",
-   "madeAt": "2026-12-28T09:44:25Z",
+   "madeAt": "2026-12-28T15:41:02Z",
    "groups": {
     "devices": {
      "summary": "Phones and WireGuard clients in the network of the project nodes: add, list and remove them. Not used yet: they connect once an admin opens the entrance.",
@@ -4949,6 +4948,69 @@
      }
     },
     {
+     "command": "nodes proxy",
+     "summary": "Switch the proxy for the programs of a machine on or off.",
+     "examples": [
+      "qits nodes proxy --node buildbox --state on"
+     ],
+     "operationId": "putProxy",
+     "method": "PUT",
+     "path": "/nodes/api/nodes/{node}/proxy",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:desk-admin"
+     ],
+     "args": [
+      {
+       "key": "body.state",
+       "in": "body",
+       "name": "state",
+       "options": [
+        "--state"
+       ],
+       "type": "string",
+       "description": "on, or off.",
+       "enum": [
+        "on",
+        "off"
+       ],
+       "required": true
+      },
+      {
+       "key": "node",
+       "in": "path",
+       "name": "node",
+       "options": [
+        "--node"
+       ],
+       "type": "string",
+       "description": "The node's target, by its name in qits-system or its id.",
+       "required": true,
+       "completes": "nodes list"
+      }
+     ],
+     "bodyType": "application/json",
+     "bodyRequired": true,
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "target",
+       "name",
+       "nameProblem",
+       "address",
+       "joinedAt",
+       "lastContactAt",
+       "publicAddresses",
+       "allowedPorts",
+       "memoryLimitMb",
+       "report.agentVersion",
+       "joinTokenExpiresAt",
+       "id"
+      ]
+     }
+    },
+    {
      "command": "nodes remove",
      "summary": "Take a node out of the network at once: it loses its key, address, allowed ports, memory limit and join token.",
      "notes": [
@@ -5577,6 +5639,8 @@
        "subnet",
        "ports",
        "dns",
+       "uploadLimit.mbit",
+       "uploadLimit.until",
        "state",
        "services",
        "check",
@@ -5695,6 +5759,89 @@
        "subnet",
        "ports",
        "dns",
+       "uploadLimit.mbit",
+       "uploadLimit.until",
+       "state",
+       "services",
+       "check",
+       "problem",
+       "uses",
+       "conflicts"
+      ]
+     }
+    },
+    {
+     "command": "nodes shares upload-limit",
+     "summary": "Limit what the nodes behind one internet address upload together into the shared network of a node, so that one big upload does not cut off the others on that line.",
+     "notes": [
+      "It counts for each internet address behind which the node that shares has heard two nodes or more. A node that is alone behind its address has no limit. The first MB of each connection is free.",
+      "The relay has it within seconds, without a restart, and connections stay. With --seconds it ends by itself.",
+      "While it brakes, the relay on the node that shares logs `upload limit` every 5 s with the address, the nodes and what each sent.",
+      "The way over qits-gateway has a limit of its own: `qits network-access upload-limit`. Two limits on one line add up."
+     ],
+     "examples": [
+      "qits nodes shares upload-limit --node buildbox --mbit 60 --seconds 600",
+      "qits nodes shares upload-limit --node buildbox --mbit 0"
+     ],
+     "operationId": "putShareUploadLimit",
+     "method": "PUT",
+     "path": "/nodes/api/nodes/{node}/share/upload-limit",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:desk-admin"
+     ],
+     "args": [
+      {
+       "key": "body.mbit",
+       "in": "body",
+       "name": "mbit",
+       "options": [
+        "--mbit"
+       ],
+       "type": "integer",
+       "description": "The limit in Mbit/s, 10 to 10000. 0 is no limit.",
+       "minimum": 0,
+       "maximum": 10000,
+       "required": true
+      },
+      {
+       "key": "body.seconds",
+       "in": "body",
+       "name": "seconds",
+       "options": [
+        "--seconds"
+       ],
+       "type": "integer",
+       "description": "How long it is there, for example for a measurement. Left out: it stays.",
+       "minimum": 1,
+       "maximum": 86400
+      },
+      {
+       "key": "node",
+       "in": "path",
+       "name": "node",
+       "options": [
+        "--node"
+       ],
+       "type": "string",
+       "description": "The node's target, by its name in qits-system or its id.",
+       "required": true,
+       "completes": "nodes list"
+      }
+     ],
+     "bodyType": "application/json",
+     "bodyRequired": true,
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "node.target",
+       "network",
+       "subnet",
+       "ports",
+       "dns",
+       "uploadLimit.mbit",
+       "uploadLimit.until",
        "state",
        "services",
        "check",
@@ -5797,6 +5944,8 @@
        "subnet",
        "ports",
        "dns",
+       "uploadLimit.mbit",
+       "uploadLimit.until",
        "state",
        "services",
        "check",

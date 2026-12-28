@@ -18,4 +18,5 @@ state a shared network whose trial has passed, asked by an admin
 $ qits nodes shares list
 $ qits nodes shares use --node laptop --share platform --state on
 state a shared network that nobody uses, asked by an admin about its node
+$ qits nodes shares upload-limit --node platform --mbit 60 --seconds 600
 $ qits nodes shares remove --node platform

@@ -29,8 +29,9 @@ const (
 )
 
 type docker struct {
-	path string
-	env  platform.Env
+	path  string
+	env   platform.Env
+	apart bool // Ctrl-C ends none of its calls halfway
 }
 
 // dockerOf is docker on the PATH, or exit code 3.
@@ -39,14 +40,14 @@ func dockerOf(env platform.Env) (docker, error) {
 	if path == "" {
 		return docker{}, &failure.Error{Message: "There is no docker on PATH: install or start Docker.", Exit: notReady}
 	}
-	return docker{path, env}, nil
+	return docker{path: path, env: env}, nil
 }
 
 func line(args []string) string { return program.Line(append([]string{"docker"}, args...)...) }
 
 // try runs docker. Any exit code is a Result.
 func (d docker) try(ctx context.Context, limit time.Duration, stdin string, args ...string) (program.Result, error) {
-	ran, err := program.Run(ctx, program.Command{Args: append([]string{d.path}, args...), Env: d.env, Stdin: stdin, Limit: limit})
+	ran, err := program.Run(ctx, program.Command{Args: append([]string{d.path}, args...), Env: d.env, Stdin: stdin, Limit: limit, Apart: d.apart})
 	switch {
 	case errors.Is(err, program.ErrTimeout):
 		return ran, failure.Failedf("`%s` did not finish within %d s and was stopped.", line(args), int(limit.Seconds()))

@@ -122,8 +122,9 @@ func (l Logins) locked(do func() error) error {
 	return do()
 }
 
-// proxy is the companion's address that the blocks name now, or "".
-func (l Logins) proxy() string { return proxyURL(access.Quietly(l.Dir).Proxy) }
+// proxy is the companion's address that the blocks name now, or "": also on a
+// node.
+func (l Logins) proxy() string { return proxyURL(access.Quietly(l.Dir).ForAll()) }
 
 // Change is what happened to one file, or with a dry run would.
 type Change struct {

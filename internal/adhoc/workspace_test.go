@@ -14,6 +14,7 @@ import (
 
 	"github.com/coder/websocket"
 
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/access"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/answer"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/network"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/platform"
@@ -160,6 +161,13 @@ func TestTheWayThroughTheCompanion(t *testing.T) {
 		b.docker.probe = func([]string) int { return 6 }
 	})
 	if err := b.workspace(t, "ws-8", "l2").up(t.Context(), b.call, 0); err == nil || !strings.Contains(err.Error(), "network-access up") {
+		t.Error(err)
+	}
+	// On a node without a companion that would lead nowhere.
+	if err := (access.State{Node: "lap"}).Write(b.call.Platform.Store().Dir); err != nil {
+		t.Fatal(err)
+	}
+	if err := b.workspace(t, "ws-9", "l3").up(t.Context(), b.call, 0); err == nil || strings.Contains(err.Error(), "network-access up") || !strings.Contains(err.Error(), "qits nodes show --node lap") {
 		t.Error(err)
 	}
 }

@@ -105,6 +105,18 @@ func values(ctx context.Context, env map[string]string, key string) ([]string, e
 	return strings.Split(strings.TrimSuffix(ran.Out, "\n"), "\n"), nil
 }
 
+// Helped says whether Git asks qits for this origin.
+func Helped(ctx context.Context, env map[string]string, origin string) bool {
+	lines, err := values(ctx, env, "credential."+origin+".helper")
+	return err == nil && ours(lines)
+}
+
+func ours(helpers []string) bool {
+	return slices.ContainsFunc(helpers, func(line string) bool {
+		return strings.HasSuffix(strings.TrimSpace(line), " git-credential")
+	})
+}
+
 // Follow brings the proxy of the origin in step with the companion: proxy, or
 // no line when it is "". It does so only where Git asks qits for this host, so
 // another person's configuration is not touched. said is what changed, or "".
@@ -119,9 +131,7 @@ func Follow(ctx context.Context, env map[string]string, origin, proxy string) (s
 	if failed != nil {
 		return "", warn(failed.Error())
 	}
-	if !slices.ContainsFunc(helpers, func(line string) bool {
-		return strings.HasSuffix(strings.TrimSpace(line), " git-credential")
-	}) {
+	if !ours(helpers) {
 		return "", nil
 	}
 	now, err := values(ctx, env, proxyKey(origin))

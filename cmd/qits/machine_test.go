@@ -72,6 +72,7 @@ const (
 func networked(m *machine.Machine) {
 	signedIn(m)
 	m.Env["QITS_NETWORK_ACCESS_PROXY"] = m.URL
+	m.Answers["GET /nodes/api/nodes"] = "200 []" // this machine is none
 	m.Answers["GET /network-access/api/companion"] = companionAnswer
 	m.Answers["POST /network-access/api/peers"] = `201 {"id":"p1","name":"lap","status":"ACTIVE","management":"CLI","publicKey":"` + machine.Key + `","tunnelIp":"10.0.0.5"}`
 	m.Answers["GET /network-access/api/peers/p1"] = `200 {"id":"p1","name":"lap","status":"ACTIVE","management":"CLIENT","publicKey":"` + machine.Key + `"}`

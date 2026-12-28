@@ -12,6 +12,7 @@ $ qits nodes invite --node nowhere
 state nodes, asked by an admin
 $ echo '{"ports":[{"protocol":"tcp","port":22},{"protocol":"udp","port":53}]}' | qits nodes ports --node laptop
 $ qits nodes ports --node laptop </dev/null | head -n 20
+$ qits nodes proxy --node laptop --state on
 $ echo '{"addresses":[{"address":"203.0.113.9","port":27812}]}' | qits nodes address --node laptop
 $ qits nodes memory --node laptop --memory 256
 $ qits nodes direct set --node laptop --to platform --address 192.168.1.5 --port 27813

@@ -2,8 +2,10 @@ package access
 
 import (
 	"context"
+	"encoding/json"
 	"io"
 	"net/http"
+	"regexp"
 	"strings"
 	"time"
 )
@@ -15,6 +17,31 @@ type Health struct {
 }
 
 func (h Health) OK() bool { return h.Status == http.StatusOK }
+
+// Node is what the agent of a node says at the same address. The companion
+// names no node.
+type Node struct{ Name, Domain string }
+
+var domainForm = regexp.MustCompile(`^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$`)
+
+// Node is whose proxy answered; ok is false for the companion.
+func (h Health) Node() (node Node, ok bool) {
+	var said struct{ Node, Domain string }
+	if json.Unmarshal([]byte(h.Body), &said) != nil || said.Node == "" {
+		return Node{}, false
+	}
+	if !domainForm.MatchString(said.Domain) {
+		said.Domain = ""
+	}
+	return Node{said.Node, said.Domain}, true
+}
+
+// Companion says whether the companion answered: it names its peer. Anything
+// else at its port is some program of this machine.
+func (h Health) Companion() bool {
+	var said struct{ PeerID *string }
+	return json.Unmarshal([]byte(h.Body), &said) == nil && said.PeerID != nil
+}
 
 const healthTimeout = 3 * time.Second
 

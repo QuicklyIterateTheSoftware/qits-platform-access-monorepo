@@ -25,6 +25,7 @@ var publicDomain = regexp.MustCompile(`^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]
 type companion struct {
 	proxy  *url.URL
 	suffix string // .qits.<domain>
+	node   bool   // the agent of this computer's node serves it
 	err    io.Writer
 
 	mu        sync.Mutex
@@ -43,7 +44,7 @@ func companionOf(env Env, err io.Writer) *companion {
 		return nil
 	}
 	store := session.StoreOf(env)
-	var access struct{ Proxy, Domain string }
+	var access struct{ Proxy, Domain, Node string }
 	if raw, failed := os.ReadFile(filepath.Join(store.Dir, "access.json")); failed == nil {
 		_ = json.Unmarshal(raw, &access) // unreadable is none
 	}
@@ -63,7 +64,7 @@ func companionOf(env Env, err io.Writer) *companion {
 	if proxy.Port() == "" {
 		proxy.Host += ":47813"
 	}
-	c := &companion{proxy: &url.URL{Scheme: "http", Host: proxy.Host}, err: err}
+	c := &companion{proxy: &url.URL{Scheme: "http", Host: proxy.Host}, node: access.Node != "", err: err}
 	if inWorkspace {
 		if domain, failed := env.domain(); failed == nil {
 			c.suffix = ".qits." + strings.ToLower(domain)
@@ -113,6 +114,10 @@ func (c *companion) answers() bool {
 	}
 	if !c.answering && !c.warned {
 		c.warned = true
+		if c.node {
+			fmt.Fprintln(c.err, "the proxy of this computer's node does not answer, so calls go direct; `sudo nodes-agent status` says why")
+			return false
+		}
 		fmt.Fprintln(c.err, "the network-access companion does not answer; run `qits network-access up`")
 	}
 	return c.answering

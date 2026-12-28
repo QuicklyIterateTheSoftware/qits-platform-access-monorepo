@@ -280,8 +280,8 @@ Only through a release request. `qits-release` reads `.config/qits/`; no step st
 ## The pacts
 
 `pacts/` says what the commands ask each service, and each service checks it before its release. The
-Java CLI recorded them, and nothing writes them again, but for those of `qits nodes invite` and
-`qits nodes resources`, in one file: `internal/nodes/pact` records it with the contracts package of qits-integrations-golib. That package
+Java CLI recorded them, and nothing writes them again, but for those of `qits nodes invite`,
+`qits nodes resources`, and `qits network-access` on a node, in one file: `internal/nodes/pact` records it with the contracts package of qits-integrations-golib. That package
 alone links the native pact library, which the build has. Its README says how to get it; without it, that one
 package does not build. `QITS_GOLDEN_UPDATE=true go test ./internal/nodes/pact` writes the pact again.
 

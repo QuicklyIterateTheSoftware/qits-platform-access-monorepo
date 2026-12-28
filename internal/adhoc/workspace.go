@@ -17,6 +17,7 @@ import (
 	"strings"
 	"time"
 
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/access"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/failure"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/handwritten"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/network"
@@ -40,7 +41,7 @@ const (
 )
 
 // prefix begins the names of the containers and volumes. A test build has its own.
-var prefix = "qits-adhoc-"
+var prefix = network.AdHoc
 
 var (
 	waitReport    = time.Minute
@@ -531,6 +532,9 @@ func (w *workspace) way(ctx context.Context, s *spec) (string, error) {
 		if reached, err := w.reaches(ctx, s, page, companion); err != nil || reached {
 			return companion, err
 		}
+	}
+	if node := access.Quietly(w.lease.p.Store().Dir).Node; node != "" {
+		return "", failure.Failedf("A container on this machine does not reach the platform (%s). This machine is the node %s and has no companion, so its containers go by the node's routes: `qits nodes show --node %[2]s` says whether they are on, and the machine's resolver must give the platform's private addresses.", at.Host, safetext.Line(node))
 	}
 	return "", failure.Failedf("A container on this machine does not reach the platform (%s), neither by itself nor through the network-access companion. Run `qits network-access up`.", at.Host)
 }

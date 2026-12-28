@@ -161,7 +161,7 @@ func (m machine) leaveNetwork(ctx context.Context, state *access.State, signedIn
 		m.gitFollows(ctx, "")
 	}
 	if noDocker == nil {
-		if err := m.removeCompanion(ctx, d, state, true); err != nil {
+		if err := m.removeCompanion(ctx, d, state, true, false); err != nil {
 			return "", err
 		}
 		m.Println("the companion is removed; platform calls go direct")

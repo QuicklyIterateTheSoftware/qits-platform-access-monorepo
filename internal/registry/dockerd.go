@@ -45,12 +45,15 @@ func daemonAdvice(ctx context.Context, env platform.Env, proxy string) []string 
 }
 
 // DaemonReminder is what to say after `down` when the Docker daemon's proxy
-// still is the companion, or "".
-func DaemonReminder(ctx context.Context, env platform.Env, proxy string) string {
+// still is the companion, or "". node: that address is the proxy of the node now.
+func DaemonReminder(ctx context.Context, env platform.Env, proxy string, node bool) string {
 	host, port := access.Host(dockerInfo(ctx, env, "{{.HTTPSProxy}}"))
 	companion, itsPort := access.Host(proxy)
 	if host == "" || port != itsPort || !strings.EqualFold(host, companion) {
 		return ""
+	}
+	if node {
+		return "The Docker daemon still sends every pull through " + safetext.Line(proxy) + ". That is the node's proxy now, which takes only hosts of the platform, so pulls from elsewhere fail, Docker Hub's included. The daemon needs no proxy on a node: remove " + dropIn + " and run `sudo systemctl daemon-reload && sudo systemctl restart docker`, or on Docker Desktop clear the HTTPS proxy under Settings > Resources > Proxies."
 	}
 	return "The Docker daemon still sends every pull through the companion at " + safetext.Line(proxy) + ", which is stopped now, so its pulls fail, Docker Hub's included. Unless you start it again soon, remove " + dropIn + " and run `sudo systemctl daemon-reload && sudo systemctl restart docker`, or on Docker Desktop clear the HTTPS proxy under Settings > Resources > Proxies."
 }
