@@ -164,6 +164,92 @@ func TestStillWaitsForARefresh(t *testing.T) {
 	}
 }
 
+// The Git sign-in has a lock and a refresh of its own.
+func TestStillWaitsForARefreshOfTheGitSignIn(t *testing.T) {
+	const origin = "https://g.example"
+	idp, asked, answer := heldIdp(t)
+	store := storeAt(t.TempDir())
+	due := GitSignIn{IdpURL: idp.URL + "/idp", GitOrigin: origin, RefreshToken: "refresh-0", RefreshExpiresAt: time.Now().Add(time.Hour)}
+	if err := store.SaveGit(due); err != nil {
+		t.Fatal(err)
+	}
+	go func() { _, _, _ = store.GitToken(context.Background(), http.DefaultClient, time.Now, origin) }()
+	<-asked
+	found := make(chan string, 1)
+	go func() {
+		_ = store.Still(func() error {
+			all, err := store.readGit()
+			found <- all[origin].RefreshToken
+			return err
+		})
+	}()
+	select {
+	case got := <-found:
+		close(answer)
+		t.Fatal("it did not wait:", got)
+	case <-time.After(50 * time.Millisecond):
+	}
+	close(answer)
+	if got := <-found; got != "refresh-1" {
+		t.Error("the new token is not written:", got)
+	}
+}
+
+// While do runs, nobody can start a refresh of either file.
+func TestStillHoldsBothLocks(t *testing.T) {
+	store := storeAt(testkit.SignIn(t, "http://x", time.Hour, time.Hour))
+	if err := store.SaveGit(GitSignIn{GitOrigin: "x"}); err != nil {
+		t.Fatal(err)
+	}
+	locks := []string{store.Path() + ".lock", store.GitPath() + ".lock"}
+	free := func() (n int) {
+		for _, path := range locks {
+			lock, err := private.TryAcquire(path)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if lock != nil {
+				lock.Release()
+				n++
+			}
+		}
+		return n
+	}
+	failed := errors.New("of do")
+	if err := store.Still(func() error {
+		if n := free(); n != 0 {
+			t.Error(n, "locks are free")
+		}
+		return failed
+	}); err != failed {
+		t.Error(err)
+	}
+	if n := free(); n != 2 {
+		t.Error("only", n, "locks are given back")
+	}
+}
+
+// Without a sign-in there is nothing to wait for, and nothing is made: neither
+// the folder nor, in one that is there, a lock file. In a workspace that folder
+// is .config/qits of the repository.
+func TestStillMakesNothingWithoutASignIn(t *testing.T) {
+	home := t.TempDir()
+	ran := false
+	if err := storeAt(home).Still(func() error { ran = true; return nil }); err != nil || !ran {
+		t.Error(ran, err)
+	}
+	if found, _ := os.ReadDir(home); len(found) != 0 {
+		t.Error("made:", found)
+	}
+	if err := os.Mkdir(filepath.Join(home, "qits"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	_ = storeAt(home).Still(func() error { return nil })
+	if found, _ := os.ReadDir(filepath.Join(home, "qits")); len(found) != 0 {
+		t.Error("made:", found)
+	}
+}
+
 // A session that ends during a refresh stays ended: the refresh does not write
 // the file back.
 func TestDeleteWaitsForARefresh(t *testing.T) {

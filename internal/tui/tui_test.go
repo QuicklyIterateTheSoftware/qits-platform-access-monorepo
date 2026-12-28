@@ -106,7 +106,7 @@ func newWorld(t *testing.T) *world {
 	if err := os.WriteFile(path, []byte(fakeQits), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	r := newRunner(func() string { return path }, func() {})
+	r := newRunner(func() string { return path }, func() {}, func(do func() error) error { return do() })
 	t.Cleanup(func() {
 		r.end()
 		r.lists.Wait() // a list writes into the directory that is removed next
@@ -473,7 +473,8 @@ func TestAStreamIsStoppedAndTheScreenStays(t *testing.T) {
 	w.until("tick")
 	began := time.Now()
 	w.keys("ctrl-c")
-	w.shows(" stopped ┐", "tick")
+	w.until(" stopped ┐")
+	w.shows("tick")
 	if w.quit || time.Since(began) > 5*time.Second {
 		t.Error("what the command started is stopped too")
 	}
