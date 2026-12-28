@@ -55,6 +55,7 @@
     },
     "open" : 0,
     "note" : null,
+    "items" : [ ],
 
 ==== $ qits workers list (exit 0)
   $ qits workers list
