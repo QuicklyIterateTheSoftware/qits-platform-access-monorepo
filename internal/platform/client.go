@@ -23,10 +23,13 @@ import (
 
 const (
 	connectTimeout = 10 * time.Second
-	// AnswerTimeout: a service has this long to begin its answer.
+	// AnswerTimeout: a service has this long to begin its answer, and the
+	// answer may bring nothing for this long.
 	AnswerTimeout = 30 * time.Second
 	refusalLimit  = 64 << 10
 )
+
+var dialer = net.Dialer{Timeout: connectTimeout}
 
 // Version is this program's; main sets it.
 var Version = "unknown"
@@ -51,6 +54,9 @@ type Platform struct {
 	Handed string
 	// AnswerLimit is the most bytes of an answer; 0 is no limit.
 	AnswerLimit int64
+	// Silence is how long an answer may bring nothing before it counts as cut
+	// short; 0 is AnswerTimeout. Tests shorten it.
+	Silence time.Duration
 	// Now is the clock; nil is the real one.
 	Now func() time.Time
 
@@ -68,6 +74,16 @@ func (p *Platform) now() time.Time {
 // client follows no redirect: a redirect is a refusal that names its target,
 // and so neither token ever reaches another host.
 func (p *Platform) client(answer time.Duration) *http.Client {
+	return clientOf(p.transport(answer))
+}
+
+func clientOf(t *http.Transport) *http.Client {
+	return &http.Client{Transport: named{t}, CheckRedirect: func(*http.Request, []*http.Request) error {
+		return http.ErrUseLastResponse
+	}}
+}
+
+func (p *Platform) transport(answer time.Duration) *http.Transport {
 	p.once.Do(func() {
 		errs := p.Err
 		if errs == nil {
@@ -76,7 +92,7 @@ func (p *Platform) client(answer time.Duration) *http.Client {
 		p.companion = companionOf(p.Env, errs)
 	})
 	transport := &http.Transport{
-		DialContext:           (&net.Dialer{Timeout: connectTimeout}).DialContext,
+		DialContext:           dialer.DialContext,
 		TLSHandshakeTimeout:   connectTimeout,
 		ResponseHeaderTimeout: answer,
 		DisableKeepAlives:     true, // one call each; an idle connection would stay open
@@ -84,9 +100,7 @@ func (p *Platform) client(answer time.Duration) *http.Client {
 	if p.companion != nil {
 		transport.Proxy = p.companion.choose
 	}
-	return &http.Client{Transport: named{transport}, CheckRedirect: func(*http.Request, []*http.Request) error {
-		return http.ErrUseLastResponse
-	}}
+	return transport
 }
 
 // Request is one call to an app.
@@ -98,17 +112,29 @@ type Request struct {
 	Body   []byte // nil sends none
 	// Timeout for the answer to begin; 0 is the default.
 	Timeout time.Duration
+	// Stream: the answer is a stream or a download. It may bring nothing for
+	// as long as its reader allows. Any other that brings nothing for
+	// AnswerTimeout, or for Timeout when that is longer, is cut short.
+	Stream bool
 	// Roles the operation takes, as far as they are known.
 	Roles []string
 }
 
 // Do is Send, but an answer that is not 2xx is a *failure.Error.
 func (p *Platform) Do(ctx context.Context, r Request) (*http.Response, error) {
-	response, err := p.Send(ctx, r)
+	response, w, err := p.send(ctx, r)
 	if err != nil {
 		return nil, err
 	}
-	if response.StatusCode >= 200 && response.StatusCode < 300 {
+	well := response.StatusCode >= 200 && response.StatusCode < 300
+	if !r.Stream || !well { // a refusal is no stream
+		limit := p.Silence
+		if limit == 0 {
+			limit = AnswerTimeout
+		}
+		w.limit.Store(int64(max(limit, r.Timeout)))
+	}
+	if well {
 		if p.AnswerLimit > 0 {
 			response.Body = &limited{response.Body, p.AnswerLimit}
 		}
@@ -124,20 +150,28 @@ func (p *Platform) Do(ctx context.Context, r Request) (*http.Response, error) {
 }
 
 // Send sends the request with the caller's token, and returns any answer. The
-// caller closes the body.
+// caller closes the body. It may bring nothing for any time.
 func (p *Platform) Send(ctx context.Context, r Request) (*http.Response, error) {
+	response, _, err := p.send(ctx, r)
+	return response, err
+}
+
+func (p *Platform) send(ctx context.Context, r Request) (*http.Response, *watch, error) {
 	request, err := p.request(ctx, r)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	if r.Timeout == 0 {
 		r.Timeout = AnswerTimeout
 	}
-	response, err := p.client(r.Timeout).Do(request)
+	transport, w := p.transport(r.Timeout), &watch{}
+	transport.DialContext = w.dial
+	response, err := clientOf(transport).Do(request)
 	if err != nil {
-		return nil, unreachable(request.URL, r.Timeout, err)
+		return nil, nil, unreachable(request.URL, r.Timeout, err)
 	}
-	return response, nil
+	response.Body = &answered{response.Body, w, request.Method, response.StatusCode}
+	return response, w, nil
 }
 
 // request has the caller's token, and so goes to the platform only.

@@ -160,7 +160,7 @@ func download(ctx context.Context, call *handwritten.Call) error {
 		return err
 	}
 	response, err := call.Platform.Do(ctx, platform.Request{App: app, Method: http.MethodGet, Path: answer.Path("/projects/api/images/{}/content", id),
-		Header: http.Header{"Accept": {"image/png, image/jpeg, image/gif, image/webp"}}, Roles: downloadText.Roles})
+		Header: http.Header{"Accept": {"image/png, image/jpeg, image/gif, image/webp"}}, Stream: true, Roles: downloadText.Roles})
 	if err != nil {
 		return err
 	}

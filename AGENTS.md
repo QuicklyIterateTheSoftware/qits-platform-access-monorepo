@@ -148,6 +148,7 @@ Go. It replaced a Java CLI: the tag `2026.1222.95213` has its last source.
 - **Raise `index.Format`** when the index's form changes, or when an unchanged spec now makes other
   commands. Otherwise old caches stay in use.
 - **Claude Code's hook and status line** run inside people's sessions: no network, no error, exit 0.
+  A background process does what needs the network: the refreshes, and an agent's report of its usage limits (`quota.go`).
   Both print byte for byte what Java printed: `QITS_JAVA_CLI=<its binary> go test -tags javacli -run Claude ./cmd/qits`.
 - **Tests:** `go vet ./... && GOMAXPROCS=4 go test -p 2 ./...`. The help texts are golden files:
   `QITS_GOLDEN_UPDATE=true` writes them. No test
@@ -323,6 +324,8 @@ package does not build. `QITS_GOLDEN_UPDATE=true go test ./internal/nodes/pact` 
   node, and never gets the token (`TestTheTokenGoesToNoNode`).
 - **`internal/platform` alone decides addresses and credentials.** Never send `X-Qits-User` or
   `X-Qits-Roles`.
+- **An answer that brings nothing for 30 s is cut short** (`internal/platform/silence.go`). A call whose answer is a
+  stream or a download sets `Stream` in its `platform.Request`, and has a rule of its own.
 - **Text of others is untrusted**: telemetry, logs, titles, comments. It goes through `safetext`.
 - **Git setup is per host**: `credential.<git host>.helper`, never `credential.helper`. A test that runs
   `git config --global` sets `GIT_CONFIG_GLOBAL`.

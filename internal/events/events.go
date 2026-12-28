@@ -81,7 +81,7 @@ func live(ctx context.Context, call *handwritten.Call) error {
 		silence := time.AfterFunc(stream.Idle, cancel)
 		defer silence.Stop()
 		response, err := call.Platform.Do(ctx, platform.Request{App: app, Method: http.MethodGet, Path: path,
-			Header: http.Header{"Accept": {"text/event-stream"}}, Timeout: stream.Idle})
+			Header: http.Header{"Accept": {"text/event-stream"}}, Stream: true, Timeout: stream.Idle})
 		if err != nil {
 			return err
 		}

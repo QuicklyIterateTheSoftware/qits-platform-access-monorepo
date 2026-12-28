@@ -216,12 +216,17 @@ func unasked(call *handwritten.Call, why string) error {
 	return nil
 }
 
+// answered is how long the idp has for its whole answer, which is short.
+var answered = time.Minute
+
 // post calls the idp without a sign-in: the register token in the body is the credential.
 func post(ctx context.Context, call *handwritten.Call, base, address string, body map[string]any) (int, *answer.Value, error) {
 	sent, err := json.Marshal(body)
 	if err != nil {
 		return 0, nil, failure.Failedf("cannot write the request body")
 	}
+	ctx, cancel := context.WithTimeout(ctx, answered)
+	defer cancel()
 	request, err := http.NewRequestWithContext(ctx, http.MethodPost, address, bytes.NewReader(sent))
 	if err != nil || request.URL.Host == "" {
 		return 0, nil, failure.Usagef("'%s' is not a usable idp address.", base)

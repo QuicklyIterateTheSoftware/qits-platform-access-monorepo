@@ -10,13 +10,13 @@ A test holds the verdicts and their numbers to the commands `qits` has.
 
 | Verdict | Meaning | Commands |
 |---|---|---|
-| generated | One operation. Its options are parameters or body fields, and the JSON passes through. | 332 |
+| generated | One operation. Its options are parameters or body fields, and the JSON passes through. | 337 |
 | hand-written | Needs logic, a local file, a program, a terminal, a secret on stdout, or more than a plain stream. | 89 |
 | hand-written, "until ..." | Generated once the service has the named change. S: a parameter, a name beside an id, or a returned field (0). M: one new combined operation (2). L: more (2). Or its spec only lacks the command (2). | 6 |
 | change S, M, L | Not there yet: generated once the service has the named change. | 10 |
 | planned | Not there yet: will be hand-written. | 2 |
 
-`qits` has 427 commands, 12 more are planned, and 17 [left it](#commands-that-leave-qits).
+`qits` has 432 commands, 12 more are planned, and 17 [left it](#commands-that-leave-qits).
 
 The verdict judges `-o json`. Tables may get plainer. "Table only" marks a change that just keeps a fact in the table.
 
@@ -138,6 +138,9 @@ A project's image store (qits-5210): PNG, JPEG, GIF and WebP up to 5 MiB, readab
 | `repositories commit-diff` | `GET /githost/api/repositories/{repoId}/commits/{commitHash}/diff` | `--commit` is commitHash | none | no | stderr note when truncated is true | read | generated | `{repoId}` takes the name with `project` |
 | `repositories commit-subjects` | `GET /githost/api/repositories/{repoId}/commit-subjects` | - | none | no | the table lists the commits that fit no form; the counts are in the JSON | read | generated | `{repoId}` takes the name with `project` |
 | `repositories remote-login` | (project, repository) `WS /githost/api/repositories/{repoId}/remote-login` (not in the spec); `POST /githost/api/projects/{project}/repositories/backup-sync`; `GET /githost/api/projects/{project}/repositories` | `--repository` defaults to the project's wrapper repository | terminal | no JSON output | exit code from the terminal session; stderr note on detach | no tool | hand-written | attaches a terminal over a WebSocket, then starts the backups and reports them |
+| `repositories backup show` | `GET /githost/api/projects/{project}/backup-address` | - | none | no | - | read | generated | `{project}` takes the slug |
+| `repositories backup set` | `PUT /githost/api/projects/{project}/backup-address` | - | none | no | stderr note without `--confirm`: nothing was changed | write | generated | `{project}` takes the slug |
+| `repositories backup remove` | `DELETE /githost/api/projects/{project}/backup-address` | - | none | no | stderr note without `--confirm`: nothing was changed | write | generated | `{project}` takes the slug |
 | `repositories backup reset` | `POST /githost/api/repositories/{repoId}/backup-reset` | `--reason` is required here, optional in the spec | none | no | - | write | generated | `{repoId}` takes the name with `project` |
 | `repositories loc` | `GET /githost/api/loc` | - | none | no | the table has the number of languages, the JSON the lines of each | read | generated | an entry answers the repository's name |
 
@@ -149,7 +152,7 @@ A project's image store (qits-5210): PNG, JPEG, GIF and WebP up to 5 MiB, readab
 |---|---|---|---|---|---|---|---|---|
 | `work list` | `GET /projects/api/projects/{project}/work`; `GET /projects/api/work` (`--assigned-to-me` or `--archetype ISSUE`, without `--project`); `GET /workspaces/api/agents/me` (`--assigned-to-me`, or no `--project` with `--unassigned`) | `--by-priority` sends order=priority; `--assigned-to-me` sends assigneeId=`<own id>` and active=true, and covers all projects; `--project` may be left out for an agent | none | no | a 404 of agents/me is reworded, exit 2; a 404 or 405 of the list of every project, or an answer without `entities`, is exit 1; table: columns appear only when used; stderr note when the answer says `truncated` | read | hand-written | which list, and which other options, depends on the caller, whom qits-workspaces knows; a filter for "me" would need an operation of its own in the service |
 | `work orphaned` | `GET /projects/api/projects/{project}/work/orphaned` | - | none | no | - | read | generated | - |
-| `work queue` | `GET /projects/api/work/queue` | - | none | no | the table has what comes next, and below it stand the harnesses of new workers, the next worker and when it comes; the other settings, the workers and what is left alone are in the JSON | read | generated | - |
+| `work queue` | `GET /projects/api/work/queue` | - | none | no | the table has what comes next, and below it stand the harnesses of new workers, the next worker and when it comes, and the quota of each provider; the other settings, the workers and what is left alone are in the JSON | read | generated | - |
 | `work queue set` | `PATCH /projects/api/work/queue` | - | none | no | sends only the options given; `--harnesses CLAUDE,AGY` lets new workers take turns in that order | write | generated | - |
 | `work details` | `GET /projects/api/work/{qualifiedId}`; `GET /projects/api/work/{qualifiedId}/comments`; `GET /projects/api/work/{qualifiedId}/children`; `GET /projects/api/projects/{project}/work?supersededBy=` (the item's project first, then each other one); `GET /projects/api/projects` | - | none | yes: `{entity, comments, children, supersedes}` built from several answers | stderr note and no "supersedes" when a project cannot be asked; table: sections | read | hand-written | several answers in one, shown as sections with the description and the comments: the format has no nested text, so a generated screen would lose them |
 | `work create` | `POST /projects/api/work`; `GET /projects/api/work/archetypes/{archetype}/schemas/create` (empty stdin) | `--archetype` is written into the stdin body; refused when the body names another one | json; empty prints the schema of that archetype from the service | no | the usage text is printed with the schema; table: more than plain columns | write | hand-written | empty stdin calls a second operation chosen by `--archetype`, and option and body are checked against each other. Sending alone would be generated |
@@ -281,7 +284,7 @@ A project's image store (qits-5210): PNG, JPEG, GIF and WebP up to 5 MiB, readab
 | `deployments public-edge show` | `GET /deployments/api/public-edge` | - | none | no | the JSON also has when the ingress was asked and when it started | read | generated | - |
 | `deployments rollback` | `POST /deployments/api/applications/{applicationId}/rollback` | - | none | no | - | write | generated | - |
 | `deployments redeploy` | `POST /deployments/api/applications/{applicationId}/redeploy` | - | none | no | - | write | generated | - |
-| `deployments retire` | `POST /deployments/api/applications/{applicationId}/retire` | - | none | no | - | write | generated | - |
+| `deployments retire` | `POST /deployments/api/applications/{applicationId}/retire` | - | none | no | - | write | generated | `--no-keep-database` sends false; the text says which databases are deleted, and when; exit 1 when `--keep-database` met a service that does not know it |
 | `deployments decommission` | `POST /deployments/api/applications/{applicationId}/decommission` | `--repository` repeats | none | no | - | write | generated | a name also works after retire; one that was never deployed is `<environment>:<name>`, without `--environment` and with `--repository` |
 | `deployments decommissions` | `GET /deployments/api/applications/{applicationId}/decommissions` | - | none | no | the table counts what was deleted; the JSON names it | read | generated | - |
 | `deployments resolver-drift` | `GET /deployments/api/resolver-drift` | - | none | no | the text also counts by verdict | read | generated | - |
@@ -437,12 +440,12 @@ The holder is `--agent`, `--desk` (a slug, name or id), else the one the caller'
 | `targets mirror-image clear` | `DELETE /system/api/targets/{id}/mirror-image` | - | none | no | - | write | generated | the service takes the name |
 | `targets greenlight` | `POST /system/api/targets/{id}/greenlight` | - | none | no | - | write | generated | the service takes the name |
 | `targets healthcheck` | `POST /system/api/targets/{id}/healthcheck` | - | none | no | - | write | generated | the service takes the name |
-| `targets login-check` | `GET /system/api/targets`, or `GET /system/api/targets/{id}` with `--target` (polled); `POST /system/api/targets/{id}/login-check` per target | without `--target` each connected target that can run a workspace or a desk; `--timeout` is a client-side limit | none | yes: a list with id, name, result, detail and login per target | exit 1 when a target gave no new login state | write | hand-written | asks several targets and waits for their results; generated until qits-4998 |
+| `targets login-check` | `GET /system/api/targets`, or `GET /system/api/targets/{id}` with `--target` (polled); `POST /system/api/targets/{id}/login-check` per target | without `--target` each connected target that can run a workspace or a desk; `--timeout` is a client-side limit | none | yes: a list with id, name, result, detail and login per target | exit 1 when a target gave no new login state; without an answer or with HTTP 5xx a poll is asked again until `--timeout`, with a stderr note at the start and the end, and then it prints what it knows and exits 1 | write | hand-written | asks several targets and waits for their results; generated until qits-4998 |
 | `targets delete` | `DELETE /system/api/targets/{id}` | - | none | 204: json prints nothing | - | write | generated | the service takes the name |
 | `targets leases` | `GET /system/api/leases` | `--type` is slotType | none | no | - | write (should be read) | generated | each row has the target's name |
 | `targets leases show` | `GET /system/api/leases/{id}` | - | none | no | a non-uuid is refused before sending (the service answers 404) | write (should be read) | generated | - |
 | `targets leases end` | `DELETE /system/api/leases/{id}` | - | none | no | - | write | generated | reason is a query parameter |
-| `targets sign-in` | `GET /system/api/targets` (without `--target`); `GET /system/api/targets/{id}`; `POST /system/api/targets/{id}/sign-ins`; `GET /system/api/targets/{id}/sign-ins/{signInId}` (polled); POST ...`/code`; DELETE ...`/sign-ins/{signInId}` | mode depends on `--target`, `--renew`, `--sign-in` and `--code`; `--timeout` is a client-side limit | text (asks for the browser code, one line) | has no json form | exit 1 on FAILED, EXPIRED, CANCELLED or timeout; the code is typed in | write | hand-written | interactive: polls, asks for a code, cancels on timeout |
+| `targets sign-in` | `GET /system/api/targets` (without `--target`); `GET /system/api/targets/{id}`; `POST /system/api/targets/{id}/sign-ins`; `GET /system/api/targets/{id}/sign-ins/{signInId}` (polled); POST ...`/code`; DELETE ...`/sign-ins/{signInId}` | mode depends on `--target`, `--renew`, `--sign-in` and `--code`; `--timeout` is a client-side limit | text (asks for the browser code, one line) | has no json form | exit 1 on FAILED, EXPIRED, CANCELLED or timeout; without an answer or with HTTP 5xx a poll is asked again until `--timeout`, with a stderr note at the start and the end, and then it exits 1; exit 1 at once when a restart of qits-system lost the sign-in, or when it is not known whether the code arrived; the code is typed in | write | hand-written | interactive: polls, asks for a code, cancels on timeout |
 | `targets docker ps` | `GET /system/api/targets/{id}/docker/containers` | - | none | no | - | write (should be read) | generated | the service takes the name |
 | `targets docker inspect` | `GET /system/api/targets/{id}/docker/containers/{name}` | - | none | no (always json) | the service masks secrets | write (should be read) | generated | - |
 | `targets docker logs` | `GET /system/api/targets/{id}/docker/containers/{name}/logs`; `GET /system/api/leases/{id}/logs` | `--target` with `<name>`, or `--lease` without it: the options choose the operation | none | has no json form (text) | the X-Qits-Truncated header becomes a stderr note | write (should be read) | hand-written | the options choose between two operations, and a header says that the log was cut off |
@@ -488,6 +491,8 @@ The service answers at nodes.<domain>, not below qits.<domain>.
 | `nodes ports` | `PUT /nodes/api/nodes/{node}/allowed-ports` | - | JSON body, the whole list; schema when empty | no | - | write | generated | - |
 | `nodes proxy` | `PUT /nodes/api/nodes/{node}/proxy` | - | none | no | - | write | generated | - |
 | `nodes memory` | `PUT /nodes/api/nodes/{node}/memory-limit` | - | none | no | - | write | generated | - |
+| `nodes usable-memory set` | `PUT /nodes/api/nodes/{node}/usable-memory` | - | none | no | - | write | generated | - |
+| `nodes usable-memory clear` | `DELETE /nodes/api/nodes/{node}/usable-memory` | - | none | no | - | write | generated | - |
 | `nodes direct list` | `GET /nodes/api/direct-connections` | - | none | no | - | read | generated | - |
 | `nodes direct set` | `PUT /nodes/api/direct-connections/{caller}/{callee}` | - | none | no | - | write | generated | - |
 | `nodes direct delete` | `DELETE /nodes/api/direct-connections/{caller}/{callee}` | - | none | 204, no json form | - | write | generated | - |
@@ -617,7 +622,7 @@ An agent is named by its id or by a work item, as the first word or with `--work
 | `agents adhoc remove` | `GET` and `DELETE /workspaces/api/adhoc/agents/{id}`, `POST /workspaces/api/adhoc/leases/{id}/report` | - | no | none | removes the container, its volumes and its directory below `/srv/qits/workspaces` with the last agent | no tool | hand-written | local Docker |
 | `agents adhoc hold` | `GET /workspaces/api/adhoc/agents`, `POST /workspaces/api/adhoc/agents/{id}/replace`, `POST /workspaces/api/adhoc/leases/{id}/report` and `/claim` | hidden; qits starts it | no | none | runs as long as the container | no tool | hand-written | local Docker |
 | `agents claude hook work-links` | `GET /projects/api/projects`, in a detached process | hidden `--refresh` | json (a Claude event) | makes its own json for Claude | cache and state files; always exit 0 | no tool | hand-written | client logic, local files, starts a process |
-| `agents claude statusline work-items` | GET projects work item for each id, in a detached process | hidden `--refresh` | json (the Claude status line) | has no json form | reads the transcript file, cache files; always exit 0 | no tool | hand-written | client logic, local files, starts a process |
+| `agents claude statusline work-items` | GET projects work item for each id, and `POST /workspaces/api/agents/me/quota` as an agent of the platform, each in a detached process | hidden `--refresh`, `--report-quota` | json (the Claude status line) | has no json form | reads the transcript file, cache files; always exit 0 | no tool | hand-written | client logic, local files, starts a process |
 
 ## agent-mcp
 

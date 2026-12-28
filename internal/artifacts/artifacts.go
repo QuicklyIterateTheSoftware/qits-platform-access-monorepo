@@ -182,7 +182,7 @@ func Replace(root *os.Root, target string, fill func(*os.File) error) error {
 }
 
 func download(ctx context.Context, p *platform.Platform, address string, into io.Writer) error {
-	response, err := p.Do(ctx, platform.Request{App: app, Method: http.MethodGet, Path: address, Header: http.Header{"Accept": {"*/*"}}})
+	response, err := p.Do(ctx, platform.Request{App: app, Method: http.MethodGet, Path: address, Header: http.Header{"Accept": {"*/*"}}, Stream: true})
 	if err != nil {
 		return err
 	}

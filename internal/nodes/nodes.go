@@ -48,6 +48,7 @@ var Commands = []handwritten.Command{{NoMCP: "it prints a one-time token", Run: 
 		"Each agent sends its values every 15 seconds. They are current for one minute, then out-of-date: the agent may be down, or not reach the service. AGE counts from when the service received them.",
 		"missing: the service received none since the node's last join, or the node has not joined. A - is a value that is not there, never zero.",
 		"MEM USED is the used and the total memory. Used is the total minus the available memory.",
+		"CONTAINERS is the memory for containers: what a new container can still get, and what all containers of the agents may use there. The second is the setting of `qits nodes usable-memory set`, or the total less 2 GiB. Free is that less the limits of the containers there and less what everything else on the machine uses. So what is set aside there is room to grow on top of what runs beside the containers, not the whole of it.",
 		"CPU BUSY is the busy share of all cores, and the number of cores.",
 		"One row for each file system of each node; the node's own values are the same in each of its rows. A file system counts when it can be written and is on a block device, once for each device.",
 		"On a WSL2 node the storage is that of its virtual disk: Windows may have less free.",
@@ -64,7 +65,7 @@ var Commands = []handwritten.Command{{NoMCP: "it prints a one-time token", Run: 
 func resources(call *handwritten.Call, v *answer.Value) {
 	var rows [][]string
 	for _, node := range v.Elements() {
-		of := []string{node.Cell("target"), node.Cell("state"), age(node), memory(node), cpu(node)}
+		of := []string{node.Cell("target"), node.Cell("state"), age(node), memory(node), forContainers(node), cpu(node)}
 		row := func(cells ...string) { rows = append(rows, append(slices.Clone(of), cells...)) }
 		systems, unmeasurable := node.Items("fileSystems"), node.Texts("unmeasurableMountPoints")
 		for _, system := range systems {
@@ -77,7 +78,7 @@ func resources(call *handwritten.Call, v *answer.Value) {
 			row("-", "-", "-", "-")
 		}
 	}
-	call.Table([]string{"NODE", "STATE", "AGE", "MEM USED", "CPU BUSY", "MOUNT", "USED", "SIZE", "AVAIL"}, rows)
+	call.Table([]string{"NODE", "STATE", "AGE", "MEM USED", "CONTAINERS", "CPU BUSY", "MOUNT", "USED", "SIZE", "AVAIL"}, rows)
 }
 
 // A value that is not there is "-", for a zero would say that it was measured.
@@ -99,12 +100,24 @@ func age(node *answer.Value) string {
 // memory and cpu are one column each, so that the table has room for the file
 // systems.
 
-// memory is "2.8/7.8 GiB": used and total, the unit once when both have it.
+// memory is "2.8/7.8 GiB": used and total.
 func memory(node *answer.Value) string {
 	if node.At("memory").Null() {
 		return "-"
 	}
-	used, total := size(node, "memory.usedBytes"), size(node, "memory.totalBytes")
+	return of(size(node, "memory.usedBytes"), size(node, "memory.totalBytes"))
+}
+
+// forContainers is "5.1/12.0 GiB": free and usable. A service from before nodes-64 does not say it.
+func forContainers(node *answer.Value) string {
+	if node.At("containerMemory").Null() {
+		return "-"
+	}
+	return of(size(node, "containerMemory.freeBytes"), size(node, "containerMemory.usableBytes"))
+}
+
+// of is a part and its whole, the unit once when both have it.
+func of(used, total string) string {
 	if _, unit, found := strings.Cut(total, " "); found {
 		used = strings.TrimSuffix(used, " "+unit)
 	}
