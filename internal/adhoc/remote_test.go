@@ -142,7 +142,13 @@ func newPerson(t *testing.T, b *bench) *person {
 		t.Fatal(err)
 	}
 	p := &person{ours: ours, theirs: theirs, now: cvt.NewEmulator(100, 30)}
-	t.Cleanup(func() { ours.Close(); theirs.Close() })
+	t.Cleanup(func() {
+		// Close wakes no reader. The line does, and once our end is closed, so
+		// does that at the other end. Else each keeps an emulator of 4 MB.
+		ours.Close()
+		_, _ = theirs.WriteString("\n")
+		theirs.Close()
+	})
 	t.Cleanup(func() { p.now.Close() })
 	go func() { _, _ = io.Copy(io.Discard, p.now) }() // it answers questions, and waits until that is read
 	go func() {

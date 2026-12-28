@@ -1,0 +1,122 @@
+==== $ qits devices list (exit 0)
+  # a person without devices, asked by the person
+  $ qits devices list
+  Nothing to show.
+
+==== $ qits devices add --name tablet --public-key 'dGFibGV0ICAgICAgICAgICAgICAgICAgICAgICAgICA=' (exit 0)
+  $ qits devices add --name tablet --public-key 'dGFibGV0ICAgICAgICAgICAgICAgICAgICAgICAgICA='
+  id          00000000-0000-4000-8000-000000000003
+  name        tablet
+  owner       00000000-0000-4000-8000-000000000002
+  address     100.99.0.1
+  managed     no
+  lastSeenAt  -
+  createdAt   2026-01-01 00:00:00 UTC
+  removedAt   -
+  publicKey   dGFibGV0ICAgICAgICAgICAgICAgICAgICAgICAgICA=
+
+==== $ qits devices list --owner me (exit 0)
+  # a device of a person, asked by the person
+  $ qits devices list --owner me
+  ID                                    NAME   OWNER         ADDRESS     MANAGED  LAST SEEN AT  CREATED AT
+  00000000-0000-4000-8000-000000000001  phone  00000000-00…  100.99.0.1  yes      -             2026-01-01 00:00
+  Not shown, for the terminal is too narrow: REMOVED AT, PUBLIC KEY.
+
+==== $ qits devices show 00000000-0000-4000-8000-000000000001 (exit 0)
+  # a device of a person, asked by an admin
+  $ qits devices show 00000000-0000-4000-8000-000000000001
+  id          00000000-0000-4000-8000-000000000001
+  name        phone
+  owner       00000000-0000-4000-8000-000000000002
+  address     100.99.0.1
+  managed     yes
+  lastSeenAt  -
+  createdAt   2026-01-01 00:00:00 UTC
+  removedAt   -
+  publicKey   cGhvbmUgICAgICAgICAgICAgICAgICAgICAgICAgICA=
+
+==== $ qits devices remove 00000000-0000-4000-8000-000000000001 (exit 0)
+  $ qits devices remove 00000000-0000-4000-8000-000000000001
+  id          00000000-0000-4000-8000-000000000001
+  name        phone
+  owner       00000000-0000-4000-8000-000000000002
+  address     100.99.0.1
+  managed     yes
+  lastSeenAt  -
+  createdAt   2026-01-01 00:00:00 UTC
+  removedAt   2026-01-01 00:00:00 UTC
+  publicKey   cGhvbmUgICAgICAgICAgICAgICAgICAgICAgICAgICA=
+
+==== $ qits devices entrance show (exit 0)
+  # a person without devices, asked by the person
+  $ qits devices entrance show
+  node.target  -
+  endpoint     -
+  publicKey    -
+  setAt        -
+  setBy        -
+  problem      -
+
+==== $ qits devices config 00000000-0000-4000-8000-000000000001 (exit 1)
+  # a device of a person, asked by the person
+  $ qits devices config 00000000-0000-4000-8000-000000000001
+  GET https://nodes.example.test/nodes/api/devices/00000000-0000-4000-8000-000000000001/connection answered HTTP
+   409: the entrance for devices is off, so there is nothing to connect to yet. The device stays registered
+
+==== $ qits devices entrance set --node laptop (exit 0)
+  # a node that can be the entrance for devices, asked by an admin
+  $ qits devices entrance set --node laptop
+  node.target  laptop
+  endpoint     public.laptop.nodes.example.org:27812
+  publicKey    bGFwdG9wICAgICAgICAgICAgICAgICAgICAgICAgICA=
+  setAt        2026-01-01 00:00:00 UTC
+  setBy        00000000-0000-4000-8000-000000000004
+  problem      -
+
+==== $ qits devices entrance show (exit 0)
+  # an entrance for devices, asked by the person
+  $ qits devices entrance show
+  node.target  laptop
+  endpoint     public.laptop.nodes.example.org:27812
+  publicKey    bGFwdG9wICAgICAgICAgICAgICAgICAgICAgICAgICA=
+  setAt        2026-01-01 00:00:00 UTC
+  setBy        00000000-0000-4000-8000-000000000004
+  problem      -
+
+==== $ qits devices config 00000000-0000-4000-8000-000000000001 (exit 0)
+  $ qits devices config 00000000-0000-4000-8000-000000000001
+  # phone (00000000-0000-4000-8000-000000000001)
+  [Interface]
+  PrivateKey = <PRIVATE_KEY>
+  Address = 100.99.0.1/32
+  DNS = 10.231.64.1
+  MTU = 1280
+
+  [Peer]
+  PublicKey = bGFwdG9wICAgICAgICAgICAgICAgICAgICAgICAgICA=
+  Endpoint = public.laptop.nodes.example.org:27812
+  AllowedIPs = 10.231.0.0/16
+
+==== $ qits devices entrance off (exit 0)
+  # an entrance for devices, asked by an admin
+  $ qits devices entrance off
+  Done.
+
+==== $ qits devices add --name tablet --public-key 'dGFibGV0ICAgICAgICAgICAgICAgICAgICAgICAgICA=' (exit 1)
+  # as many devices as one person can have, asked by the person
+  $ qits devices add --name tablet --public-key 'dGFibGV0ICAgICAgICAgICAgICAgICAgICAgICAgICA='
+  POST https://nodes.example.test/nodes/api/devices answered HTTP 409: the owner has 20 devices, which is the li
+  mit: remove one first
+
+==== $ qits devices add --name tablet --public-key 'dGFibGV0ICAgICAgICAgICAgICAgICAgICAgICAgICA=' (exit 1)
+  # as many devices added within an hour as can be, asked by the person
+  $ qits devices add --name tablet --public-key 'dGFibGV0ICAgICAgICAgICAgICAgICAgICAgICAgICA='
+  POST https://nodes.example.test/nodes/api/devices answered HTTP 429: 40 devices were added for this owner with
+  in an hour, which is the limit: try again later
+
+==== $ qits devices add --name tablet --public-key 'dGFibGV0ICAgICAgICAgICAgICAgICAgICAgICAgICA=' (exit 1)
+  # a person who was deleted, asked by the person
+  $ qits devices add --name tablet --public-key 'dGFibGV0ICAgICAgICAgICAgICAgICAgICAgICAgICA='
+  POST https://nodes.example.test/nodes/api/devices answered HTTP 409: the owner was deleted, and gets no device
+   any more
+

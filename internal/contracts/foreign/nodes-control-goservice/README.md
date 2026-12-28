@@ -1,8 +1,8 @@
 # The golden masters of nodes-control-goservice
 
 A copy of `golden-masters/` from the Go module `qits.wohlben.eu/nodes-control-golden-masters` at
-`v0.20261227.171320`, the release 2026.1227.171320 of nodes-control-goservice. The pacts of
-`qits nodes invite` and `qits nodes resources` and the tapes of `qits nodes` are made from it.
+`v0.20261228.93200`, the release 2026.1228.93200 of nodes-control-goservice. The pacts of
+`qits nodes invite` and `qits nodes resources` and the tapes of `qits nodes` and `qits devices` are made from it.
 
 It is a copy because that service belongs to the project `nodes`. A repository of the project `qits`
 names no module of another project in a `go.mod` or `go.sum`: a new platform has only its own project,
