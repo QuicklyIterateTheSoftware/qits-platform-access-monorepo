@@ -69,8 +69,9 @@
   S_SYSTEM_RUNNER_REGISTRATION_TOKEN='qits_tok_suite-1' QITS_SYSTEM_RUNNER_SLOTS='3' sh
   Install line for target lab (00000000-0000-4000-8000-000000000003): shown only this once. Run it on the target
   's own machine; it installs the runner, which registers with it once. The machine has to reach the private net
-  work first: `qits nodes invite --node lab --outside` joins one that does not. Lost, `qits targets rotate-token
-   --target lab` makes a new one.
+  work first: one outside joins as a node (`qits nodes invite --node lab --outside`), and its use of the shared
+  network has to be on (`qits nodes shares use --node lab`). Lost, `qits targets rotate-token --target lab` make
+  s a new one.
 
 ==== $ qits targets show --target nowhere (exit 1)
   # no target of that name

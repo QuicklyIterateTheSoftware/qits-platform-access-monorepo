@@ -7,7 +7,7 @@ var createText = index.Command{
 	Summary: "Declare a target and print the line that installs its runner, with a one-time registration token in it.",
 	Notes: []string{
 		"THE INSTALL LINE IS SHOWN ONLY THIS ONCE: it is printed alone on stdout and nowhere else. Run it on the target's own machine. Lost, `qits targets rotate-token` makes a new one.",
-		"The line loads its script from qits-system, so the machine has to reach the private network first. `qits nodes invite --node <name> --outside` prints the line that joins one that does not.",
+		"The line loads its script from qits-system, so the machine has to reach the private network first. One outside needs both: it joins as a node (`qits nodes invite --node <name> --outside`), and its use of the shared network is on (`qits nodes shares use`).",
 		"A reservation left out is not sent. HTTP 400: --slots is below the reservations' sum, or outside 0..1024. HTTP 409 TARGET_NAME_TAKEN: the name is in use. HTTP 503: commissioning is off, or the runner plane is not configured or pins no runner version.",
 	},
 	Examples: []string{
@@ -31,7 +31,7 @@ var rotateTokenText = index.Command{
 	Summary: "Mint a new registration token and print the line that installs its runner with it. On a target whose runner has not registered yet, this is the first token's replacement; on a REGISTERED target, running the new line reinstalls its runner under the same target (its id is kept) and the old runner's client is decommissioned once the new one registers.",
 	Notes: []string{
 		"THE INSTALL LINE IS SHOWN ONLY THIS ONCE: it is printed alone on stdout and nowhere else. Run it on the target's own machine.",
-		"The line loads its script from qits-system, so the machine has to reach the private network first. `qits nodes invite --node <name> --outside` prints the line that joins one that does not.",
+		"The line loads its script from qits-system, so the machine has to reach the private network first. One outside needs both: it joins as a node (`qits nodes invite --node <name> --outside`), and its use of the shared network is on (`qits nodes shares use`).",
 		"With no --slots, the request carries no body and the service picks max(reported total, the reservations' sum). HTTP 400: --slots is below the reservations' sum, or outside 0..1024. HTTP 503: commissioning is off, or the runner plane is not configured or pins no runner version.",
 	},
 	Examples: []string{
