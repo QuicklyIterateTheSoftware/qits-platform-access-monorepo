@@ -3,6 +3,7 @@ package cli
 import (
 	"fmt"
 	"strings"
+	"time"
 
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/answer"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/safetext"
@@ -19,8 +20,8 @@ func harnessName(harness string) string {
 }
 
 // nextWorker is what stands below the table of `qits work queue` (qits-5618): the
-// harnesses of new workers, which worker comes next and when, and who is passed
-// over. A service can name one plain field as its text, and this is put together.
+// harnesses of new workers, which worker comes next and when, who is passed
+// over, and the quotas. A service can name one plain field as its text, and this is put together.
 // It is "" for every other operation, and for a service from before.
 func nextWorker(operation string, value any) string {
 	if operation != "getWorkQueue" {
@@ -43,6 +44,7 @@ func nextWorker(operation string, value any) string {
 			lines = append(lines, "Passed over: "+harnessName(passed.Text("harness"))+", "+safetext.Line(passed.Text("reason")))
 		}
 	}
+	lines = append(lines, quotas(queue, time.Now())...)
 	if len(lines) == 0 {
 		return ""
 	}

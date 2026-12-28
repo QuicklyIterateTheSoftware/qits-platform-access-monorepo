@@ -91,7 +91,7 @@ func (h *home) run(run func(context.Context, *handwritten.Call) error, stdin str
 	h.t.Helper()
 	h.spawned = nil
 	if values["limit"] == nil {
-		values = map[string]any{"limit": json.Number("5"), "refresh": values["refresh"], "style": values["style"]}
+		values = map[string]any{"limit": json.Number("5"), "refresh": values["refresh"], "style": values["style"], "report-quota": values["report-quota"]}
 		for name, value := range values {
 			if value == nil {
 				delete(values, name)
