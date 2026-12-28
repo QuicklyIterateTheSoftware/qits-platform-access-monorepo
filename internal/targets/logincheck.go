@@ -10,7 +10,6 @@ import (
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/answer"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/failure"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/handwritten"
-	"qits.wohlben.eu/qits-platform-access-monorepo/internal/operation"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/platform"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/safetext"
 )
@@ -70,7 +69,7 @@ func runLoginCheck(ctx context.Context, call *handwritten.Call) error {
 		}
 	}
 	away := outage{call: call}
-	for deadline := operation.Now(call).Add(limit); len(waiting) > 0 && operation.Now(call).Before(deadline); {
+	for deadline := clock().Add(limit); len(waiting) > 0 && clock().Before(deadline); {
 		if err := sleep(ctx, poll); err != nil {
 			return err
 		}

@@ -21,6 +21,10 @@ import (
 // poll is the wait between two looks at a sign-in or a login check.
 var poll = 2 * time.Second
 
+// clock measures --timeout and an outage. It is not the call's clock, which is
+// for a time that is shown: that one stands still in a tape.
+var clock = time.Now
+
 var signIn = handwritten.Command{Command: signInText, Behaves: handwritten.Browser, Run: runSignIn}
 
 func runSignIn(ctx context.Context, call *handwritten.Call) error {
@@ -88,7 +92,7 @@ func (l *attempt) run(ctx context.Context, running, code string, limit time.Dura
 	if l.renew && l.harness == "claude" {
 		fmt.Fprintln(l.call.Out, "The claude login is shared: this one sign-in renews it for every target.")
 	}
-	deadline := operation.Now(l.call).Add(limit)
+	deadline := clock().Add(limit)
 	at := func(id string) string { return answer.Path("/sign-ins/{}", id) }
 	send := func(id, code string) (*answer.Value, error) {
 		now, err := l.ask(ctx, http.MethodPost, at(id)+"/code", map[string]any{"code": code})
@@ -137,7 +141,7 @@ func (l *attempt) run(ctx context.Context, running, code string, limit time.Dura
 			}
 			now, err = send(running, code)
 			continue
-		case !operation.Now(l.call).Before(deadline):
+		case !clock().Before(deadline):
 			// It ends by itself when this does not reach the service.
 			_, _ = l.ask(ctx, http.MethodDelete, at(running), nil)
 			if l.outage.last != nil {
@@ -198,7 +202,7 @@ func (l *attempt) wait(ctx context.Context, deadline time.Time) error {
 		if err := l.outage.polled(ctx, err); err != nil {
 			return err
 		}
-		late := !operation.Now(l.call).Before(deadline)
+		late := !clock().Before(deadline)
 		switch state := harnessState(t, l.harness); {
 		case err != nil && late:
 			return failure.Failedf("The sign-in for %s succeeded, but it is not known whether the target reads signed in: qits-system did not answer until --timeout (%s) was over. The last error:\n%v",

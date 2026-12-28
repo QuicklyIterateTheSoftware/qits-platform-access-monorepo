@@ -6,7 +6,6 @@ import (
 	"time"
 
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/handwritten"
-	"qits.wohlben.eu/qits-platform-access-monorepo/internal/operation"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/platform"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/stream"
 )
@@ -24,13 +23,13 @@ func (o *outage) polled(ctx context.Context, err error) error {
 	if err != nil && (ctx.Err() != nil || !platform.Transient(err)) {
 		return err
 	}
-	now, name := operation.Now(o.call), o.call.Line.Node.Command.Command
+	name := o.call.Line.Node.Command.Command
 	switch {
 	case err != nil && o.last == nil:
-		o.since = now
+		o.since = clock()
 		stream.Note(o.call, name, fmt.Sprintf("asking again until --timeout (%s) is over: %v", o.call.Text("timeout"), err))
 	case err == nil && o.last != nil:
-		stream.Note(o.call, name, fmt.Sprintf("answered again after %s", now.Sub(o.since).Round(time.Second)))
+		stream.Note(o.call, name, fmt.Sprintf("answered again after %s", clock().Sub(o.since).Round(time.Second)))
 	}
 	o.last = err
 	return nil

@@ -100,14 +100,16 @@ func (s *shaky) only(method string) (some []string) {
 	return some
 }
 
-// play runs the scene. Each request takes a minute of the command's clock.
+// play runs the scene. Each request takes a minute.
 func (c scene) play(t *testing.T, fails func(int, string) func(http.ResponseWriter), more ...string) (s *shaky, out, errs string, exit int) {
 	t.Helper()
 	w := clitest.New(t, Commands(), c.answers...)
 	s = &shaky{inner: w.Services, fails: fails}
 	w.Config.Handler = s
 	begin := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
-	w.Now = func() time.Time { return begin.Add(time.Duration(s.count()) * time.Minute) }
+	was := clock
+	clock = func() time.Time { return begin.Add(time.Duration(s.count()) * time.Minute) }
+	defer func() { clock = was }()
 	line := c.line + " --timeout 1h"
 	if len(more) > 0 {
 		line = strings.Join(append([]string{c.line}, more...), " ")
@@ -412,6 +414,40 @@ func TestTimeoutInAnOutage(t *testing.T) {
 	_, out, _, _ := scenes["login-check"].play(t, from(4, away), "--timeout 10m")
 	if !regexp.MustCompile(`(?m)^a .* checked .*\nb .* no answer .*qits-system could not be read`).MatchString(out) {
 		t.Error(out)
+	}
+}
+
+// The call's clock stands still in a tape. --timeout ends the command there too.
+func TestTimeoutWhileTheShownTimeStandsStill(t *testing.T) {
+	hurry(t)
+	starting := []string{"GET " + path, absentBox, "POST " + signIns, signInState("STARTING"), "GET " + s1, signInState("STARTING")}
+	succeeded := []string{"GET " + path, absentBox, "POST " + signIns, signInState("SUCCEEDED")}
+	for name, c := range map[string]struct {
+		scene
+		want string
+	}{
+		"sign-in":     {scene{"targets sign-in --target box", "", starting}, "Sign-in for box is still STARTING after PT0.05S."},
+		"succeeded":   {scene{"targets sign-in --target box", "", succeeded}, "Target box is still ABSENT after PT0.05S."},
+		"login-check": {scene{"targets login-check", "", checkAll[:6]}, "No new login state of a, b."},
+	} {
+		for kind, fails := range map[string]func(int, string) func(http.ResponseWriter){"answered": nil, "in an outage": from(3, away)} {
+			w := clitest.New(t, Commands(), c.answers...)
+			w.Config.Handler = &shaky{inner: w.Services, fails: fails}
+			w.Now = func() time.Time { return time.Date(2026, 1, 1, 12, 0, 0, 0, time.UTC) }
+			ended := make(chan struct{})
+			go func() {
+				defer close(ended)
+				_, errs, exit := w.Run("", c.line+" --timeout PT0.05S")
+				if exit != 1 || fails == nil && !strings.Contains(errs, c.want) {
+					t.Errorf("%s, %s: exit %d\n%s", name, kind, exit, errs)
+				}
+			}()
+			select {
+			case <-ended:
+			case <-time.After(20 * time.Second):
+				t.Fatalf("%s, %s: it does not end", name, kind)
+			}
+		}
 	}
 }
 
