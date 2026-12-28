@@ -148,6 +148,7 @@ Go. It replaced a Java CLI: the tag `2026.1222.95213` has its last source.
 - **Raise `index.Format`** when the index's form changes, or when an unchanged spec now makes other
   commands. Otherwise old caches stay in use.
 - **Claude Code's hook and status line** run inside people's sessions: no network, no error, exit 0.
+  A background process does what needs the network: the refreshes, and an agent's report of its usage limits (`quota.go`).
   Both print byte for byte what Java printed: `QITS_JAVA_CLI=<its binary> go test -tags javacli -run Claude ./cmd/qits`.
 - **Tests:** `go vet ./... && GOMAXPROCS=4 go test -p 2 ./...`. The help texts are golden files:
   `QITS_GOLDEN_UPDATE=true` writes them. No test

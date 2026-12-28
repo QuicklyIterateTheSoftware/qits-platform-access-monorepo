@@ -6,6 +6,7 @@
 
   Harness of new workers: CLAUDE
   Next worker: Claude Code, after 1 more item is finished
+  Quota of Claude Code: not known yet
 
 ==== $ qits work queue set --help (exit 0)
         --mode=<mode>         OFF: the platform assigns nothing by itself. DRY: a
@@ -81,6 +82,7 @@
     "leftOver" : null,
     "startRefusal" : null,
     "lastActivityAt" : null,
+    "waitsForQuota" : null,
     "openItems" : [ ]
   }
 
@@ -116,7 +118,6 @@
     qits workers end --worker <id> --force --reason 'It does not answer.'
 
 ==== $ qits workers end --worker 00000000-0000-4000-8000-000000000002 --reason "It is not needed." (exit 0)
-  $ qits workers end --worker 00000000-0000-4000-8000-000000000002 --reason "It is not needed."
   {
     "id" : "00000000-0000-4000-8000-000000000002",
     "name" : "worker-1",
@@ -133,6 +134,7 @@
     "leftOver" : null,
     "startRefusal" : null,
     "lastActivityAt" : "2026-01-01T00:00:00Z",
+    "waitsForQuota" : null,
     "openItems" : [ {
       "qualifiedId" : "contract-00000001-1",
       "archetype" : "TICKET",
