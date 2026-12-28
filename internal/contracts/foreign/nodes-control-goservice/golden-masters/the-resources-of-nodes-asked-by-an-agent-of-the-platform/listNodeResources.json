@@ -10,6 +10,12 @@
       "availableBytes": 5368709120,
       "usedBytes": 2962407424
     },
+    "containerMemory": {
+      "usableBytes": 6183632896,
+      "limitsBytes": 0,
+      "othersBytes": 2962407424,
+      "freeBytes": 3221225472
+    },
     "cpu": {
       "cores": 4,
       "busyPercent": 12.5
@@ -43,6 +49,12 @@
       "availableBytes": 5368709120,
       "usedBytes": 2962407424
     },
+    "containerMemory": {
+      "usableBytes": 6183632896,
+      "limitsBytes": 0,
+      "othersBytes": 2962407424,
+      "freeBytes": 3221225472
+    },
     "cpu": {
       "cores": 4,
       "busyPercent": null
@@ -70,6 +82,7 @@
     "receivedAt": null,
     "ageSeconds": null,
     "memory": null,
+    "containerMemory": null,
     "cpu": null,
     "fileSystems": [],
     "unmeasurableMountPoints": []

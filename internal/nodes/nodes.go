@@ -48,7 +48,7 @@ var Commands = []handwritten.Command{{NoMCP: "it prints a one-time token", Run: 
 		"Each agent sends its values every 15 seconds. They are current for one minute, then out-of-date: the agent may be down, or not reach the service. AGE counts from when the service received them.",
 		"missing: the service received none since the node's last join, or the node has not joined. A - is a value that is not there, never zero.",
 		"MEM USED is the used and the total memory. Used is the total minus the available memory.",
-		"FOR CONTAINERS is what a new container can still get, and what all containers of the agents may use there. The second is the setting of `qits nodes usable-memory set`, or the total less 2 GiB. Free is that less the limits of the containers there and less what everything else on the machine uses.",
+		"FOR CONTAINERS is what a new container can still get, and what all containers of the agents may use there. The second is the setting of `qits nodes usable-memory set`, or the total less 2 GiB. Free is that less the limits of the containers there and less what everything else on the machine uses. So what is set aside there is room to grow on top of what runs beside the containers, not the whole of it.",
 		"CPU BUSY is the busy share of all cores, and the number of cores.",
 		"One row for each file system of each node; the node's own values are the same in each of its rows. A file system counts when it can be written and is on a block device, once for each device.",
 		"On a WSL2 node the storage is that of its virtual disk: Windows may have less free.",

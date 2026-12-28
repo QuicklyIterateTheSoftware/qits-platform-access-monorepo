@@ -488,6 +488,8 @@ The service answers at nodes.<domain>, not below qits.<domain>.
 | `nodes ports` | `PUT /nodes/api/nodes/{node}/allowed-ports` | - | JSON body, the whole list; schema when empty | no | - | write | generated | - |
 | `nodes proxy` | `PUT /nodes/api/nodes/{node}/proxy` | - | none | no | - | write | generated | - |
 | `nodes memory` | `PUT /nodes/api/nodes/{node}/memory-limit` | - | none | no | - | write | generated | - |
+| `nodes usable-memory set` | `PUT /nodes/api/nodes/{node}/usable-memory` | - | none | no | - | write | generated | - |
+| `nodes usable-memory clear` | `DELETE /nodes/api/nodes/{node}/usable-memory` | - | none | no | - | write | generated | - |
 | `nodes direct list` | `GET /nodes/api/direct-connections` | - | none | no | - | read | generated | - |
 | `nodes direct set` | `PUT /nodes/api/direct-connections/{caller}/{callee}` | - | none | no | - | write | generated | - |
 | `nodes direct delete` | `DELETE /nodes/api/direct-connections/{caller}/{callee}` | - | none | 204, no json form | - | write | generated | - |
