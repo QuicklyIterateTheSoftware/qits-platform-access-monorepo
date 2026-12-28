@@ -48,6 +48,7 @@ var (
 	waitLook      = 5 * time.Second
 	waitRenew     = time.Minute // between two tries
 	waitLock      = 50 * time.Millisecond
+	lateLock      = 2 * time.Second // then the person hears of the wait
 	graceOfLeases = 5 * time.Minute // a longer silence is a reason for the end
 )
 
@@ -115,10 +116,20 @@ func (w *workspace) file(kind string) string { return filepath.Join(w.folder, w.
 // startLock is for whoever starts or ends the container. The wait for another
 // process ends with the context.
 func (w *workspace) startLock(ctx context.Context) (*private.Lock, error) {
+	return w.startLockSaying(ctx, func() {})
+}
+
+// startLockSaying calls late once when the wait is long.
+func (w *workspace) startLockSaying(ctx context.Context, late func()) (*private.Lock, error) {
+	since, said := time.Now(), false
 	for {
 		lock, err := private.TryAcquire(w.file(".start.lock"))
 		if lock != nil || err != nil {
 			return lock, err
+		}
+		if !said && time.Since(since) > lateLock {
+			said = true
+			late()
 		}
 		if pause(ctx, waitLock); ctx.Err() != nil {
 			return nil, errors.New("another process has had it all the time")
@@ -253,7 +264,9 @@ func (w *workspace) runs(found *inspected) bool {
 // up makes sure that the workspace's container runs for the lease. One that
 // runs already is not claimed again: what qits needs of it is in Docker.
 func (w *workspace) up(ctx context.Context, call *handwritten.Call, memory int64) error {
-	lock, err := w.startLock(ctx)
+	lock, err := w.startLockSaying(ctx, func() {
+		call.Warn("Another qits process starts or stops the container of workspace %s. Waiting for it. Ctrl-C ends the wait.", w.id)
+	})
 	if err != nil {
 		return failure.Failedf("Cannot lock workspace %s: %v", w.id, err)
 	}
@@ -296,7 +309,15 @@ func (w *workspace) upLocked(ctx context.Context, call *handwritten.Call, memory
 	if err := w.allowed(s); err != nil {
 		return w.failed(ctx, err)
 	}
-	w.away(ctx) // one of an older lease
+	if found != nil && found.State.Running { // one of an older lease
+		call.Warn("Stopping the old container of workspace %s. This can take a minute.", w.id)
+	}
+	if aside := w.away(ctx); aside != "" {
+		call.Warn("Docker cannot stop the old container: a process in it hangs in the kernel. It is now called %s, and a new container takes its place. qits removes the old one when it has ended, at the latest after a restart of this machine (on WSL: wsl --shutdown).", aside)
+	}
+	if ctx.Err() != nil { // Ctrl-C: nothing has started, so there is nothing to stop
+		return w.failed(context.WithoutCancel(ctx), ctx.Err())
+	}
 	before := w.about()
 	if memory == 0 {
 		memory = before.Memory
@@ -434,16 +455,25 @@ func (w *workspace) resize(ctx context.Context, call *handwritten.Call, memory i
 	return nil
 }
 
-// away stops and removes the container. The files stay.
-func (w *workspace) away(ctx context.Context) {
+// away stops and removes the container. The files stay. One that Docker cannot
+// end is set aside: aside is its new name then, else "".
+func (w *workspace) away(ctx context.Context) (aside string) {
+	w.sweep(ctx)
 	found, err := w.engine.inspect(ctx, w.name)
 	if err != nil || found == nil {
-		return
+		return ""
 	}
 	if found.State.Running {
 		_ = w.engine.stop(ctx, w.name)
 	}
-	_ = w.engine.remove(ctx, w.name)
+	if !killed(w.engine.remove(ctx, w.name)) {
+		return ""
+	}
+	aside = w.stuckName(found.ID)
+	if w.engine.rename(ctx, w.name, aside) != nil {
+		return ""
+	}
+	return aside
 }
 
 // finish ends the workspace's run and tells the platform. It does nothing when
