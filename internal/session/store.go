@@ -159,12 +159,20 @@ func (s Store) Print() Print {
 	return Print{info.ModTime(), sha256.Sum256(raw)}
 }
 
-// Still runs do while no refresh is on its way in this process or another one:
-// a program that takes the place of this process would cut it off, and only
-// its answer has the new token.
+// Still runs do while no refresh of the session or a Git sign-in is on its way,
+// in this process or another one, and none can start: whatever ends a process
+// that refreshes loses the answer, and only that has the new token. do must not
+// lock. Nothing else holds both locks, so the two cannot block each other.
 func (s Store) Still(do func() error) error {
-	if lock, err := s.lock(); err == nil { // else nobody can refresh
-		defer lock.Release()
+	for _, path := range []string{s.path(), s.GitPath()} {
+		// Without the file there is nothing to refresh. No lock file is made then:
+		// in a workspace this folder can be .config/qits of the repository.
+		if _, err := os.Stat(path); err != nil {
+			continue
+		}
+		if lock, err := private.Acquire(path + ".lock"); err == nil { // else nobody can refresh
+			defer lock.Release()
+		}
 	}
 	return do()
 }

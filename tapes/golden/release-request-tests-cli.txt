@@ -16,8 +16,7 @@
   queued      2026-01-01 00:00:00 UTC
   started     2026-01-01 00:00:00 UTC
   took        35s so far
-  log         /release/api/repositories/00000000-0000-4000-8000-000000000002/release-requests/00000000-0000-4000
-  -8000-000000000011/steps/104/log
+  log         /release/api/repositories/-/release-requests/csa-rr-1/steps/104/log
 
   Failed tests:
     src/app/page.spec.ts > shows the count
@@ -64,6 +63,5 @@
   queued      2026-01-01 00:00:00 UTC
   started     2026-01-01 00:00:00 UTC
   took        35s so far
-  log         /release/api/repositories/00000000-0000-4000-8000-000000000002/release-requests/00000000-0000-4000
-  -8000-000000000011/steps/104/log
+  log         /release/api/repositories/-/release-requests/csa-rr-1/steps/104/log
 

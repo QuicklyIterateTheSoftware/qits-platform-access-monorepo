@@ -315,6 +315,8 @@ package does not build. `QITS_GOLDEN_UPDATE=true go test ./internal/nodes/pact` 
 - **Refresh and write `t.json` only under its lock**, and read it again under it. A refresh token works
   once; a spent one ends the whole session. So write the new pair before anything else. `git.json` has
   the same rules, a lock of its own, and tokens of another client.
+- **Kill a `qits` only inside `session.Store.Still`.** A refresh holds SIGTERM back until the new token is
+  written, but not SIGKILL. The TUI does so with a command that does not end (`runner.kill`).
 - **Never replace a lock file, and open it only to lock.** They are fcntl locks: the kernel drops a
   process's lock when any descriptor of that file closes.
 - **One service is outside `qits.<domain>`:** `nodes`, at exactly `nodes.<domain>`. A name below that is a
