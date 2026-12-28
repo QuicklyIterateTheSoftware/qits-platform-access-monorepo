@@ -295,6 +295,13 @@ func (t *tree) unfinished(ctx context.Context, item workItem, existing []string)
 	}
 	// The platform keeps one delivery for each repository, its latest. So two of
 	// one name are two repositories, one renamed since, and both must be done.
+	// Nothing says then which of them the branch was given up in.
+	named := map[string]int{}
+	for _, delivery := range all {
+		if delivery.Text("projectSlug") == item.project {
+			named[delivery.Text("repository")]++
+		}
+	}
 	for _, delivery := range byTime(all) {
 		// A name says which repository only within a project.
 		if slug := delivery.Text("projectSlug"); slug == "" || slug != item.project {
@@ -303,8 +310,17 @@ func (t *tree) unfinished(ctx context.Context, item workItem, existing []string)
 			}
 			continue
 		}
-		deliveries[delivery.Text("repository")] = delivery
-		up, isGivenUp := settled[delivery.Text("repoId")]
+		repository := delivery.Text("repository")
+		deliveries[repository] = delivery
+		var up givenUp
+		isGivenUp := false
+		if len(settled) > 0 && named[repository] == 1 {
+			id, err := idOf(repository)
+			if err != nil {
+				return nil, err
+			}
+			up, isGivenUp = settled[id]
+		}
 		switch step := delivery.Text("step"); {
 		case dropped || step == "LIVE" || isGivenUp && up.settles(delivery):
 		case step == "WITHDRAWN" || step == "MOVED":

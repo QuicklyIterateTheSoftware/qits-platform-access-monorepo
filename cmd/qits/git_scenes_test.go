@@ -564,6 +564,7 @@ var gitScenes = []machineScene{
 		{"", "worktree finish qits-7", 1, "which the clone does not have"},
 		{"", "worktree finish qits-7", 1, "ticket/qits-7 is JOINED in lib (lib-rr-1), not LIVE"},
 		{"", "worktree finish qits-7", 1, "ticket/qits-7 is PUSHED in svc (), not LIVE"},
+		{"", "worktree finish qits-7", 1, "ticket/qits-7 is PUSHED in before (), not LIVE"},
 		{"", "worktree finish qits-7", 1, "ticket/qits-7 is PUSHED in svc (), not LIVE"},
 		{"", "worktree finish qits-7", 1, "ticket/qits-7 is RELEASED in svc (svc-rr-1), not LIVE"},
 		{"", "worktree finish qits-7", 1, "was never released"},
@@ -578,29 +579,32 @@ var gitScenes = []machineScene{
 		2: func(m *machine.Machine) { // another repository
 			giveUp(m, "VERIFIED", pushed+","+delivery("lib", "JOINED", "2026-01-01T00:00:00Z"), svcHead(m))
 		},
-		3: func(m *machine.Machine) { // the svc of before, which has another name now
-			giveUp(m, "VERIFIED", strings.Replace(pushed, `"r-svc"`, `"r-old"`, 1), svcHead(m))
+		3: func(m *machine.Machine) { // two of the name, one renamed since: nothing says which was given up
+			giveUp(m, "VERIFIED", pushed+","+pushed, svcHead(m))
 		},
-		4: func(m *machine.Machine) { // a second branch of the item
+		4: func(m *machine.Machine) { // a name that no repository has now
+			giveUp(m, "VERIFIED", strings.Replace(pushed, `"svc"`, `"before"`, 1), svcHead(m))
+		},
+		5: func(m *machine.Machine) { // a second branch of the item
 			giveUp(m, "VERIFIED", pushed, svcHead(m))
 			m.Answers["GET /projects/api/work/qits-7"] = strings.Replace(m.Answers["GET /projects/api/work/qits-7"], `"branch":"ticket/qits-7"`, `"branch":"ticket/qits-7-x"`, 1)
 		},
-		5: func(m *machine.Machine) { // pushed again and released, which deleted it
-			giveUp(m, "VERIFIED", withID(delivery("svc", "RELEASED", "2026-01-03T00:00:00Z")), svcHead(m))
+		6: func(m *machine.Machine) { // pushed again and released, which deleted it
+			giveUp(m, "VERIFIED", delivery("svc", "RELEASED", "2026-01-03T00:00:00Z"), svcHead(m))
 		},
-		6: func(m *machine.Machine) { // a row without a time says nothing
+		7: func(m *machine.Machine) { // a row without a time says nothing
 			giveUp(m, "VERIFIED", "", svcHead(m))
 			m.Answers["GET /projects/api/work/qits-7"] = strings.Replace(m.Answers["GET /projects/api/work/qits-7"], `"at":"2026`, `"at":"x`, 1)
 			onHost(m, svcHead(m))
 		},
-		7: func(m *machine.Machine) { // a withdrawn request does not hold what came after
+		8: func(m *machine.Machine) { // a withdrawn request does not hold what came after
 			kept := svcHead(m)
 			head := commitIn(m, item+"/svc", "f")
-			giveUp(m, "VERIFIED", withID(delivery("svc", "WITHDRAWN", "2026-01-03T00:00:00Z")), kept)
+			giveUp(m, "VERIFIED", delivery("svc", "WITHDRAWN", "2026-01-03T00:00:00Z"), kept)
 			m.Answers["GET /release/api/repositories/svc/release-requests/svc-rr-1/commits"] = `200 {"commits":[{"hash":"` + head + `"}]}`
 		},
-		8: func(m *machine.Machine) { giveUp(m, "DROPPED", "", m.Git(item+"/svc", "rev-parse", "HEAD~1")) },
-		9: func(m *machine.Machine) { giveUp(m, "DROPPED", "", svcHead(m)) },
+		9:  func(m *machine.Machine) { giveUp(m, "DROPPED", "", m.Git(item+"/svc", "rev-parse", "HEAD~1")) },
+		10: func(m *machine.Machine) { giveUp(m, "DROPPED", "", svcHead(m)) },
 	}},
 	// A worktree would bring a given-up branch back at main's head.
 	{name: "worktree take, a given-up branch", setup: worktrees, look: lookAtItem, steps: []machineStep{
@@ -712,10 +716,7 @@ var gitScenes = []machineScene{
 }
 
 // pushed is the delivery of a branch that no release request ever had. It stays when the branch is deleted.
-var pushed = withID(strings.Replace(delivery("svc", "PUSHED", "2026-01-01T00:00:00Z"), `"svc-rr-1"`, "null", 1))
-
-// withID adds the id of svc at the git host.
-func withID(delivery string) string { return `{"repoId":"r-svc",` + delivery[1:] }
+var pushed = strings.Replace(delivery("svc", "PUSHED", "2026-01-01T00:00:00Z"), `"svc-rr-1"`, "null", 1)
 
 func svcHead(m *machine.Machine) string { return m.Git(item+"/svc", "rev-parse", "HEAD") }
 
