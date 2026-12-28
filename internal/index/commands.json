@@ -3287,8 +3287,8 @@
   {
    "service": "network-access",
    "specVersion": "0",
-   "etag": "\"c0611ce925d060ec0f9c2f191eaa4deaa52583820a7443f8278140006467d3e6\"",
-   "madeAt": "2026-12-28T09:44:25Z",
+   "etag": "\"552078f8b19cf7633b2cb2b0765348c1843eed7d84659652390abb097e19b548\"",
+   "madeAt": "2026-12-28T11:54:25Z",
    "groups": {
     "network-access": {
      "summary": "Reach the platform's private apps from this workstation: `up` runs the network-access companion in Docker, a WireGuard tunnel to the platform's WireGuard gateway (qits-gateway) with a proxy on 127.0.0.1:47813, and from then on every qits command, and a browser too, dials the platform's hosts through it.",
@@ -3416,7 +3416,9 @@
        "dnsAddress",
        "mtu",
        "domain",
-       "announcedAt"
+       "announcedAt",
+       "uploadLimit.mbit",
+       "uploadLimit.until"
       ]
      }
     },
