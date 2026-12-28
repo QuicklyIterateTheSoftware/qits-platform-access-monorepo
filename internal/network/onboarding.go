@@ -278,7 +278,7 @@ var mint = handwritten.Command{NoMCP: "it prints a secret, which would land in a
 	Command: "onboarding tokens mint",
 	Summary: "Mints a one-time onboarding token, and prints it with its page and its line, once.",
 	Notes: []string{
-		"WORKSTATION: a computer of yours (or of --owner-user-id). TARGET: an execution target qits-system knows (--target-id); its install line from System, Targets carries such a token already.",
+		"WORKSTATION: a computer of yours (or of --owner-user-id). TARGET: an execution target qits-system knows (--target-id), for the old VPN alone; its install line from System, Targets needs no such token.",
 		"A phone and a new person need no such token: Add device on the Network access page shows a link that connects a phone, and `qits users invite` prints the link for a person.",
 		"The token, the page (the token in its #t= fragment) and the line are printed on stdout and nowhere else: hand them over privately. Single use; it expires after --ttl. Needs qits:admin.",
 		"-o json prints the service's answer: id, kind, label, state, expiresAt, token, pageUrl, redeemUrl and line.",
