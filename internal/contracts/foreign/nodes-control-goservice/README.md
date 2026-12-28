@@ -1,9 +1,8 @@
 # The golden masters of nodes-control-goservice
 
-**Not a release yet:** a copy of `golden-masters/` of the branch `external/adhoc-jade-panda-qits-5485` of
-nodes-control-goservice, commit e3520ce63896. Take the copy of its release, and name that here, before this is
-released. The pacts of `qits nodes invite`, `qits nodes resources` and `qits network-access`, and the
-tapes of `qits nodes` and `qits devices`, are made from it.
+A copy of `golden-masters/` from the Go module `qits.wohlben.eu/nodes-control-golden-masters` at
+`v0.20261228.160455`, the release 2026.1228.160455 of nodes-control-goservice. The pacts of `qits nodes invite`,
+`qits nodes resources` and `qits network-access`, and the tapes of `qits nodes` and `qits devices`, are made from it.
 
 It is a copy because that service belongs to the project `nodes`. A repository of the project `qits`
 names no module of another project in a `go.mod` or `go.sum`: a new platform has only its own project,
