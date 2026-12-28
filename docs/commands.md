@@ -10,13 +10,13 @@ A test holds the verdicts and their numbers to the commands `qits` has.
 
 | Verdict | Meaning | Commands |
 |---|---|---|
-| generated | One operation. Its options are parameters or body fields, and the JSON passes through. | 336 |
+| generated | One operation. Its options are parameters or body fields, and the JSON passes through. | 335 |
 | hand-written | Needs logic, a local file, a program, a terminal, a secret on stdout, or more than a plain stream. | 91 |
 | hand-written, "until ..." | Generated once the service has the named change. S: a parameter, a name beside an id, or a returned field (0). M: one new combined operation (2). L: more (2). Or its spec only lacks the command (2). | 6 |
 | change S, M, L | Not there yet: generated once the service has the named change. | 10 |
 | planned | Not there yet: will be hand-written. | 2 |
 
-`qits` has 433 commands, 12 more are planned, and 17 [left it](#commands-that-leave-qits).
+`qits` has 432 commands, 12 more are planned, and 17 [left it](#commands-that-leave-qits).
 
 The verdict judges `-o json`. Tables may get plainer. "Table only" marks a change that just keeps a fact in the table.
 
@@ -162,7 +162,6 @@ A project's image store (qits-5210): PNG, JPEG, GIF and WebP up to 5 MiB, readab
 | `work unblock` | `POST /projects/api/work/{qualifiedId}/blocked` | fixed body value blocked=false | none | no | - | write | generated | one operation with a fixed body value |
 | `work branch give-up` | `POST /projects/api/work/{qualifiedId}/given-up-branches` | - | none | no | - | write | generated | - |
 | `work delete` | `DELETE /projects/api/work/{qualifiedId}` | - | none | no | text output is a fixed sentence | write | generated | - |
-| `work dispatch` | `POST /projects/api/work/{qualifiedId}/dispatch` | `--mode` is FLOW or PHASE in any case (the service takes any case) | none | no | table: the ENTITY column shows the option, not the answer | write | generated | - |
 | `work comment create` | `POST /projects/api/work/{qualifiedId}/comments` | - | json, schema when empty | no | table: author shown as "`<x>`'s agent" | write | generated | - |
 | `work comment update` | `PATCH /projects/api/work/{qualifiedId}/comments/{commentId}` | `--comment` is commentId; merge-patch content type | json, schema when empty | no | table: author | write | generated | - |
 | `work comment delete` | `DELETE /projects/api/work/{qualifiedId}/comments/{commentId}` | `--comment` is commentId | none | no | - | write | generated | - |
