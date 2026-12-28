@@ -18027,6 +18027,108 @@
           }
         }
       ]
+    },
+    {
+      "name": "a person who was deleted, asked by the person",
+      "slug": "a-person-who-was-deleted-asked-by-the-person",
+      "params": {
+        "authorization": "Bearer contract-person",
+        "device": "00000000-0000-4000-8000-000000000001",
+        "node": "laptop",
+        "other": "platform",
+        "owner": "00000000-0000-4000-8000-000000000002"
+      },
+      "dependsOn": [],
+      "operations": [
+        {
+          "operationId": "createDevice",
+          "method": "POST",
+          "path": "/nodes/api/devices",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "body": {
+            "name": "tablet",
+            "publicKey": "dGFibGV0ICAgICAgICAgICAgICAgICAgICAgICAgICA="
+          },
+          "status": 409,
+          "file": "a-person-who-was-deleted-asked-by-the-person/createDevice.json",
+          "frozen": {
+            "ids": [],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        }
+      ]
+    },
+    {
+      "name": "as many devices as one person can have, asked by the person",
+      "slug": "as-many-devices-as-one-person-can-have-asked-by-the-person",
+      "params": {
+        "authorization": "Bearer contract-person",
+        "device": "00000000-0000-4000-8000-000000000001",
+        "node": "laptop",
+        "other": "platform",
+        "owner": "00000000-0000-4000-8000-000000000002"
+      },
+      "dependsOn": [],
+      "operations": [
+        {
+          "operationId": "createDevice",
+          "method": "POST",
+          "path": "/nodes/api/devices",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "body": {
+            "name": "tablet",
+            "publicKey": "dGFibGV0ICAgICAgICAgICAgICAgICAgICAgICAgICA="
+          },
+          "status": 409,
+          "file": "as-many-devices-as-one-person-can-have-asked-by-the-person/createDevice.json",
+          "frozen": {
+            "ids": [],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        }
+      ]
+    },
+    {
+      "name": "as many devices added within an hour as can be, asked by the person",
+      "slug": "as-many-devices-added-within-an-hour-as-can-be-asked-by-the-person",
+      "params": {
+        "authorization": "Bearer contract-person",
+        "device": "00000000-0000-4000-8000-000000000001",
+        "node": "laptop",
+        "other": "platform",
+        "owner": "00000000-0000-4000-8000-000000000002"
+      },
+      "dependsOn": [],
+      "operations": [
+        {
+          "operationId": "createDevice",
+          "method": "POST",
+          "path": "/nodes/api/devices",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "body": {
+            "name": "tablet",
+            "publicKey": "dGFibGV0ICAgICAgICAgICAgICAgICAgICAgICAgICA="
+          },
+          "status": 429,
+          "file": "as-many-devices-added-within-an-hour-as-can-be-asked-by-the-person/createDevice.json",
+          "frozen": {
+            "ids": [],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        }
+      ]
     }
   ]
 }

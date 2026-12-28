@@ -102,3 +102,21 @@
   $ qits devices entrance off
   Done.
 
+==== $ qits devices add --name tablet --public-key 'dGFibGV0ICAgICAgICAgICAgICAgICAgICAgICAgICA=' (exit 1)
+  # as many devices as one person can have, asked by the person
+  $ qits devices add --name tablet --public-key 'dGFibGV0ICAgICAgICAgICAgICAgICAgICAgICAgICA='
+  POST https://nodes.example.test/nodes/api/devices answered HTTP 409: the owner has 20 devices, which is the li
+  mit: remove one first
+
+==== $ qits devices add --name tablet --public-key 'dGFibGV0ICAgICAgICAgICAgICAgICAgICAgICAgICA=' (exit 1)
+  # as many devices added within an hour as can be, asked by the person
+  $ qits devices add --name tablet --public-key 'dGFibGV0ICAgICAgICAgICAgICAgICAgICAgICAgICA='
+  POST https://nodes.example.test/nodes/api/devices answered HTTP 429: 40 devices were added for this owner with
+  in an hour, which is the limit: try again later
+
+==== $ qits devices add --name tablet --public-key 'dGFibGV0ICAgICAgICAgICAgICAgICAgICAgICAgICA=' (exit 1)
+  # a person who was deleted, asked by the person
+  $ qits devices add --name tablet --public-key 'dGFibGV0ICAgICAgICAgICAgICAgICAgICAgICAgICA='
+  POST https://nodes.example.test/nodes/api/devices answered HTTP 409: the owner was deleted, and gets no device
+   any more
+

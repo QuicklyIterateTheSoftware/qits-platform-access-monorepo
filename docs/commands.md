@@ -523,7 +523,7 @@ The service answers at nodes.<domain>, not below qits.<domain>.
 | `nodes swarms create` | `POST /nodes/api/nodes/{node}/swarm` | - | none | no | asks for confirmation | no tool | generated | - |
 | `nodes swarms list` | `GET /nodes/api/swarms` | - | none | no | - | read | generated | - |
 | `nodes swarms volumes` | `GET /nodes/api/swarms/{swarm}/volumes` | - | none | no | - | read | generated | - |
-| `devices add` | `POST /nodes/api/devices` | - | none | no | the private key stays on the device | write | generated | - |
+| `devices add` | `POST /nodes/api/devices` | - | none | no | the private key stays on the device; a refusal is the service's sentence, such as for the 21st device of an owner, the 41st within an hour, or an owner who was deleted | write | generated | - |
 | `devices config` | `GET /nodes/api/devices/{device}/connection` | - | none | no | text: the WireGuard config, with `<PRIVATE_KEY>` for the private key | read | generated | - |
 | `devices list` | `GET /nodes/api/devices` | - | none | no | - | read | generated | - |
 | `devices remove` | `DELETE /nodes/api/devices/{device}` | - | none | no | - | write | generated | - |
@@ -589,7 +589,7 @@ The service answers at nodes.<domain>, not below qits.<domain>.
 
 ## agents
 
-An agent is named by its id or by the work item it works on, as the first word or with `--work`. The service finds the one active agent of the item; none is exit 1.
+An agent is named by its id or by a work item, as the first word or with `--work`. A work item means the one active agent that was dispatched on it, else the one it is assigned to; the service finds it, and none is exit 1. `stop` and `discard` by a work item are refused (HTTP 409, exit 1) when the agent holds other open items; its id goes through.
 
 | Command | Operations | Not in the spec | stdin | JSON differs | Notes | MCP | Verdict | Reason or service change |
 |---|---|---|---|---|---|---|---|---|
