@@ -130,7 +130,7 @@ func TestALateStopDoesNotEndTheNextRun(t *testing.T) {
 						p.forget()
 						p.types("\x1bOR")
 						eventually(t, "the other one", func() bool { return p.seesRunning("adhoc-one") })
-						p.shuts(t, "Delete ends it")
+						p.shuts(t, "Delete removes it")
 						p.types("Q")
 					}
 					h.asked(t)
@@ -442,7 +442,7 @@ func TestTheLastAgentWasDeletedElsewhere(t *testing.T) {
 	b.cloud.do(func() { delete(b.cloud.agents, "agent-one") })
 	p.types("\x1bOR")
 	eventually(t, "that it is the only one", func() bool { return p.sees("1 adhoc-two ◂") })
-	p.shuts(t, "Delete ends it")
+	p.shuts(t, "Delete removes it")
 	p.forget()
 	p.types("\x1bOR")
 	eventually(t, "the list", func() bool { return p.sees("adhoc-two ◂") })

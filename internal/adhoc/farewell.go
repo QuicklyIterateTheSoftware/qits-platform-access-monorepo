@@ -34,7 +34,7 @@ type parted struct {
 	of      placed
 	errand  *errand
 	ask     *question // to ask now
-	stopped bool      // it is stopped, not deleted
+	stopped bool      // it is stopped, not removed
 	again   bool      // or not: it was started again since
 	last    bool
 	err     error
@@ -56,13 +56,13 @@ func (a *agent) part(ctx context.Context, line int) {
 		a.head.news = "The platform ends its own agents "
 		return
 	case c.w == nil || c.w.id != one.Workspace:
-		a.head.news = one.Name + " can only be deleted on " + machine(one.Host) + " "
+		a.head.news = one.Name + " can only be removed on " + machine(one.Host) + " "
 		return
 	}
 	last := len(c.agents) == 1
 	c.parting, a.head.news = one.ID, "checking … "
 	go func(w *workspace, from source) {
-		q := &question{of: one, w: w, from: from, last: last, text: "Delete " + one.Name + " with its checkout and conversation"}
+		q := &question{of: one, w: w, from: from, last: last, text: "Remove " + one.Name + " with its checkout and conversation"}
 		if last {
 			q.text += ", and workspace " + one.Workspace + " with it"
 		}
@@ -111,7 +111,7 @@ func (s source) unassign(ctx context.Context, of placed) error {
 	name := of.Name
 	open, err := s.unverified(ctx, of.ID)
 	if err != nil {
-		return failure.Failedf("%s is deleted, but its work items are still assigned to it: %v", name, err)
+		return failure.Failedf("%s is removed, but its work items are still assigned to it: %v", name, err)
 	}
 	var kept []string
 	for _, one := range open {
@@ -126,7 +126,7 @@ func (s source) unassign(ctx context.Context, of placed) error {
 		}
 	}
 	if err != nil {
-		return failure.Failedf("%s is deleted, but still the assignee of %s: %v", name, strings.Join(kept, ", "), err)
+		return failure.Failedf("%s is removed, but still the assignee of %s: %v", name, strings.Join(kept, ", "), err)
 	}
 	return nil
 }
@@ -153,7 +153,7 @@ func (a *agent) reply(ctx context.Context, t token) {
 	if !stop && !remove {
 		return
 	}
-	a.head.news = "deleting " + q.of.Name + " … "
+	a.head.news = "removing " + q.of.Name + " … "
 	if stop {
 		a.head.news = "stopping " + q.of.Name + " … "
 	}
@@ -190,7 +190,7 @@ func (a *agent) reply(ctx context.Context, t token) {
 			case codeBusy:
 				why = "something of it still runs in the background."
 			}
-			out.ask, out.err = &question{of: q.of, w: q.w, from: q.from, last: q.last, lost: true, text: q.of.Name + " is not deleted: " + why}, nil
+			out.ask, out.err = &question{of: q.of, w: q.w, from: q.from, last: q.last, lost: true, text: q.of.Name + " is not removed: " + why}, nil
 		}
 		if !stop {
 			c.partings <- out
@@ -211,9 +211,9 @@ func (q *question) keys() string {
 	if q.update {
 		return "Enter update · Esc keep it"
 	}
-	out := "Enter delete"
+	out := "Enter remove"
 	if q.lost {
-		out = "f delete anyway, that work is lost"
+		out = "f remove anyway, that work is lost"
 	}
 	if q.of.Running {
 		out += " · s only stop it"
@@ -272,7 +272,7 @@ func (a *agent) parted(ctx context.Context, p parted) (over bool) {
 		}
 	}
 	a.gather(c.all, false)
-	a.head.news = p.of.Name + " is deleted "
+	a.head.news = p.of.Name + " is removed "
 	if p.items != nil {
 		a.head.news = safetext.Line(p.items.Error()) + " "
 		if len(c.places) == 0 { // qits closes

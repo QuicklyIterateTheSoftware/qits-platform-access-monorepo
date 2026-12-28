@@ -56,7 +56,7 @@ func TestDeleteInTheList(t *testing.T) {
 	// past the question.
 	ask(1)
 	eventually(t, "the question", func() bool {
-		return p.sees("Delete adhoc-one with its checkout") && p.sees("qits-1 (IMPLEMENTING)") && p.sees("qits-4 (IMPLEMENTED)")
+		return p.sees("Remove adhoc-one with its checkout") && p.sees("qits-1 (IMPLEMENTING)") && p.sees("qits-4 (IMPLEMENTED)")
 	})
 	if p.sees("qits-2 (") || p.sees("qits-3 (") {
 		t.Error("finished work is named")
@@ -66,13 +66,13 @@ func TestDeleteInTheList(t *testing.T) {
 	if there, runs := b.there("agent-adhoc-one"); !there || !runs || strings.Contains(strings.Join(b.inside.data(), ""), "zz") {
 		t.Error(there, runs, b.inside.data())
 	}
-	p.shuts(t, "Delete ends it")
+	p.shuts(t, "Delete removes it")
 
 	// Work that would be lost needs another answer than Enter.
 	ask(1)
-	eventually(t, "the question again", func() bool { return p.sees("Delete adhoc-one with its checkout") })
+	eventually(t, "the question again", func() bool { return p.sees("Remove adhoc-one with its checkout") })
 	p.types("\r")
-	eventually(t, "the refusal", func() bool { return p.sees("has work that is not pushed") && p.sees("f delete anyway") })
+	eventually(t, "the refusal", func() bool { return p.sees("has work that is not pushed") && p.sees("f remove anyway") })
 	p.types("\r")
 	time.Sleep(50 * time.Millisecond)
 	if there, _ := b.there("agent-adhoc-one"); !there {
@@ -84,7 +84,7 @@ func TestDeleteInTheList(t *testing.T) {
 		}
 	})
 	p.types("f")
-	eventually(t, "that it is gone", func() bool { there, _ := b.there("agent-adhoc-one"); return !there && p.sees("adhoc-one is deleted") })
+	eventually(t, "that it is gone", func() bool { there, _ := b.there("agent-adhoc-one"); return !there && p.sees("adhoc-one is removed") })
 	b.cloud.do(func() {
 		slices.Sort(b.cloud.patched)
 		if !slices.Equal(b.cloud.patched, []string{`qits-1 {"assignee":null,"expectedAssigneeId":"agent-adhoc-one"}`, `qits-4 {"assignee":null,"expectedAssigneeId":"agent-adhoc-one"}`}) {
@@ -92,7 +92,7 @@ func TestDeleteInTheList(t *testing.T) {
 		}
 		b.cloud.items["qits-8"] = "REFINED" // cannot be unassigned
 	})
-	p.shuts(t, "Delete ends it")
+	p.shuts(t, "Delete removes it")
 	p.types("still here")
 	eventually(t, "the keys of the other", func() bool { return strings.Contains(strings.Join(b.inside.data(), ""), "still here") })
 
@@ -117,7 +117,7 @@ func TestDeleteTheOneThatIsShown(t *testing.T) {
 	p.types("\x1bOR")
 	eventually(t, "the list", func() bool { return p.shows("2 made-up ◂") })
 	p.types("\x1b[3~")
-	eventually(t, "the question", func() bool { return p.sees("Delete made-up with its checkout") })
+	eventually(t, "the question", func() bool { return p.sees("Remove made-up with its checkout") })
 	p.types("y")
 	eventually(t, "the other agent", func() bool {
 		b.inside.mu.Lock()
@@ -141,7 +141,7 @@ func TestQuittingOneOfSeveral(t *testing.T) {
 	b, p, done := parting(t)
 	p.forget()
 	p.types("Q")
-	eventually(t, "the list", func() bool { return p.sees("made-up has ended") && p.sees("Delete ends it") })
+	eventually(t, "the list", func() bool { return p.sees("made-up has ended") && p.sees("Delete removes it") })
 	eventually(t, "that it is stopped", func() bool { there, runs := b.there("agent-made-up"); return there && !runs })
 	before := b.dials()
 	p.types("1")
@@ -167,7 +167,7 @@ func TestOnlyTheOwnAgentsHereCanBeDeleted(t *testing.T) {
 		t.Error(a.head.news)
 	}
 	a.gather([]placed{{ID: "x", Name: "adhoc-x", Workspace: "ws-1", Host: "laptop", Running: true}}, true)
-	if a.part(t.Context(), 0); a.crew.parting != "" || !strings.Contains(a.head.news, "only be deleted on laptop") {
+	if a.part(t.Context(), 0); a.crew.parting != "" || !strings.Contains(a.head.news, "only be removed on laptop") {
 		t.Error(a.head.news)
 	}
 }

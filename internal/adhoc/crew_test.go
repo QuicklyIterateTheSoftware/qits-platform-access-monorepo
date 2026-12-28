@@ -145,7 +145,7 @@ func TestThePendingScreen(t *testing.T) {
 	choose := func(key string) {
 		p.forget()
 		p.types("\x1bOR")
-		eventually(t, "the list", func() bool { return (p.shows("2 new agent") || p.shows("2 made-up")) && p.shows("Delete ends it") })
+		eventually(t, "the list", func() bool { return (p.shows("2 new agent") || p.shows("2 made-up")) && p.shows("Delete removes it") })
 		p.types(key)
 	}
 	choose("2")

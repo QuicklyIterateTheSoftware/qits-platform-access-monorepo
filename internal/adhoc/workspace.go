@@ -215,11 +215,25 @@ func (w *workspace) here(ctx context.Context) (bool, error) {
 // clear removes all that this machine has of a workspace that is gone: the
 // container, the volumes, and the directory if its files are in one.
 func (w *workspace) clear(ctx context.Context) error {
+	_, err := w.clearOf(ctx, "")
+	return err
+}
+
+// clearOf is clear, but only while the workspace has that lease; "" is any. It
+// says whether there was something to clear: another process may have done it.
+func (w *workspace) clearOf(ctx context.Context, lease string) (bool, error) {
 	lock, err := w.startLock(ctx)
 	if err != nil {
-		return failure.Failedf("Cannot lock workspace %s: %v", w.id, err)
+		return false, failure.Failedf("Cannot lock workspace %s: %v", w.id, err)
 	}
 	defer lock.Release()
+	if lease != "" && w.about().Lease != lease {
+		return false, nil
+	}
+	return true, w.clearLocked(ctx)
+}
+
+func (w *workspace) clearLocked(ctx context.Context) error {
 	w.away(ctx)
 	filler := w.about().Filler
 	_, path, err := w.engine.volume(ctx, w.filesVolume())
