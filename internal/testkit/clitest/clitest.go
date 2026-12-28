@@ -5,6 +5,7 @@ import (
 	"context"
 	"strings"
 	"testing"
+	"time"
 
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/cli"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/handwritten"
@@ -24,6 +25,8 @@ type World struct {
 	Shipped bool
 	// Terminal: the stdin of a line is a person's.
 	Terminal bool
+	// Now is the commands' clock; nil is the real one.
+	Now func() time.Time
 }
 
 func New(t *testing.T, commands []handwritten.Command, answers ...string) *World {
@@ -33,7 +36,7 @@ func New(t *testing.T, commands []handwritten.Command, answers ...string) *World
 // Run is what the line prints, and its exit code. The line is split at spaces.
 func (w *World) Run(stdin, line string) (out, errs string, exit int) {
 	var o, e strings.Builder
-	p := &platform.Platform{Env: w.Env(), Err: &e, Handed: w.Handed}
+	p := &platform.Platform{Env: w.Env(), Err: &e, Handed: w.Handed, Now: w.Now}
 	store := &index.Store{Platform: p, Dir: w.t.TempDir()}
 	if w.Shipped {
 		var err error

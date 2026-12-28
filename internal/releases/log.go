@@ -11,15 +11,24 @@ import (
 	"time"
 
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/answer"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/failure"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/operation"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/platform"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/stream"
 )
 
 const (
 	mostPages = 2000 // of one read of a log
 	tailLines = 20   // of a failed step's log, and what follow compares
+
+	noted = "release-request step" // the command in the notes about an outage
 )
 
 // poll is how long --follow waits between two reads.
 var poll = 2 * time.Second
+
+// patience is how long --follow asks again before it gives up.
+var patience = 5 * time.Minute
 
 func (r *run) page(ctx context.Context, after string) (*answer.Value, error) {
 	return get(ctx, r.call, r.path("/log")+answer.Query("after", after))
@@ -127,6 +136,7 @@ type follower struct {
 	recent []string  // the last lines printed
 	count  int       // of all lines printed
 	stored bool      // the kept log was read
+	away   time.Time // when the outage began; zero for none
 }
 
 func follow(ctx context.Context, r *run) error {
@@ -135,12 +145,18 @@ func follow(ctx context.Context, r *run) error {
 	f := &follower{run: r}
 	r.print("", "--- following the log of step "+r.id+"; Ctrl-C stops ---")
 	state, count := r.step().Text("state"), tests(r.step())
+	known := true // the step's state was answered in this round
 	for {
 		over := ended(r.step()) // asked before the log, so that none is missed
-		if err := f.drain(ctx); err != nil {
-			return stopped(ctx, err)
+		err := f.drain(ctx)
+		if err != nil {
+			if err := f.lost(ctx, err); err != nil {
+				return stopped(ctx, err)
+			}
+		} else if known {
+			f.found()
 		}
-		if over {
+		if over && err == nil {
 			exit := about("", ", exit ", r.step().Text("exitCode"))
 			r.print(fmt.Sprintf("--- step %s ended: %s%s, took %s%s ---", r.id, stepState(r.step()), exit, took(r.step()), about("", ", ", tests(r.step()))))
 			return nil
@@ -150,8 +166,15 @@ func follow(ctx context.Context, r *run) error {
 			return nil
 		case <-time.After(poll):
 		}
-		if err := r.read(ctx); err != nil {
-			return stopped(ctx, err)
+		if over {
+			continue // only its log is missing
+		}
+		err = r.read(ctx)
+		if known = err == nil; !known {
+			if err := f.lost(ctx, err); err != nil {
+				return stopped(ctx, err)
+			}
+			continue
 		}
 		if now := r.step().Text("state"); now != state && !ended(r.step()) {
 			r.print(fmt.Sprintf("--- step %s is %s%s ---", r.id, stepState(r.step()), about("", " on ", r.step().Text("targetName"))))
@@ -162,6 +185,33 @@ func follow(ctx context.Context, r *run) error {
 			count = now
 		}
 	}
+}
+
+// lost is a call that failed. nil: ask again.
+func (f *follower) lost(ctx context.Context, err error) error {
+	if ctx.Err() != nil || !platform.Transient(err) {
+		return err
+	}
+	now := operation.Now(f.call)
+	if f.away.IsZero() {
+		f.away = now
+		stream.Note(f.call, noted, fmt.Sprintf("asking again, for up to %d minutes: %v", int(patience.Minutes()), err))
+		return nil
+	}
+	if long := now.Sub(f.away); long >= patience {
+		return failure.Failedf("Gave up following step %s: it asked again for %s, and the log is not printed to its end. The step's last known state: %s. The last error:\n%v",
+			f.id, duration(int64(long.Seconds())), stepState(f.step()), err)
+	}
+	return nil
+}
+
+// found ends an outage: the log and the state were both answered.
+func (f *follower) found() {
+	if f.away.IsZero() {
+		return
+	}
+	stream.Note(f.call, noted, "answered again after "+duration(int64(operation.Now(f.call).Sub(f.away).Seconds())))
+	f.away = time.Time{}
 }
 
 // stopped: a call that a person ended with Ctrl-C is no failure.
@@ -183,8 +233,9 @@ func (f *follower) drain(ctx context.Context) error {
 			if f.stored {
 				return nil
 			}
-			f.stored = true
-			return f.kept(ctx, page)
+			err := f.kept(ctx, page)
+			f.stored = err == nil // else it is read again from its first page
+			return err
 		}
 		f.show(lines(page.Text("text")))
 		next := more(page, f.after)
@@ -210,7 +261,8 @@ func (f *follower) show(lines []string) {
 	f.recent = slices.Clone(f.recent[max(0, len(f.recent)-tailLines):])
 }
 
-// kept prints the lines of the kept log that were not printed before.
+// kept prints the lines of the kept log that were not printed before. It
+// prints nothing when a page fails.
 func (f *follower) kept(ctx context.Context, page *answer.Value) error {
 	all := lines(page.Text("text"))
 	for after, n := f.after, 1; n < mostPages; n++ {

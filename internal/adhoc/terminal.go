@@ -17,5 +17,6 @@ type piece struct {
 	command string  // with fresh: whose it is
 	note    *string // for the heading, until the next fresh one
 	block   *string // why no message is typed into the prompt; empty when nothing the person did is in the way
+	held    *bool   // with block: whether the person blocked the platform's messages; nil when the daemon cannot do that
 	dialog  *bool   // with block: whether a dialog is open; nil when the daemon does not know
 }

@@ -145,10 +145,15 @@ func TestExport(t *testing.T) {
 
 // The log of a running step comes from its container; when it ends, the kept
 // log begins again.
-func TestFollow(t *testing.T) {
-	wait := poll
+// hurry has --follow wait only a moment between two reads.
+func hurry(t *testing.T) {
+	wait, longest := poll, patience
 	poll = time.Millisecond
-	t.Cleanup(func() { poll = wait })
+	t.Cleanup(func() { poll, patience = wait, longest })
+}
+
+func TestFollow(t *testing.T) {
+	hurry(t)
 	const line = "release-request step 7 --follow --project qits"
 	at := "GET " + inP + "/steps/7"
 	queued, running, over := aStep+`,"state":"QUEUED"}}`, aStep+`,"state":"RUNNING","targetName":"big"}}`, aStep+`,"state":"SUCCEEDED","exitCode":0,"finishedAt":"x","durationSeconds":3}}`
@@ -192,6 +197,7 @@ func TestFollow(t *testing.T) {
 			t.Errorf("%s: exit %d %s\n got %q\nwant %q", name, exit, errs, got, c.want)
 		}
 	}
+	patience = 10 * time.Millisecond
 	world(t, at, running, at, "500 {}", log, page("LIVE", "", "")).Want("", line, 1, "HTTP 500")
 	world(t, at, running).Want("", line, 1, "HTTP 501")
 }

@@ -237,32 +237,39 @@ func (r *remote) connect(ctx context.Context) (ended, connected bool, err error)
 		if kind == websocket.MessageText {
 			r.pass(ctx, piece{raw: text, replay: replay})
 			replay = false
-		} else if block, dialog, ok := promptBlock(text); ok {
-			r.pass(ctx, piece{block: &block, dialog: dialog})
+		} else if said, ok := promptBlock(text); ok {
+			r.pass(ctx, said)
 		}
 	}
 }
 
 // promptBlock reads the daemon's frame about the prompt (qits-5324). An older
-// daemon does not say whether a dialog is open (qits-5436).
-func promptBlock(raw []byte) (block string, dialog *bool, ok bool) {
+// daemon does not say whether a dialog is open (qits-5436), or whether the
+// person blocked the messages (qits-5759).
+func promptBlock(raw []byte) (piece, bool) {
 	said, err := answer.Parse(raw)
 	if err != nil || said.Text("type") != "prompt" {
-		return "", nil, false
+		return piece{}, false
 	}
-	if one := said.At("dialog"); !one.Null() {
-		open := said.True("dialog")
-		dialog = &open
+	known := func(name string) *bool {
+		if said.At(name).Null() {
+			return nil
+		}
+		is := said.True(name)
+		return &is
 	}
-	return said.Text("blocked"), dialog, true
+	block := said.Text("blocked")
+	return piece{block: &block, dialog: known("dialog"), held: known("notificationsBlocked")}, true
 }
 
 // freePrompt says that the prompt is empty and no menu is open.
 func (r *remote) freePrompt() {
-	r.mu.Lock()
-	socket := r.socket
-	r.mu.Unlock()
-	r.frame(socket, map[string]any{"type": "freePrompt"})
+	r.frame(r.connection(), map[string]any{"type": "freePrompt"})
+}
+
+// blockNotifications holds the platform's messages, or lets them in again.
+func (r *remote) blockNotifications(block bool) {
+	r.frame(r.connection(), map[string]any{"type": "blockNotifications", "block": block})
 }
 
 func (r *remote) frame(socket *websocket.Conn, message map[string]any) {
