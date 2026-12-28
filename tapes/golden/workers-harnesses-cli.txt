@@ -7,9 +7,6 @@
   Harness of new workers, in turn: CLAUDE, KIMI, AGY
   Next worker: Antigravity, after 1 more item is finished
   Passed over: Kimi Code, it is not signed in
-  Quota of Claude Code: not known yet
-  Quota of Kimi Code: not known yet
-  Quota of Antigravity: not known yet
 
 ==== $ qits workers list (exit 0)
   $ qits workers list
