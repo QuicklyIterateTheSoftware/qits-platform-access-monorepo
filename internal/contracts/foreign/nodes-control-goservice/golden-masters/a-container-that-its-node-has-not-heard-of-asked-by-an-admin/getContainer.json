@@ -40,5 +40,7 @@
   "imageDigest": null,
   "memoryUsedBytes": null,
   "reportedAt": null,
+  "memoryChange": 1,
+  "memoryInForce": null,
   "inspect": null
 }

@@ -12,6 +12,7 @@
       "wanted": "running",
       "consumer": "qits-workspaces",
       "memoryMb": 2048,
+      "memoryChange": 1,
       "spec": {
         "image": "registry.example.org/workspace:1",
         "entrypoint": [

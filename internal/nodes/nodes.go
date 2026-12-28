@@ -43,13 +43,17 @@ var Commands = []handwritten.Command{{NoMCP: "it prints a one-time token", Run: 
 	},
 }}, operation.Command(platform.Nodes, index.Command{
 	Command: "nodes resources",
-	Summary: "Show the memory, the CPU and the file systems of every node, as its agent last measured them.",
+	Summary: "Show the memory, the CPU, the load and the file systems of every node, as its agent last measured them.",
 	Notes: []string{
 		"Each agent sends its values every 15 seconds. They are current for one minute, then out-of-date: the agent may be down, or not reach the service. AGE counts from when the service received them.",
 		"missing: the service received none since the node's last join, or the node has not joined. A - is a value that is not there, never zero.",
 		"MEM USED is the used and the total memory. Used is the total minus the available memory.",
 		"CONTAINERS is the memory for containers: what a new container can still get, and what all containers of the agents may use there. The second is the setting of `qits nodes usable-memory set`, or the total less 2 GiB. Free is that less the limits of the containers there and less what everything else on the machine uses. So what is set aside there is room to grow on top of what runs beside the containers, not the whole of it.",
-		"CPU BUSY is the busy share of all cores, and the number of cores.",
+		"CPU BUSY is the busy share of all cores, and the number of cores, over about 5 seconds.",
+		"The second table is how much each node has to do, for a service that chooses one: containers are placed by memory only. BUSY and the waits are averaged over the time in OVER, about 30 seconds. A node is not in it while its agent does not say it.",
+		"LOAD is Linux's load average of a minute, and the processors that it is of. It counts what waits for a disk too: as high as the processors with a low BUSY, it is most likely a disk.",
+		"CPU WAIT and DISK WAIT are the share of the time in which some work waited for a processor or a disk. ALL IN DISK WAIT is that in which nothing else went on.",
+		"A node can be a container itself, such as an LXC. (host) then marks a value of the container's host, with everything else that runs there, and (container) one of the container alone. (unknown): its agent cannot tell.",
 		"One row for each file system of each node; the node's own values are the same in each of its rows. A file system counts when it can be written and is on a block device, once for each device.",
 		"On a WSL2 node the storage is that of its virtual disk: Windows may have less free.",
 		"A mount point with - for its sizes is one that the agent could not measure, because another mount covers it where the agent runs. -o json lists these in unmeasurableMountPoints.",
@@ -79,6 +83,51 @@ func resources(call *handwritten.Call, v *answer.Value) {
 		}
 	}
 	call.Table([]string{"NODE", "STATE", "AGE", "MEM USED", "CONTAINERS", "CPU BUSY", "MOUNT", "USED", "SIZE", "AVAIL"}, rows)
+	load(call, v)
+}
+
+// load is a table of its own with a row for each node, as the first one has no room for it. A service or an agent from
+// before nodes-71 does not say it.
+func load(call *handwritten.Call, v *answer.Value) {
+	var rows [][]string
+	for _, node := range v.Elements() {
+		l := node.At("load")
+		if l.Null() {
+			continue
+		}
+		over, average := "-", "-"
+		if !l.At("seconds").Null() {
+			over = l.Cell("seconds") + "s"
+		}
+		if value, err := strconv.ParseFloat(l.Text("average.oneMinute"), 64); err == nil {
+			average = fmt.Sprintf("%.1f of %s%s", value, l.Cell("average.cpus"), whose(l, "average"))
+		}
+		rows = append(rows, []string{
+			node.Cell("target"), age(node), over, share(l, "busy", "percent"), average,
+			share(l, "waiting", "cpuPercent"), share(l, "waiting", "ioPercent"), share(l, "waiting", "allIoPercent"),
+		})
+	}
+	if len(rows) > 0 {
+		call.Println()
+		call.Table([]string{"NODE", "AGE", "OVER", "BUSY", "LOAD", "CPU WAIT", "DISK WAIT", "ALL IN DISK WAIT"}, rows)
+	}
+}
+
+// share is "93.4% (container)", or "-" for one that is not known.
+func share(load *answer.Value, part, name string) string {
+	percent, err := strconv.ParseFloat(load.Text(part+"."+name), 64)
+	if err != nil {
+		return "-"
+	}
+	return fmt.Sprintf("%.1f%%%s", percent, whose(load, part))
+}
+
+// whose says of what a part of the load is, unless that is the machine itself.
+func whose(load *answer.Value, part string) string {
+	if of := load.Cell(part + ".of"); of != "machine" {
+		return " (" + of + ")"
+	}
+	return ""
 }
 
 // A value that is not there is "-", for a zero would say that it was measured.

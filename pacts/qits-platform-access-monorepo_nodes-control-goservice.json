@@ -820,6 +820,24 @@
                   "usedBytes": 98784247808
                 }
               ],
+              "load": {
+                "average": {
+                  "cpus": 12,
+                  "of": "host",
+                  "oneMinute": 23.7
+                },
+                "busy": {
+                  "of": "host",
+                  "percent": 17.3
+                },
+                "seconds": 30,
+                "waiting": {
+                  "allIoPercent": 71.5,
+                  "cpuPercent": 1.2,
+                  "ioPercent": 93.4,
+                  "of": "container"
+                }
+              },
               "memory": {
                 "totalBytes": 8331116544,
                 "usedBytes": 2962407424
@@ -850,6 +868,7 @@
                   "usedBytes": 98784247808
                 }
               ],
+              "load": null,
               "memory": {
                 "totalBytes": 8331116544,
                 "usedBytes": 2962407424
@@ -862,6 +881,7 @@
               "ageSeconds": null,
               "cpu": null,
               "fileSystems": [],
+              "load": null,
               "memory": null,
               "state": "missing",
               "target": "spare",
@@ -953,6 +973,86 @@
                 },
                 {
                   "match": "number"
+                }
+              ]
+            },
+            "$[0].load.average.cpus": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$[0].load.average.of": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$[0].load.average.oneMinute": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$[0].load.busy.of": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$[0].load.busy.percent": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$[0].load.seconds": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$[0].load.waiting.allIoPercent": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$[0].load.waiting.cpuPercent": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$[0].load.waiting.ioPercent": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$[0].load.waiting.of": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
                 }
               ]
             },

@@ -276,6 +276,25 @@
               "cores": 4,
               "busyPercent": 12.5
             },
+            "load": {
+              "seconds": 30,
+              "average": {
+                "oneMinute": 23.7,
+                "cpus": 12,
+                "of": "host"
+              },
+              "busy": {
+                "percent": 17.3,
+                "cpus": 4,
+                "of": "host"
+              },
+              "waiting": {
+                "cpuPercent": 1.2,
+                "ioPercent": 93.4,
+                "allIoPercent": 71.5,
+                "of": "container"
+              }
+            },
             "fileSystems": [
               {
                 "mountPoint": "/",
@@ -719,6 +738,60 @@
           },
           "status": 404,
           "file": "no-such-target-asked-by-an-admin/putDeviceEntrance.json",
+          "frozen": {
+            "ids": [],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        },
+        {
+          "operationId": "getNodeMirror",
+          "method": "GET",
+          "path": "/nodes/api/nodes/{node}/mirror",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "status": 404,
+          "file": "no-such-target-asked-by-an-admin/getNodeMirror.json",
+          "frozen": {
+            "ids": [],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        },
+        {
+          "operationId": "putNodeMirror",
+          "method": "PUT",
+          "path": "/nodes/api/nodes/{node}/mirror",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "body": {
+            "manager": "agent"
+          },
+          "status": 404,
+          "file": "no-such-target-asked-by-an-admin/putNodeMirror.json",
+          "frozen": {
+            "ids": [],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        },
+        {
+          "operationId": "resetNodeMirror",
+          "method": "POST",
+          "path": "/nodes/api/nodes/{node}/mirror/resets",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "body": {
+            "part": "git"
+          },
+          "status": 404,
+          "file": "no-such-target-asked-by-an-admin/resetNodeMirror.json",
           "frozen": {
             "ids": [],
             "instants": [],
@@ -1319,6 +1392,98 @@
             "strings": [],
             "listFilteredTo": null
           }
+        },
+        {
+          "operationId": "listMirrors",
+          "method": "GET",
+          "path": "/nodes/api/mirrors",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "status": 200,
+          "file": "nodes-asked-by-an-admin/listMirrors.json",
+          "frozen": {
+            "ids": [
+              "$[*].node.id"
+            ],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        },
+        {
+          "operationId": "getNodeMirror",
+          "method": "GET",
+          "path": "/nodes/api/nodes/{node}/mirror",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "status": 200,
+          "file": "nodes-asked-by-an-admin/getNodeMirror.json",
+          "frozen": {
+            "ids": [
+              "$.node.id"
+            ],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        },
+        {
+          "operationId": "putNodeMirror",
+          "method": "PUT",
+          "path": "/nodes/api/nodes/{node}/mirror",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "body": {
+            "manager": "agent"
+          },
+          "status": 409,
+          "file": "nodes-asked-by-an-admin/putNodeMirror.json",
+          "frozen": {
+            "ids": [],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        },
+        {
+          "operationId": "resetNodeMirror",
+          "method": "POST",
+          "path": "/nodes/api/nodes/{node}/mirror/resets",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "body": {
+            "part": "git"
+          },
+          "status": 409,
+          "file": "nodes-asked-by-an-admin/resetNodeMirror.json",
+          "frozen": {
+            "ids": [],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        },
+        {
+          "operationId": "listImagePins",
+          "method": "GET",
+          "path": "/nodes/api/pins/images",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "status": 200,
+          "file": "nodes-asked-by-an-admin/listImagePins.json",
+          "frozen": {
+            "ids": [],
+            "instants": [
+              "$.generatedAt"
+            ],
+            "strings": [],
+            "listFilteredTo": null
+          }
         }
       ]
     },
@@ -1420,6 +1585,25 @@
             "cpu": {
               "cores": 4,
               "busyPercent": 12.5
+            },
+            "load": {
+              "seconds": 30,
+              "average": {
+                "oneMinute": 23.7,
+                "cpus": 12,
+                "of": "host"
+              },
+              "busy": {
+                "percent": 17.3,
+                "cpus": 4,
+                "of": "host"
+              },
+              "waiting": {
+                "cpuPercent": 1.2,
+                "ioPercent": 93.4,
+                "allIoPercent": 71.5,
+                "of": "container"
+              }
             },
             "fileSystems": [
               {
@@ -2158,6 +2342,77 @@
             "strings": [],
             "listFilteredTo": null
           }
+        },
+        {
+          "operationId": "listMirrors",
+          "method": "GET",
+          "path": "/nodes/api/mirrors",
+          "status": 401,
+          "file": "nodes-asked-without-a-sign-in/listMirrors.json",
+          "frozen": {
+            "ids": [],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        },
+        {
+          "operationId": "getNodeMirror",
+          "method": "GET",
+          "path": "/nodes/api/nodes/{node}/mirror",
+          "status": 401,
+          "file": "nodes-asked-without-a-sign-in/getNodeMirror.json",
+          "frozen": {
+            "ids": [],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        },
+        {
+          "operationId": "putNodeMirror",
+          "method": "PUT",
+          "path": "/nodes/api/nodes/{node}/mirror",
+          "body": {
+            "manager": "agent"
+          },
+          "status": 401,
+          "file": "nodes-asked-without-a-sign-in/putNodeMirror.json",
+          "frozen": {
+            "ids": [],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        },
+        {
+          "operationId": "resetNodeMirror",
+          "method": "POST",
+          "path": "/nodes/api/nodes/{node}/mirror/resets",
+          "body": {
+            "part": "git"
+          },
+          "status": 401,
+          "file": "nodes-asked-without-a-sign-in/resetNodeMirror.json",
+          "frozen": {
+            "ids": [],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        },
+        {
+          "operationId": "listImagePins",
+          "method": "GET",
+          "path": "/nodes/api/pins/images",
+          "status": 401,
+          "file": "nodes-asked-without-a-sign-in/listImagePins.json",
+          "frozen": {
+            "ids": [],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
         }
       ]
     },
@@ -2756,6 +3011,92 @@
             "strings": [],
             "listFilteredTo": null
           }
+        },
+        {
+          "operationId": "listMirrors",
+          "method": "GET",
+          "path": "/nodes/api/mirrors",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "status": 403,
+          "file": null,
+          "frozen": {
+            "ids": [],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        },
+        {
+          "operationId": "getNodeMirror",
+          "method": "GET",
+          "path": "/nodes/api/nodes/{node}/mirror",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "status": 403,
+          "file": null,
+          "frozen": {
+            "ids": [],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        },
+        {
+          "operationId": "putNodeMirror",
+          "method": "PUT",
+          "path": "/nodes/api/nodes/{node}/mirror",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "body": {
+            "manager": "agent"
+          },
+          "status": 403,
+          "file": null,
+          "frozen": {
+            "ids": [],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        },
+        {
+          "operationId": "resetNodeMirror",
+          "method": "POST",
+          "path": "/nodes/api/nodes/{node}/mirror/resets",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "body": {
+            "part": "git"
+          },
+          "status": 403,
+          "file": null,
+          "frozen": {
+            "ids": [],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        },
+        {
+          "operationId": "listImagePins",
+          "method": "GET",
+          "path": "/nodes/api/pins/images",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "status": 403,
+          "file": null,
+          "frozen": {
+            "ids": [],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
         }
       ]
     },
@@ -3076,6 +3417,44 @@
             "strings": [],
             "listFilteredTo": null
           }
+        },
+        {
+          "operationId": "putNodeMirror",
+          "method": "PUT",
+          "path": "/nodes/api/nodes/{node}/mirror",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "body": {
+            "manager": "agent"
+          },
+          "status": 403,
+          "file": null,
+          "frozen": {
+            "ids": [],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        },
+        {
+          "operationId": "resetNodeMirror",
+          "method": "POST",
+          "path": "/nodes/api/nodes/{node}/mirror/resets",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "body": {
+            "part": "git"
+          },
+          "status": 403,
+          "file": null,
+          "frozen": {
+            "ids": [],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
         }
       ]
     },
@@ -3224,6 +3603,22 @@
           },
           "status": 200,
           "file": "no-nodes-asked-by-an-admin/listCleanups.json",
+          "frozen": {
+            "ids": [],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        },
+        {
+          "operationId": "listMirrors",
+          "method": "GET",
+          "path": "/nodes/api/mirrors",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "status": 200,
+          "file": "no-nodes-asked-by-an-admin/listMirrors.json",
           "frozen": {
             "ids": [],
             "instants": [],
@@ -3477,6 +3872,45 @@
           },
           "status": 400,
           "file": "nodes-asked-by-an-admin-with-wrong-values/putShareUse.json",
+          "frozen": {
+            "ids": [],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        },
+        {
+          "operationId": "putNodeMirror",
+          "method": "PUT",
+          "path": "/nodes/api/nodes/{node}/mirror",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "body": {
+            "manager": "agent",
+            "version": "newest"
+          },
+          "status": 400,
+          "file": "nodes-asked-by-an-admin-with-wrong-values/putNodeMirror.json",
+          "frozen": {
+            "ids": [],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        },
+        {
+          "operationId": "resetNodeMirror",
+          "method": "POST",
+          "path": "/nodes/api/nodes/{node}/mirror/resets",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "body": {
+            "part": "everything"
+          },
+          "status": 400,
+          "file": "nodes-asked-by-an-admin-with-wrong-values/resetNodeMirror.json",
           "frozen": {
             "ids": [],
             "instants": [],
@@ -3882,6 +4316,25 @@
               "cores": 4,
               "busyPercent": 150
             },
+            "load": {
+              "seconds": 30,
+              "average": {
+                "oneMinute": 23.7,
+                "cpus": 12,
+                "of": "host"
+              },
+              "busy": {
+                "percent": 17.3,
+                "cpus": 4,
+                "of": "host"
+              },
+              "waiting": {
+                "cpuPercent": 1.2,
+                "ioPercent": 93.4,
+                "allIoPercent": 71.5,
+                "of": "container"
+              }
+            },
             "fileSystems": [
               {
                 "mountPoint": "/",
@@ -3985,6 +4438,25 @@
               "cores": 4,
               "busyPercent": 12.5
             },
+            "load": {
+              "seconds": 30,
+              "average": {
+                "oneMinute": 23.7,
+                "cpus": 12,
+                "of": "host"
+              },
+              "busy": {
+                "percent": 17.3,
+                "cpus": 4,
+                "of": "host"
+              },
+              "waiting": {
+                "cpuPercent": 1.2,
+                "ioPercent": 93.4,
+                "allIoPercent": 71.5,
+                "of": "container"
+              }
+            },
             "fileSystems": [
               {
                 "mountPoint": "/",
@@ -4085,6 +4557,25 @@
             "cpu": {
               "cores": 4,
               "busyPercent": 12.5
+            },
+            "load": {
+              "seconds": 30,
+              "average": {
+                "oneMinute": 23.7,
+                "cpus": 12,
+                "of": "host"
+              },
+              "busy": {
+                "percent": 17.3,
+                "cpus": 4,
+                "of": "host"
+              },
+              "waiting": {
+                "cpuPercent": 1.2,
+                "ioPercent": 93.4,
+                "allIoPercent": 71.5,
+                "of": "container"
+              }
             },
             "fileSystems": [
               {
@@ -4190,6 +4681,25 @@
             "cpu": {
               "cores": 4,
               "busyPercent": 12.5
+            },
+            "load": {
+              "seconds": 30,
+              "average": {
+                "oneMinute": 23.7,
+                "cpus": 12,
+                "of": "host"
+              },
+              "busy": {
+                "percent": 17.3,
+                "cpus": 4,
+                "of": "host"
+              },
+              "waiting": {
+                "cpuPercent": 1.2,
+                "ioPercent": 93.4,
+                "allIoPercent": 71.5,
+                "of": "container"
+              }
             },
             "fileSystems": [
               {
@@ -7462,6 +7972,19 @@
             "strings": [],
             "listFilteredTo": null
           }
+        },
+        {
+          "operationId": "streamLive",
+          "method": "GET",
+          "path": "/nodes/api/live",
+          "status": 401,
+          "file": "containers-asked-without-a-sign-in/streamLive.json",
+          "frozen": {
+            "ids": [],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
         }
       ]
     },
@@ -7709,6 +8232,48 @@
             "strings": [],
             "listFilteredTo": null
           }
+        },
+        {
+          "operationId": "streamLive",
+          "method": "GET",
+          "path": "/nodes/api/live",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "status": 403,
+          "file": null,
+          "frozen": {
+            "ids": [],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        }
+      ]
+    },
+    {
+      "name": "the live stream, while the service has no database",
+      "slug": "the-live-stream-while-the-service-has-no-database",
+      "params": {
+        "authorization": "Bearer contract-qits-admin"
+      },
+      "dependsOn": [],
+      "operations": [
+        {
+          "operationId": "streamLive",
+          "method": "GET",
+          "path": "/nodes/api/live",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "status": 503,
+          "file": "the-live-stream-while-the-service-has-no-database/streamLive.json",
+          "frozen": {
+            "ids": [],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
         }
       ]
     },
@@ -7732,7 +8297,7 @@
           },
           "status": 200,
           "responseHeaders": {
-            "ETag": "\"6819f0613165171574d3cf261480172b\""
+            "ETag": "\"f669c10d3d66b308a02c3126fae7bec1\""
           },
           "file": "containers-asked-by-the-agent-of-their-node/getAgentContainers.json",
           "frozen": {
@@ -7786,7 +8351,9 @@
                 "memoryUsedBytes": 536870912,
                 "problem": null,
                 "pull": null,
-                "inspectHash": "8f434346648f6b96df89dda901c5176b10a6d83961dd3c1ac88b59b2dc327aa4"
+                "inspectHash": "8f434346648f6b96df89dda901c5176b10a6d83961dd3c1ac88b59b2dc327aa4",
+                "limitMb": 2048,
+                "limitChange": 1
               }
             ],
             "volumes": [
@@ -7891,7 +8458,7 @@
       "slug": "containers-asked-by-the-agent-of-their-node-that-has-the-list-already",
       "params": {
         "agentToken": "contract-agent-of-laptop",
-        "etag": "\"ab260821499b8fa61f1ebaf43f80c9ba\""
+        "etag": "\"79221b27b71a7fa3688682ea215745a8\""
       },
       "dependsOn": [],
       "operations": [
@@ -7905,7 +8472,7 @@
           },
           "status": 304,
           "responseHeaders": {
-            "ETag": "\"ab260821499b8fa61f1ebaf43f80c9ba\""
+            "ETag": "\"79221b27b71a7fa3688682ea215745a8\""
           },
           "file": null,
           "frozen": {
@@ -7979,7 +8546,9 @@
                 "memoryUsedBytes": 536870912,
                 "problem": null,
                 "pull": null,
-                "inspectHash": "8f434346648f6b96df89dda901c5176b10a6d83961dd3c1ac88b59b2dc327aa4"
+                "inspectHash": "8f434346648f6b96df89dda901c5176b10a6d83961dd3c1ac88b59b2dc327aa4",
+                "limitMb": 2048,
+                "limitChange": 1
               }
             ],
             "volumes": [
@@ -8136,7 +8705,9 @@
                 "memoryUsedBytes": 536870912,
                 "problem": null,
                 "pull": null,
-                "inspectHash": "8f434346648f6b96df89dda901c5176b10a6d83961dd3c1ac88b59b2dc327aa4"
+                "inspectHash": "8f434346648f6b96df89dda901c5176b10a6d83961dd3c1ac88b59b2dc327aa4",
+                "limitMb": 2048,
+                "limitChange": 1
               }
             ],
             "volumes": [
@@ -8297,7 +8868,9 @@
                 "memoryUsedBytes": 536870912,
                 "problem": null,
                 "pull": null,
-                "inspectHash": "8f434346648f6b96df89dda901c5176b10a6d83961dd3c1ac88b59b2dc327aa4"
+                "inspectHash": "8f434346648f6b96df89dda901c5176b10a6d83961dd3c1ac88b59b2dc327aa4",
+                "limitMb": 2048,
+                "limitChange": 1
               }
             ],
             "volumes": [
@@ -8452,7 +9025,9 @@
                 "memoryUsedBytes": 536870912,
                 "problem": null,
                 "pull": null,
-                "inspectHash": "8f434346648f6b96df89dda901c5176b10a6d83961dd3c1ac88b59b2dc327aa4"
+                "inspectHash": "8f434346648f6b96df89dda901c5176b10a6d83961dd3c1ac88b59b2dc327aa4",
+                "limitMb": 2048,
+                "limitChange": 1
               }
             ],
             "volumes": [
@@ -8610,7 +9185,9 @@
                 "memoryUsedBytes": 536870912,
                 "problem": null,
                 "pull": null,
-                "inspectHash": "8f434346648f6b96df89dda901c5176b10a6d83961dd3c1ac88b59b2dc327aa4"
+                "inspectHash": "8f434346648f6b96df89dda901c5176b10a6d83961dd3c1ac88b59b2dc327aa4",
+                "limitMb": 2048,
+                "limitChange": 1
               }
             ],
             "volumes": [
@@ -18711,6 +19288,330 @@
           },
           "status": 429,
           "file": "as-many-devices-added-within-an-hour-as-can-be-asked-by-the-person/createDevice.json",
+          "frozen": {
+            "ids": [],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        }
+      ]
+    },
+    {
+      "name": "a node whose mirror the runner of qits-system has, asked by an admin",
+      "slug": "a-node-whose-mirror-the-runner-of-qits-system-has-asked-by-an-admin",
+      "params": {
+        "authorization": "Bearer contract-qits-admin",
+        "node": "laptop"
+      },
+      "dependsOn": [],
+      "operations": [
+        {
+          "operationId": "listMirrors",
+          "method": "GET",
+          "path": "/nodes/api/mirrors",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "status": 200,
+          "file": "a-node-whose-mirror-the-runner-of-qits-system-has-asked-by-an-admin/listMirrors.json",
+          "frozen": {
+            "ids": [
+              "$[*].node.id"
+            ],
+            "instants": [
+              "$[*].lastCallAt",
+              "$[*].reported.startedAt"
+            ],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        },
+        {
+          "operationId": "getNodeMirror",
+          "method": "GET",
+          "path": "/nodes/api/nodes/{node}/mirror",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "status": 200,
+          "file": "a-node-whose-mirror-the-runner-of-qits-system-has-asked-by-an-admin/getNodeMirror.json",
+          "frozen": {
+            "ids": [
+              "$.node.id"
+            ],
+            "instants": [
+              "$.lastCallAt",
+              "$.reported.startedAt"
+            ],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        },
+        {
+          "operationId": "putNodeMirror",
+          "method": "PUT",
+          "path": "/nodes/api/nodes/{node}/mirror",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "body": {
+            "manager": "agent"
+          },
+          "status": 200,
+          "file": "a-node-whose-mirror-the-runner-of-qits-system-has-asked-by-an-admin/putNodeMirror.json",
+          "frozen": {
+            "ids": [
+              "$.node.id"
+            ],
+            "instants": [
+              "$.lastCallAt",
+              "$.reported.startedAt",
+              "$.switchedAt"
+            ],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        }
+      ]
+    },
+    {
+      "name": "a node whose mirror its agent has, asked by an admin",
+      "slug": "a-node-whose-mirror-its-agent-has-asked-by-an-admin",
+      "params": {
+        "authorization": "Bearer contract-qits-admin",
+        "node": "laptop"
+      },
+      "dependsOn": [],
+      "operations": [
+        {
+          "operationId": "listMirrors",
+          "method": "GET",
+          "path": "/nodes/api/mirrors",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "status": 200,
+          "file": "a-node-whose-mirror-its-agent-has-asked-by-an-admin/listMirrors.json",
+          "frozen": {
+            "ids": [
+              "$[*].node.id"
+            ],
+            "instants": [
+              "$[*].lastCallAt",
+              "$[*].reported.startedAt",
+              "$[*].switchedAt"
+            ],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        },
+        {
+          "operationId": "getNodeMirror",
+          "method": "GET",
+          "path": "/nodes/api/nodes/{node}/mirror",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "status": 200,
+          "file": "a-node-whose-mirror-its-agent-has-asked-by-an-admin/getNodeMirror.json",
+          "frozen": {
+            "ids": [
+              "$.node.id"
+            ],
+            "instants": [
+              "$.lastCallAt",
+              "$.reported.startedAt",
+              "$.switchedAt"
+            ],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        },
+        {
+          "operationId": "putNodeMirror",
+          "method": "PUT",
+          "path": "/nodes/api/nodes/{node}/mirror",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "body": {
+            "manager": "runner"
+          },
+          "status": 200,
+          "file": "a-node-whose-mirror-its-agent-has-asked-by-an-admin/putNodeMirror.json",
+          "frozen": {
+            "ids": [
+              "$.node.id"
+            ],
+            "instants": [
+              "$.lastCallAt",
+              "$.reported.startedAt",
+              "$.switchedAt"
+            ],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        },
+        {
+          "operationId": "resetNodeMirror",
+          "method": "POST",
+          "path": "/nodes/api/nodes/{node}/mirror/resets",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "body": {
+            "part": "git"
+          },
+          "status": 200,
+          "file": "a-node-whose-mirror-its-agent-has-asked-by-an-admin/resetNodeMirror.json",
+          "frozen": {
+            "ids": [
+              "$.node.id"
+            ],
+            "instants": [
+              "$.lastCallAt",
+              "$.reported.startedAt",
+              "$.switchedAt"
+            ],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        },
+        {
+          "operationId": "listImagePins",
+          "method": "GET",
+          "path": "/nodes/api/pins/images",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "status": 200,
+          "file": "a-node-whose-mirror-its-agent-has-asked-by-an-admin/listImagePins.json",
+          "frozen": {
+            "ids": [],
+            "instants": [
+              "$.generatedAt"
+            ],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        }
+      ]
+    },
+    {
+      "name": "a node whose mirror its agent has, asked by its agent",
+      "slug": "a-node-whose-mirror-its-agent-has-asked-by-its-agent",
+      "params": {
+        "agentToken": "contract-agent-of-laptop",
+        "node": "00000000-0000-4000-8000-000000000001"
+      },
+      "dependsOn": [],
+      "operations": [
+        {
+          "operationId": "getAgentContainers",
+          "method": "GET",
+          "path": "/nodes/api/agent/containers",
+          "headers": {
+            "Nodes-Agent-Token": "{agentToken}"
+          },
+          "status": 200,
+          "responseHeaders": {
+            "ETag": "\"296fd17f1dd38cf66e1147ace1771d42\""
+          },
+          "file": "a-node-whose-mirror-its-agent-has-asked-by-its-agent/getAgentContainers.json",
+          "frozen": {
+            "ids": [
+              "$.network.id"
+            ],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        },
+        {
+          "operationId": "putAgentContainers",
+          "method": "PUT",
+          "path": "/nodes/api/agent/containers",
+          "headers": {
+            "Nodes-Agent-Token": "{agentToken}"
+          },
+          "body": {
+            "agentVersion": "2026.1224.93000",
+            "sealingKey": "YSBzZWFsaW5nIGtleSAgICAgICAgICAgICAgICAgICA=",
+            "revision": 0,
+            "docker": {
+              "version": "29.1",
+              "swarm": "none",
+              "kvm": false,
+              "architecture": "amd64",
+              "swarmNodeId": null
+            },
+            "containers": [],
+            "volumes": [],
+            "directories": true,
+            "volumeNames": [],
+            "taskContainers": [],
+            "swarm": null,
+            "subnets": {
+              "swarmState": "inactive",
+              "swarmRange": null,
+              "networks": [
+                {
+                  "name": "bridge",
+                  "driver": "bridge",
+                  "scope": "local",
+                  "subnets": [
+                    "172.17.0.0/16"
+                  ]
+                },
+                {
+                  "name": "host",
+                  "driver": "host",
+                  "scope": "local",
+                  "subnets": []
+                }
+              ],
+              "localNetworks": [
+                {
+                  "interface": "eth0",
+                  "subnet": "192.168.1.0/24"
+                }
+              ],
+              "newSwarm": null
+            },
+            "mirror": {
+              "manager": "agent",
+              "state": "serves",
+              "container": "qits-system-runner-mirror-0198c0de",
+              "image": "registry.qits.example.org/qits/qits-mirror-node-go:2026.1228.125425",
+              "startedAt": "2026-01-05T07:50:00Z",
+              "client": "dyn-node-mirror-1",
+              "addresses": {
+                "git": "http://172.20.0.1:47380/git/",
+                "packages": "http://172.20.0.1:47380/artifacts/registry/",
+                "images": "http://172.21.0.1:47381"
+              },
+              "serves": {
+                "git": true,
+                "packages": true,
+                "images": true
+              },
+              "statusVolume": "qits-system-runner-node-git-0198c0de",
+              "directory": "/srv/qits/mirror/githost",
+              "replacement": null,
+              "failed": null,
+              "resets": {
+                "git": 0,
+                "packages": 0,
+                "images": 0
+              },
+              "resetWaits": null,
+              "problem": null
+            },
+            "memory": null
+          },
+          "status": 200,
+          "file": "a-node-whose-mirror-its-agent-has-asked-by-its-agent/putAgentContainers.json",
           "frozen": {
             "ids": [],
             "instants": [],
