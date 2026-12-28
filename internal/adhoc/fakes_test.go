@@ -748,7 +748,7 @@ func (c *cloud) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		answer(200, map[string]any{"requests": append([]any{}, c.requests...)})
 	case r.URL.Path == "/egress/api/agy-credential":
 		if c.agyEgressHeld {
-			answer(200, map[string]any{"held": true, "usable": true, "authMethod": "consumer", "idTokenEmail": "egress@example.test"})
+			answer(200, map[string]any{"held": true, "usable": true, "authMethod": "gcp", "idTokenEmail": "egress@example.test"})
 		} else {
 			answer(200, map[string]any{"held": false, "usable": false})
 		}

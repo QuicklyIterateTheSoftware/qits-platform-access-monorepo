@@ -161,6 +161,9 @@ func TestAgyLoginUsesEgressPlaceholderWhenHeld(t *testing.T) {
 	if !strings.Contains(got, agyEgressPlaceholder) || !strings.Contains(got, agyEgressExpiry) || !strings.Contains(got, "egress@example.test") {
 		t.Fatalf("expected egress placeholder at %s, got %q", path, got)
 	}
+	if !strings.Contains(got, `"auth_method":"consumer"`) { // qits-egress says another one (qits-5626)
+		t.Fatalf("agy starts signed out with it: %q", got)
+	}
 	if strings.Contains(got, "workstation-real") || strings.Contains(got, "agy-refresh") {
 		t.Fatalf("workstation token leaked when egress holds AGY: %q", got)
 	}
