@@ -630,6 +630,10 @@ func (c *cloud) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 					}
 				}
 			}
+			if state := c.leases[old]; state == "QUEUED" || state == "GRANTED" { // it was replaced, and the caller did not hear of it
+				answer(200, c.view(at))
+				return
+			}
 			if c.leases[old] != stateEnded { // until the machine says that the container is gone
 				c.leases[old] = stateEnding
 				answer(409, map[string]string{"code": codeStillStopping, "message": "still stopping"})
