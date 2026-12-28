@@ -82,3 +82,20 @@ func TestARetirementHoldsTheDatabasesOnlyWhenAsked(t *testing.T) {
 		t.Error(help)
 	}
 }
+
+// A service from before qits-5690 ignores the flag, and would delete what the person wants to keep.
+func TestAHoldThatTheServiceDoesNotKnowIsAnError(t *testing.T) {
+	const line = "deployments retire --application a --environment dev"
+	s := testkit.NewServices(t, "POST /deployments/api/applications/a/retire", `{"applicationName":"a","environmentName":"dev","serviceName":"dev-a","previousStatus":"ACTIVE"}`)
+	for _, form := range []string{"", " -o json"} {
+		got := generated(t, s, line+" --keep-database"+form)
+		if got.Exit != 1 || !strings.Contains(got.Err, "The databases are NOT held") || !strings.Contains(got.Out, "dev-a") {
+			t.Errorf("%+v", got)
+		}
+		for _, option := range []string{"", " --no-keep-database"} {
+			if got := generated(t, s, line+option+form); got.Exit != 0 || got.Err != "" {
+				t.Errorf("%q: %+v", option, got)
+			}
+		}
+	}
+}

@@ -266,7 +266,7 @@ func (a *App) print(line *command.Line, request platform.Request, response *http
 	}
 	if len(raw) == 0 { // a 204, or a 202 that only says "queued"
 		a.done(line, response.StatusCode)
-		return nil
+		return notHeld(line, nil)
 	}
 	parsed, err := answer.Parse(raw)
 	if err != nil {
@@ -286,7 +286,7 @@ func (a *App) print(line *command.Line, request platform.Request, response *http
 			fmt.Fprintln(a.Err, c.Output.Warn[path])
 		}
 	}
-	return nil
+	return notHeld(line, value)
 }
 
 // done tells a person that a call without an answer worked. A script has the
