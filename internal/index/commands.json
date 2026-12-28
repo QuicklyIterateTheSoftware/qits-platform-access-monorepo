@@ -13835,6 +13835,64 @@
      ]
     },
     {
+     "command": "targets disk-history",
+     "summary": "The free disk of a target over the last hours, oldest first: one row for every five minutes, with the fewest bytes free in them on the disk docker keeps its data on, and its size.",
+     "notes": [
+      "`at` is when the five minutes start. Five minutes in which the target sent nothing have no row.",
+      "The newest row may still say up to 1 GiB too much.",
+      "qits-system keeps 10 days. `qits targets usage` has the disk as it is now."
+     ],
+     "examples": [
+      "qits targets disk-history --target localhost",
+      "qits targets disk-history --target localhost --hours 240 -o json"
+     ],
+     "operationId": "getTargetDiskHistory",
+     "method": "GET",
+     "path": "/system/api/targets/{id}/disk-history",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:agent",
+      "qits:desk-admin",
+      "qits:system"
+     ],
+     "args": [
+      {
+       "key": "hours",
+       "in": "query",
+       "name": "hours",
+       "options": [
+        "--hours"
+       ],
+       "type": "integer",
+       "description": "How many hours back, 1 to 240. Default 24.",
+       "minimum": 1,
+       "maximum": 240
+      },
+      {
+       "key": "id",
+       "in": "path",
+       "name": "id",
+       "options": [
+        "--target"
+       ],
+       "type": "string",
+       "description": "The target's name.",
+       "required": true,
+       "completes": "targets list"
+      }
+     ],
+     "answerType": "application/json",
+     "output": {
+      "rows": "points",
+      "columns": [
+       "at",
+       "lowestFreeBytes",
+       "totalBytes"
+      ]
+     }
+    },
+    {
      "command": "targets docker audit",
      "summary": "The target's docker audit rows, newest first: every call the docker commands made against it, refusals and timeouts included.",
      "notes": [

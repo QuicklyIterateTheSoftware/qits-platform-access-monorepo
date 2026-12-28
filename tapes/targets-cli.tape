@@ -1,6 +1,8 @@
 state a target reporting its usage
 $ qits targets usage
 $ qits targets usage -o json | head -n 25
+$ qits targets disk-history --target lab
+$ qits targets disk-history --target lab --hours 240 -o json
 state a single-node swarm
 $ qits targets swarm-services
 state a running release lease

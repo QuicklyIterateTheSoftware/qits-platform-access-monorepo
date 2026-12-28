@@ -24,6 +24,7 @@
    ┌ targets ──────────────────────────────────────────────────────────────────────────────────────────────────┐
 >  │   create              ▸ Declare a target and print the line that installs its runner, with a one-time reg │
    │   delete                Decommission a target: retire its runner and give its credentials back.           │
+   │   disk-history          The free disk of a target over the last hours, oldest first: one row for every fi │
    │   docker                A target's own docker containers and volumes: list and inspect them, read a conta │
    │   greenlight            Lift a target's quarantine. The service quarantines a target itself, after a fail │
    │   healthcheck           Ask a connected target for a health check now. The result arrives with a later `q │
@@ -31,7 +32,6 @@
    │   list                  Every target, by name: its connection, version, slots, release memory, login, qua │
    │   login-check           Check the logins of the targets now: each target's runner reads its claude, kimi  │
    │   maintenance           A target's maintenance windows. While a window holds a target, it is granted no n │
-   │   mirror-image          Pin one target's node mirror to an image of its own, instead of the version the s │
 .  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                                  │
    └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
    $ qits targets
