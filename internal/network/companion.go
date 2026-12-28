@@ -20,6 +20,7 @@ import (
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/gitconfig"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/handwritten"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/platform"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/program"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/registry"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/safetext"
 )
@@ -86,6 +87,8 @@ var (
 	createVolume    = []string{"volume", "create", volume}
 	removeVolume    = []string{"volume", "rm", volume}
 	removeContainer = []string{"rm", "-f", container}
+	stopContainer   = []string{"stop", container}
+	startContainer  = []string{"start", container}
 )
 
 // machine is this workstation in the private network.
@@ -430,29 +433,42 @@ func (m machine) revoke(ctx context.Context, id string) error {
 // removeCompanion removes the container. With forget its key and access.json go
 // too; without it the next `up` has the same peer.
 func (m machine) removeCompanion(ctx context.Context, d docker, state *access.State, forget bool) error {
-	remove := func(args []string, absent string) error {
-		ran, err := d.try(ctx, dockerLimit, "", args...)
-		if err == nil && !ran.OK() && !strings.Contains(strings.ToLower(ran.Said()), absent) {
-			err = failed(args, ran)
-		}
-		return err
-	}
-	if err := remove(removeContainer, "no such container"); err != nil {
+	if err := m.removeContainers(ctx, d, forget); err != nil {
 		return err
 	}
 	var err error
 	if forget {
-		if err := remove(removeVolume, "no such volume"); err != nil {
-			return err
-		}
 		err = access.Delete(m.dir)
 	} else if state != nil {
 		kept := *state
-		kept.Proxy = ""
+		kept.Proxy, kept.Node = "", ""
 		err = kept.Write(m.dir)
 	}
 	if err != nil {
 		return failure.Failedf("Cannot update %s: %v", access.Path(m.dir), err)
+	}
+	return nil
+}
+
+func absent(ran program.Result) bool {
+	said := strings.ToLower(ran.Said())
+	return strings.Contains(said, "no such container") || strings.Contains(said, "no such volume")
+}
+
+// removeContainers removes the container, and with key its volume.
+func (m machine) removeContainers(ctx context.Context, d docker, key bool) error {
+	remove := [][]string{removeContainer}
+	if key {
+		remove = append(remove, removeVolume)
+	}
+	for _, args := range remove {
+		ran, err := d.try(ctx, dockerLimit, "", args...)
+		if err != nil {
+			return err
+		}
+		if !ran.OK() && !absent(ran) {
+			return failed(args, ran)
+		}
 	}
 	return nil
 }
@@ -463,7 +479,7 @@ func (m machine) remind(ctx context.Context, state *access.State) {
 	if state != nil && state.Proxy != "" {
 		proxy = state.Proxy
 	}
-	if said := registry.DaemonReminder(ctx, m.Platform.Env, proxy); said != "" {
+	if said := registry.DaemonReminder(ctx, m.Platform.Env, proxy, state != nil && state.Node != ""); said != "" {
 		m.Println(said)
 	}
 }

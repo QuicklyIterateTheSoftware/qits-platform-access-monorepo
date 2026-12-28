@@ -38,6 +38,8 @@ type Machine struct {
 
 	mu       sync.Mutex
 	Answers  map[string]string // "GET /path" to an answer, with a status before it
+	// AfterStop is what /healthz says between a `docker stop` and a `docker start`; "" changes nothing.
+	AfterStop string
 	requests []string
 	idp      int // the good refresh token
 	server   *httptest.Server
@@ -89,7 +91,7 @@ func New(t *testing.T, program string) *Machine {
 		"XDG_CACHE_HOME": m.Path("cache"), "TMPDIR": m.Path("tmp"), "FAKES": m.Path("state"), "TZ": "UTC", "LANG": "C.UTF-8",
 		"QITS_AUTO_UPDATE": "off", "GIT_CONFIG_NOSYSTEM": "1", "QITS_GIT_HOST_URL": "https://githost.qits.example.test",
 		"QITS_URL_LANDING": "https://qits.example.test"}
-	for _, app := range []string{"ARTIFACTS", "NETWORK_ACCESS", "ONBOARDING", "PROJECTS", "GITHOST", "RELEASE", "WORKSPACES", "EVENTS", "CERTIFICATES"} {
+	for _, app := range []string{"ARTIFACTS", "NETWORK_ACCESS", "ONBOARDING", "PROJECTS", "GITHOST", "RELEASE", "WORKSPACES", "EVENTS", "CERTIFICATES", "NODES"} {
 		m.Env["QITS_"+app+"_URL"] = m.URL
 	}
 	return m
@@ -176,6 +178,9 @@ func (m *Machine) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		m.requests = append(m.requests, strings.TrimSpace(r.Method+" "+r.URL.RequestURI()+auth+" "+string(body)))
 	}
 	said, known := m.Answers[r.Method+" "+r.URL.Path]
+	if log := m.Read("state/log"); r.URL.Path == "/healthz" && m.AfterStop != "" && strings.LastIndex(log, "docker|stop|") > strings.LastIndex(log, "docker|start|") {
+		said = m.AfterStop
+	}
 	switch {
 	case known:
 	case r.URL.Path == "/idp/token":

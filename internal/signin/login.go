@@ -5,6 +5,7 @@ package signin
 
 import (
 	"bufio"
+	"cmp"
 	"context"
 	"os"
 	"os/exec"
@@ -134,6 +135,12 @@ func Idp(p *platform.Platform, sessionFirst bool) (string, error) {
 	}
 	if domain := access.Quietly(p.Store().Dir).Domain; domain != "" {
 		return "https://idp.qits." + strings.TrimSpace(domain) + "/idp", nil
+	}
+	// A computer that has just joined as a node: its agent knows the platform.
+	if at := p.Env.Stated("QITS_NETWORK_ACCESS_PROXY"); !strings.EqualFold(at, "off") {
+		if node, ok := access.Healthy(context.Background(), cmp.Or(at, access.DefaultProxy)).Node(); ok && node.Domain != "" {
+			return "https://idp.qits." + node.Domain + "/idp", nil
+		}
 	}
 	return "", failure.Usagef("No platform named: set QITS_IDP_URL or QITS_DOMAIN (the idp is https://idp.qits.<QITS_DOMAIN>/idp).")
 }

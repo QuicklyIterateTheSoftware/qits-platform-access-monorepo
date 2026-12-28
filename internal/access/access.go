@@ -27,6 +27,7 @@ type State struct {
 	Version string `json:"version,omitempty"`
 	CLI     string `json:"cli,omitempty"`    // the qits that set it up
 	Domain  string `json:"domain,omitempty"` // of the platform; how a call finds its hosts before a sign-in
+	Node    string `json:"node,omitempty"`   // whose agent serves the proxy; "" while it is the companion
 }
 
 // Path is the file in the folder of the session.
@@ -67,6 +68,16 @@ func Delete(dir string) error {
 		return err
 	}
 	return nil
+}
+
+// ForAll is the proxy for programs that send every host through one: npm, Maven
+// and Docker. That of a node takes only hosts of the platform, so there they go
+// direct, by the node's routes.
+func (s State) ForAll() string {
+	if s.Node != "" {
+		return ""
+	}
+	return s.Proxy
 }
 
 // Host is the host and port of a proxy's address, or "". Without a port it is
