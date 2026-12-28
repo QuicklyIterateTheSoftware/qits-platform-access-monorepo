@@ -5,7 +5,6 @@ import (
 	"slices"
 	"strings"
 	"testing"
-	"time"
 
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/answer"
 )
@@ -44,9 +43,7 @@ func TestBranchesWithoutARequest(t *testing.T) {
 		}
 	}
 	// The arrows go over the title, and the branch gets into the prompt.
-	p.types("\x1b[B")
-	time.Sleep(50 * time.Millisecond)
-	p.types(" ")
+	p.types("\x1b[B ")
 	eventually(t, "the prompt", func() bool { return strings.Contains(strings.Join(b.inside.data(), ""), "ticket/loose ") })
 	p.types("\x1d")
 	if err := <-done; err != nil {

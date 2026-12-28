@@ -304,6 +304,7 @@ func (a *agent) got(one gotten) {
 		return
 	}
 	one.one.path = one.at
+	pictured()
 }
 
 // count is how often the harness shows the text.
@@ -319,3 +320,6 @@ func (s *screen) count(text string) (n int) {
 	}
 	return n
 }
+
+// pictured is called when an image is in its box. A test waits for it.
+var pictured = func() {}

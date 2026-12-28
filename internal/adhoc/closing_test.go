@@ -255,9 +255,8 @@ func alone(t *testing.T, b *bench, p *person) {
 	b.cloud.do(func() { b.cloud.agents["agent-one"].Running = false })
 	p.forget()
 	p.types("\x1bOR") // asks who runs
-	eventually(t, "that the other one is stopped", func() bool { return p.sees("stopped") })
-	p.types("\x1b")
-	time.Sleep(50 * time.Millisecond) // else both keys are one
+	eventually(t, "that the other one is stopped", func() bool { return p.showsStopped("adhoc-one") })
+	p.shuts(t, "Delete ends it")
 }
 
 // The first stop fails, and the one that the person asks for in the list works.
@@ -279,9 +278,7 @@ func TestAStopThatWorksAtTheSecondTry(t *testing.T) {
 			if last {
 				b.cloud.do(func() { b.cloud.agents["agent-one"].Running = false })
 			}
-			p.types("\x1b[B")
-			time.Sleep(50 * time.Millisecond)
-			p.types("\x1b[3~")
+			p.types("\x1b[B\x1b[3~")
 			eventually(t, "the question", func() bool { return p.sees("Delete adhoc-two with") && p.sees("s only stop it") })
 			p.types("s")
 			eventually(t, "the stop", func() bool { _, runs := b.there("agent-two"); return !runs })
@@ -354,18 +351,16 @@ func TestALateStopSaysNothingOfTheNextRun(t *testing.T) {
 				eventually(t, "the other one", func() bool { return p.sees("F3 agent 1 of 2") })
 				p.forget()
 				p.types("\x1bOR")
-				eventually(t, "that it is stopped", func() bool { return p.sees("stopped") })
+				eventually(t, "that it is stopped", func() bool { return p.showsStopped("adhoc-two") })
 			} else {
 				p.types("Q")
 				eventually(t, "that it has ended", func() bool { return p.sees("adhoc-two has ended") && n.Load() == 1 })
-				p.types("\x1bOR") // closes the list
-				time.Sleep(50 * time.Millisecond)
-				p.types("\x1bOR") // asks who runs
-				eventually(t, "that it is stopped", func() bool { return p.sees("stopped") })
+				p.types("\x1bOR\x1bOR") // closes the list, and asks who runs
+				eventually(t, "that it is stopped", func() bool { return p.showsStopped("adhoc-two") })
 			}
 			before := b.dials()
 			p.types("2")
-			eventually(t, "the next run", func() bool { return b.dials() > before })
+			eventually(t, "the next run", func() bool { return b.dials() > before && p.sees("ready-command-agent-two-2") })
 			eventually(t, "its heading", func() bool { return p.sees("F3 agent 2 of 2") })
 			b.cloud.do(func() { b.cloud.agents["agent-one"].Running = false })
 			late()
@@ -511,8 +506,7 @@ func TestTheLastDeletionOutlivesQits(t *testing.T) {
 	b.cloud.do(func() { delete(b.cloud.agents, "agent-one") })
 	p.types("\x1bOR") // asks who runs
 	eventually(t, "that it is the only one", func() bool { return p.sees("1 adhoc-two ◂") })
-	p.types("\x1b")
-	time.Sleep(50 * time.Millisecond) // else both keys are one
+	p.shuts(t, "Delete ends it")
 	p.forget()
 	answersInTheList(t, p, "y")
 	h.asked(t)
@@ -766,9 +760,7 @@ func TestAnAgentOfThePlatformHasEnded(t *testing.T) {
 	done := make(chan error, 1)
 	go func() { done <- openAgents(t.Context(), b.call) }()
 	eventually(t, "the agent", func() bool { return p.sees("ready-far-1") })
-	p.types("\x03")
-	time.Sleep(50 * time.Millisecond)
-	p.types("\x03")
+	p.types("\x03\x03")
 	eventually(t, "the question", func() bool { return p.sees("Ctrl-C again to do so") })
 	p.types("\x03")
 	eventually(t, "that it has ended", func() bool { return p.sees("has ended") })

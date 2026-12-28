@@ -79,7 +79,10 @@ func TestAgyLoginGoesIntoTheContainerWithoutRefreshToken(t *testing.T) {
 func TestAgyLoginSyncsIntoAlreadyRunningContainer(t *testing.T) {
 	b := newBench(t, nobody)
 	// Start the container BEFORE the user signed in to AGY (e.g., an older workspace).
-	w, _ := b.up(t)
+	w := b.workspace(t, "ws-7", "l1")
+	if err := w.up(t.Context(), b.call, 0); err != nil {
+		t.Fatal(err)
+	}
 	path := agyFolder + "/" + agyTokenLegacy
 	if got := b.docker.file(w.homeVolume(), path); got != "" {
 		t.Fatalf("expected no AGY token before sign-in, got %q", got)

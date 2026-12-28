@@ -17,10 +17,12 @@ import (
 	"os/exec"
 	"path"
 	"path/filepath"
+	"regexp"
 	"runtime"
 	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -382,9 +384,10 @@ type cloud struct {
 	problem       string
 	spec          map[string]any
 	calls         []string
-	silent        bool // agents get no harness
-	stopping      int  // so often the last container still stops
-	leftover      bool // removing an agent would lose work
+	reading       atomic.Int32 // what the lists ask, without an answer yet
+	silent        bool         // agents get no harness
+	stopping      int          // so often the last container still stops
+	leftover      bool         // removing an agent would lose work
 	assignee      any
 	patched       []string
 	requests      []any
@@ -465,7 +468,15 @@ func (c *cloud) ready(at *placed) {
 	}
 }
 
+// ofLists are the calls that end. The stream does not, and the lease is asked
+// for again and again.
+var ofLists = regexp.MustCompile("^/(projects/api/work|release/|events/api/events)")
+
 func (c *cloud) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	if ofLists.MatchString(r.URL.Path) {
+		c.reading.Add(1)
+		defer c.reading.Add(-1)
+	}
 	if c.first != nil && c.first(w, r) {
 		return
 	}
@@ -540,7 +551,7 @@ func (c *cloud) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		c.reports = append(c.reports, strings.TrimSpace(id+" "+body.State+" "+body.Detail))
 		if state == stateEnding && body.State != stateRunning {
 			c.leases[id] = stateEnded
-		} else if state != stateEnding {
+		} else if state != stateEnding && state != stateExited && state != stateFailed { // a late report changes no end
 			c.leases[id] = body.State
 		}
 		answer(200, map[string]string{"id": id, "state": c.leases[id]})

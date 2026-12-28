@@ -10,8 +10,11 @@ import (
 )
 
 // parting starts two agents in one workspace and shows the second one.
-func parting(t *testing.T) (*bench, *person, chan error) {
+func parting(t *testing.T, prepare ...func(*bench)) (*bench, *person, chan error) {
 	b := newBench(t, echo)
+	for _, one := range prepare { // before the first request
+		one(b)
+	}
 	p := newPerson(t, b)
 	b.line(map[string]any{"name": "adhoc-one", "project": "qits"})
 	done := make(chan error, 1)
@@ -47,9 +50,7 @@ func TestDeleteInTheList(t *testing.T) {
 	})
 	ask := func(up int) {
 		p.forget()
-		p.types("\x1bOR")
-		time.Sleep(50 * time.Millisecond)
-		p.types(strings.Repeat("\x1b[A", up) + "\x1b[3~")
+		p.types("\x1bOR" + strings.Repeat("\x1b[A", up) + "\x1b[3~")
 	}
 	// Another one than that which is shown. Esc keeps it, and no key gets
 	// past the question.
@@ -61,14 +62,11 @@ func TestDeleteInTheList(t *testing.T) {
 		t.Error("finished work is named")
 	}
 	p.types("zz")
-	time.Sleep(50 * time.Millisecond)
-	p.types("\x1b")
-	time.Sleep(100 * time.Millisecond)
+	p.shuts(t, "Esc keep it")
 	if there, runs := b.there("agent-adhoc-one"); !there || !runs || strings.Contains(strings.Join(b.inside.data(), ""), "zz") {
 		t.Error(there, runs, b.inside.data())
 	}
-	p.types("\x1b") // the list
-	time.Sleep(100 * time.Millisecond)
+	p.shuts(t, "Delete ends it")
 
 	// Work that would be lost needs another answer than Enter.
 	ask(1)
@@ -94,8 +92,7 @@ func TestDeleteInTheList(t *testing.T) {
 		}
 		b.cloud.items["qits-8"] = "REFINED" // cannot be unassigned
 	})
-	p.types("\x1b")
-	time.Sleep(100 * time.Millisecond)
+	p.shuts(t, "Delete ends it")
 	p.types("still here")
 	eventually(t, "the keys of the other", func() bool { return strings.Contains(strings.Join(b.inside.data(), ""), "still here") })
 
@@ -116,8 +113,9 @@ func TestDeleteTheOneThatIsShown(t *testing.T) {
 	b, p, done := parting(t)
 	b.cloud.do(func() { b.cloud.items = map[string]string{"qits-6": "REFINED", "qits-8": "REFINED"} }) // cannot be unassigned
 	before := b.dials()
+	p.forget()
 	p.types("\x1bOR")
-	time.Sleep(50 * time.Millisecond)
+	eventually(t, "the list", func() bool { return p.shows("2 made-up ◂") })
 	p.types("\x1b[3~")
 	eventually(t, "the question", func() bool { return p.sees("Delete made-up with its checkout") })
 	p.types("y")
@@ -131,7 +129,6 @@ func TestDeleteTheOneThatIsShown(t *testing.T) {
 	_ = resizePty(p.ours, 130, 30) // draws all of it again
 	_ = syscall.Kill(os.Getpid(), syscall.SIGWINCH)
 	eventually(t, "what happened", func() bool { return p.sees("adhoc-one") && p.sees("still the assignee of qits-8:") })
-	time.Sleep(50 * time.Millisecond)
 	p.types("\x1d")
 	if err := <-done; err != nil || !strings.Contains(b.errs.String(), "adhoc-one keeps running") {
 		t.Error(err, b.errs)
@@ -149,21 +146,16 @@ func TestQuittingOneOfSeveral(t *testing.T) {
 	before := b.dials()
 	p.types("1")
 	eventually(t, "the other agent", func() bool { return b.dials() > before })
-	time.Sleep(50 * time.Millisecond)
+	p.forget()
 	p.types("\x1bOR")
-	time.Sleep(50 * time.Millisecond)
+	eventually(t, "the list", func() bool { return p.shows("1 adhoc-one ◂") && p.shows("stopped") })
 	p.types("\x1b[3~")
 	eventually(t, "the question", func() bool { return p.sees("s only stop it") })
 	b.cloud.do(func() { delete(b.cloud.commands, "agent-adhoc-one") })
 	p.types("s")
 	eventually(t, "that it is stopped too", func() bool { there, runs := b.there("agent-adhoc-one"); return there && !runs })
-	select {
-	case err := <-done:
-		if err != nil {
-			t.Error(err)
-		}
-	case <-time.After(5 * time.Second):
-		t.Fatal("qits stays open with nobody left")
+	if err := result(t, done); err != nil {
+		t.Error(err)
 	}
 }
 

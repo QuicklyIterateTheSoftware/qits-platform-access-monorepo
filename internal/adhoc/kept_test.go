@@ -19,6 +19,7 @@ import (
 
 // reads is the platform as the lists see it: the work of each agent by its id.
 type reads struct {
+	cloud   *cloud
 	mu      sync.Mutex
 	items   map[string][]string // of each agent
 	fails   map[string]bool     // its work is not told
@@ -52,7 +53,7 @@ func (r *reads) opened() (now, ever int) {
 
 // watch gives adhoc-one two items and adhoc-two three.
 func watch(b *bench) *reads {
-	r := &reads{items: map[string][]string{"agent-one": {"qits-11", "qits-12"}, "agent-two": {"qits-21", "qits-22", "qits-23"}},
+	r := &reads{cloud: b.cloud, items: map[string][]string{"agent-one": {"qits-11", "qits-12"}, "agent-two": {"qits-21", "qits-22", "qits-23"}},
 		fails: map[string]bool{}, holds: map[string]bool{}, count: map[string]int{}, busy: map[string]int{}, news: make(chan string, 9)}
 	b.cloud.first = r.serve
 	return r
@@ -132,7 +133,7 @@ func (r *reads) settled(t *testing.T) {
 	eventually(t, "that all is read", func() bool {
 		r.mu.Lock()
 		defer r.mu.Unlock()
-		if !maps.Equal(before, r.count) {
+		if !maps.Equal(before, r.count) || r.cloud.reading.Load() > 0 {
 			before, since = maps.Clone(r.count), time.Now()
 		}
 		return r.open == 1 && r.count["agent-one"] > 0 && r.count["agent-two"] > 1 && time.Since(since) > 700*time.Millisecond
@@ -288,7 +289,6 @@ func TestAFailedReadOfAHiddenAgent(t *testing.T) {
 		t.Error("the heading speaks of another agent")
 	}
 	p.types("\x1bOP")
-	time.Sleep(50 * time.Millisecond)
 	p.picks(t, "1")
 	eventually(t, "the work before", func() bool { return p.sees("F1 2 work") })
 	eventually(t, "that it fails, now that it is shown", func() bool { return p.sees("not reachable") })
