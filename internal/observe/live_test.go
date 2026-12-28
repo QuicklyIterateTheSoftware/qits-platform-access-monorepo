@@ -43,6 +43,10 @@ func follow(t *testing.T, address, until string, args ...string) (commandtest.Ou
 
 // sockets serves one behaviour per connection, the last one again.
 func sockets(t *testing.T, serve ...func(ctx context.Context, c *websocket.Conn)) string {
+	return socketsWith(t, nil, serve...)
+}
+
+func socketsWith(t *testing.T, options *websocket.AcceptOptions, serve ...func(ctx context.Context, c *websocket.Conn)) string {
 	var calls atomic.Int32
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path != "/observability/stream" || r.Header.Get("Authorization") != "Bearer made-up" {
@@ -53,7 +57,7 @@ func sockets(t *testing.T, serve ...func(ctx context.Context, c *websocket.Conn)
 			w.WriteHeader(503)
 			return
 		}
-		c, err := websocket.Accept(w, r, nil)
+		c, err := websocket.Accept(w, r, options)
 		if err != nil {
 			return
 		}
@@ -132,17 +136,36 @@ func TestTheFiltersAreRefused(t *testing.T) {
 }
 
 // A connection whose other side answers no ping is dead; one that answers
-// pings only stays.
+// pings only stays. Only the dead one has a short limit: the other one answers
+// as late as it wants, and its pings say when it was quiet for longer than Idle
+// (qits-5548).
 func TestASilentSocketIsLeft(t *testing.T) {
 	fast(t, 90*time.Millisecond)
 	dead := sockets(t, func(ctx context.Context, c *websocket.Conn) { <-ctx.Done() })
 	if got, _ := follow(t, dead, "not even a keepalive, for 90 ms; reconnecting", "--filter", "*"); got.Exit != 0 || !strings.Contains(got.Err, "the socket sent nothing") {
 		t.Errorf("%+v", got)
 	}
-	quiet := sockets(t, func(ctx context.Context, c *websocket.Conn) {
+	before := pongLimit
+	pongLimit = func() time.Duration { return time.Minute }
+	defer func() { pongLimit = before }()
+	var pings atomic.Int32
+	fourth := make(chan struct{}) // a third of Idle is before each ping
+	count := &websocket.AcceptOptions{OnPingReceived: func(context.Context, []byte) bool {
+		if pings.Add(1) == 4 {
+			close(fourth)
+		}
+		return true
+	}}
+	quiet := socketsWith(t, count, func(ctx context.Context, c *websocket.Conn) {
 		_, _, _ = c.Read(ctx)
-		time.AfterFunc(300*time.Millisecond, func() { _ = c.Write(ctx, websocket.MessageText, []byte(record)) })
-		_, _, _ = c.Read(ctx)
+		go func() {
+			select {
+			case <-fourth:
+				_ = c.Write(ctx, websocket.MessageText, []byte(record))
+			case <-ctx.Done():
+			}
+		}()
+		_, _, _ = c.Read(ctx) // answers the pings
 	})
 	if got, _ := follow(t, quiet, "ERROR", "--filter", "*"); strings.Contains(got.Err, "reconnecting") || got.Out == "" {
 		t.Errorf("%+v", got)

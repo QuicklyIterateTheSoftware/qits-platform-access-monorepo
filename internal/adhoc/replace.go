@@ -30,6 +30,7 @@ var (
 	typingFor   = 15 * time.Second // a draft that was touched so long ago is not one any more
 	touchEvery  = 2 * time.Second  // the terminal says that a draft is there
 	closing     = time.Minute      // the most that a start or a stop goes on after qits was closed
+	lockLimit   = time.Minute      // the most that the end of the container takes, also when another process has the workspace
 	mostRefused = 5                // refusals or failed pulls in a row, after which it gives up or tells the person what to do
 )
 

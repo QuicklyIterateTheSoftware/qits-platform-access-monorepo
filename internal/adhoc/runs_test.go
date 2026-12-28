@@ -376,44 +376,65 @@ func TestTheWindowClosesRightAfterTheEnd(t *testing.T) {
 }
 
 // Another process has the workspace while qits closes. That wait has a limit.
+// It is short only where nothing but the lock is missing: what the platform and
+// Docker have to answer takes as long as it takes (qits-5548).
 func TestALockThatIsHeldWhenQitsCloses(t *testing.T) {
-	for _, deletes := range []bool{false, true} {
-		t.Run(map[bool]string{false: "stop", true: "delete"}[deletes], func(t *testing.T) {
-			before := closing
-			closing = 300 * time.Millisecond
-			defer func() { closing = before }()
-			b, p, done := two(t, func(*bench) {})
-			if deletes {
-				b.cloud.do(func() { delete(b.cloud.agents, "agent-one") })
-				p.types("\x1bOR")
-				eventually(t, "that it is the only one", func() bool { return p.sees("1 adhoc-two ◂") })
-				p.types("\x1b")
-				time.Sleep(50 * time.Millisecond) // else both keys are one
-				p.forget()
-			} else {
-				alone(t, b, p)
-			}
-			lock, err := private.Acquire(b.workspace(t, "ws-7", "lease-1").file(".start.lock"))
-			if err != nil {
-				t.Fatal(err)
-			}
-			defer lock.Release()
-			want := "adhoc-two is stopped, but maybe not the container of workspace ws-7"
-			if deletes {
-				answersInTheList(t, p, "y")
-				eventually(t, "the deletion", func() bool { there, _ := b.there("agent-two"); return !there })
-				p.types("\x1d")
-				want = "still has something of its workspace: the container qits-adhoc-ws-7, the volumes qits-adhoc-ws-7-files and qits-adhoc-ws-7-home, and the directory /srv/qits/workspaces/ws-7. When the container is gone, this deletes the directory: docker run --rm "
-			} else {
-				p.types("Q")
-			}
-			err = result(t, done)
-			b.contains(t, err, want)
-			if err == nil || b.docker.box("qits-adhoc-ws-7") == nil {
-				t.Error("the container is stopped", err)
-			}
-		})
+	held := func(t *testing.T, w *workspace) {
+		t.Helper()
+		lock, err := private.Acquire(w.file(".start.lock"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(lock.Release)
 	}
+	t.Run("stop", func(t *testing.T) {
+		before := lockLimit
+		lockLimit = 300 * time.Millisecond
+		defer func() { lockLimit = before }()
+		b, p, done := two(t, func(*bench) {})
+		alone(t, b, p)
+		held(t, b.workspace(t, "ws-7", "lease-1"))
+		p.types("Q")
+		err := result(t, done)
+		b.contains(t, err, "adhoc-two is stopped, but maybe not the container of workspace ws-7")
+		if err == nil || b.docker.box("qits-adhoc-ws-7") == nil {
+			t.Error("the container is stopped", err)
+		}
+	})
+	t.Run("delete", func(t *testing.T) {
+		before := closing
+		closing = 300 * time.Millisecond // from the moment that qits closes
+		defer func() { closing = before }()
+		b := newBench(t, nobody)
+		p := b.closer(t)
+		b.cloud.do(func() { delete(b.cloud.agents, "agent-one") })
+		c := p.a.crew
+		if err := c.w.up(t.Context(), b.call, 0); err != nil {
+			t.Fatal(err)
+		}
+		held(t, c.w)
+		ctx, closes := context.WithCancel(t.Context())
+		defer closes()
+		c.asks = &question{of: c.at, w: c.w}
+		p.a.reply(ctx, token{raw: []byte("y")})
+		eventually(t, "that only the lock is missing", func() bool {
+			all := c.under()
+			return len(all) == 1 && all[0].step == clearing && all[0].hand != ""
+		})
+		closes()
+		done := make(chan error, 1)
+		go func() { done <- p.closed(ctx, true) }()
+		if err := result(t, done); err != nil {
+			t.Error(err)
+		}
+		want := "still has something of its workspace: the container qits-adhoc-ws-7, the volumes qits-adhoc-ws-7-files and qits-adhoc-ws-7-home, and the directory /srv/qits/workspaces/ws-7. When the container is gone, this deletes the directory: docker run --rm "
+		if said := strings.Join(p.bad, "\n"); !strings.Contains(said, want) {
+			t.Errorf("%q is not in: %s", want, said)
+		}
+		if b.docker.box("qits-adhoc-ws-7") == nil {
+			t.Error("the container is stopped")
+		}
+	})
 }
 
 // The last agent is deleted here after somebody deleted it elsewhere. Its files

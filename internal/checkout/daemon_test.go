@@ -331,12 +331,15 @@ func TestDaemonRefusals(t *testing.T) {
 	want(2, "does not run in the platform")
 }
 
+// Only the last run has a short silence, for its stream says nothing more. One
+// that has to say something does it as late as it wants: qits would connect again
+// meanwhile, and the event be lost with the connection before (qits-5548).
 func TestFollow(t *testing.T) {
-	firstWait, silence = 10*time.Millisecond, 300*time.Millisecond
+	firstWait = 10 * time.Millisecond
 	defer func() { firstWait, silence = time.Second, time.Minute }()
 	w := newWorld(t)
 	var out, errs testkit.Log
-	ctx, stop := context.WithCancel(context.Background())
+	ctx, stop := context.WithCancel(t.Context()) // else a failed wait leaves the stream open, and the server waits for it
 	ended := make(chan int)
 	go func() { ended <- w.app(&out, &errs).Run(ctx, []string{"checkout-daemon", "--path", w.path("work")}) }()
 	errs.Wait(t, "connected to")
@@ -371,10 +374,10 @@ func TestFollow(t *testing.T) {
 	out.Wait(t, "2026.1.7\n")
 	errs.Wait(t, "connected again to")
 	w.at("2026.1.7")
-	errs.Wait(t, "not even a keepalive")
 	w.mu.Lock()
 	w.status = 502
 	w.mu.Unlock()
+	w.frames <- "end"
 	errs.Wait(t, "HTTP 502")
 	w.mu.Lock()
 	w.status = 403
@@ -385,9 +388,10 @@ func TestFollow(t *testing.T) {
 	if out.String() != "2026.1.5\n2026.1.6\n2026.1.7\n" {
 		t.Error(out.String())
 	}
-	w.status = 200
+	w.status, silence = 200, 300*time.Millisecond
 	go func() { ended <- w.app(&out, &errs).Run(ctx, []string{"checkout-daemon", "--path", w.path("work")}) }()
 	errs.Wait(t, "already at")
+	errs.Wait(t, "not even a keepalive")
 	stop()
 	if exit := <-ended; exit != 0 || !strings.HasSuffix(errs.String(), "stopped\n") {
 		t.Error(exit, errs.String())
