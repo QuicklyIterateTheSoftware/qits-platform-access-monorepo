@@ -190,11 +190,11 @@ qits.wohlben.eu/qits-projects-goservice-golden-masters v0.20261227.223027 h1:3dK
 qits.wohlben.eu/qits-projects-goservice-golden-masters v0.20261227.223027/go.mod h1:TK3Kb+0pNOmi3qmuuzIhzm0aQ5oRnPSs8rkA1qwRlMc=
 qits.wohlben.eu/qits-release-golden-masters v0.20261227.223441 h1:MwSbzFBOAE4o9zKDsO77QFJxpNEkzc9y0ePRbu91yj4=
 qits.wohlben.eu/qits-release-golden-masters v0.20261227.223441/go.mod h1:JMMGWRRDEzylo8OPoTt4WH3gcuG+eOiZZTXpGRVDBYw=
-qits.wohlben.eu/qits-system-golden-masters v0.20261227.222817 h1:f5d4ebkNWR276pvKVrbYwf0lgiXgomGzhD1rmPI8+NU=
-qits.wohlben.eu/qits-system-golden-masters v0.20261227.222817/go.mod h1:OwHtCpguTY0POF1QxZp+uCFvVXN5nEK4BBrxcI0YY20=
+qits.wohlben.eu/qits-system-golden-masters v0.20261227.232901 h1:TEaZ3DPTAFPw7Gmy60p/gIfInMrDqp0R/f9lweexBvo=
+qits.wohlben.eu/qits-system-golden-masters v0.20261227.232901/go.mod h1:OwHtCpguTY0POF1QxZp+uCFvVXN5nEK4BBrxcI0YY20=
 qits.wohlben.eu/qits-toggles-golden-masters v0.20261227.143854 h1:BKs11DpC11YOJRIgvhzHh+miE5isj/kzrsssCIlhozE=
 qits.wohlben.eu/qits-toggles-golden-masters v0.20261227.143854/go.mod h1:6aiWLHNu+I5ptdmyaPXtggAOyuBIkSRXzY7VVVShXo8=
 qits.wohlben.eu/qits-workspace-daemon-golden-masters v0.20261227.205921 h1:scP7T0GRG4PdxefZU4fV0o8RxcHjhZEfRk9EZXtPhzg=
 qits.wohlben.eu/qits-workspace-daemon-golden-masters v0.20261227.205921/go.mod h1:3zkZuSlSBoj4LBT4FnubOh0Y18hWfF5F1DOL2mq8rgU=
-qits.wohlben.eu/qits-workspaces-golden-masters v0.20261227.213223 h1:vjdmZjscgyEkTDdKb0Y4FwOuRFUv4azTRx0Tfk1IxTU=
-qits.wohlben.eu/qits-workspaces-golden-masters v0.20261227.213223/go.mod h1:dYw/qAm/PooRe23LZ+8fKZGwVZVmhpe3yM3BM7E4kIs=
+qits.wohlben.eu/qits-workspaces-golden-masters v0.20261228.636 h1:fELHTFLmoL/sED7wQn0IabrlSxMtQbCVM+rCWJHwwyo=
+qits.wohlben.eu/qits-workspaces-golden-masters v0.20261228.636/go.mod h1:dYw/qAm/PooRe23LZ+8fKZGwVZVmhpe3yM3BM7E4kIs=
