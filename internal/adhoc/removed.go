@@ -1,6 +1,7 @@
 package adhoc
 
 import (
+	"cmp"
 	"context"
 	"net/http"
 	"os"
@@ -51,13 +52,21 @@ func removedOf(ctx context.Context, p *platform.Platform, claimant string, lease
 }
 
 // clearRemoved deletes what this machine has of the workspace if its leader
-// removed it. It says whether it did.
+// removed it. It says whether that is so and all is gone: another process, such
+// as the background one, may have deleted it.
 func (w *workspace) clearRemoved(ctx context.Context) (bool, error) {
 	lease := w.about().Lease
-	if lease == "" || removedOf(ctx, w.lease.p, w.lease.claimant, []string{lease})[lease] != w.id {
+	ask := cmp.Or(lease, w.lease.id)
+	if ask == "" || removedOf(ctx, w.lease.p, w.lease.claimant, []string{ask})[ask] != w.id {
 		return false, nil
 	}
-	return w.clearOf(ctx, lease)
+	if lease != "" {
+		if cleared, err := w.clearOf(ctx, lease); cleared || err != nil {
+			return cleared, err
+		}
+	}
+	there, err := w.here(ctx)
+	return err == nil && !there, nil
 }
 
 // clearRemoved does so for every workspace that this machine still has files

@@ -383,8 +383,6 @@ func (w *workspace) ending(ctx context.Context) string {
 	for until := time.Now().Add(waitEnding); time.Now().Before(until); pause(ctx, waitLook/10) {
 		if a := w.about(); a.Lease == w.lease.id && a.Ended != "" {
 			return a.Ended
-		} else if a.Lease == "" { // only clear forgets it
-			return "it was removed"
 		}
 		if ctx.Err() != nil {
 			break

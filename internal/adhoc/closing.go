@@ -358,7 +358,6 @@ func (p *closer) closed(ctx context.Context, left bool) error {
 		defer end()
 		if p.step("the removal of workspace "+w.id+" from this machine, if you removed it", func() {
 			cleared, failed = w.clearRemoved(ending)
-			cleared = cleared || w.about().Lease == "" // its background process was faster
 		}) && cleared {
 			if failed != nil {
 				return failure.Failedf("Workspace %s was removed, but this machine still has something of it. %v", w.id, failed)

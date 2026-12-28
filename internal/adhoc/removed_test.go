@@ -285,3 +285,28 @@ func TestWithoutItsIdNothingIsAsked(t *testing.T) {
 	}
 	b.keeps(t, w)
 }
+
+// What qits says when the terminal of a workspace ends: that its files are
+// deleted only when the person removed it, whoever deleted them.
+func TestTheTerminalOfARemovedWorkspace(t *testing.T) {
+	for name, faster := range map[string]bool{"it deletes them": false, "the background process was faster": true} {
+		t.Run(name, func(t *testing.T) {
+			b := newBench(t, nobody)
+			w := filled(t, b, "ws-7", "lease-1")
+			p := b.closer(t)
+			b.removes(w)
+			if faster {
+				if err := w.clear(t.Context()); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if err := p.closed(t.Context(), false); err != nil || !b.nothingOf(w) {
+				t.Error("something of it stays", err)
+			}
+			b.contains(t, nil, "Workspace ws-7 was removed, so its container and its files on this machine are deleted.")
+			if strings.Contains(b.said(), "Restore this agent") {
+				t.Error(b.said())
+			}
+		})
+	}
+}
