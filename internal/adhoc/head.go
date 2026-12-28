@@ -24,6 +24,7 @@ const (
 // the tile that is on.
 type head struct {
 	name       string
+	title      string // what people see it called; "" is its name
 	admin      bool   // it is an admin agent
 	landing    string // the address of the landing app
 	lists      lists
@@ -159,7 +160,15 @@ func rows(height int) int { return max(1, min(12, height/3)) }
 func (h *head) render(width, height int) []string {
 	h.spots, h.links = nil, nil
 	line := &strip{width: width}
-	line.put(bar+strong, " "+h.name+" ")
+	if h.title == "" || h.title == h.name {
+		line.put(bar+strong, " "+h.name+" ")
+	} else {
+		room := max(20, width-92) // the tiles keep theirs
+		line.put(bar+strong, " "+clipped(h.title, room)+" ")
+		if beside := "· " + h.name + " "; cells(h.title)+cells(beside) < room {
+			line.put(bar+faint, beside)
+		}
+	}
 	if h.admin {
 		line.put("\x1b[48;5;94;38;5;231m", " admin ")
 	}
@@ -432,6 +441,22 @@ func wrapped(text string, width int) (out []string) {
 }
 
 func sign(n int) int { return cmp.Compare(n, 0) }
+
+// clipped is the text in at most n cells.
+func clipped(text string, n int) string {
+	text = safetext.Line(text)
+	if safetext.Cells(text) <= n {
+		return text
+	}
+	out, used := "", 0
+	for _, r := range text {
+		if used += safetext.RuneCells(r); used > n-1 {
+			break
+		}
+		out += string(r)
+	}
+	return strings.TrimRight(out, " ") + "…"
+}
 
 func cells(text string) int { return safetext.Cells(safetext.Line(text)) }
 

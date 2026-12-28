@@ -461,7 +461,7 @@ func (c *cloud) view(at *placed) map[string]any {
 	if at.Running {
 		state, status = "RUNNING", "QUEUED"
 	}
-	return map[string]any{"agentId": at.ID, "name": at.Name, "projectSlug": at.Project, "harness": text(at.Harness), "sessionId": text(at.Session), "admin": at.Admin, "runState": state, "createdAt": at.Created.Format(time.RFC3339Nano), "lastActivityAt": nil,
+	return map[string]any{"agentId": at.ID, "name": at.Name, "sessionName": text(at.Title), "projectSlug": at.Project, "harness": text(at.Harness), "sessionId": text(at.Session), "admin": at.Admin, "runState": state, "createdAt": at.Created.Format(time.RFC3339Nano), "lastActivityAt": nil,
 		"commandId": text(c.commands[at.ID]), "activity": text(at.Activity), "phase": "PROVISIONING", "startRefusal": text(c.problem), "workItems": []any{},
 		"workspace": map[string]any{"id": 7, "workspaceId": at.Workspace, "leaseId": text(at.Lease), "runtimeStatus": status, "runtimeError": nil, "host": text(at.Host), "daemonConnected": c.daemon != "",
 			"daemonVersion": text(c.daemon), "imageVersion": c.image, "daemonOutdated": c.daemon != "" && c.daemon != c.image}}

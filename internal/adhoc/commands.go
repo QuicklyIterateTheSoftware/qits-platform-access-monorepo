@@ -87,6 +87,7 @@ var Commands = []handwritten.Command{
 			Command: listCommand,
 			Summary: "List your ad-hoc agents, on every machine, the last used first.",
 			Notes: []string{
+				"NAME is what commands, assignees and mentions take. TITLE is what the landing app and the terminal show.",
 				"WHERE is the machine of the workspace.",
 				"`qits agents adhoc restore` opens one again."},
 			Examples:  []string{"qits agents adhoc list", "qits agents adhoc list -o json"},
