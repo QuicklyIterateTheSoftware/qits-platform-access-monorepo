@@ -7,13 +7,13 @@ var one, most = 1.0, 1000.0
 
 var eventsText = index.Command{
 	Command: "events",
-	Summary: "Print qits-events domain events as they happen, one JSON object per line on stdout. Use it to watch the platform: release requests (ReleaseRequestStateChanged) and their steps (ReleaseRequestStepChanged). To wait for something, do not keep this running: declare it with `qits wait` and end your turn.",
+	Summary: "Print qits-events domain events as they happen, one JSON object per line on stdout. Use it to watch the platform: release requests (ReleaseRequestStateChanged) and the ends of their build and publish (ReleaseRequestPhaseEnded). To wait for something, do not keep this running: declare it with `qits wait` and end your turn.",
 	Notes: []string{
 		"Each line is the event with its payload read as JSON. Live only: the stream has no replay, so start it before the thing you wait for; events that happen while it reconnects are missed. Notes go to stderr. Stops on SIGINT or SIGTERM.",
 		"--filter takes exact event names. A pattern such as Build* is refused.",
 	},
 	Examples: []string{
-		"qits events --filter=ReleaseRequestStateChanged,ReleaseRequestStepChanged",
+		"qits events --filter=ReleaseRequestStateChanged,ReleaseRequestPhaseEnded",
 		"qits events --filter=ReleaseRequestStateChanged | jq -r '.payload'",
 	},
 	ExitCodes: []string{
@@ -35,7 +35,7 @@ var queryText = index.Command{
 		"--filter takes exact event names, as `qits events` does. A pattern such as Build* is refused.",
 	},
 	Examples: []string{
-		"qits events query --filter=ReleaseRequestStepChanged --since 1d",
+		"qits events query --filter=ReleaseRequestPhaseEnded --since 1d",
 		"qits events query --filter=ReleaseRequestChanged --since 2026-10-01T18:00:00Z --until 2026-10-01T19:00:00Z",
 		"qits events query --since 15m -o json | jq -r '.events[].name'",
 	},

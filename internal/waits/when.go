@@ -44,7 +44,7 @@ func parseWhen(group string) ([]condition, error) {
 	}
 	switch {
 	case len(words) == 0:
-		return nil, failure.Usagef("--when is empty. Give conditions, for example --when 'stepRunId=<id> state=SUCCEEDED'.")
+		return nil, failure.Usagef("--when is empty. Give conditions, for example --when 'releaseRequestQualifiedId=<id> phase=build state=SUCCEEDED'.")
 	case len(words) > mostConditions:
 		return nil, failure.Usagef("--when '%s' has %d conditions; the most is %d.", strings.TrimSpace(group), len(words), mostConditions)
 	}
@@ -144,7 +144,7 @@ func parseCondition(word string) (condition, error) {
 
 func checkPath(word, path string) error {
 	if path == "" {
-		return wrong(word, "names no path. Write %s, for example stepRunId=<id> or entities[].status=VERIFIED.", forms)
+		return wrong(word, "names no path. Write %s, for example releaseRequestQualifiedId=<id> or entities[].status=VERIFIED.", forms)
 	}
 	if len(path) > longestPath {
 		return wrong(word, "has a path longer than %d characters.", longestPath)

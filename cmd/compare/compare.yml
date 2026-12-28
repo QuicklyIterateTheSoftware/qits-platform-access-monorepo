@@ -722,6 +722,10 @@ allowed:
     is: 'help: only Java has example qits wait release-request 4f2a91c0-.*'
     why: the examples name a request by its id, not by its uuid
     ticket: qits-4517
+  - command: events
+    is: 'help: only Java has example .*ReleaseRequestStepChanged.*'
+    why: the end of a phase is ReleaseRequestPhaseEnded; of the steps only failures and `build and test` are sent
+    ticket: qits-5566
   - command: login
     is: 'help: only Java has example qits login --idp-url .*'
     why: the options with a service's address go away; QITS_DOMAIN names the platform
