@@ -955,9 +955,15 @@ func (b *bench) workspace(t *testing.T, id, lease string) *workspace {
 	return w
 }
 
+// failsAfter is the most that eventually waits. It is less than the 30 s that qits
+// gives an answer: TestOnlyTheWorkspaceThatIsShownIsRead sees by it that a read
+// was broken off, and did not just run out of time. A test whose fakes may be
+// slow gives itself more (qits-5548).
+var failsAfter = 20 * time.Second
+
 func eventually(t *testing.T, what string, is func() bool) {
 	t.Helper()
-	for until := time.Now().Add(20 * time.Second); !is(); time.Sleep(5 * time.Millisecond) {
+	for until := time.Now().Add(failsAfter); !is(); time.Sleep(5 * time.Millisecond) {
 		if time.Now().After(until) {
 			stacks := make([]byte, 4<<20) // what everything waits for
 			t.Fatalf("never: %s\n%s", what, stacks[:runtime.Stack(stacks, true)])

@@ -22,6 +22,10 @@ import (
 // longest is the most bytes of one record.
 const longest = 8 << 20
 
+// pongLimit is the time for the answer to a ping. A test in which the other
+// side has to answer gives it more (qits-5548).
+var pongLimit = func() time.Duration { return stream.Idle * 2 / 3 }
+
 func live(ctx context.Context, call *handwritten.Call) error {
 	groups, err := filters(call)
 	if err != nil {
@@ -72,7 +76,7 @@ func (r *reader) read(ctx context.Context, s *stream.Stream, socket *websocket.C
 			case <-ctx.Done():
 				return
 			}
-			limited, done := context.WithTimeout(ctx, stream.Idle*2/3)
+			limited, done := context.WithTimeout(ctx, pongLimit())
 			err := socket.Ping(limited)
 			if err != nil && limited.Err() != nil && ctx.Err() == nil {
 				close(silent)

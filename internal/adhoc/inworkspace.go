@@ -447,7 +447,7 @@ func (l *local) empties(ctx context.Context, w *workspace, at placed, step func(
 	}
 	var left *inspected
 	var unseen error
-	ending, stop := context.WithTimeout(ctx, closing) // another process may have the workspace
+	ending, stop := context.WithTimeout(ctx, lockLimit) // another process may have the workspace
 	defer stop()
 	if !step("the end of the container of workspace "+w.id, func() {
 		if err = w.finish(ending, stateExited, "its last agent is stopped", nil, false); err == nil { // its background process goes on with it
