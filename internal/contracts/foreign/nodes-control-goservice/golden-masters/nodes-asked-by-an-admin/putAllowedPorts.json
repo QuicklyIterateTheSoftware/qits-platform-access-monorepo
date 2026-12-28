@@ -32,5 +32,13 @@
         "kind": "lan"
       }
     ]
+  },
+  "capabilities": {
+    "gateway": false,
+    "docker": false,
+    "dockerSwarm": "none",
+    "dockerReportedAt": null,
+    "kvm": false,
+    "architecture": ""
   }
 }

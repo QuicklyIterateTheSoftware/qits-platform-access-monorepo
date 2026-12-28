@@ -29,6 +29,14 @@
           "kind": "lan"
         }
       ]
+    },
+    "capabilities": {
+      "gateway": false,
+      "docker": false,
+      "dockerSwarm": "none",
+      "dockerReportedAt": null,
+      "kvm": false,
+      "architecture": ""
     }
   },
   {
@@ -61,6 +69,14 @@
           "kind": "lan"
         }
       ]
+    },
+    "capabilities": {
+      "gateway": false,
+      "docker": false,
+      "dockerSwarm": "none",
+      "dockerReportedAt": null,
+      "kvm": false,
+      "architecture": ""
     }
   },
   {
@@ -76,6 +92,14 @@
     "publicAddresses": [],
     "allowedPorts": [],
     "memoryLimitMb": 128,
-    "report": null
+    "report": null,
+    "capabilities": {
+      "gateway": false,
+      "docker": false,
+      "dockerSwarm": "none",
+      "dockerReportedAt": null,
+      "kvm": false,
+      "architecture": ""
+    }
   }
 ]
