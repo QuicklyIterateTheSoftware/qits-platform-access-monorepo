@@ -101,7 +101,7 @@
   Your open waits: none.
 
   Blocked items:
-  - contract-00000002-1 [project contract-00000002] (Decide on the retention): needs a decision of the owner
+  - contract-00000002-1 [project contract-00000002] ("Decide on the retention"): "needs a decision of the owner"
 
   Open issues you filed: none.
 

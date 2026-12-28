@@ -1,16 +1,18 @@
 ==== $ qits network-access edge (exit 0)
   # an announced private edge
   $ qits network-access edge
-  application    qits-edge-private
-  publicAddress  46.224.171.33
-  listenPort     47812
-  publicKey      AAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAc=
-  tunnelAddress  100.96.0.1
-  tunnelCidr     100.96.0.0/24
-  dnsAddress     100.96.0.1
-  mtu            1380
-  domain         wohlben.eu
-  announcedAt    2026-01-01 00:00:00 UTC
+  application        qits-edge-private
+  publicAddress      46.224.171.33
+  listenPort         47812
+  publicKey          AAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAc=
+  tunnelAddress      100.96.0.1
+  tunnelCidr         100.96.0.0/24
+  dnsAddress         100.96.0.1
+  mtu                1380
+  domain             wohlben.eu
+  announcedAt        2026-01-01 00:00:00 UTC
+  uploadLimit.mbit   -
+  uploadLimit.until  -
 
 ==== $ qits network-access nodes (exit 0)
   # a joined node
@@ -22,6 +24,13 @@
   # a device peer behind a gateway that routes the overlay
   $ qits network-access delete-edge qits-gateway
   Done.
+
+==== $ qits network-access upload-limit qits-gateway --mbit 60 (exit 0)
+  $ qits network-access upload-limit qits-gateway --mbit 60
+  application        qits-gateway
+  publicAddress      46.224.171.33
+  uploadLimit.mbit   60
+  uploadLimit.until  -
 
 ==== $ qits network-access peers (exit 0)
   # a device peer behind an announced private edge
