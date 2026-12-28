@@ -713,6 +713,118 @@ var gitScenes = []machineScene{
 		1: func(m *machine.Machine) { platformOf(m, "VERIFIED", pushed) },
 		2: func(m *machine.Machine) { giveUp(m, "VERIFIED", pushed, strings.Repeat("0123456789", 4)) },
 	}},
+	// The branch was merged into another one, which was released. Each refusal is the only one but for what its line names.
+	{name: "worktree finish, a branch that went out inside another", setup: worktrees, look: lookAtItem, steps: []machineStep{
+		{"", "worktree create qits-7 --repo svc", 0, "created"},
+		{"", "worktree finish qits-7", 1, "ticket/qits-7 is PUSHED in svc (), not LIVE: 1 commit(s) of it are not in 2026.101.100000, the newest released version on main: "},
+		{"", "worktree finish qits-7", 1, "1 commit(s) of it are not in 2026.101.100000"}, // on main without a release
+		{"", "worktree finish qits-7", 1, "1 commit(s) of it are not in 2026.101.100000"}, // a tag of the clone alone
+		{"", "worktree finish qits-7", 1, "1 commit(s) of it are not in 2026.101.100000"}, // a tag that is not on main
+		{"", "worktree finish qits-7", 1, "the git host still has the branch"},
+		{"", "worktree finish qits-7", 1, "HTTP 500"}, // nobody knows whether it has
+		{"", "worktree finish qits-7", 1, "HTTP 502"}, // nor its last commit
+		{"", "worktree finish qits-7", 1, "does not say at which commit the branch was deleted"},
+		{"", "worktree finish qits-7", 1, "does not say at which commit the branch was deleted"}, // that of another repository
+		{"", "worktree finish qits-7", 1, "its last commit 01234567 is not on main"},             // pushed from another clone
+		{"", "worktree finish qits-7", 1, "1 commit(s) of it are not in 2026.102.100000"},        // the same, and the clone has it
+		{"", "worktree finish qits-7", 1, "main cannot be fetched: "},
+		{"", "worktree finish qits-7", 1, "is not the one of the git host, or is behind it"},
+		{"", "worktree finish qits-7", 1, "1 commit(s) of it are not in 2026.102.100000"}, // the worktree has more
+		{"", "worktree finish qits-7", 1, "1 commit(s) of it are not in 2026.102.100000"}, // the local branch has more
+		{"", "worktree finish qits-7", 1, "svc: uncommitted changes or untracked files: a"},
+		{"", "worktree finish qits-7", 1, "qits-7 is IMPLEMENTING"},
+		{"", "worktree finish qits-7", 1, "ticket/qits-7 is PUSHED in svc (), not LIVE"}, // two of the name
+		{"", "worktree finish qits-7", 0, "released  svc  ticket/qits-7 went out inside another branch: 2026.102.100000 has all its commits"},
+		{"", "worktree finish qits-7", 1, "there is no worktree of it here"},
+	}, before: map[int]func(*machine.Machine){
+		1: func(m *machine.Machine) {
+			m.Git(svcHost, "tag", "-a", "-m", "x", "2026.101.100000", "main")
+			insideAnother(m, commitIn(m, item+"/svc", "e"))
+		},
+		2: func(m *machine.Machine) {
+			m.Git(item+"/svc", "push", "-q", "origin", "HEAD:refs/heads/main")
+			insideAnother(m, svcHead(m))
+		},
+		3: func(m *machine.Machine) { m.Git(item+"/svc", "tag", "2026.102.90000") },
+		4: func(m *machine.Machine) { // a release that failed: its tag is there and has the commit
+			m.Git(item+"/svc", "checkout", "-q", "--detach")
+			failed := commitIn(m, item+"/svc", "failed")
+			m.Git(item+"/svc", "push", "-q", "origin", failed+":refs/tags/2026.101.110000")
+			m.Git(item+"/svc", "switch", "-q", "ticket/qits-7")
+		},
+		5: func(m *machine.Machine) {
+			m.Git(svcHost, "tag", "-a", "-m", "x", "2026.102.100000", "main")
+			insideAnother(m, svcHead(m))
+			const at = "GET /githost/api/repositories/r-svc/branches"
+			m.Answers[at] = strings.Replace(m.Answers[at], "]", `,{"name":"ticket/qits-7","sha":"x"}]`, 1)
+		},
+		6: func(m *machine.Machine) { m.Answers["GET /githost/api/repositories/r-svc/branches"] = "500 {}" },
+		7: func(m *machine.Machine) {
+			insideAnother(m, svcHead(m))
+			m.Answers["GET /events/api/events"] = "502 {}"
+		},
+		8: func(m *machine.Machine) { m.Answers["GET /events/api/events"] = `200 {"events":[]}` },
+		9: func(m *machine.Machine) {
+			insideAnother(m, svcHead(m))
+			m.Answers["GET /events/api/events"] = strings.Replace(m.Answers["GET /events/api/events"], "r-svc", "r-old", 1)
+		},
+		10: func(m *machine.Machine) { insideAnother(m, strings.Repeat("0123456789", 4)) },
+		11: func(m *machine.Machine) { // the commit "failed" of before
+			insideAnother(m, m.Git(svcHost, "rev-parse", "2026.101.110000^{commit}"))
+		},
+		12: func(m *machine.Machine) {
+			insideAnother(m, svcHead(m))
+			m.Git(item+"/svc", "config", "remote.origin.url", "/nowhere")
+		},
+		13: func(m *machine.Machine) {
+			m.Git(item+"/svc", "config", "remote.origin.url", m.Path(svcHost))
+			const at = "GET /githost/api/repositories/r-svc/branches"
+			m.Answers[at] = strings.Replace(m.Answers[at], svcHead(m), strings.Repeat("0123456789", 4), 1)
+		},
+		14: func(m *machine.Machine) {
+			insideAnother(m, svcHead(m))
+			m.Git(item+"/svc", "checkout", "-q", "--detach")
+			commitIn(m, item+"/svc", "f")
+		},
+		15: func(m *machine.Machine) {
+			m.Git(item+"/svc", "switch", "-q", "ticket/qits-7")
+			commitIn(m, item+"/svc", "g")
+			m.Git(item+"/svc", "checkout", "-q", "--detach", "HEAD~1")
+		},
+		16: func(m *machine.Machine) {
+			m.Git(item+"/svc", "branch", "-q", "-f", "ticket/qits-7", "HEAD")
+			m.Git(item+"/svc", "switch", "-q", "ticket/qits-7")
+			m.Write(item+"/svc/a", "x", 0o644)
+		},
+		17: func(m *machine.Machine) {
+			m.Remove(item + "/svc/a")
+			m.Answers["GET /projects/api/work/qits-7"] = strings.Replace(m.Answers["GET /projects/api/work/qits-7"], "VERIFIED", "IMPLEMENTING", 1)
+		},
+		18: func(m *machine.Machine) {
+			insideAnother(m, svcHead(m))
+			m.Answers["GET /release/api/branch-deliveries"] = `200 {"deliveries":[` + pushed + "," + pushed + `]}`
+		},
+		19: func(m *machine.Machine) { insideAnother(m, svcHead(m)) },
+	}},
+	// All of the branch was pushed from another clone, so only a fetch of main brings it here.
+	{name: "worktree finish, a branch of another clone that went out inside another", setup: worktrees, look: lookAtItem, steps: []machineStep{
+		{"", "worktree create qits-7 --repo lib", 0, "created"},
+		{"", "worktree finish qits-7", 1, "there is no worktree of it here to look for its commits in. If it went out inside another branch: `qits worktree create qits-7 --repo svc`"},
+		{"", "worktree finish qits-7", 1, "its folder here is not a worktree"},
+		{"", "worktree create qits-7 --repo svc", 0, "created"},
+		{"", "worktree finish qits-7", 1, "its main has no released version"},
+		{"", "worktree finish qits-7", 0, "2026.1002.90000 has all its commits"},
+	}, before: map[int]func(*machine.Machine){
+		1: func(m *machine.Machine) { insideAnother(m, m.Git(svcHost, "rev-parse", "main")) },
+		2: func(m *machine.Machine) { m.Write(item+"/svc/x", "", 0o644) },
+		3: func(m *machine.Machine) { m.Remove(item + "/svc") },
+		5: func(m *machine.Machine) {
+			m.Git(svcHost, "tag", "2026.919.100000", "main")
+			change(m, "svc", "main.go", "2")
+			m.Git(svcHost, "tag", "2026.1002.90000", "main")
+			insideAnother(m, m.Git(svcHost, "rev-parse", "main"))
+		},
+	}},
 }
 
 // pushed is the delivery of a branch that no release request ever had. It stays when the branch is deleted.
@@ -733,6 +845,15 @@ func giveUp(m *machine.Machine, status, deliveries, commit string) {
 		`","keptRef":"refs/qits/given-up/ticket/qits-7/` + commit + `","reason":"r","by":"dev","at":"2026-01-02T00:00:00Z"}]}`
 }
 
+const svcHost = "home/repos/host/svc.git"
+
+// insideAnother says that no release request had the item's branch in svc, and that it was deleted at the commit.
+func insideAnother(m *machine.Machine, commit string) {
+	platformOf(m, "VERIFIED", pushed)
+	m.Answers["GET /githost/api/repositories/r-svc/branches"] = `200 {"branches":[{"name":"main","sha":"` + m.Git(svcHost, "rev-parse", "main") + `"}]}`
+	m.Answers["GET /events/api/events"] = `200 {"events":[{"name":"SCMDeleteBranch","payload":"{\"branch\":\"ticket/qits-7\",\"repoId\":\"r-svc\",\"sha\":\"` + commit + `\"}"}],"nextCursor":null}`
+}
+
 // onHost puts the branch with the commit on svc at the git host.
 func onHost(m *machine.Machine, commit string) {
 	m.Answers["GET /githost/api/repositories/r-svc/branches"] = `200 {"branches":[{"name":"main"},{"name":"ticket/qits-7"}]}`
@@ -749,5 +870,19 @@ func TestFinishNamesTheProject(t *testing.T) {
 		if !strings.Contains(asked, want) {
 			t.Errorf("%s is not among the requests:\n%s", want, asked)
 		}
+	}
+}
+
+// The last commit is that of the branch in this repository, since it was pushed.
+func TestFinishAsksForTheDeletedBranch(t *testing.T) {
+	scene := machineScene{setup: worktrees, steps: []machineStep{{"", "worktree create qits-7 --repo svc", 0, "created"}, {"", "worktree finish qits-7", 0, "removed"}},
+		before: map[int]func(*machine.Machine){1: func(m *machine.Machine) {
+			m.Git(svcHost, "tag", "2026.101.100000", "main")
+			insideAnother(m, svcHead(m))
+		}}}
+	asked := strings.Join(playMachine(t, goBinary(t), scene)[1].Requests, "\n")
+	const want = "/events/api/events?name=SCMDeleteBranch&attr=repoid=r-svc&attr=branch=ticket%2Fqits-7&since=<time>&order=desc&limit=1 "
+	if !strings.Contains(strings.ReplaceAll(asked, "2026-01-01T00%3A00%3A00Z", "<time>"), want) {
+		t.Errorf("%s is not among the requests:\n%s", want, asked)
 	}
 }

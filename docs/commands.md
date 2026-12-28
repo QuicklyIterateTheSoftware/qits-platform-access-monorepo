@@ -81,7 +81,7 @@ What follows from generating a command: an unknown name is the service's 404 wit
 | `worktree take` | `GET /workspaces/api/agents/me`; projects, release: item read and assign; branch deliveries; for a given-up branch githost: whether it is gone | all; also QITS_WORKTREE_COMMANDS | none | - | - | no tool | hand-written | git worktrees; several calls |
 | `worktree create` | projects, release: item read; branch deliveries; for a given-up branch githost: whether it is gone | all; also QITS_WORKTREE_COMMANDS | none | - | - | no tool | hand-written | git worktrees; several calls |
 | `worktree remove` | - | all; also QITS_WORKTREE_COMMANDS | none | - | - | no tool | hand-written | local git |
-| `worktree finish` | projects, release, githost: item read; branch deliveries; branch reads; a request's commits; for a given-up branch whether it is gone | all; also QITS_WORKTREE_COMMANDS | none | - | refusal reasons on stderr; exit depends on the answers | no tool | hand-written | local git compared with item status and deliveries |
+| `worktree finish` | projects, release, githost, events: item read; branch deliveries; branch reads; a request's commits; for a given-up branch whether it is gone; for a PUSHED one the event of its deletion | all; also QITS_WORKTREE_COMMANDS | none | - | refusal reasons on stderr; exit depends on the answers | no tool | hand-written | local git compared with item status and deliveries |
 | `worktree show` | - | all; also QITS_WORKTREE_COMMANDS | none | - | - | no tool | hand-written | local git |
 | `worktree drop-artifact` | - | all; also QITS_WORKTREE_COMMANDS | none | - | - | no tool | hand-written | deletes files in a local Maven repository |
 

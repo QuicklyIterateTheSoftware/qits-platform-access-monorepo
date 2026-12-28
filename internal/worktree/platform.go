@@ -179,16 +179,27 @@ func byTime(deliveries []*answer.Value) []*answer.Value {
 	return slices.SortedStableFunc(slices.Values(deliveries), func(a, b *answer.Value) int { return changed(a).Compare(changed(b)) })
 }
 
+// branches are those of the git host, with the commit each stands at.
+func (t *tree) branches(ctx context.Context, repositoryID string) (map[string]string, error) {
+	found, err := t.get(ctx, "githost", "/githost/api/repositories/{}/branches", repositoryID)
+	if err != nil {
+		return nil, err
+	}
+	if !found.At("branches").IsList() {
+		return nil, failure.Failedf("The git host answered without the branches of a repository.")
+	}
+	branches := map[string]string{}
+	for _, branch := range found.Items("branches") {
+		branches[branch.Text("name")] = branch.Text("sha")
+	}
+	return branches, nil
+}
+
 // branchThere says whether the git host has the branch.
 func (t *tree) branchThere(ctx context.Context, repositoryID, branch string) (bool, error) {
-	branches, err := t.get(ctx, "githost", "/githost/api/repositories/{}/branches", repositoryID)
-	if err != nil {
-		return false, err
-	}
-	if !branches.At("branches").IsList() {
-		return false, failure.Failedf("The git host answered without the branches of a repository.")
-	}
-	return slices.ContainsFunc(branches.Items("branches"), func(b *answer.Value) bool { return b.Text("name") == branch }), nil
+	branches, err := t.branches(ctx, repositoryID)
+	_, there := branches[branch]
+	return there, err
 }
 
 // settled are the item's own branches that were given up and are still gone,
@@ -268,6 +279,7 @@ func (t *tree) held(ctx context.Context, item workItem, repository, repositoryID
 
 // unfinished are the reasons why the item's worktrees must stay. It is what
 // keeps `finish` from losing work, so what cannot be checked is a reason too.
+// It notes in t.inside what went out inside another branch.
 func (t *tree) unfinished(ctx context.Context, item workItem, existing []string) ([]string, error) {
 	var reasons []string
 	add := func(format string, args ...any) { reasons = append(reasons, fmt.Sprintf(format, args...)) }
@@ -325,6 +337,20 @@ func (t *tree) unfinished(ctx context.Context, item workItem, existing []string)
 		case dropped || step == "LIVE" || isGivenUp && up.settles(delivery):
 		case step == "WITHDRAWN" || step == "MOVED":
 			left = append(left, delivery)
+		case step == "PUSHED" && named[repository] == 1:
+			id, err := idOf(repository)
+			if err != nil {
+				return nil, err
+			}
+			version, why, err := t.inAnother(ctx, item, repository, id, delivery, existing)
+			if err != nil {
+				return nil, err
+			}
+			if why != "" {
+				add("%s: %s", notLive(delivery), why)
+				continue
+			}
+			t.inside = append(t.inside, fmt.Sprintf("%s  %s went out inside another branch: %s has all its commits", repository, item.branch, version))
 		default:
 			add("%s", notLive(delivery))
 		}
