@@ -493,6 +493,10 @@ The service answers at nodes.<domain>, not below qits.<domain>.
 | `nodes memory` | `PUT /nodes/api/nodes/{node}/memory-limit` | - | none | no | - | write | generated | - |
 | `nodes usable-memory set` | `PUT /nodes/api/nodes/{node}/usable-memory` | - | none | no | - | write | generated | - |
 | `nodes usable-memory clear` | `DELETE /nodes/api/nodes/{node}/usable-memory` | - | none | no | - | write | generated | - |
+| `nodes allotments list` | `GET /nodes/api/allotments` | - | none | no | - | read | generated | - |
+| `nodes allotments set` | `PUT /nodes/api/nodes/{node}/allotments/{service}` | - | none | no | - | write | generated | - |
+| `nodes allotments clear` | `DELETE /nodes/api/nodes/{node}/allotments/{service}` | - | none | 204, no json form | - | write | generated | - |
+| `nodes allotments switch` | `PUT /nodes/api/nodes/{node}/allotments` | - | none | no | - | write | generated | - |
 | `nodes direct list` | `GET /nodes/api/direct-connections` | - | none | no | - | read | generated | - |
 | `nodes direct set` | `PUT /nodes/api/direct-connections/{caller}/{callee}` | - | none | no | - | write | generated | - |
 | `nodes direct delete` | `DELETE /nodes/api/direct-connections/{caller}/{callee}` | - | none | 204, no json form | - | write | generated | - |

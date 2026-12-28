@@ -17,6 +17,12 @@ $ echo '{"addresses":[{"address":"203.0.113.9","port":27812}]}' | qits nodes add
 $ qits nodes memory --node laptop --memory 256
 $ qits nodes usable-memory set --node laptop --memory 6144
 $ qits nodes usable-memory clear --node laptop
+# Each service has its part of the memory of a node, once it is switched on there.
+state a node with allotments, asked by an admin
+$ qits nodes allotments set --node laptop --service dev-qits-release --percent 45
+$ qits nodes allotments clear --node laptop --service dev-qits-release
+$ qits nodes allotments switch --node laptop --state on
+state nodes, asked by an admin
 $ qits nodes direct set --node laptop --to platform --address 192.168.1.5 --port 27813
 $ qits nodes direct delete --node laptop --to platform
 $ qits nodes revoke-invite --node laptop

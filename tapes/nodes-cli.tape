@@ -14,3 +14,5 @@ $ qits nodes update show
 state the resources of nodes, asked by an agent of the platform
 $ qits nodes resources
 $ qits nodes resources -o json | head -n 28
+state a node with allotments, asked by an admin
+$ qits nodes allotments list --node laptop

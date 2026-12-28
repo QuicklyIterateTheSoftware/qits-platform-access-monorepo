@@ -3810,6 +3810,14 @@
       "`qits network-access nodes` and `qits swarm nodes` are about other networks."
      ]
     },
+    "nodes allotments": {
+     "summary": "How much memory of each node each service may use, in percent of the usable memory of the node, and what it uses.",
+     "notes": [
+      "A service is the client that it signs in as, for example dev-qits-release: `qits service-clients list` has the names.",
+      "The allotments of a node decide nothing until they are switched on there. Until then they are only shown.",
+      "Reading is open to qits:agent and qits:desk. Everything else needs qits:admin, qits:admin-agent or qits:desk-admin."
+     ]
+    },
     "nodes cleanups": {
      "summary": "What the agents find unused on their nodes, images of this platform and stopped containers, and what they have removed of it.",
      "notes": [
@@ -4244,6 +4252,250 @@
        "publicAddresses",
        "allowedPorts",
        "memoryLimitMb",
+       "usableMemoryMb",
+       "report.agentVersion",
+       "joinTokenExpiresAt",
+       "id"
+      ]
+     }
+    },
+    {
+     "command": "nodes allotments clear",
+     "summary": "Take the allotment of a service on a node back: it gets no new container there, once the allotments of the node are on.",
+     "examples": [
+      "qits nodes allotments clear --node buildbox --service dev-qits-release"
+     ],
+     "operationId": "deleteAllotment",
+     "method": "DELETE",
+     "path": "/nodes/api/nodes/{node}/allotments/{service}",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:desk-admin"
+     ],
+     "args": [
+      {
+       "key": "node",
+       "in": "path",
+       "name": "node",
+       "options": [
+        "--node"
+       ],
+       "type": "string",
+       "description": "The node's target, by its name in qits-system or its id.",
+       "required": true,
+       "completes": "nodes list"
+      },
+      {
+       "key": "service",
+       "in": "path",
+       "name": "service",
+       "options": [
+        "--service"
+       ],
+       "type": "string",
+       "description": "The service, by the client that it signs in as, for example dev-qits-release: the subject of its token.",
+       "required": true
+      }
+     ]
+    },
+    {
+     "command": "nodes allotments list",
+     "summary": "List how much memory of each node each service may use, what it uses, and what it can get now.",
+     "notes": [
+      "All memory is in MiB, and counts the memory limits of the containers, not what they use.",
+      "newPermanentMb is the largest permanent container that the service can get there now, and newJobMb the largest job.",
+      "While applies is false, the percentage decides nothing: compare allottedMb and usedMb to see what it would do."
+     ],
+     "examples": [
+      "qits nodes allotments list",
+      "qits nodes allotments list --node buildbox"
+     ],
+     "operationId": "listAllotments",
+     "method": "GET",
+     "path": "/nodes/api/allotments",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:agent",
+      "qits:desk",
+      "qits:desk-admin"
+     ],
+     "args": [
+      {
+       "key": "node",
+       "in": "query",
+       "name": "node",
+       "options": [
+        "--node"
+       ],
+       "type": "string",
+       "description": "Only those of this node, by its target's name in qits-system or its id.",
+       "completes": "nodes list"
+      },
+      {
+       "key": "service",
+       "in": "query",
+       "name": "service",
+       "options": [
+        "--service"
+       ],
+       "type": "string",
+       "description": "Only those of this service, by the client that it signs in as."
+      }
+     ],
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "node.target",
+       "service",
+       "percent",
+       "allottedMb",
+       "usedMb",
+       "newPermanentMb",
+       "newJobMb",
+       "waits",
+       "applies"
+      ]
+     }
+    },
+    {
+     "command": "nodes allotments set",
+     "summary": "Set how much memory of a node a service may use, in percent of the usable memory of the node.",
+     "notes": [
+      "It is a maximum and guarantees nothing. The percentages of a node may add up to more than 100.",
+      "Permanent containers, such as workspaces, never take their service past it. Jobs, such as releases, may go past theirs while memory is free. So on a node that builds releases, leave a part to releases that the percentages of all others do not take.",
+      "It decides nothing until the allotments of the node are on: `qits nodes allotments switch`."
+     ],
+     "examples": [
+      "qits nodes allotments set --node buildbox --service dev-qits-release --percent 45"
+     ],
+     "operationId": "putAllotment",
+     "method": "PUT",
+     "path": "/nodes/api/nodes/{node}/allotments/{service}",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:desk-admin"
+     ],
+     "args": [
+      {
+       "key": "body.percent",
+       "in": "body",
+       "name": "percent",
+       "options": [
+        "--percent"
+       ],
+       "type": "integer",
+       "description": "The most that the service may use, in percent of the usable memory of the node. 0 leaves its jobs the memory that is free, and it gets no permanent container.",
+       "minimum": 0,
+       "maximum": 100,
+       "required": true
+      },
+      {
+       "key": "node",
+       "in": "path",
+       "name": "node",
+       "options": [
+        "--node"
+       ],
+       "type": "string",
+       "description": "The node's target, by its name in qits-system or its id.",
+       "required": true,
+       "completes": "nodes list"
+      },
+      {
+       "key": "service",
+       "in": "path",
+       "name": "service",
+       "options": [
+        "--service"
+       ],
+       "type": "string",
+       "description": "The service, by the client that it signs in as, for example dev-qits-release: the subject of its token.",
+       "required": true
+      }
+     ],
+     "bodyType": "application/json",
+     "bodyRequired": true,
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "node.target",
+       "service",
+       "percent",
+       "allottedMb",
+       "usedMb",
+       "newPermanentMb",
+       "newJobMb",
+       "waits",
+       "applies"
+      ]
+     }
+    },
+    {
+     "command": "nodes allotments switch",
+     "summary": "Say whether the allotments of a node decide what services get there, or are only shown.",
+     "notes": [
+      "Set the allotments first and read `qits nodes allotments list --node <node>`: once they are on, a service without one gets no new container there.",
+      "Nothing that runs is stopped. off goes back at once, and keeps the percentages.",
+      "A machine that is new while the allotments of any node are on has them on from the start, so it takes no work until somebody says whose."
+     ],
+     "examples": [
+      "qits nodes allotments switch --node buildbox --state on"
+     ],
+     "operationId": "putAllotmentsState",
+     "method": "PUT",
+     "path": "/nodes/api/nodes/{node}/allotments",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:desk-admin"
+     ],
+     "args": [
+      {
+       "key": "body.state",
+       "in": "body",
+       "name": "state",
+       "options": [
+        "--state"
+       ],
+       "type": "string",
+       "description": "on, or off.",
+       "enum": [
+        "on",
+        "off"
+       ],
+       "required": true
+      },
+      {
+       "key": "node",
+       "in": "path",
+       "name": "node",
+       "options": [
+        "--node"
+       ],
+       "type": "string",
+       "description": "The node's target, by its name in qits-system or its id.",
+       "required": true,
+       "completes": "nodes list"
+      }
+     ],
+     "bodyType": "application/json",
+     "bodyRequired": true,
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "target",
+       "name",
+       "nameProblem",
+       "address",
+       "joinedAt",
+       "lastContactAt",
+       "publicAddresses",
+       "allowedPorts",
+       "memoryLimitMb",
+       "usableMemoryMb",
        "report.agentVersion",
        "joinTokenExpiresAt",
        "id"
@@ -4922,6 +5174,7 @@
        "publicAddresses",
        "allowedPorts",
        "memoryLimitMb",
+       "usableMemoryMb",
        "report.agentVersion",
        "joinTokenExpiresAt",
        "id"
@@ -5165,6 +5418,7 @@
        "publicAddresses",
        "allowedPorts",
        "memoryLimitMb",
+       "usableMemoryMb",
        "report.agentVersion",
        "joinTokenExpiresAt",
        "id"
@@ -5228,6 +5482,7 @@
        "publicAddresses",
        "allowedPorts",
        "memoryLimitMb",
+       "usableMemoryMb",
        "report.agentVersion",
        "joinTokenExpiresAt",
        "id"
@@ -5278,6 +5533,7 @@
        "publicAddresses",
        "allowedPorts",
        "memoryLimitMb",
+       "usableMemoryMb",
        "report.agentVersion",
        "joinTokenExpiresAt",
        "id"
@@ -5327,6 +5583,7 @@
        "publicAddresses",
        "allowedPorts",
        "memoryLimitMb",
+       "usableMemoryMb",
        "report.agentVersion",
        "joinTokenExpiresAt",
        "id"
@@ -6228,6 +6485,7 @@
        "publicAddresses",
        "allowedPorts",
        "memoryLimitMb",
+       "usableMemoryMb",
        "report.agentVersion",
        "report.port",
        "report.wsl2Nat",
@@ -6734,6 +6992,7 @@
        "publicAddresses",
        "allowedPorts",
        "memoryLimitMb",
+       "usableMemoryMb",
        "report.agentVersion",
        "joinTokenExpiresAt",
        "id"
@@ -6746,6 +7005,8 @@
      "notes": [
       "It counts for new containers, starts and more memory. Nothing that runs is stopped.",
       "Without a setting it is what the machine has less 2 GiB. A value above what the machine has is taken and has no effect.",
+      "What is set aside, the memory of the machine less this value, is room to grow for what runs there beside the containers. What that uses now is measured and taken off as well, so do not count it in.",
+      "On a node that also runs services of the platform, set aside at least 3 GiB, about 4 GiB is usual, and look how much stays free for containers. The memory that qits-system reserves on a target includes what the services use: it is another number, do not copy it.",
       "`qits nodes resources` shows what the machine has and what of it containers may use. `qits nodes memory` is another setting: the memory of the agent itself."
      ],
      "examples": [
@@ -6800,6 +7061,7 @@
        "publicAddresses",
        "allowedPorts",
        "memoryLimitMb",
+       "usableMemoryMb",
        "report.agentVersion",
        "joinTokenExpiresAt",
        "id"
@@ -7972,7 +8234,7 @@
         "type": "string"
        },
        "enabledBy": {
-        "description": "The one idea of the same project enabling this one, by its id or its logical id (\u003cproject slug\u003e-i-\u003cn\u003e); it must not itself be enabled by another.",
+        "description": "The one idea of the same project enabling this one, by its id or its logical id (<project slug>-i-<n>); it must not itself be enabled by another.",
         "type": "string"
        },
        "project": {
@@ -8297,7 +8559,7 @@
         ]
        },
        "enabledBy": {
-        "description": "The enabling idea, by its id or its logical id (\u003cproject slug\u003e-i-\u003cn\u003e); null clears it.",
+        "description": "The enabling idea, by its id or its logical id (<project slug>-i-<n>); null clears it.",
         "type": [
          "string",
          "null"
@@ -11373,7 +11635,7 @@
         "type": "string"
        },
        "assignee": {
-        "description": "Who holds an epic or a ticket: the name of a user or of a live agent, of the item's project first and else of any; user:\u003cname\u003e or agent:\u003cname\u003e where both have the name. The present holder restated is never refused.",
+        "description": "Who holds an epic or a ticket: the name of a user or of a live agent, of the item's project first and else of any; user:<name> or agent:<name> where both have the name. The present holder restated is never refused.",
         "type": "string"
        },
        "assigneeId": {
@@ -11393,7 +11655,7 @@
         "type": "string"
        },
        "expectedAssignee": {
-        "description": "Who holds the item now, by name, as you know it; user:\u003cname\u003e and agent:\u003cname\u003e say which of the two. For a holder without an id; else state expectedAssigneeId. Null is nobody. Ignored when the write does not change the assignee. When both are stated, both must fit.",
+        "description": "Who holds the item now, by name, as you know it; user:<name> and agent:<name> say which of the two. For a holder without an id; else state expectedAssigneeId. Null is nobody. Ignored when the write does not change the assignee. When both are stated, both must fit.",
         "type": [
          "string",
          "null"
@@ -11663,7 +11925,7 @@
      "bodyType": "application/merge-patch+json",
      "bodyRequired": true,
      "bodySchema": {
-      "description": "A JSON merge patch (RFC 7396) of one work item. The fields differ for each type: `qits work details --entity \u003cid\u003e` shows the item's type, and `qits work schema --archetype \u003ctype\u003e --for update` its fields. An absent property is left as it is; an explicit null clears it. At least one property must be named. status, archetype, membership, supersededBy and blocked are refused with the API that moves them; slug and createdBy are server-owned; any other property is refused as unknown. A property the entity's archetype has no slot for is refused (impetus on an epic).",
+      "description": "A JSON merge patch (RFC 7396) of one work item. The fields differ for each type: `qits work details --entity <id>` shows the item's type, and `qits work schema --archetype <type> --for update` its fields. An absent property is left as it is; an explicit null clears it. At least one property must be named. status, archetype, membership, supersededBy and blocked are refused with the API that moves them; slug and createdBy are server-owned; any other property is refused as unknown. A property the entity's archetype has no slot for is refused (impetus on an epic).",
       "properties": {
        "acceptanceCriteria": {
         "description": "An epic's or ticket's acceptance criteria, the whole list in order; null or an empty list clears them. Each item is one line of Markdown: not blank, no line break, at most one '.', and fewer than 20 whitespace characters. Editable at REFINED (outside an epic's scope freeze); from READY_FOR_DEV on a changed list is a 409, and restating the same list passes.",
@@ -11676,7 +11938,7 @@
         ]
        },
        "assignee": {
-        "description": "Who holds an epic or a ticket: the name of a user or of a live agent, of the item's project first and else of any; user:\u003cname\u003e or agent:\u003cname\u003e where both have the name. Null or blank clears the assignee. The present holder restated is never refused.",
+        "description": "Who holds an epic or a ticket: the name of a user or of a live agent, of the item's project first and else of any; user:<name> or agent:<name> where both have the name. Null or blank clears the assignee. The present holder restated is never refused.",
         "type": [
          "string",
          "null"
@@ -11718,7 +11980,7 @@
         ]
        },
        "expectedAssignee": {
-        "description": "Who holds the item now, by name, as you know it; user:\u003cname\u003e and agent:\u003cname\u003e say which of the two. For a holder without an id; else state expectedAssigneeId. Null is nobody. Ignored when the write does not change the assignee. When both are stated, both must fit.",
+        "description": "Who holds the item now, by name, as you know it; user:<name> and agent:<name> say which of the two. For a holder without an id; else state expectedAssigneeId. Null is nobody. Ignored when the write does not change the assignee. When both are stated, both must fit.",
         "type": [
          "string",
          "null"
@@ -11758,7 +12020,7 @@
         "x-qits-raw": true
        },
        "inspiredBy": {
-        "description": "The work's inspiration, on every archetype: the id or the logical id (\u003cproject slug\u003e-i-\u003cn\u003e) of an idea of the same project; null clears it. Editable at every status. Setting, changing or clearing it re-derives the ideas' status.",
+        "description": "The work's inspiration, on every archetype: the id or the logical id (<project slug>-i-<n>) of an idea of the same project; null clears it. Editable at every status. Setting, changing or clearing it re-derives the ideas' status.",
         "type": [
          "string",
          "null"
