@@ -4,6 +4,7 @@ import (
 	"strings"
 	"testing"
 
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/index"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/testkit/machine"
 )
 
@@ -47,63 +48,21 @@ var moreScenes = []machineScene{
 		everything(m)
 		m.Write("home/.gitconfig", "[credential\n", 0o600)
 	}, steps: []machineStep{{"", "network-access down", 0, "could not"}}, differs: "could not keep Git's proxy"}, // Java says that git is not on the PATH
-	{name: "onboarding, a refused request", setup: func(m *machine.Machine) {
-		onboard(m)
-		m.Answers["POST /onboarding/redeem"] = `400 {"error":"bad","detail":"no name"}`
-	}, steps: []machineStep{{"", "onboarding --name lap", 1, "The token was not used"}}},
-	{name: "onboarding, an odd answer", setup: func(m *machine.Machine) {
-		onboard(m)
-		m.Answers["POST /onboarding/redeem"] = `201 {"kind":"DEVICE"}`
-	}, steps: []machineStep{{"", "onboarding --name lap", 1, "without a tunnel"}}},
-	{name: "onboarding, no companion to download", setup: func(m *machine.Machine) {
-		onboard(m)
-		m.Answers["GET /artifacts/public/companion/latest.json"] = `404 {}`
-	}, steps: []machineStep{{"", "onboarding --name lap", 1, "HTTP 404"}}},
-	{name: "onboarding, an odd companion", setup: func(m *machine.Machine) {
-		onboard(m)
-		m.Answers["GET /artifacts/public/companion/latest.json"] = `200 {"reference":"x"}`
-	}, steps: []machineStep{{"", "onboarding --name lap", 1, "no usable companion"}}},
-	{name: "onboarding, a companion of another host", setup: func(m *machine.Machine) {
-		onboard(m)
-		m.Write("state/docker.inspect", "1\n", 0o644)
-		m.Answers["GET /artifacts/public/companion/latest.json"] = strings.Replace(m.Answers["GET /artifacts/public/companion/latest.json"], "<url>", "http://evil.test", 1)
-	}, steps: []machineStep{{"", "onboarding --name lap", 1, "another host"}}},
 }
 
 func init() { machineScenes = append(machineScenes, moreScenes...) }
+
+// A computer that left comes back with a link of Add device (qits-5483).
+func TestOffboardingNamesTheWayBack(t *testing.T) {
+	playMachine(t, goBinary(t), machineScene{setup: everything, steps: []machineStep{{"", "offboarding --yes", 0,
+		"Show a link, open the link in this computer's browser, and turn on the WireGuard config it gives. Then sign in: QITS_DOMAIN=example.test qits login"}}})
+}
 
 // TestReads are the commands whose tables differ from Java's: cmd/compare
 // compares what they send.
 func TestReads(t *testing.T) {
 	program := goBinary(t)
 	for _, scene := range []machineScene{
-		{name: "tokens", setup: func(m *machine.Machine) {
-			signedIn(m)
-			m.Answers["POST /onboarding/api/tokens"] = `201 {"id":"t1","kind":"WORKSTATION","token":"secret-once","page":"https://x/#t=1","line":"curl x"}`
-		}, steps: []machineStep{
-			{"", "onboarding tokens mint --kind workstation --label a --ttl 24h", 0, "secret-once"},
-			{"", "onboarding tokens mint --kind target --label a", 2, "--target-id goes with"},
-			// A phone and a person get the idp's link instead (qits-5480).
-			{"", "onboarding tokens mint --kind device --label a", 2, "workstation"},
-			{"", "onboarding tokens mint --kind person --label a", 2, "workstation"},
-		}},
-		{name: "no tokens", setup: func(m *machine.Machine) {
-			signedIn(m)
-			m.Answers["POST /onboarding/api/tokens"] = `201 {"id":"t1"}`
-		}, steps: []machineStep{
-			{"", "onboarding tokens mint --kind workstation --label a", 1, "carries none"},
-		}},
-		{name: "the platform of an onboarding", setup: func(m *machine.Machine) {
-			onboard(m)
-			delete(m.Env, "QITS_ONBOARDING_PUBLIC_BASE")
-		}, steps: []machineStep{
-			{"", "onboarding --name lap", 2, "QITS_ONBOARDING_PUBLIC_BASE"},
-			{"", "onboarding --name lap", 2, "not a usable public address"},
-			{"", "onboarding --name lap", 1, "Cannot reach"},
-		}, before: map[int]func(*machine.Machine){
-			1: func(m *machine.Machine) { m.Env["QITS_ONBOARDING_PUBLIC_BASE"] = "no address" },
-			2: func(m *machine.Machine) { m.Env["QITS_ONBOARDING_PUBLIC_BASE"] = "http://127.0.0.1:1/onboarding" },
-		}},
 		{name: "git-login", steps: []machineStep{
 			{"", "git-login", 2, "No platform named"},
 			{"", "git-login --timeout 0", 2, "at least 1 second"},
@@ -116,5 +75,26 @@ func TestReads(t *testing.T) {
 		}},
 	} {
 		t.Run(scene.name, func(t *testing.T) { t.Parallel(); playMachine(t, program, scene) })
+	}
+}
+
+// qits-onboarding is retired (qits-5483): no command asks it.
+func TestNoOnboarding(t *testing.T) {
+	shipped, err := index.Shipped()
+	if err != nil {
+		t.Fatal(err)
+	}
+	generated, _ := index.Commands(shipped.Services, index.Index{})
+	var names []string
+	for _, c := range generated {
+		names = append(names, c.Command)
+	}
+	for _, c := range handWritten {
+		names = append(names, c.Command.Command)
+	}
+	for _, name := range names {
+		if strings.HasPrefix(name, "onboarding") {
+			t.Error("still there:", name)
+		}
 	}
 }

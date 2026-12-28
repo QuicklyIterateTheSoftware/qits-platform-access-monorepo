@@ -92,16 +92,6 @@ func everything(m *machine.Machine) {
 	m.Write("home/.gitconfig", "# mine\n[user]\n\tname = Me\n[credential]\n\thelper = store\n[credential \""+gitHost+"\"]\n\thelper = \n\thelper = !/x/qits git-credential\n", 0o600)
 }
 
-func onboard(m *machine.Machine) {
-	m.Env["QITS_ONBOARDING_PUBLIC_BASE"] = m.URL + "/onboarding/"
-	m.Env["QITS_NETWORK_ACCESS_PROXY"] = m.URL
-	m.Env["QITS_ONBOARDING_TOKEN"] = "qits_onb_d_" + strings.Repeat("x", 43)
-	m.Answers["GET /artifacts/public/companion/latest.json"] = `200 {"reference":"registry.example.test/qits/companion:2026.1.1","sha256":"` +
-		"ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad" + `","sizeBytes":3,"url":"<url>/artifacts/public/companion/latest"}`
-	m.Answers["GET /artifacts/public/companion/latest"] = "200 abc"
-	m.Answers["POST /onboarding/redeem"] = `201 {"kind":"DEVICE","peerId":"p9","tunnelIp":"10.0.0.9","edge":{"domain":"example.test"},"next":{}}`
-}
-
 const npmrcOfMine = `; my file
 //registry.dev.localhost:8080/:_authToken=old
 proxy=http://corp:3128
@@ -337,7 +327,7 @@ var machineScenes = []machineScene{
 		networked(m)
 		m.Write("state/docker.inspect", "1\n", 0o644)
 		m.Write("state/docker.pull", "1\nno route\n", 0o644)
-	}, steps: []machineStep{{"", "network-access up --name lap", 1, "Joining by hand"}}},
+	}, steps: []machineStep{{"", "network-access up --name lap", 1, "open Network access, Add device, Show a link"}}},
 	{name: "network-access in a workspace", setup: func(m *machine.Machine) {
 		networked(m)
 		m.Env["QITS_TOKEN"], m.Env["QITS_DOMAIN"] = "x", "example.test"
@@ -350,50 +340,6 @@ var machineScenes = []machineScene{
 		joined(m)
 		m.Write("state/docker.info", "0\n"+m.URL+"\n", 0o644)
 	}, steps: []machineStep{{"", "network-access down", 0, "still sends every pull"}}},
-
-	{name: "onboarding", setup: onboard, steps: []machineStep{
-		{"", "onboarding --name lap", 0, "Signed in? Run `qits login"},
-		{"", "onboarding --name lap", 2, "has joined already"},
-	}, differs: "Signed in? Run"}, // Java names the idp
-	{name: "onboarding downloads the companion", setup: func(m *machine.Machine) {
-		onboard(m)
-		m.Write("state/docker.inspect", "1\n", 0o644)
-	}, steps: []machineStep{{"", "onboarding --name lap", 1, "does not find"}}},
-	{name: "onboarding, a wrong digest", setup: func(m *machine.Machine) {
-		onboard(m)
-		m.Write("state/docker.inspect", "1\n", 0o644)
-		m.Answers["GET /artifacts/public/companion/latest"] = "200 abd"
-	}, steps: []machineStep{{"", "onboarding --name lap", 1, "does not match its sha256"}}},
-	{name: "onboarding, a short download", setup: func(m *machine.Machine) {
-		onboard(m)
-		m.Write("state/docker.inspect", "1\n", 0o644)
-		m.Answers["GET /artifacts/public/companion/latest"] = "200 ab"
-	}, steps: []machineStep{{"", "onboarding --name lap", 1, "still unused"}}},
-	{name: "onboarding with another image", setup: onboard, steps: []machineStep{
-		{"", "onboarding --name lap --companion-image x", 2, "must be <image>:<version>"},
-		{"", "onboarding --name lap --companion-image localhost:5000/a/b:1", 0, "companion localhost:5000/a/b:1"},
-	}, differs: "Signed in? Run"},
-	{name: "onboarding, the token", setup: onboard, steps: []machineStep{
-		{"", "onboarding --token nonsense", 2, "That is not an onboarding token"},
-		{"", "onboarding --token qits_onb_t_" + strings.Repeat("x", 43), 2, "a target's token"},
-	}},
-	{name: "onboarding without a token", steps: []machineStep{{"", "onboarding", 2, "No onboarding token"}}},
-	{name: "onboarding is refused", setup: func(m *machine.Machine) {
-		onboard(m)
-		m.Answers["POST /onboarding/redeem"] = `403 {"error":"used"}`
-	}, steps: []machineStep{{"", "onboarding --name lap", 1, "The onboarding token was refused (HTTP 403, used)"}}},
-	{name: "onboarding, the name is taken", setup: func(m *machine.Machine) {
-		onboard(m)
-		m.Answers["POST /onboarding/redeem"] = `409 {}`
-	}, steps: []machineStep{{"", "onboarding --name lap", 1, "pass another --name"}}},
-	{name: "onboarding, the platform is busy", setup: func(m *machine.Machine) {
-		onboard(m)
-		m.Answers["POST /onboarding/redeem"] = `503 {"detail":"x"}`
-	}, steps: []machineStep{{"", "onboarding --name lap", 1, "try again in 7 s"}}},
-	{name: "onboarding, the token is spent and docker fails", setup: func(m *machine.Machine) {
-		onboard(m)
-		m.Write("state/docker.configure", "1\nboom\n", 0o644)
-	}, steps: []machineStep{{"", "onboarding --name lap", 1, "The token is spent"}}},
 
 	{name: "offboarding", setup: everything, steps: []machineStep{
 		{"", "registry-login --configure", 0, ""},
@@ -458,7 +404,7 @@ func playMachine(t *testing.T, program string, scene machineScene) (results []ma
 	return results
 }
 
-var secretText = regexp.MustCompile(`access-\d|refresh-\d|c2VjcmV0|bWluZQ|qits_onb_[a-z]_x`)
+var secretText = regexp.MustCompile(`access-\d|refresh-\d|c2VjcmV0|bWluZQ`)
 
 func init() { machineScenes = append(machineScenes, gitScenes...) }
 

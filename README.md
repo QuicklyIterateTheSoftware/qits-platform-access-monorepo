@@ -61,6 +61,11 @@ below need.
 | use the platform's npm, Maven, Go and Docker registries | `qits registry-login --configure --install-daemon` |
 | reach the platform's private services from a workstation | `qits network-access up` |
 
+**A new computer** reaches the private services through a link: on a connected device open Network access,
+Add device, "Show a link", and open that link in the new computer's browser. Turn on the WireGuard config
+it gives, then `qits login`. After `qits network-access up` the companion does that work, and the WireGuard
+connection may go. A new person gets such a link with `qits users invite`.
+
 The help of each says which files it changes. `--dry-run` of `registry-login` shows the changes first.
 
 **Without a person:** with `QITS_TOKEN`, or a file named by `QITS_TOKEN_FILE`, and `QITS_DOMAIN`, a

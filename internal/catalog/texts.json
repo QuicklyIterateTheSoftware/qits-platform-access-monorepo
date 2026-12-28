@@ -476,11 +476,6 @@
    "- Git follows too, for the git host only and with no command of its own: when `qits git-login --configure` set Git up for it, `up` sets that host's http.<origin>.proxy in your --global Git config to the companion and `down` unsets it, `qits session-daemon` keeps the line in step while it runs (reconnects included), and `qits git-credential` repairs it on the next fetch."
   ]
  },
- "onboarding tokens": {
-  "description": [
-   "The one-time onboarding tokens: mint one, list them, revoke one that is still active."
-  ]
- },
  "artifacts": {
   "description": [
    "The platform's artifacts store. `qits artifacts publish` is a CI release step's publish client: a maven module, an npm package, a contract package, an sbom, a docs bundle or a daemon binary. `qits artifacts fetch` writes published artifacts to a local directory: the consumer pacts a provider's deployed consumers were built against. `qits artifacts baselines` keeps test baselines in the store instead of git: push uploads them from a CI step, pull puts them in place. `qits artifacts apk` lists the Android packages in the store and downloads one version."
