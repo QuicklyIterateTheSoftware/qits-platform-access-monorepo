@@ -10,13 +10,13 @@ A test holds the verdicts and their numbers to the commands `qits` has.
 
 | Verdict | Meaning | Commands |
 |---|---|---|
-| generated | One operation. Its options are parameters or body fields, and the JSON passes through. | 325 |
+| generated | One operation. Its options are parameters or body fields, and the JSON passes through. | 333 |
 | hand-written | Needs logic, a local file, a program, a terminal, a secret on stdout, or more than a plain stream. | 91 |
 | hand-written, "until ..." | Generated once the service has the named change. S: a parameter, a name beside an id, or a returned field (0). M: one new combined operation (2). L: more (2). Or its spec only lacks the command (2). | 6 |
 | change S, M, L | Not there yet: generated once the service has the named change. | 10 |
 | planned | Not there yet: will be hand-written. | 2 |
 
-`qits` has 422 commands, 12 more are planned, and 17 [left it](#commands-that-leave-qits).
+`qits` has 430 commands, 12 more are planned, and 17 [left it](#commands-that-leave-qits).
 
 The verdict judges `-o json`. Tables may get plainer. "Table only" marks a change that just keeps a fact in the table.
 
@@ -523,6 +523,14 @@ The service answers at nodes.<domain>, not below qits.<domain>.
 | `nodes swarms create` | `POST /nodes/api/nodes/{node}/swarm` | - | none | no | asks for confirmation | no tool | generated | - |
 | `nodes swarms list` | `GET /nodes/api/swarms` | - | none | no | - | read | generated | - |
 | `nodes swarms volumes` | `GET /nodes/api/swarms/{swarm}/volumes` | - | none | no | - | read | generated | - |
+| `devices add` | `POST /nodes/api/devices` | - | none | no | the private key stays on the device | write | generated | - |
+| `devices config` | `GET /nodes/api/devices/{device}/connection` | - | none | no | text: the WireGuard config, with `<PRIVATE_KEY>` for the private key | read | generated | - |
+| `devices list` | `GET /nodes/api/devices` | - | none | no | - | read | generated | - |
+| `devices remove` | `DELETE /nodes/api/devices/{device}` | - | none | no | - | write | generated | - |
+| `devices show` | `GET /nodes/api/devices/{device}` | - | none | no | - | read | generated | - |
+| `devices entrance off` | `DELETE /nodes/api/device-entrance` | - | none | 204, no json form | - | write | generated | - |
+| `devices entrance set` | `PUT /nodes/api/device-entrance` | - | none | no | - | write | generated | - |
+| `devices entrance show` | `GET /nodes/api/device-entrance` | - | none | no | - | read | generated | - |
 
 ## toggles
 
