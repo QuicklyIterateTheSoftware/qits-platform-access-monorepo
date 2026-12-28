@@ -3,6 +3,7 @@ package adhoc
 import (
 	"archive/tar"
 	"bytes"
+	"cmp"
 	"context"
 	"encoding/base64"
 	"encoding/binary"
@@ -38,6 +39,8 @@ type box struct {
 	running bool
 	exit    int
 	oom     bool
+	id      string // its name when empty
+	stuck   bool   // a process in it outlives SIGKILL
 	ip      string
 	said    string // its output
 }
@@ -93,6 +96,8 @@ const mirrorBox, mirrorOf = "qits-system-runner-mirror-0a1b2c3d", "registry.test
 func (d *docker) mirror() {
 	d.boxes[mirrorBox] = &box{running: true, body: map[string]any{"Image": mirrorOf, "HostConfig": map[string]any{"Mounts": []any{map[string]any{"Source": "state", "Target": mirrorData}}}}}
 }
+
+func idOf(name string, b *box) string { return cmp.Or(b.id, name) }
 
 func mountsOf(b *box) (out []map[string]any) {
 	host, _ := b.body["HostConfig"].(map[string]any)
@@ -211,7 +216,11 @@ func (d *docker) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			for _, m := range mountsOf(b) {
 				mounts = append(mounts, map[string]any{"Destination": m["Target"]})
 			}
-			all = append(all, map[string]any{"Names": []string{"/" + name}, "Image": b.body["Image"], "Mounts": mounts})
+			state := "exited"
+			if b.running {
+				state = "running"
+			}
+			all = append(all, map[string]any{"Id": idOf(name, b), "Names": []string{"/" + name}, "State": state, "Image": b.body["Image"], "Mounts": mounts})
 		}
 		answer(all)
 		return
@@ -241,19 +250,29 @@ func (d *docker) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	b := d.boxes[parts[1]]
+	for name, one := range d.boxes {
+		if one.id != "" && one.id == parts[1] {
+			b, parts[1] = one, name
+		}
+	}
 	if b == nil {
 		fail(404, "no such container")
 		return
 	}
 	file := r.URL.Query().Get("path")
 	switch verb := parts[len(parts)-1]; {
+	case b.stuck && (r.Method == http.MethodDelete || verb == "stop"):
+		fail(500, "cannot stop container: "+parts[1]+": tried to kill container, but did not receive an exit event")
 	case r.Method == http.MethodDelete:
 		delete(d.boxes, parts[1])
+	case verb == "rename":
+		delete(d.boxes, parts[1])
+		d.boxes[r.URL.Query().Get("name")] = b
 	case verb == "json":
 		labels, _ := b.body["Labels"].(map[string]any)
 		host, _ := b.body["HostConfig"].(map[string]any)
 		size := func(name string) int64 { n, _ := host[name].(float64); return int64(n) }
-		answer(map[string]any{"Id": parts[1], "State": map[string]any{"Running": b.running, "ExitCode": b.exit, "OOMKilled": b.oom}, "Config": map[string]any{"Image": b.body["Image"], "Labels": labels, "Env": b.body["Env"]}, "HostConfig": map[string]any{"Memory": size("Memory"), "MemorySwap": size("MemorySwap")},
+		answer(map[string]any{"Id": idOf(parts[1], b), "State": map[string]any{"Running": b.running, "ExitCode": b.exit, "OOMKilled": b.oom}, "Config": map[string]any{"Image": b.body["Image"], "Labels": labels, "Env": b.body["Env"]}, "HostConfig": map[string]any{"Memory": size("Memory"), "MemorySwap": size("MemorySwap")},
 			"NetworkSettings": map[string]any{"Networks": map[string]any{"bridge": map[string]string{"IPAddress": b.ip}},
 				"Ports": map[string]any{daemonPort: []any{map[string]string{"HostIp": "127.0.0.1", "HostPort": d.port}}}}})
 	case verb == "start" && b.body["User"] == "0:0":
