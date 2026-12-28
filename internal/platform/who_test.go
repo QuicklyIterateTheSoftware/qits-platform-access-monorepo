@@ -38,4 +38,8 @@ func TestWho(t *testing.T) {
 	if got := (&Platform{Env: Env{"QITS_TOKEN": "x", "QITS_TOKEN_SUBJECT": "ws-1"}}).Who(); got != "agent (qits:agent) via token ws-1" {
 		t.Error(got)
 	}
+	admin := "h." + base64.RawURLEncoding.EncodeToString([]byte(`{"groups":["qits:agent","qits:admin-agent"]}`)) + ".s"
+	if got := (&Platform{Env: Env{"QITS_TOKEN": admin}}).Who(); got != "admin agent (qits:admin-agent) via token workspace" {
+		t.Error(got)
+	}
 }

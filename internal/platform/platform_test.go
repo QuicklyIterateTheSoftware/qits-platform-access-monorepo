@@ -189,6 +189,16 @@ func TestRefusals(t *testing.T) {
 	if err == nil || strings.Contains(err.Error(), "reads but does not write") {
 		t.Error(err)
 	}
+	// Nor is it for an admin agent, which holds qits:agent too and writes (qits-5558).
+	admin := "h." + base64.RawURLEncoding.EncodeToString([]byte(`{"groups":["qits:agent","qits:admin-agent"]}`)) + ".s"
+	request := Request{App: "parts", Method: "GET", Path: "/p", Roles: []string{"qits:admin"}}
+	own := maps.Clone(env)
+	own["QITS_TOKEN"] = admin
+	for name, p := range map[string]*Platform{"its own token": {Env: own}, "a handed one": {Env: env, Handed: admin}} {
+		if _, err := p.Do(context.Background(), request); err == nil || strings.Contains(err.Error(), "does not write") || !strings.Contains(err.Error(), "Not this kind.") {
+			t.Error(name, err)
+		}
+	}
 }
 
 func TestTheTokenStaysOnThePlatform(t *testing.T) {

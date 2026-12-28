@@ -17,7 +17,11 @@ import (
 func (p *Platform) Who() string {
 	switch p.Env.Mode() {
 	case WorkspaceToken:
-		return "agent (" + agentRole + ") via token " + cmp.Or(p.Env.get("QITS_TOKEN_SUBJECT"), "workspace")
+		kind := "agent (" + agentRole + ")"
+		if token, _ := p.workspaceToken(); slices.Contains(claimsOf(token).Groups, adminAgentRole) {
+			kind = "admin agent (" + adminAgentRole + ")"
+		}
+		return kind + " via token " + cmp.Or(p.Env.get("QITS_TOKEN_SUBJECT"), "workspace")
 	case InPlatform:
 		return "not signed in"
 	}

@@ -16,6 +16,7 @@ import (
 
 const (
 	agentRole       = "qits:agent"
+	adminAgentRole  = "qits:admin-agent"
 	agentIsReadOnly = "403 - this credential is qits:agent, which reads but does not write"
 	nothingHanded   = "There is no credential in this environment: in the platform (QITS_PLATFORM) a command calls" +
 		" with the credential the process running it hands it, and none was handed. A workspace's own token is QITS_TOKEN."
@@ -72,29 +73,44 @@ func (p *Platform) workspaceToken() (string, error) {
 // reason for a 403.
 func (p *Platform) explain(status int, roles []string) string {
 	agent, unauthorized := p.Env.Mode() == WorkspaceToken, tokenDeleted
-	if p.Handed != "" {
-		var claims struct {
-			Groups   list `json:"groups"`
-			Audience list `json:"aud"`
-		}
-		if parts := strings.Split(p.Handed, "."); len(parts) > 1 {
-			payload, _ := base64.RawURLEncoding.DecodeString(strings.TrimRight(parts[1], "="))
-			_ = json.Unmarshal(payload, &claims) // what cannot be read says nothing
-		}
-		agent = slices.Contains(claims.Groups, agentRole)
-		audience := strings.Join(claims.Audience, ",")
-		if slices.Contains(claims.Audience, "qits-platform") {
+	var c claims
+	switch {
+	case p.Handed != "":
+		c = claimsOf(p.Handed)
+		agent = slices.Contains(c.Groups, agentRole)
+		audience := strings.Join(c.Audience, ",")
+		if slices.Contains(c.Audience, "qits-platform") {
 			audience = "qits-platform"
 		}
 		unauthorized = "401 - this service did not accept the workspace credential, which asked the idp for the audience " + audience
+	case agent:
+		token, _ := p.workspaceToken() // without one the call has failed before
+		c = claimsOf(token)
 	}
 	switch {
 	case agent && status == 401:
 		return unauthorized
-	case agent && status == 403 && !slices.Contains(roles, agentRole):
+	case agent && status == 403 && !slices.Contains(roles, agentRole) && !slices.Contains(c.Groups, adminAgentRole):
 		return agentIsReadOnly
 	}
 	return ""
+}
+
+// claims are what this program reads from a token, for a person to read; it
+// checks nothing.
+type claims struct {
+	Groups   list `json:"groups"`
+	Audience list `json:"aud"`
+}
+
+// claimsOf reads a token's claims; what cannot be read says nothing.
+func claimsOf(token string) claims {
+	var c claims
+	if parts := strings.Split(token, "."); len(parts) > 1 {
+		payload, _ := base64.RawURLEncoding.DecodeString(strings.TrimRight(parts[1], "="))
+		_ = json.Unmarshal(payload, &c)
+	}
+	return c
 }
 
 // list is a claim that is one text or several.
