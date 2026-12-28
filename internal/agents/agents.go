@@ -36,7 +36,7 @@ func named(ctx context.Context, call *handwritten.Call, second, needs string) (i
 	case agent != "":
 		return agent, value, nil
 	case work == "":
-		return "", "", failure.Usagef("Name the agent: its id, as `qits agents list` shows it, or --work <qits-123> for the one active agent on that item.")
+		return "", "", failure.Usagef("Name the agent: its id, as `qits agents list` shows it, or --work <qits-123> for the one active agent dispatched on that item, else the one it is assigned to.")
 	}
 	return work, value, nil // the service knows the one active agent on it
 }
