@@ -390,6 +390,9 @@ type cloud struct {
 	leases        map[string]string // id to state
 	lacks         int               // qits-workspaces refuses each call for a lease with this status and no code
 	claimant      string
+	removed       map[string]string           // the workspaces that their leader removed, by lease
+	tells         func(w http.ResponseWriter) // answers the question for them in another way
+	questions     int                         // how often that was asked
 	agents        map[string]*placed
 	commands      map[string]string // agent to command, once its harness runs
 	runs          map[string]int    // how often it was started
@@ -523,6 +526,24 @@ func (c *cloud) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	parts := strings.Split(strings.Trim(r.URL.Path, "/"), "/")
 	switch {
+	case r.URL.Path == "/workspaces/api/adhoc/leases/removed":
+		var body struct {
+			Claimant string
+			LeaseIDs []string
+		}
+		_ = json.Unmarshal(raw, &body)
+		c.questions++
+		if c.tells != nil {
+			c.tells(w)
+			return
+		}
+		all := []any{}
+		for _, id := range body.LeaseIDs {
+			if where := c.removed[id]; where != "" && body.Claimant == c.claimant {
+				all = append(all, map[string]string{"leaseId": id, "workspaceId": where})
+			}
+		}
+		answer(200, map[string]any{"removed": all})
 	case strings.HasPrefix(r.URL.Path, "/workspaces/api/adhoc/leases/"):
 		id, verb := parts[len(parts)-2], parts[len(parts)-1]
 		if c.lacks != 0 {

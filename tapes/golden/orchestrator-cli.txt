@@ -2,7 +2,7 @@
   # the scan process
   $ qits orchestrator processes
   KIND        NAME                DRY RUNNABLE  STEPS
-  gc          Garbage collection  yes           25
+  gc          Garbage collection  yes           26
   sbom-check  SBOM check          no            1
   scan        Manifest scan       no            4
 

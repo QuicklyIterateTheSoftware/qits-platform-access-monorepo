@@ -482,6 +482,168 @@
         "references": {
           "qits-call": {
             "app": "qits-workspaces-goservice",
+            "operationId": "listRemovedAdhocLeases"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits agents adhoc hold",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits agents adhoc hold: listRemovedAdhocLeases",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "an adhoc workspace that its leader removed",
+          "params": {
+            "leaseId": "00000000-0000-4000-8000-000000000023"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "path": "/workspaces/api/adhoc/leases/removed",
+        "body": {
+          "content": {
+            "claimant": "contract-installation",
+            "leaseIds": [
+              "00000000-0000-4000-8000-000000000023"
+            ]
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "content": {
+            "removed": [
+              {
+                "leaseId": "00000000-0000-4000-8000-000000000023",
+                "workspaceId": "ws-contract"
+              }
+            ]
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.removed[0].workspaceId": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        }
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-workspaces-goservice",
+            "operationId": "listRemovedAdhocLeases"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits agents adhoc hold",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits agents adhoc hold: listRemovedAdhocLeases",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "no adhoc lease with that id",
+          "params": {
+            "leaseId": "00000000-0000-4000-8000-000000000023"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "path": "/workspaces/api/adhoc/leases/removed",
+        "body": {
+          "content": {
+            "claimant": "contract-installation",
+            "leaseIds": [
+              "00000000-0000-4000-8000-000000000023"
+            ]
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "content": {
+            "removed": []
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {},
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        }
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-workspaces-goservice",
             "operationId": "claimAdhocLease"
           },
           "qits-trigger": {

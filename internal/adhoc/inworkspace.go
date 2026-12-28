@@ -336,7 +336,7 @@ func keepsHold(ctx context.Context, w *workspace, spawn func(...string)) (wait f
 	return func() { <-done }
 }
 
-// forget deletes a new agent that never ran. One that may have begun by itself,
+// forget removes a new agent that never ran. One that may have begun by itself,
 // in a workspace that runs, takes force.
 func (l *local) forget(ctx context.Context, at placed, force bool) {
 	last, err := l.all.remove(ctx, at.ID, force)
@@ -403,6 +403,7 @@ func localAgent(ctx context.Context, call *handwritten.Call) (*local, placed, er
 	if l.store, err = storeOf(call.Platform.Env); err != nil {
 		return nil, placed{}, err
 	}
+	clearRemoved(ctx, call)
 	at, err := l.all.get(ctx, call.Text("agent"))
 	if err != nil {
 		return nil, at, err
@@ -464,7 +465,7 @@ func (l *local) empties(ctx context.Context, w *workspace, at placed, step func(
 }
 
 // leftBehind says that this machine still has the files of a workspace that is
-// gone: its last agent was deleted elsewhere.
+// gone, unless it may delete them: its last agent was removed elsewhere.
 func (l *local) leftBehind(ctx context.Context, w *workspace) error {
 	all, err := l.all.list(ctx)
 	if err != nil || slices.ContainsFunc(all, func(one placed) bool { return one.Workspace == w.id }) {
@@ -473,11 +474,14 @@ func (l *local) leftBehind(ctx context.Context, w *workspace) error {
 	if here, err := w.here(ctx); err != nil || !here {
 		return nil
 	}
+	if cleared, err := w.clearRemoved(ctx); cleared || err != nil {
+		return err
+	}
 	command := "docker volume rm " + w.filesVolume() + " " + w.homeVolume()
 	if hand := w.byHand(ctx); hand != "" { // the volume only names them
 		command += " && " + hand
 	}
-	return failure.Failedf("Its workspace %s was deleted elsewhere, and this machine still has its files. This deletes them: %s", w.id, command)
+	return failure.Failedf("Its workspace %s was removed elsewhere, and this machine still has its files. This deletes them: %s", w.id, command)
 }
 
 // record is what the heading has to know from an earlier run.

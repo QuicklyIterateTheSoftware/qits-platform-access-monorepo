@@ -401,7 +401,7 @@ func (h *head) render(width, height int) []string {
 	if h.open == agentTile && showSub {
 		hint = " ↑↓ choose harness · Enter or click starts it · ← or Esc back "
 	} else if h.open == agentTile {
-		hint = " 1–9, 0 or Enter shows the agent, the others go on · Delete ends it · q closes qits · Esc back "
+		hint = " 1–9, 0 or Enter shows the agent, the others go on · Delete removes it · q closes qits · Esc back "
 	} else if h.open == placeTile {
 		hint = " 1–9, 0 or Enter goes there · q closes qits, all agents go on working · Esc back "
 	} else if h.open == systemTile {

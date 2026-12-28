@@ -152,7 +152,7 @@ func (r *reads) hold(held bool, agents ...string) {
 func (p *person) picks(t *testing.T, line string) {
 	t.Helper()
 	p.types("\x1bOR")
-	eventually(t, "the list", func() bool { return p.sees("Delete ends it") })
+	eventually(t, "the list", func() bool { return p.sees("Delete removes it") })
 	p.forget()
 	p.types(line)
 }

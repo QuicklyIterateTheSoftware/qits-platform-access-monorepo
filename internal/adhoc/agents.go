@@ -16,6 +16,9 @@ const listCommand = "agents adhoc list"
 // listAgents is `qits agents adhoc list`: the person's agents, the last
 // used first.
 func listAgents(ctx context.Context, call *handwritten.Call) error {
+	if call.Platform.Env[listsForTab] == "" {
+		clearRemoved(ctx, call)
+	}
 	all, err := service{call.Platform}.list(ctx)
 	if err != nil {
 		return err

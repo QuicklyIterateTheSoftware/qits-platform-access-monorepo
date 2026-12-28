@@ -315,20 +315,39 @@ func (f *follower) kept(ctx context.Context, page *answer.Value) error {
 		text += page.Text("text")
 	}
 	all := lines(text)
-	from, sure := unprinted(all, f.printed)
-	said := remainder
-	switch {
-	case len(f.printed) == 0:
-		said = ""
-	case !sure:
-		said = "--- the container is gone; the log, as kept when the step ended (it may repeat lines above) ---"
-	}
+	hadPrinted := len(f.printed) > 0
+	missed, from, sure := keptParts(all, f.printed)
 	if from < len(all) && strings.HasPrefix(all[from], strings.TrimSuffix(f.part, "\r")) {
 		f.part = "" // the kept log has the whole line
 	}
 	f.flush()
-	if from == len(all) {
+	if len(missed) == 0 && from == len(all) {
 		return nil
+	}
+	if len(missed) > 0 {
+		f.print("--- the container is gone; earlier in the kept log, not printed above ---")
+		for i, sec := range missed {
+			if i > 0 {
+				f.print("")
+			}
+			f.print(sec...)
+		}
+		if from < len(all) {
+			said := "--- the rest of the log, as kept when the step ended ---"
+			if !sure {
+				said = "--- the rest of the log, as kept when the step ended (it may repeat lines above) ---"
+			}
+			f.print(said)
+			f.print(all[from:]...)
+		}
+		return nil
+	}
+	said := remainder
+	switch {
+	case !hadPrinted:
+		said = ""
+	case !sure:
+		said = "--- the container is gone; the log, as kept when the step ended (it may repeat lines above) ---"
 	}
 	if said != "" {
 		f.print(said)
@@ -337,8 +356,17 @@ func (f *follower) kept(ctx context.Context, page *answer.Value) error {
 	return nil
 }
 
-// forService start the lines that qits-release leaves out of a kept log.
-var forService = []string{"qits-release-tests: ", "qits-release-go-error: "}
+// forService start the lines that only a live log has and no kept log carries:
+// marker lines qits-release strips when storing a log, and status lines it
+// synthesizes while reading an image build's live log.
+var forService = []string{
+	"qits-release-tests: ",
+	"qits-release-go-error: ",
+	"qits-release: no output yet.",
+	"qits-release: the output cannot be read from qits-system now.",
+	"qits-release: the output of this command is withheld:",
+	"qits-release: the rest of the output of ",
+}
 
 var seed = maphash.MakeSeed()
 
@@ -353,15 +381,153 @@ func marks(lines []string) (out []uint64) {
 	return out
 }
 
+func hashes(all []string) []uint64 {
+	log := make([]uint64, len(all))
+	for i, line := range all {
+		log[i] = maphash.String(seed, clean(line))
+	}
+	return log
+}
+
+// imageHeading says whether line starts an image build or push section of a
+// publish artifacts step's log.
+func imageHeading(line string) bool {
+	return (strings.HasPrefix(line, "--- build of the image ") || strings.HasPrefix(line, "--- push of the image ")) &&
+		strings.Contains(line, ", command ") && strings.HasSuffix(line, " ---")
+}
+
+// sectionHeading says whether line starts any section of a publish artifacts
+// step's log (an image command, or the step's own output).
+func sectionHeading(line string) bool {
+	return imageHeading(line) || (strings.HasPrefix(line, "--- ") && strings.HasSuffix(line, ": the step's own output ---"))
+}
+
+// keptParts finds what of the kept log was not printed yet. For a multi-section
+// publish artifacts log it matches section by section so an earlier image
+// command missed between live reads is returned in missed while from continues
+// from the last matched section without repeating it. All other logs delegate
+// to unprinted.
+func keptParts(all []string, printed []uint64) (missed [][]string, from int, sure bool) {
+	if len(printed) == 0 || len(all) == 0 || !imageHeading(all[0]) {
+		from, sure = unprinted(all, printed)
+		return nil, from, sure
+	}
+	type section struct{ start, end int }
+	var secs []section
+	for i, line := range all {
+		if sectionHeading(line) {
+			if n := len(secs); n > 0 {
+				end := i
+				if end > secs[n-1].start+1 && all[end-1] == "" {
+					end--
+				}
+				secs[n-1].end = end
+			}
+			secs = append(secs, section{start: i})
+		}
+	}
+	secs[len(secs)-1].end = len(all)
+	if len(secs) < 2 {
+		from, sure = unprinted(all, printed)
+		return nil, from, sure
+	}
+
+	log := hashes(all)
+	if len(printed) <= len(log) && slices.Equal(log[:len(printed)], printed) {
+		return nil, len(printed), true
+	}
+
+	bodyMatches := func(s section, pIdx int) bool {
+		return s.start+1 < s.end && pIdx+1 < len(printed) && log[s.start+1] == printed[pIdx+1]
+	}
+
+	matchPos := make([]int, len(secs))
+	for i := range matchPos {
+		matchPos[i] = -1
+	}
+	pos, last := 0, -1
+	for k, s := range secs {
+		h := log[s.start]
+		rel := slices.Index(printed[pos:], h)
+		if rel < 0 {
+			continue
+		}
+		pIdx := pos + rel
+		// When a build moves to or from the shared builder under the same
+		// command, two sections share a heading. If this section's first body
+		// line does not match what follows in printed while a later section
+		// with the same heading does, leave this one unmatched.
+		if !bodyMatches(s, pIdx) {
+			later := false
+			for j := k + 1; j < len(secs); j++ {
+				if log[secs[j].start] == h && bodyMatches(secs[j], pIdx) {
+					later = true
+					break
+				}
+			}
+			if later {
+				continue
+			}
+		}
+		matchPos[k] = pIdx
+		pos = pIdx + 1
+		last = k
+	}
+
+	if last < 0 {
+		// Late attach during the step's own output: live omitted its heading.
+		own := secs[len(secs)-1]
+		if !imageHeading(all[own.start]) && own.start+1 < own.end {
+			if subFrom, subSure := unprintedHashes(log[own.start+1:own.end], printed); subSure {
+				for _, s := range secs[:len(secs)-1] {
+					missed = append(missed, all[s.start:s.end])
+				}
+				return missed, own.start + 1 + subFrom, true
+			}
+		}
+		from, sure = unprintedHashes(log, printed)
+		return nil, from, sure
+	}
+
+	blank := maphash.String(seed, "")
+	for k := 0; k < last; k++ {
+		s := secs[k]
+		if matchPos[k] < 0 {
+			missed = append(missed, all[s.start:s.end])
+			continue
+		}
+		next := k + 1
+		for matchPos[next] < 0 {
+			next++
+		}
+		pEnd := matchPos[next]
+		if pEnd > matchPos[k]+1 && printed[pEnd-1] == blank {
+			pEnd--
+		}
+		secLines := all[s.start:s.end]
+		subFrom, _ := unprintedHashes(log[s.start:s.end], printed[matchPos[k]:pEnd])
+		if subFrom < len(secLines) {
+			if subFrom == 1 && len(secLines) == 2 && secLines[1] == "qits-release: this command wrote nothing." {
+				continue
+			}
+			missed = append(missed, slices.Concat(secLines[:1], secLines[subFrom:]))
+		}
+	}
+
+	s := secs[last]
+	subFrom, sure := unprintedHashes(log[s.start:s.end], printed[matchPos[last]:])
+	return missed, s.start + subFrom, sure
+}
+
 // unprinted is where the lines of the kept log begin that were not printed. A kept
 // log has all lines, or its beginning and its end with a gap between them, or
 // only its end. Not sure: the last line printed was not found in it, as when it
 // fell into the gap; then only the beginning that both share is left out.
 func unprinted(all []string, printed []uint64) (from int, sure bool) {
-	log := make([]uint64, len(all))
-	for i, line := range all {
-		log[i] = maphash.String(seed, clean(line))
-	}
+	return unprintedHashes(hashes(all), printed)
+}
+
+func unprintedHashes(log, printed []uint64) (from int, sure bool) {
 	shared := 0
 	for shared < min(len(log), len(printed)) && log[shared] == printed[shared] {
 		shared++
