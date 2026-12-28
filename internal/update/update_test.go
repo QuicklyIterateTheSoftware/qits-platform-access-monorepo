@@ -344,3 +344,13 @@ func TestNewer(t *testing.T) {
 		}
 	}
 }
+
+func TestADownloadMayPause(t *testing.T) {
+	w := newWorld(t)
+	w.registry.Get = testkit.Pauses(200*time.Millisecond, binary, "one", "two")
+	var got strings.Builder
+	from := store{&platform.Platform{Env: w.env, Silence: 20 * time.Millisecond}}
+	if err := from.download(t.Context(), latest, &got); err != nil || got.String() != "onetwo" {
+		t.Errorf("%q %v", got.String(), err)
+	}
+}

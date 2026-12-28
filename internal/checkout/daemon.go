@@ -186,7 +186,7 @@ func (f *follower) connect(ctx context.Context, again bool) (opened bool, err er
 	ctx, cancel := context.WithCancelCause(ctx)
 	defer cancel(nil)
 	response, err := f.Platform.Do(ctx, platform.Request{App: "events", Method: http.MethodGet, Path: f.stream,
-		Header: http.Header{"Accept": {"text/event-stream"}}})
+		Header: http.Header{"Accept": {"text/event-stream"}}, Stream: true})
 	if err != nil {
 		return false, err
 	}
