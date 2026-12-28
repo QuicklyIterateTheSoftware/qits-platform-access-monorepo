@@ -43,6 +43,7 @@ type tree struct {
 	root     string // worktrees/
 	failed   int    // steps
 	declared []repo.Submodule
+	inside   []string // what finish says of branches that went out inside another
 }
 
 // open refuses where the commands are turned off, before anything is read.

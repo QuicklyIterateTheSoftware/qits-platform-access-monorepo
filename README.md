@@ -81,6 +81,10 @@ token (`qits:agent`) reads much and writes little: a 403 is then the right answe
 `qits worktree finish` counts them as done. `qits worktree take` makes no worktree for such a branch;
 `qits worktree create qits-123 --repo qits-ci-service` does. A branch that is pushed again is open work again.
 
+**A branch that went out inside another branch:** `qits worktree finish` counts it as done when the git host has deleted
+it and the newest released version on main has all its commits, those pushed from another clone too. It needs a worktree of
+the repository, and the event of the deletion, which is kept for 30 days; without them it refuses.
+
 **An item of another project:** in a container with the checkouts of several projects, `qits worktree take nodes-33`
 makes the worktrees from the checkout of the project `nodes`, beside that of `QITS_WORKTREE_CHECKOUT`. Without that
 checkout it refuses and changes nothing.

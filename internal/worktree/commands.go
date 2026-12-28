@@ -76,7 +76,8 @@ var Commands = []handwritten.Command{
 			"It refuses, removing nothing, while a worktree has uncommitted changes or untracked files, while a worktree has commits the platform does not hold (on the branch, or in the release request that carried it), while the item is not VERIFIED, DONE or DROPPED, or while a repository its branch is delivered in is not LIVE. A DROPPED item skips the delivery check, never the other two.",
 			"Each repository is judged by the branch's latest delivery there. One whose latest request was withdrawn or moved the branch on counts as done when nothing of the branch is off that repository's main.",
 			"A branch that was given up (`qits work branch give-up`) counts as done while it is gone at the git host, which keeps its last commit: the worktree may have that commit and all before it. Commits after it refuse. A branch that was pushed again is open work again.",
-			"stdout has one line per worktree removed; a refusal names every reason on stderr.",
+			"A branch that was merged into another one and went out with that (its delivery stays PUSHED) counts as done when the git host has deleted it, the repository has a worktree here, and the newest released version on main has every commit: the worktree's, the local branch's, and the one the branch was deleted at, which the event log keeps for 30 days. What cannot be checked refuses. This fetches main.",
+			"stdout has one line per worktree removed, and one per branch that went out inside another; a refusal names every reason on stderr.",
 			"It looks at the item's own branch in the clone too, also when the worktree stands on something else: a commit on it that no remote-tracking ref has, and the platform does not hold either, refuses.",
 			"What is pushed is asked of the platform (GET /githost/api/repositories/{id}/commits), never of the worktree's remote-tracking refs, which may lag the git host.",
 			"There is no --force: commit, wait for the push, or drop the item.",
@@ -246,6 +247,9 @@ func finish(ctx context.Context, t *tree) error {
 	}
 	if len(reasons) > 0 {
 		return failure.Failedf("Not finished, nothing was removed:\n- %s", strings.Join(reasons, "\n- "))
+	}
+	for _, said := range t.inside {
+		t.step("released", "%s", said)
 	}
 	t.removeAll(ctx, item.id, existing)
 	maven := filepath.Join(t.root, item.id, ".m2")
