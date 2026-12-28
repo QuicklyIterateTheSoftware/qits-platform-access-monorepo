@@ -882,17 +882,16 @@ type bench struct {
 	errs   *bytes.Buffer
 }
 
-func fast(t *testing.T) {
-	before := []time.Duration{waitReport, waitRetry, waitLook, waitRenew, relaunch, waitHarness, waitStart, waitProgress}
-	waitReport, waitRetry, waitLook, waitRenew, relaunch, waitHarness, waitStart, waitProgress = 40*time.Millisecond, 20*time.Millisecond, 10*time.Millisecond, 10*time.Millisecond, 100*time.Millisecond, 10*time.Millisecond, 10*time.Millisecond, 5*time.Millisecond
-	t.Cleanup(func() {
-		waitReport, waitRetry, waitLook, waitRenew, relaunch, waitHarness, waitStart, waitProgress = before[0], before[1], before[2], before[3], before[4], before[5], before[6], before[7]
-	})
+// fast makes the waits short, for all tests and once, before the first of them.
+// Nothing may set them back: qits does not wait for an opening that the person
+// has left, so one of an earlier test may still read them (qits-5590).
+func fast() {
+	waitReport, waitRetry, waitLook, waitRenew = 40*time.Millisecond, 20*time.Millisecond, 10*time.Millisecond, 10*time.Millisecond
+	relaunch, waitHarness, waitStart, waitProgress = 100*time.Millisecond, 10*time.Millisecond, 10*time.Millisecond, 5*time.Millisecond
 }
 
 func newBench(t *testing.T, serve func(b *bench, command string, s *websocket.Conn)) *bench {
 	t.Helper()
-	fast(t)
 	b := &bench{cloud: newCloud(t), home: t.TempDir(), errs: &bytes.Buffer{}}
 	b.inside = newInside(t, b.cloud, func(command string, s *websocket.Conn) { serve(b, command, s) })
 	var address string

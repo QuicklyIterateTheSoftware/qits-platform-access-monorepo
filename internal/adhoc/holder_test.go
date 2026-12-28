@@ -25,6 +25,7 @@ import (
 func TestMain(m *testing.M) {
 	private.Sync = func(*os.File) error { return nil }
 	if len(os.Args) < 2 || os.Args[1] != "agents" {
+		fast()
 		os.Exit(m.Run())
 	}
 	lock, err := private.TryAcquire(os.Getenv("HOLDER_LOCK"))
