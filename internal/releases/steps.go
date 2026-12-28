@@ -124,9 +124,12 @@ func (r *run) path(below string) string {
 	return answer.Path("/release/api/repositories/-/release-requests/-/steps/{}"+below, r.id)
 }
 
-// read asks for the step again.
-func (r *run) read(ctx context.Context) (err error) {
-	r.answer, err = get(ctx, r.call, answer.Path("/release/api/projects/{}/steps/{}", r.project, r.id))
+// read asks for the step again. After an error the last answer stays.
+func (r *run) read(ctx context.Context) error {
+	now, err := get(ctx, r.call, answer.Path("/release/api/projects/{}/steps/{}", r.project, r.id))
+	if err == nil {
+		r.answer = now
+	}
 	return err
 }
 
