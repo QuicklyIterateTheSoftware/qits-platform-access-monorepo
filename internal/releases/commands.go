@@ -90,6 +90,7 @@ var Commands = []handwritten.Command{
 				"The exit code says whether the read worked, not whether the step passed. Read its state.",
 				"-o json prints the service's answer; with --logs it adds `log`: the whole text and where it came from (LEASE or STORED).",
 				"--follow runs until the step ends or you stop it (Ctrl-C), and the MCP service refuses it: a tool call cannot stream. Use --logs there.",
+				"When the platform does not answer --follow, or answers HTTP 5xx, it asks again every 2 seconds, for up to 5 minutes, and then goes on where the log stopped: no line is lost or printed twice. A note on stderr says when that begins, and one when it is over. After 5 minutes without a full answer it gives up. Any other refusal ends it at once.",
 			},
 			Examples: []string{
 				"qits release-request --project qits step 104",
@@ -99,7 +100,7 @@ var Commands = []handwritten.Command{
 			},
 			ExitCodes: []string{
 				"Done, whatever the step's state. With --follow: the step ended, or the command was stopped.",
-				"The platform refused (for example no such step in the project, HTTP 404), or cannot be reached.",
+				"The platform refused (for example no such step in the project, HTTP 404), or cannot be reached. With --follow: also when it asked again for 5 minutes in vain.",
 				"Used wrongly (for example a step id that is no number, or --follow with -o json), not signed in, or the session ended.",
 			},
 			Args: []index.Arg{
