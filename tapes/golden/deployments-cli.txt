@@ -7,8 +7,31 @@
 ==== $ qits deployments applications (exit 0)
   # an application running in an environment
   $ qits deployments applications
-  NAME                   ENVIRONMENT NAME   REPOSITORY NAME        BRANCH  CREATED AT
-  contract-app-00000001  contract-00000001  contract-app-00000001  -       2026-01-01 00:00:00 UTC
+  NAME                   ENVIRONMENT NAME   REPOSITORY NAME      ROLLBACK FLOOR  BRANCH  CREATED AT
+  contract-app-00000001  contract-00000001  contract-app-00000…  -               -       2026-01-01 00:00:00 UTC
+
+==== $ qits deployments applications (exit 0)
+  # an application with a rollback floor
+  $ qits deployments applications
+  NAME          ENVIRONMENT NAME  REPOSITORY NAME  ROLLBACK FLOOR  BRANCH  CREATED AT
+  contract-app  dev               contract-app     2026.1.2        -       2026-01-01 00:00:00 UTC
+
+==== $ qits deployments applications -o json (exit 0)
+  $ qits deployments applications -o json
+  {
+    "applications" : [ {
+      "repositoryName" : "contract-app",
+      "projectSlug" : "contract-project",
+      "name" : "contract-app",
+      "environmentName" : "dev",
+      "availableOnEnv" : true,
+      "branch" : null,
+      "healthPath" : "/q/health/ready",
+      "rollbackFloor" : "2026.1.2",
+      "rollbackFloorReason" : "V0045 dropped the old project ids",
+      "createdAt" : "2026-01-01T00:00:00Z"
+    } ]
+  }
 
 ==== $ qits deployments list --environment contract-00000001 (exit 0)
   # an application deployed in an environment
