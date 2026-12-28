@@ -1,0 +1,45 @@
+==== $ qits repositories backup set --project contract --backup-url https://forge.example.test/contract/contract-contract.git --reason "a copy outside of the platform" (exit 0)
+  # a project whose wrapper can get a copy
+  $ qits repositories backup set --project contract --backup-url https://forge.example.test/contract/contract-co
+  ntract.git --reason "a copy outside of the platform"
+  REPOSITORY            OUTCOME     BACKUP URL                  PREVIOUS BACKUP URL  DETAIL
+  contract-contract     COPIED      https://forge.example.tes…  -                    -
+  qits-ci-service       COPIED      https://forge.example.tes…  -                    -
+  qits-release-service  NOT_COPIED  -                           -                    https://forge.example.test…
+  Nothing was changed. Run it again with --confirm to do this.
+
+==== $ qits repositories backup set --project contract --backup-url https://forge.example.test/contract/contract-contract.git --reason "a copy outside of the platform" --confirm (exit 0)
+  # a project whose wrapper gets its copy
+  $ qits repositories backup set --project contract --backup-url https://forge.example.test/contract/contract-co
+  ntract.git --reason "a copy outside of the platform" --confirm
+  REPOSITORY            OUTCOME     BACKUP URL                  PREVIOUS BACKUP URL  DETAIL
+  contract-contract     COPIED      https://forge.example.tes…  -                    -
+  qits-ci-service       COPIED      https://forge.example.tes…  -                    -
+  qits-release-service  NOT_COPIED  -                           -                    https://forge.example.test…
+
+==== $ qits repositories backup show --project contract (exit 0)
+  # a project whose wrapper has a copy
+  $ qits repositories backup show --project contract
+  wrapper        contract-contract
+  backupUrl      https://forge.example.test/contract/contract-contract.git
+  signIn.kind    PROJECT_TOKEN
+  signIn.route   backup-git
+  signIn.detail  The copies use the project's own token, by the route 'backup-git' of the wrapper's .config/qits
+  /egress.yml. The token is the setting QITS_EGRESS_SECRET_PROJECT_CONTRACT_GITHUB_BACKUP of qits-egress-goservi
+  ce, which reads it when it starts. It has to be allowed to write to every repository that is copied.
+  changes        1
+
+==== $ qits repositories backup remove --project contract --reason "the organisation closes" (exit 0)
+  $ qits repositories backup remove --project contract --reason "the organisation closes"
+  REPOSITORY         OUTCOME  PREVIOUS BACKUP URL
+  contract-contract  STOPPED  https://forge.example.test/contract/contract-contract.git
+  qits-ci-service    STOPPED  https://forge.example.test/contract/qits-ci-service.git
+  Nothing was changed. Run it again with --confirm to do this.
+
+==== $ qits repositories backup remove --project contract --reason "the organisation closes" --confirm (exit 0)
+  # a project whose wrapper loses its copy
+  $ qits repositories backup remove --project contract --reason "the organisation closes" --confirm
+  REPOSITORY         OUTCOME  PREVIOUS BACKUP URL
+  contract-contract  STOPPED  https://forge.example.test/contract/contract-contract.git
+  qits-ci-service    STOPPED  https://forge.example.test/contract/qits-ci-service.git
+

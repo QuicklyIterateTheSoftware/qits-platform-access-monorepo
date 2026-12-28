@@ -20,6 +20,7 @@ const (
 	followed  = "release-request step 7 --follow --project qits"
 	theStep   = inP + "/steps/7"
 	beginning = "--- following the log of step 7; Ctrl-C stops ---\n"
+	silence   = 100 * time.Millisecond // of an answer
 	theEnd    = "--- step 7 ended: SUCCEEDED, exit 0, took 3s ---\n"
 )
 
@@ -74,6 +75,7 @@ func (a *aRun) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 func (a *aRun) world(t *testing.T) *clitest.World {
 	w := world(t)
 	w.Config.Handler = a
+	w.Silence = silence
 	return w
 }
 
@@ -91,6 +93,12 @@ var failures = map[string]func(http.ResponseWriter){
 		fmt.Fprint(w, `{"text":"half a li`)
 		w.(http.Flusher).Flush()
 		panic(http.ErrAbortHandler)
+	},
+	"an answer that stops": func(w http.ResponseWriter) {
+		w.Header().Set("Content-Length", "1000")
+		fmt.Fprint(w, `{"text":"half a li`)
+		w.(http.Flusher).Flush()
+		time.Sleep(4 * silence) // the connection stays open
 	},
 	"a broken connection": func(http.ResponseWriter) { panic(http.ErrAbortHandler) },
 }
@@ -130,6 +138,9 @@ func TestFollowThroughAnOutage(t *testing.T) {
 		}
 		for kind, fail := range failures {
 			for _, times := range []int{1, 4} {
+				if times > 1 && kind == "an answer that stops" {
+					continue // it takes long; TestFollowGivesUpOnAnswersThatStop has several
+				}
 				for first := 1; first < len(calm.asked); first++ { // 0 is before the following
 					a := &aRun{fails: func(n int, w http.ResponseWriter, _ *http.Request) bool {
 						if n < first || n >= first+times {
@@ -349,6 +360,28 @@ func TestFollowIsStoppedInARequest(t *testing.T) {
 		}
 		if out, errs, exit := a.world(t).Run("", followed); exit != 0 || errs != "" || strings.Contains(out, "ended:") {
 			t.Errorf("in request %d: exit %d\n%s%s", last, exit, out, errs)
+		}
+	}
+}
+
+// An answer that stops in the middle, each time: it asks again, and gives up.
+func TestFollowGivesUpOnAnswersThatStop(t *testing.T) {
+	hurry(t)
+	a := &aRun{whole: []string{"a", "b", "c"}, grows: 2, fails: func(n int, w http.ResponseWriter, _ *http.Request) bool {
+		if n > 0 {
+			failures["an answer that stops"](w)
+		}
+		return n > 0
+	}}
+	patience = 5 * silence
+	begun := time.Now()
+	_, errs, exit := a.world(t).Run("", followed)
+	if took := time.Since(begun); exit != 1 || len(a.asked) < 4 || took < patience || took > 10*time.Second {
+		t.Errorf("exit %d, %d requests in %s\n%s", exit, len(a.asked), took, errs)
+	}
+	for _, want := range []string{"asking again", "Gave up following step 7", "ended early: nothing more came for 100ms"} {
+		if !strings.Contains(errs, want) {
+			t.Errorf("no %q in\n%s", want, errs)
 		}
 	}
 }

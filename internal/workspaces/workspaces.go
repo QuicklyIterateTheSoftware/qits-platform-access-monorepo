@@ -32,7 +32,7 @@ func log(ctx context.Context, call *handwritten.Call) error {
 	defer stop()
 	id := call.Text("process")
 	response, err := call.Platform.Do(ctx, platform.Request{App: app, Method: http.MethodGet,
-		Path: answer.Path("/workspaces/api/technical-processes/{}/events", id), Header: http.Header{"Accept": {"text/event-stream"}}})
+		Path: answer.Path("/workspaces/api/technical-processes/{}/events", id), Header: http.Header{"Accept": {"text/event-stream"}}, Stream: true})
 	if ctx.Err() != nil {
 		return nil
 	}

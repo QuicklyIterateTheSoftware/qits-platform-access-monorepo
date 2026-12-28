@@ -10,8 +10,10 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/testkit"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/testkit/clitest"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/testkit/commandtest"
 )
 
@@ -202,5 +204,16 @@ func TestDownload(t *testing.T) {
 	}
 	if want := []string{"i-1.png", "i-2.jpg", "into", "new"}; !slices.Equal(names, want) {
 		t.Errorf("the folder holds %v", names)
+	}
+}
+
+func TestADownloadMayPause(t *testing.T) {
+	t.Chdir(t.TempDir())
+	w := clitest.New(t, Commands())
+	w.Silence = 20 * time.Millisecond
+	w.Config.Handler = testkit.Pauses(200*time.Millisecond, "image/png", "PNG ", "BYTES")
+	w.Want("", "images download i-1", 0, "i-1.png\n")
+	if content, _ := os.ReadFile("i-1.png"); string(content) != "PNG BYTES" {
+		t.Errorf("%q", content)
 	}
 }
