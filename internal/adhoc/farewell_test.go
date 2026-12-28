@@ -47,7 +47,11 @@ func TestDeleteInTheList(t *testing.T) {
 	b.cloud.do(func() {
 		b.cloud.leftover = true
 		b.cloud.items = map[string]string{"qits-2": "VERIFIED", "qits-3": "DONE", "qits-4": "IMPLEMENTED"}
+		b.cloud.agents["agent-adhoc-one"].Shown = "Ad hoc 1"
 	})
+	p.types("\x1bOR")
+	eventually(t, "the title in the list", func() bool { return p.sees("1 Ad hoc 1") })
+	p.shuts(t, "Delete removes it")
 	ask := func(up int) {
 		p.forget()
 		p.types("\x1bOR" + strings.Repeat("\x1b[A", up) + "\x1b[3~")
@@ -56,7 +60,7 @@ func TestDeleteInTheList(t *testing.T) {
 	// past the question.
 	ask(1)
 	eventually(t, "the question", func() bool {
-		return p.sees("Remove adhoc-one with its checkout") && p.sees("qits-1 (IMPLEMENTING)") && p.sees("qits-4 (IMPLEMENTED)")
+		return p.sees("Remove Ad hoc 1 (adhoc-one) with its checkout") && p.sees("qits-1 (IMPLEMENTING)") && p.sees("qits-4 (IMPLEMENTED)")
 	})
 	if p.sees("qits-2 (") || p.sees("qits-3 (") {
 		t.Error("finished work is named")
@@ -70,9 +74,9 @@ func TestDeleteInTheList(t *testing.T) {
 
 	// Work that would be lost needs another answer than Enter.
 	ask(1)
-	eventually(t, "the question again", func() bool { return p.sees("Remove adhoc-one with its checkout") })
+	eventually(t, "the question again", func() bool { return p.sees("Remove Ad hoc 1 (adhoc-one) with its checkout") })
 	p.types("\r")
-	eventually(t, "the refusal", func() bool { return p.sees("has work that is not pushed") && p.sees("f remove anyway") })
+	eventually(t, "the refusal", func() bool { return p.sees("Ad hoc 1 (adhoc-one) is not removed: it has work that is not pushed") && p.sees("f remove anyway") })
 	p.types("\r")
 	time.Sleep(50 * time.Millisecond)
 	if there, _ := b.there("agent-adhoc-one"); !there {
@@ -84,7 +88,7 @@ func TestDeleteInTheList(t *testing.T) {
 		}
 	})
 	p.types("f")
-	eventually(t, "that it is gone", func() bool { there, _ := b.there("agent-adhoc-one"); return !there && p.sees("adhoc-one is removed") })
+	eventually(t, "that it is gone", func() bool { there, _ := b.there("agent-adhoc-one"); return !there && p.sees("Ad hoc 1 is removed") })
 	b.cloud.do(func() {
 		slices.Sort(b.cloud.patched)
 		if !slices.Equal(b.cloud.patched, []string{`qits-1 {"assignee":null,"expectedAssigneeId":"agent-adhoc-one"}`, `qits-4 {"assignee":null,"expectedAssigneeId":"agent-adhoc-one"}`}) {

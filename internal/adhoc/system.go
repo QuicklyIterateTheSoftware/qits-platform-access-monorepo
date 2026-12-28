@@ -157,10 +157,10 @@ func (a *agent) updateQuestion() *question {
 	var busy, drafts []string
 	for _, other := range c.agents {
 		if other.Running && other.Activity == "BUSY" {
-			busy = append(busy, other.Name)
+			busy = append(busy, other.called())
 		}
 		if b := a.boxes[other.ID]; c.drafts[other.ID] != nil || b != nil && len(b.glyphs) > 0 {
-			drafts = append(drafts, other.Name)
+			drafts = append(drafts, other.called())
 		}
 	}
 	if len(busy) > 0 {

@@ -23,6 +23,7 @@ type placed struct {
 	ID        string
 	Name      string    // also the assignee of its work items
 	Title     string    // what the platform calls it for people, as in the landing app; "" is its name
+	Shown     string    // what people see it called, `Ad hoc 1`; "" is its name
 	Project   string    // slug
 	Harness   string    // coding-agent harness (e.g. CLAUDE, AGY, KIMI)
 	Session   string    // of its harness, "" before the first one
@@ -72,6 +73,17 @@ type harnessOption struct {
 
 // title is what people see the agent called.
 func (one placed) title() string { return cmp.Or(one.Title, one.Name) }
+
+// called is the agent in a sentence. A command to type has its name.
+func (one placed) called() string { return cmp.Or(one.Shown, one.Name) }
+
+// full is called with the name: where a person removes an agent, nothing may be mistaken.
+func (one placed) full() string {
+	if one.called() == one.Name {
+		return one.Name
+	}
+	return one.called() + " (" + one.Name + ")"
+}
 
 // beside is the name that commands take, where the title is another; else "".
 func (one placed) beside() string {
@@ -141,7 +153,7 @@ func placedOf(v *answer.Value, err error) (placed, error) {
 		return placed{}, err
 	}
 	line := func(name string) string { return safetext.Line(v.Text(name)) }
-	at := placed{ID: line("agentId"), Name: line("name"), Title: cmp.Or(line("sessionName"), line("displayName")), Project: line("projectSlug"), Harness: strings.ToUpper(line("harness")), Session: line("sessionId"), Workspace: line("workspace.workspaceId"),
+	at := placed{ID: line("agentId"), Name: line("name"), Title: cmp.Or(line("sessionName"), line("displayName")), Shown: line("displayName"), Project: line("projectSlug"), Harness: strings.ToUpper(line("harness")), Session: line("sessionId"), Workspace: line("workspace.workspaceId"),
 		Lease: line("workspace.leaseId"), Host: line("workspace.host"), Running: v.Text("runState") == "RUNNING", Command: line("commandId"), Phase: line("phase"), Activity: line("activity"),
 		Problem: cmp.Or(line("startRefusal"), line("workspace.runtimeError"))}
 	for _, name := range []string{"createdAt", "lastActivityAt"} {

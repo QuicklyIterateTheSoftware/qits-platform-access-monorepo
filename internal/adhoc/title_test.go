@@ -82,3 +82,14 @@ func TestThePickerShowsTheTitle(t *testing.T) {
 		}
 	}
 }
+
+// A sentence has what people see; a command to type has the name.
+func TestWhatIsSaidWhenQitsCloses(t *testing.T) {
+	of := placed{Name: "adhoc-pearl-otter", Shown: "Ad hoc 1", Title: "1/2 qits-12 Fix the login"}
+	if got := (errand{of: of, step: stopping}).bad(); !strings.HasPrefix(got, "It is not known whether Ad hoc 1 is stopped.") || !strings.HasSuffix(got, "adhoc stop adhoc-pearl-otter") {
+		t.Errorf("%q", got)
+	}
+	if got := (placed{Name: "fox", Shown: "fox"}).full(); got != "fox" {
+		t.Errorf("%q", got)
+	}
+}

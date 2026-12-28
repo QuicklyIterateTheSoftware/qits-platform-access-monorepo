@@ -392,6 +392,7 @@ func TestStopAndRemove(t *testing.T) {
 		for _, name := range []string{"one", "two"} {
 			b.cloud.agents["id-"+name] = &placed{ID: "id-" + name, Name: name, Project: "qits", Workspace: "ws-7", Lease: "l1", Running: true}
 		}
+		b.cloud.agents["id-one"].Shown = "Ad hoc 1"
 	})
 	w, gone := b.up(t)
 	do := func(f func(context.Context, *handwritten.Call) error, name string, force bool) error {
@@ -401,7 +402,7 @@ func TestStopAndRemove(t *testing.T) {
 	if err := do(stopAgent, "one", false); err != nil || !strings.Contains(b.errs.String(), "goes on with its other agents") {
 		t.Error(err, b.errs)
 	}
-	if err := do(stopAgent, "one", false); err != nil || !strings.Contains(b.errs.String(), "one does not run") {
+	if err := do(stopAgent, "one", false); err != nil || !strings.Contains(b.errs.String(), "Ad hoc 1 does not run") {
 		t.Error(err, b.errs)
 	}
 	if err := do(stopAgent, "two", false); err != nil || b.docker.box(w.name) != nil {
@@ -409,10 +410,10 @@ func TestStopAndRemove(t *testing.T) {
 	}
 	<-gone
 	b.cloud.do(func() { b.cloud.leftover = true })
-	if err := do(removeAgent, "one", false); err == nil || !strings.Contains(err.Error(), "2 commits are not pushed") || !strings.Contains(err.Error(), "--force") {
+	if err := do(removeAgent, "one", false); err == nil || !strings.Contains(err.Error(), "Ad hoc 1 (one) has work") || !strings.Contains(err.Error(), "2 commits are not pushed") || !strings.Contains(err.Error(), "--force") {
 		t.Error(err)
 	}
-	if err := do(removeAgent, "one", true); err != nil || b.docker.volumes[w.filesVolume()] == nil {
+	if err := do(removeAgent, "one", true); err != nil || b.docker.volumes[w.filesVolume()] == nil || !strings.Contains(b.errs.String(), "Ad hoc 1 (one) is removed.") {
 		t.Error(err, "the files of the other agent are gone")
 	}
 	if err := do(removeAgent, "two", true); err != nil || len(b.docker.volumes) != 0 || w.about().Lease != "" {

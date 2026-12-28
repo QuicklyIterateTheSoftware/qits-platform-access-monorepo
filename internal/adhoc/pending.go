@@ -37,11 +37,11 @@ func pendingTitle(want placed) string {
 	case want.ID == "":
 		return "A new agent starts in workspace " + want.Workspace
 	case want.Platform:
-		return "Opening " + want.Name + " on " + cmp.Or(machine(want.Host), "the platform")
+		return "Opening " + want.called() + " on " + cmp.Or(machine(want.Host), "the platform")
 	case want.Running:
-		return "Opening " + want.Name
+		return "Opening " + want.called()
 	}
-	return want.Name + " starts again"
+	return want.called() + " starts again"
 }
 
 // says is what happens now.
@@ -127,7 +127,7 @@ func (p *pending) picture(width, height int) string {
 	default:
 		title := p.title
 		if p.at.Name != "" {
-			title = p.at.Name + " starts in workspace " + p.at.Workspace
+			title = p.at.called() + " starts in workspace " + p.at.Workspace
 		}
 		add("\x1b[1m", title)
 		add("", "")

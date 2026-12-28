@@ -428,7 +428,7 @@ func (a *agent) ended(ctx context.Context) {
 	if c.w != nil {
 		c.tellEnd(ctx, c.at)
 	}
-	a.head.news = c.at.Name + " has ended "
+	a.head.news = c.at.called() + " has ended "
 	if c.term.failure != nil {
 		a.head.news = safetext.Line(c.term.failure.Error()) + " "
 	}

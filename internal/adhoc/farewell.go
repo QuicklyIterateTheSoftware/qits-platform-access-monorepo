@@ -56,13 +56,13 @@ func (a *agent) part(ctx context.Context, line int) {
 		a.head.news = "The platform ends its own agents "
 		return
 	case c.w == nil || c.w.id != one.Workspace:
-		a.head.news = one.Name + " can only be removed on " + machine(one.Host) + " "
+		a.head.news = one.called() + " can only be removed on " + machine(one.Host) + " "
 		return
 	}
 	last := len(c.agents) == 1
 	c.parting, a.head.news = one.ID, "checking … "
 	go func(w *workspace, from source) {
-		q := &question{of: one, w: w, from: from, last: last, text: "Remove " + one.Name + " with its checkout and conversation"}
+		q := &question{of: one, w: w, from: from, last: last, text: "Remove " + one.full() + " with its checkout and conversation"}
 		if last {
 			q.text += ", and workspace " + one.Workspace + " with it"
 		}
@@ -108,7 +108,7 @@ func (c *crew) past(e *errand) bool {
 // unassign frees the items of an agent that is gone, so that another one can
 // take them.
 func (s source) unassign(ctx context.Context, of placed) error {
-	name := of.Name
+	name := of.called()
 	open, err := s.unverified(ctx, of.ID)
 	if err != nil {
 		return failure.Failedf("%s is removed, but its work items are still assigned to it: %v", name, err)
@@ -153,9 +153,9 @@ func (a *agent) reply(ctx context.Context, t token) {
 	if !stop && !remove {
 		return
 	}
-	a.head.news = "removing " + q.of.Name + " … "
+	a.head.news = "removing " + q.of.called() + " … "
 	if stop {
-		a.head.news = "stopping " + q.of.Name + " … "
+		a.head.news = "stopping " + q.of.called() + " … "
 	}
 	c.deletes = remove
 	at := deleting
@@ -190,7 +190,7 @@ func (a *agent) reply(ctx context.Context, t token) {
 			case codeBusy:
 				why = "something of it still runs in the background."
 			}
-			out.ask, out.err = &question{of: q.of, w: q.w, from: q.from, last: q.last, lost: true, text: q.of.Name + " is not removed: " + why}, nil
+			out.ask, out.err = &question{of: q.of, w: q.w, from: q.from, last: q.last, lost: true, text: q.of.full() + " is not removed: " + why}, nil
 		}
 		if !stop {
 			c.partings <- out
@@ -245,11 +245,11 @@ func (a *agent) parted(ctx context.Context, p parted) (over bool) {
 		c.look(ctx)
 		return false
 	case p.again:
-		a.head.news = p.of.Name + " was started again, and goes on "
+		a.head.news = p.of.called() + " was started again, and goes on "
 		c.look(ctx)
 		return false
 	case p.stopped: // when it is the one that is shown, its terminal ends too
-		a.head.news = p.of.Name + " is stopped "
+		a.head.news = p.of.called() + " is stopped "
 		if c.at.ID == p.of.ID {
 			if !c.others() {
 				c.over = true
@@ -272,7 +272,7 @@ func (a *agent) parted(ctx context.Context, p parted) (over bool) {
 		}
 	}
 	a.gather(c.all, false)
-	a.head.news = p.of.Name + " is removed "
+	a.head.news = p.of.called() + " is removed "
 	if p.items != nil {
 		a.head.news = safetext.Line(p.items.Error()) + " "
 		if len(c.places) == 0 { // qits closes
