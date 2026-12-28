@@ -63,8 +63,16 @@ below need.
 
 **A new computer** reaches the private services through a link: on a connected device open Network access,
 Add device, "Show a link", and open that link in the new computer's browser. Turn on the WireGuard config
-it gives, then `qits login`. After `qits network-access up` the companion does that work, and the WireGuard
-connection may go. A new person gets such a link with `qits users invite`.
+it gives. A new person gets such a link with `qits users invite`. Then, for the CLI:
+
+    # "download qits" on the page of the link; that works until about 15 minutes after the computer joined
+    mkdir -p ~/.local/bin && mv ~/Downloads/qits ~/.local/bin/ && chmod +x ~/.local/bin/qits   # a folder on your PATH
+    QITS_DOMAIN=<your platform's domain> qits login   # the first sign-in needs the name; later `qits login` does
+
+- **Linux on x86-64 only.** A Mac gets the private network and the browser, but no CLI. Windows needs WSL;
+  whether names resolve in WSL through a WireGuard that runs on Windows is not tested.
+- **`qits network-access up`** can take over from the WireGuard connection, which may go then. It registers a
+  device and takes an admin or desk role. Everybody else stays on the WireGuard config.
 
 The help of each says which files it changes. `--dry-run` of `registry-login` shows the changes first.
 
