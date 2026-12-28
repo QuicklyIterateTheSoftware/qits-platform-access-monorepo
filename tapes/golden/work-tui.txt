@@ -29,9 +29,9 @@
    │   delete                Delete a work item, its children and their comment threads. The audit log keeps t │
    │   design                The HTML designs of an epic's or a ticket's refinement: the documents a person se │
    │   details               One work item: its fields, its description, its comment thread, its children, and │
-   │   dispatch              Put an agent on an epic or a ticket: the Dispatch and Run the next phase buttons  │
    │   dossier               The dossier of an epic or a ticket: Markdown pages in reading order, for what the │
    │   list                  A project's work items, every archetype, in the service's order: id (qualified),  │
+   │   orphaned              List a project's orphaned work: the items assigned to a user or an agent that is  │
 .  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                                  │
    └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
    $ qits work
