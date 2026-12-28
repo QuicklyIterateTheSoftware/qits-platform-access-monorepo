@@ -7393,9 +7393,9 @@
     "work": {
      "summary": "Work items of every archetype - epics, tickets, features, tasks and issues - and their comment threads.",
      "notes": [
-      "list shows a project's items, details shows one with its comments and children, create files one, update edits its fields, replace writes its whole state, transition reshapes it into another archetype, status moves it along its lifecycle, block and unblock flag that its phase cannot go on, rank moves it above or below a sibling, delete removes it, dispatch puts an agent on it, and comment writes to its thread.",
+      "list shows a project's items, details shows one with its comments and children, create files one, update edits its fields, replace writes its whole state, transition reshapes it into another archetype, status moves it along its lifecycle, block and unblock flag that its phase cannot go on, rank moves it above or below a sibling, delete removes it, and comment writes to its thread.",
       "An epic's or a ticket's dossier (dossier), its refinement room itself (refinement: open, show, discard) and the HTML designs of a refinement (design) are here too.",
-      "An item can need other items: \"needs\" names each one and the status it must reach, such as qits-1897 at VERIFIED. It can also need a release request ({\"releaseRequest\":\"qits-ci-service-rr-12\"}, met at FINALIZED), a branch ({\"repository\":\"qits-ci-service\",\"branch\":\"ticket/qits-12\"}, met when it is live) and a date ({\"at\":\"2026-12-25T11:34:00Z\"}, with its zone, met when it has passed). An item, a request or a branch may be of another project; name a branch's with \"project\". An item whose needs are not all met is not dispatched from REFINED or READY_FOR_DEV. Its holder is told when the last one is met. A need whose request was withdrawn or whose branch was dropped can no longer be met: it is shown so, the holder and the desk are told, and it still holds the item. create and update write the whole list, like tags.",
+      "An item can need other items: \"needs\" names each one and the status it must reach, such as qits-1897 at VERIFIED. It can also need a release request ({\"releaseRequest\":\"qits-ci-service-rr-12\"}, met at FINALIZED), a branch ({\"repository\":\"qits-ci-service\",\"branch\":\"ticket/qits-12\"}, met when it is live) and a date ({\"at\":\"2026-12-25T11:34:00Z\"}, with its zone, met when it has passed). An item, a request or a branch may be of another project; name a branch's with \"project\". The queue gives out no item at REFINED or READY_FOR_DEV whose needs are not all met. Its holder is told when the last one is met. A need whose request was withdrawn or whose branch was dropped can no longer be met: it is shown so, the holder and the desk are told, and it still holds the item. create and update write the whole list, like tags.",
       "An item that waits for a person needs an issue: file the issue about the item first, then need it at RESOLVED. An issue made OBSOLETE can no longer be met.",
       "A write reads its payload, a JSON document, on stdin. With nothing on stdin (a terminal, or empty) it sends nothing and prints the payload's JSON schema instead.",
       "Every archetype has a lifecycle: REPORTED, REFINED, READY_FOR_DEV, IMPLEMENTING, IMPLEMENTED, VERIFYING, VERIFIED, DONE, and DROPPED for work a decision was taken not to do, with an outcome saying why (status names them). Features and tasks walk the same nine words as epics and tickets. A SKIP transition lets READY_FOR_DEV move straight to IMPLEMENTED, bypassing IMPLEMENTING, and IMPLEMENTED move straight to VERIFIED, bypassing VERIFYING. IMPLEMENTING only moves forward or drops; it never moves back. `status` names the moves open from where an item stands.",
@@ -9801,81 +9801,6 @@
      }
     },
     {
-     "command": "work dispatch",
-     "summary": "Put an agent on an epic or a ticket: the Dispatch and Run the next phase buttons of the item's page.",
-     "notes": [
-      "--mode FLOW runs the phase the item's status starts and every phase after it, until a status starts none. --mode PHASE runs that one phase, then stops. A machine at REFINED waits for a person or an admin agent to move it to READY_FOR_DEV, unless it is the platform's delivery desk and the project qits lets it start refined items, which holds for the items of every project (`qits projects delivery --project qits` shows whether it may).",
-      "It prints the item, the mode, the phase started, the agent's branch and the assignee.",
-      "Pressing takes qits:admin, qits:admin-agent, or the platform's delivery desk, which names the rule it presses under; a plain agent is answered HTTP 403.",
-      "The service refuses a status that starts no phase, a feature or a task, a blocked item, an item at REFINED or READY_FOR_DEV whose needs are not all met, or a project with no wrapper (HTTP 409), and says why.",
-      "Refusals: 400 a mode it does not know, 403 your roles, 404 an item it does not know, 409 an item no phase can start from."
-     ],
-     "examples": [
-      "qits work --entity qits-100 dispatch --mode flow",
-      "qits work dispatch --entity qits-100 --mode PHASE -o json",
-      "qits work --entity qits-100 dispatch --mode FLOW --rule backlog-order"
-     ],
-     "operationId": "dispatchWork",
-     "method": "POST",
-     "path": "/projects/api/work/{qualifiedId}/dispatch",
-     "roles": [
-      "qits:admin",
-      "qits:admin-agent",
-      "qits:desk",
-      "qits:desk-admin"
-     ],
-     "args": [
-      {
-       "key": "body.mode",
-       "in": "body",
-       "name": "mode",
-       "options": [
-        "--mode"
-       ],
-       "type": "string",
-       "description": "FLOW (every phase from here on) or PHASE (the next one only), in any case.",
-       "enum": [
-        "FLOW",
-        "PHASE"
-       ],
-       "required": true
-      },
-      {
-       "key": "body.rule",
-       "in": "body",
-       "name": "rule",
-       "options": [
-        "--rule"
-       ],
-       "type": "string",
-       "description": "The delivery desk's rule the press is made under (backlog-order, start-refined, resume-orphaned; the older backlog-newest-first is still accepted). Required for the desk; the service ignores it for anyone else."
-      },
-      {
-       "key": "qualifiedId",
-       "in": "path",
-       "name": "qualifiedId",
-       "options": [
-        "--entity"
-       ],
-       "type": "string",
-       "description": "The work item: its qualified id (qits-100) or its id.",
-       "required": true
-      }
-     ],
-     "bodyType": "application/json",
-     "bodyRequired": true,
-     "answerType": "application/json",
-     "output": {
-      "columns": [
-       "dispatch.qualifiedId",
-       "dispatch.mode",
-       "dispatch.phase",
-       "dispatch.branch",
-       "dispatch.assignee"
-      ]
-     }
-    },
-    {
      "command": "work dossier assets",
      "summary": "List the figures an epic's dossier shows, by label: id, kind, label, how many pages name it, when it was inlined and its Markdown line.",
      "notes": [
@@ -11572,7 +11497,7 @@
         "type": "string"
        },
        "tags": {
-        "description": "The work's tags, on every archetype, the whole set: RESERVED_FOR_HUMAN marks work an agent cannot complete — a person does it and moves its status by hand, and no agent is dispatched onto it (say why in the description). CONDITION marks a condition other work waits for, not work of its own (say what closes it in the description); no agent is dispatched onto it. Editable at every status, outside every scope freeze; an empty array or null clears them. An unknown tag is a 400 naming the legal ones. A transition never changes them.",
+        "description": "The work's tags, on every archetype, the whole set: RESERVED_FOR_HUMAN marks work an agent cannot complete — a person does it and moves its status by hand, and no agent works on it (say why in the description). CONDITION marks a condition other work waits for, not work of its own (say what closes it in the description); no agent works on it. Editable at every status, outside every scope freeze; an empty array or null clears them. An unknown tag is a 400 naming the legal ones. A transition never changes them.",
         "items": {
          "enum": [
           "RESERVED_FOR_HUMAN",

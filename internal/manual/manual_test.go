@@ -73,7 +73,7 @@ func TestGuide(t *testing.T) {
 	for args, want := range map[string]string{
 		"guide --list --for desk":   "Give --list or --for, not both.",
 		"guide --list --hash-only":  "Give --list or --hash-only, not both.",
-		"guide --for me":            "--for must be one of workstation, agent, project-agent, desk, refinement, adhoc, not 'me'.",
+		"guide --for me":            "--for must be one of workstation, project-agent, desk, refinement, adhoc, not 'me'.",
 		"guide --projects-url x --": "--projects-url is gone",
 	} {
 		if _, _, err := run(t, env, "", strings.Fields(args)...); err == nil || !strings.HasPrefix(err.Error(), want) {

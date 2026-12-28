@@ -33,7 +33,7 @@ type placed struct {
 	Phase     string    // on the way there
 	Problem   string    // why its harness or its workspace did not start
 	Activity  string    // of its harness: IDLE, BUSY, WAITING or ENDED
-	Unheard   bool      // a message for it was not heard yet
+	Unheard   bool      // a message for it was not heard yet, though the person did not block them
 	Daemon    string    // the version of its workspace's daemon, "" when none is connected
 	Image     string    // the version that a new lease of its workspace gets now
 	Outdated  bool      // the daemon is connected, and older than that
@@ -137,7 +137,7 @@ func placedOf(v *answer.Value, err error) (placed, error) {
 			}
 		}
 	}
-	at.Unheard, at.Admin = v.Text("messageUnheard") == "true", v.True("admin")
+	at.Unheard, at.Admin = v.Text("messageUnheard") == "true" && v.Text("messageHeldReason") != "NOTIFICATIONS_BLOCKED", v.True("admin")
 	at.Daemon, at.Image, at.Outdated = line("workspace.daemonVersion"), line("workspace.imageVersion"), v.True("workspace.daemonOutdated")
 	at.Waiting, _ = time.Parse(time.RFC3339, v.Text("waitingSince"))
 	for _, item := range v.Items("workItems") {

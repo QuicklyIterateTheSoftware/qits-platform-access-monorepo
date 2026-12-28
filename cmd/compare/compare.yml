@@ -248,10 +248,6 @@ allowed:
     is: 'mcp: only (Go|Java) has state: string.*'
     why: Go's schema names the allowed values
     ticket: qits-4497
-  - command: work dispatch
-    is: 'mcp: only (Go|Java) has mode: string.*'
-    why: Go's schema names the allowed values
-    ticket: qits-4511
   - command: work dossier inline
     is: '(mcp: only (Go|Java) has kind: string.*|exit: Go 2 after nothing «Invalid value for option .--kind.*)'
     why: Go's schema names the allowed values, and Go refuses others itself

@@ -10,13 +10,13 @@ A test holds the verdicts and their numbers to the commands `qits` has.
 
 | Verdict | Meaning | Commands |
 |---|---|---|
-| generated | One operation. Its options are parameters or body fields, and the JSON passes through. | 333 |
+| generated | One operation. Its options are parameters or body fields, and the JSON passes through. | 332 |
 | hand-written | Needs logic, a local file, a program, a terminal, a secret on stdout, or more than a plain stream. | 89 |
 | hand-written, "until ..." | Generated once the service has the named change. S: a parameter, a name beside an id, or a returned field (0). M: one new combined operation (2). L: more (2). Or its spec only lacks the command (2). | 6 |
 | change S, M, L | Not there yet: generated once the service has the named change. | 10 |
 | planned | Not there yet: will be hand-written. | 2 |
 
-`qits` has 428 commands, 12 more are planned, and 17 [left it](#commands-that-leave-qits).
+`qits` has 427 commands, 12 more are planned, and 17 [left it](#commands-that-leave-qits).
 
 The verdict judges `-o json`. Tables may get plainer. "Table only" marks a change that just keeps a fact in the table.
 
@@ -162,7 +162,6 @@ A project's image store (qits-5210): PNG, JPEG, GIF and WebP up to 5 MiB, readab
 | `work unblock` | `POST /projects/api/work/{qualifiedId}/blocked` | fixed body value blocked=false | none | no | - | write | generated | one operation with a fixed body value |
 | `work branch give-up` | `POST /projects/api/work/{qualifiedId}/given-up-branches` | - | none | no | - | write | generated | - |
 | `work delete` | `DELETE /projects/api/work/{qualifiedId}` | - | none | no | text output is a fixed sentence | write | generated | - |
-| `work dispatch` | `POST /projects/api/work/{qualifiedId}/dispatch` | `--mode` is FLOW or PHASE in any case (the service takes any case) | none | no | table: the ENTITY column shows the option, not the answer | write | generated | - |
 | `work comment create` | `POST /projects/api/work/{qualifiedId}/comments` | - | json, schema when empty | no | table: author shown as "`<x>`'s agent" | write | generated | - |
 | `work comment update` | `PATCH /projects/api/work/{qualifiedId}/comments/{commentId}` | `--comment` is commentId; merge-patch content type | json, schema when empty | no | table: author | write | generated | - |
 | `work comment delete` | `DELETE /projects/api/work/{qualifiedId}/comments/{commentId}` | `--comment` is commentId | none | no | - | write | generated | - |
@@ -248,7 +247,7 @@ A project's image store (qits-5210): PNG, JPEG, GIF and WebP up to 5 MiB, readab
 | `release-request comments resolve` | `PUT /release/api/repositories/{repoId}/release-requests/{requestId}/threads/{threadId}/resolved` | `--request` alone, or `--repository` alone: its only open request; fixed body value resolved=true | none | no | - | write | generated | as update |
 | `release-request comments unresolve` | `PUT /release/api/repositories/{repoId}/release-requests/{requestId}/threads/{threadId}/resolved` | `--request` alone, or `--repository` alone: its only open request; fixed body value resolved=false | none | no | - | write | generated | as update |
 | `release-request steps` | `GET /release/api/projects/{projectId}/steps` | - | none | no | - | read | generated | the service takes the project's name, and the states in any case; `internal/testcount` adds the TESTS column to its table |
-| `release-request step` | `GET /release/api/projects/{projectId}/steps/{stepRunId}`; `GET /release/api/repositories/-/release-requests/-/steps/{stepRunId}/log` (repeated) | step id is positional; `--logs`, `--follow`; `--follow` excludes `-o json` | none | with `--logs`: a field log `{source, text, cut}` joined from all pages is added | table: more than plain columns; the test count and the names of the failed tests; a failed step prints its last 20 lines; stderr note when that log cannot be read; `--follow` is refused in MCP | read | hand-written | reads log pages in a loop, polls and removes repeated lines with `--follow`, shows a tail that depends on the state |
+| `release-request step` | `GET /release/api/projects/{projectId}/steps/{stepRunId}`; `GET /release/api/repositories/-/release-requests/-/steps/{stepRunId}/log` (repeated) | step id is positional; `--logs`, `--follow`; `--follow` excludes `-o json` | none | with `--logs`: a field log `{source, text, cut}` joined from all pages is added | table: more than plain columns; the test count and the names of the failed tests; a failed step prints its last 20 lines; stderr note when that log cannot be read; without an answer or with HTTP 5xx `--follow` asks again for up to 5 minutes, with a stderr note at the start and the end, and then exits 1; `--follow` is refused in MCP | read | hand-written | reads log pages in a loop, polls and removes repeated lines with `--follow`, shows a tail that depends on the state |
 | `release-request report` | `GET /release/api/repositories/{repoId}/release-requests/{requestId}/test-report`; `GET /release/api/repositories/{repoId}/release-requests/{requestId}/test-report/tests` (failed tests, `--tests`, `--test` with a text); `GET /release/api/repositories/{repoId}/release-requests/{requestId}/test-report/tests/{position}` (`--test`); `GET …/{requestId}/test-report/changed-coverage` (a line, `--coverage`); `GET …/{requestId}/changes/contracts` (a line, `--contracts`); `GET …/{requestId}` (how the build ended, when no test failed) | `--request` alone, or `--repository` alone: its only open request; `--test` is a position or a text, and excludes `--tests`, `--status` and `--text`; `--coverage` and `--contracts` exclude each other and all of these | none | no | table: more than plain columns; `--test` exits with 1 for no test, several tests or no report; read again once when a newer report came in between; the two lines wait at most 5 s, and stderr says which could not be read | read | hand-written | puts several answers together, compares the numbers, and finds one test by a text |
 | `release-request cancel-step` | `POST /release/api/repositories/{repoId}/release-requests/{requestId}/steps/{stepRunId}/cancel` | step id is positional; the repository and request are not named | none | no | - | write | generated | both are `-`: the step's own |
 | `release-request rerun-step` | `POST /release/api/repositories/{repoId}/release-requests/{requestId}/steps/{stepRunId}/rerun` | step id is positional; the repository and request are not named | none | no | - | write | generated | both are `-`: the step's own |
