@@ -9936,14 +9936,15 @@
     },
     {
      "command": "work queue set",
-     "summary": "Turn the queue off, on or to the trial, and set how many items a worker gets and when the next worker comes.",
+     "summary": "Turn the queue off, on or to the trial, and set how many items a worker gets, when the next worker comes and which harnesses new workers run.",
      "notes": [
       "It counts from the next pass on, within half a minute. A lower number takes no item from anybody.",
       "Needs qits:admin, qits:admin-agent or the platform's desk (HTTP 403 otherwise)."
      ],
      "examples": [
       "qits work queue set --mode DRY",
-      "qits work queue set --per-worker 10 --new-worker-at 5"
+      "qits work queue set --per-worker 10 --new-worker-at 5",
+      "qits work queue set --harnesses CLAUDE,AGY"
      ],
      "operationId": "setWorkQueue",
      "method": "PATCH",
@@ -9954,6 +9955,22 @@
       "qits:desk-admin"
      ],
      "args": [
+      {
+       "key": "body.harnesses",
+       "in": "body",
+       "name": "harnesses",
+       "options": [
+        "--harnesses"
+       ],
+       "type": "array",
+       "items": "string",
+       "description": "The harnesses of new workers, in the order of their turns: at least one, none twice. Living workers keep theirs.",
+       "enum": [
+        "CLAUDE",
+        "KIMI",
+        "AGY"
+       ]
+      },
       {
        "key": "body.mode",
        "in": "body",
@@ -11232,7 +11249,7 @@
      "summary": "Create a worker of the platform by hand.",
      "notes": [
       "Needs qits:admin, qits:admin-agent or the platform's desk (HTTP 403 otherwise).",
-      "HTTP 409: WORKERS_OFF, NO_SPACE_AVAILABLE or WORKER_NOT_FILLED, with the reason."
+      "HTTP 409: WORKERS_OFF, NO_SPACE_AVAILABLE, WORKER_NOT_FILLED or NO_HARNESS_USABLE, with the reason."
      ],
      "examples": [
       "qits workers create"
