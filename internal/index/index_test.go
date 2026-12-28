@@ -31,6 +31,20 @@ func TestShippedIndex(t *testing.T) {
 	}
 }
 
+// By force, qits-projects takes up to 40 s to say what the worker left, longer
+// than the default waits (qits-5552).
+func TestTheEndOfAWorkerHasAMinute(t *testing.T) {
+	idx, err := Shipped()
+	if err != nil {
+		t.Fatal(err)
+	}
+	projects := idx.Services[indexOf(idx.Services, "projects")]
+	end := projects.command(t, "workers end")
+	if got := end.Timeout(); got != time.Minute {
+		t.Errorf("it waits %s", got)
+	}
+}
+
 func spec(t *testing.T, service string) Part {
 	t.Helper()
 	raw, err := os.ReadFile("testdata/" + service + ".yml")
