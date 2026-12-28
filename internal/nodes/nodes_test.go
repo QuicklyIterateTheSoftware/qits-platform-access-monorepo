@@ -65,7 +65,7 @@ func TestResources(t *testing.T) {
 		rows = append(rows, strings.Join(strings.Fields(row), " "))
 	}
 	want := []string{
-		"NODE STATE AGE MEM USED FOR CONTAINERS CPU BUSY MOUNT USED SIZE AVAIL",
+		"NODE STATE AGE MEM USED CONTAINERS CPU BUSY MOUNT USED SIZE AVAIL",
 		"laptop current 5s 3.0/8.0 GiB 5.0/6.0 GiB 12.5% of 4 / 0 B 100.0 GiB 50.0 GiB",
 		`laptop current 5s 3.0/8.0 GiB 5.0/6.0 GiB 12.5% of 4 /a\u001B[2J 1.0 MiB 1.0 MiB 0 B`,
 		"laptop current 5s 3.0/8.0 GiB 5.0/6.0 GiB 12.5% of 4 /home - - -",
