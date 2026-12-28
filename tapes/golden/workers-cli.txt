@@ -118,7 +118,6 @@
     qits workers end --worker <id> --force --reason 'It does not answer.'
 
 ==== $ qits workers end --worker 00000000-0000-4000-8000-000000000002 --reason "It is not needed." (exit 0)
-  $ qits workers end --worker 00000000-0000-4000-8000-000000000002 --reason "It is not needed."
   {
     "id" : "00000000-0000-4000-8000-000000000002",
     "name" : "worker-1",
