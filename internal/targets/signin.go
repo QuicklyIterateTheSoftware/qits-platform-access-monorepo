@@ -3,6 +3,7 @@ package targets
 import (
 	"bufio"
 	"context"
+	"errors"
 	"fmt"
 	"net/http"
 	"slices"
@@ -19,6 +20,10 @@ import (
 
 // poll is the wait between two looks at a sign-in or a login check.
 var poll = 2 * time.Second
+
+// clock measures --timeout and an outage. It is not the call's clock, which is
+// for a time that is shown: that one stands still in a tape.
+var clock = time.Now
 
 var signIn = handwritten.Command{Command: signInText, Behaves: handwritten.Browser, Run: runSignIn}
 
@@ -44,7 +49,7 @@ func runSignIn(ctx context.Context, call *handwritten.Call) error {
 	if err != nil {
 		return err
 	}
-	return (&attempt{call: call, target: given, harness: harness, renew: renew}).run(ctx, running, code, limit)
+	return (&attempt{call: call, target: given, harness: harness, renew: renew, outage: outage{call: call}}).run(ctx, running, code, limit)
 }
 
 // timeout is --timeout.
@@ -66,6 +71,7 @@ type attempt struct {
 	renew                 bool     // sign in again although the login is there
 	seen                  []string // what was printed already
 	lastDetail            string   // last non-terminal progress line printed
+	outage                outage
 }
 
 func (l *attempt) ask(ctx context.Context, method, path string, body any) (*answer.Value, error) {
@@ -86,8 +92,15 @@ func (l *attempt) run(ctx context.Context, running, code string, limit time.Dura
 	if l.renew && l.harness == "claude" {
 		fmt.Fprintln(l.call.Out, "The claude login is shared: this one sign-in renews it for every target.")
 	}
-	deadline := time.Now().Add(limit)
+	deadline := clock().Add(limit)
 	at := func(id string) string { return answer.Path("/sign-ins/{}", id) }
+	send := func(id, code string) (*answer.Value, error) {
+		now, err := l.ask(ctx, http.MethodPost, at(id)+"/code", map[string]any{"code": code})
+		if err != nil && ctx.Err() == nil && platform.Transient(err) {
+			return nil, failure.Failedf("%v\nIt is not known whether the code arrived. Resume with `%s`.", err, l.resume(id))
+		}
+		return now, l.gone(err)
+	}
 	var now *answer.Value
 	if running == "" {
 		body := map[string]any{"harness": l.harness}
@@ -99,7 +112,7 @@ func (l *attempt) run(ctx context.Context, running, code string, limit time.Dura
 		now, err = l.ask(ctx, http.MethodGet, at(running), nil)
 		// A sign-in that has ended takes no code: its state is the answer.
 		if err == nil && code != "" && !ended(now.Text("state")) {
-			now, err = l.ask(ctx, http.MethodPost, at(running)+"/code", map[string]any{"code": code})
+			now, err = send(running, code)
 		}
 	}
 	in := bufio.NewReader(l.call.In)
@@ -124,22 +137,49 @@ func (l *attempt) run(ctx context.Context, running, code string, limit time.Dura
 			fmt.Fprintln(l.call.Out, "Paste the code the browser shows:")
 			typed, _ := in.ReadString('\n')
 			if code = strings.TrimSpace(typed); code == "" {
-				return failure.Failedf("No code given. Resume with `qits targets sign-in --target %s --sign-in %s --code <code>`.",
-					safetext.Line(l.target), safetext.Line(running))
+				return failure.Failedf("No code given. Resume with `%s --code <code>`.", l.resume(running))
 			}
-			now, err = l.ask(ctx, http.MethodPost, at(running)+"/code", map[string]any{"code": code})
+			now, err = send(running, code)
 			continue
-		case !time.Now().Before(deadline):
+		case !clock().Before(deadline):
 			// It ends by itself when this does not reach the service.
 			_, _ = l.ask(ctx, http.MethodDelete, at(running), nil)
+			if l.outage.last != nil {
+				return failure.Failedf("The state of the sign-in for %s is not known now: qits-system did not answer until --timeout (%s) was over. Its last known state is %s. The last error:\n%v",
+					l.name, l.call.Text("timeout"), now.Cell("state"), l.outage.last)
+			}
 			return failure.Failedf("Sign-in for %s is still %s after %s.", l.name, now.Cell("state"), l.call.Text("timeout"))
 		}
 		if err := sleep(ctx, poll); err != nil {
 			return err
 		}
-		now, err = l.ask(ctx, http.MethodGet, at(running), nil)
+		next, failed := l.ask(ctx, http.MethodGet, at(running), nil)
+		if err = l.gone(l.outage.polled(ctx, failed)); failed == nil {
+			now = next // else the last good answer is kept
+		}
 	}
 	return err
+}
+
+// resume is the command that goes on with the sign-in.
+func (l *attempt) resume(id string) string {
+	command := fmt.Sprintf("qits targets sign-in --target %s --sign-in %s", safetext.Line(l.target), safetext.Line(id))
+	if l.harness != "claude" {
+		command += " --harness " + safetext.Line(l.harness)
+	}
+	return command
+}
+
+// gone explains the 404 for a sign-in that was there before.
+func (l *attempt) gone(err error) error {
+	var refused *failure.Error
+	if !errors.As(err, &refused) || refused.Status != http.StatusNotFound {
+		return err
+	}
+	said := *refused
+	said.Message += fmt.Sprintf("\nThe sign-in was there before: qits-system loses its sign-ins when it restarts. `qits targets login-check --target %s` shows whether the login is there. "+
+		"A new sign-in may be refused until the runner has ended the old one, at most 10 minutes after its start.", safetext.Line(l.target))
+	return &said
 }
 
 // ended says whether a sign-in in this state changes no more.
@@ -159,9 +199,15 @@ func (l *attempt) say(field string, now *answer.Value, sentence string) {
 func (l *attempt) wait(ctx context.Context, deadline time.Time) error {
 	for {
 		t, err := l.ask(ctx, http.MethodGet, "", nil)
-		switch state := harnessState(t, l.harness); {
-		case err != nil:
+		if err := l.outage.polled(ctx, err); err != nil {
 			return err
+		}
+		late := !clock().Before(deadline)
+		switch state := harnessState(t, l.harness); {
+		case err != nil && late:
+			return failure.Failedf("The sign-in for %s succeeded, but it is not known whether the target reads signed in: qits-system did not answer until --timeout (%s) was over. The last error:\n%v",
+				l.name, l.call.Text("timeout"), err)
+		case err != nil:
 		case state == "PRESENT":
 			if l.renew && l.harness == "claude" {
 				fmt.Fprintf(l.call.Out, "The shared claude login is renewed (signed in on %s).\n", l.name)
@@ -169,7 +215,7 @@ func (l *attempt) wait(ctx context.Context, deadline time.Time) error {
 				fmt.Fprintf(l.call.Out, "%s is signed in.\n", l.name)
 			}
 			return nil
-		case !time.Now().Before(deadline):
+		case late:
 			return failure.Failedf("Target %s is still %s after %s.", l.name, state, l.call.Text("timeout"))
 		}
 		if err := sleep(ctx, poll); err != nil {
