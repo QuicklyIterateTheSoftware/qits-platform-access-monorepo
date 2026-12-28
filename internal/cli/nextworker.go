@@ -62,7 +62,7 @@ func comes(queue, next *answer.Value) string {
 	case harness == "":
 		return "none. " + why
 	case why != "":
-		return name + ", but it cannot come now. " + why
+		return name + ", but not yet. " + why
 	case left == 1:
 		return name + ", after 1 more item is finished"
 	case left > 1:
