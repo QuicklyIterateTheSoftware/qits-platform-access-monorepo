@@ -3490,7 +3490,7 @@
      "command": "network-access upload-limit",
      "summary": "Limit what the nodes behind one internet address upload to the platform together, so that one big upload does not cut off the others on that line.",
      "notes": [
-      "It counts for each internet address behind which qits-gateway has heard two nodes or more. A node that is alone behind its address has no limit. The first MB of each connection is free.",
+      "It counts for each internet address behind which qits-gateway has heard two nodes or more. A node that is alone behind its address has no limit. Every byte counts, but the first 16 KiB of a connection never wait.",
       "The gateway has it within seconds, without a restart, and connections stay. With --seconds it ends by itself, also when the platform cannot be reached then.",
       "While it brakes, qits-gateway logs `upload limit` every 5 s with the address, the nodes and what each sent: `qits observe query --filter 'body~\"upload limit\"' --since 10m`.",
       "`qits network-access edge` shows the limit in force.",
@@ -5774,7 +5774,7 @@
      "command": "nodes shares upload-limit",
      "summary": "Limit what the nodes behind one internet address upload together into the shared network of a node, so that one big upload does not cut off the others on that line.",
      "notes": [
-      "It counts for each internet address behind which the node that shares has heard two nodes or more. A node that is alone behind its address has no limit. The first MB of each connection is free.",
+      "It counts for each internet address behind which the node that shares has heard two nodes or more. A node that is alone behind its address has no limit. Every byte counts, but the first 16 KiB of a connection never wait.",
       "The relay has it within seconds, without a restart, and connections stay. With --seconds it ends by itself.",
       "While it brakes, the relay on the node that shares logs `upload limit` every 5 s with the address, the nodes and what each sent.",
       "The way over qits-gateway has a limit of its own: `qits network-access upload-limit`. Two limits on one line add up."
