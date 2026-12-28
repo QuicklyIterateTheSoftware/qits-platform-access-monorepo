@@ -8,9 +8,9 @@
    │   checkout              A workstation clone of a wrapper, every submodule on its own main: `sync` fast-fo │
    │   checkout-daemon       Holds a local checkout at what a repository released, and keeps it there: the roo │
    │   deployments           The deployer, qits-deployments.                                                   │
+   │   devices               Phones and WireGuard clients in the network of the project nodes: add, list and r │
    │   dns                   The platform's DNS records in qits-dns: every name with what it answers in the pu │
    │   docker-credential     Docker's credential helper for the platform's registry. Docker runs it, through t │
-   │   egress                Outbound access through qits-egress. grants reads the routes a repository has dec │
 .  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                                  │
    └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
    $ qits
@@ -61,10 +61,11 @@
    ┌ output ─────────────────────────────────────────────────────────────────────────────────────────── exit 0 ┐
    │ SLUG                               DECLARED DEFAULT  VERSION  RULES  LAST USED AT  REMOVAL TICKET         │
    │ toggles-smoke                      no                0        1      -             -                      │
+   │ workspaces-agy-terms-accepted      no                0        1      -             -                      │
    │ workspaces-fill-from-mirror        no                0        1      -             -                      │
    │ workspaces-tokens-without-project  no                0        1      -             -                      │
    │                                                                                                           │
-  (8 more rows like this)
+  (7 more rows like this)
    └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
 
 ==== type q (exit 0)

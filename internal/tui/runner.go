@@ -40,10 +40,14 @@ type runner struct {
 	lists sync.WaitGroup // the commands that list values
 	over  context.Context
 	leave context.CancelFunc // ends the lists, and lets no new one start
+	limit time.Duration      // of a list
+
+	still func(do func() error) error // runs do while no sign-in is being refreshed
+	stops sync.WaitGroup              // the stopped commands that did not end in time
 }
 
-func newRunner(program func() string, changed func()) *runner {
-	r := &runner{program: program, changed: changed}
+func newRunner(program func() string, changed func(), still func(do func() error) error) *runner {
+	r := &runner{program: program, changed: changed, still: still, limit: listLimit}
 	r.over, r.leave = context.WithCancel(context.Background())
 	return r
 }
@@ -92,8 +96,8 @@ func (r *runner) start(args []string, streams bool, stdin string, width int) {
 		_ = next.command.Wait() // the state says how it ended
 		next.mu.Lock()
 		next.title = ending(next.command.ProcessState, next.stopped)
+		close(next.ended) // under mu, so that halt does not change the title after it
 		next.mu.Unlock()
-		close(next.ended)
 		r.changed()
 	}()
 }
@@ -109,42 +113,64 @@ func ending(state *os.ProcessState, stopped bool) string {
 	return fmt.Sprintf("exit %d", state.ExitCode())
 }
 
-func (r *runner) running() bool {
-	if r.now == nil {
-		return false
-	}
+func (r *runner) running() bool { return r.now != nil && !over(r.now.ended) }
+
+func over(ended <-chan struct{}) bool {
 	select {
-	case <-r.now.ended:
-		return false
-	default:
+	case <-ended:
 		return true
+	default:
+		return false
 	}
 }
 
-// stop ends the command and what it started.
+// halt marks the run as stopped. false: it has ended, or is being stopped.
+func (r *run) halt() bool {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.stopped || over(r.ended) {
+		return false
+	}
+	r.stopped, r.title = true, "stopping"
+	return true
+}
+
+// stop ends the command and what it started. It returns after grace at the
+// latest: a command that is refreshing a sign-in goes on until that is done.
 func (r *runner) stop() {
-	if !r.running() {
+	now := r.now
+	if now == nil || !now.halt() {
 		return
 	}
-	r.now.mu.Lock()
-	r.now.stopped = true
-	r.now.mu.Unlock()
-	group := -r.now.command.Process.Pid
-	_ = syscall.Kill(group, syscall.SIGTERM)
+	group := now.command.Process.Pid
+	_ = syscall.Kill(-group, syscall.SIGTERM)
 	select {
-	case <-r.now.ended:
+	case <-now.ended:
 	case <-time.After(grace):
-		_ = syscall.Kill(group, syscall.SIGKILL)
-		<-r.now.ended
+		go r.kill(group, now.ended)
+		r.stops.Go(func() { <-now.ended }) // not for kill: another process may hold the lock
 	}
 }
 
-// end is for the end of the TUI: it ends all that runs. A list gets no SIGKILL.
-// It may be refreshing the session, and a refresh that is cut short signs the
-// person out. Such a list ends by itself after that.
+// kill is the only place that sends SIGKILL. The process may be refreshing a
+// sign-in, and a refresh that is cut short signs the person out. So it waits for
+// every refresh, and sends nothing when the group has ended by then.
+func (r *runner) kill(group int, ended <-chan struct{}) {
+	_ = r.still(func() error {
+		if over(ended) {
+			return nil
+		}
+		return syscall.Kill(-group, syscall.SIGKILL)
+	})
+}
+
+// end is for the end of the TUI: it ends all that runs. It waits for a stopped
+// command, for nobody else would send it the SIGKILL. A list gets none, as it may
+// be refreshing the session. It ends by itself after that.
 func (r *runner) end() {
 	r.leave()
 	r.stop()
+	r.stops.Wait()
 	ended := make(chan struct{})
 	go func() {
 		r.lists.Wait()
@@ -194,7 +220,7 @@ func (r *run) Write(output []byte) (int, error) {
 
 // list runs a command that lists values, and returns what it prints.
 func (r *runner) list(args []string) (string, error) {
-	ctx, cancel := context.WithTimeout(context.Background(), listLimit)
+	ctx, cancel := context.WithTimeout(context.Background(), r.limit)
 	defer cancel()
 	if err := r.over.Err(); err != nil {
 		return "", err
@@ -205,9 +231,11 @@ func (r *runner) list(args []string) (string, error) {
 	if err := c.Start(); err != nil {
 		return "", err
 	}
-	late := context.AfterFunc(ctx, func() { _ = syscall.Kill(-c.Process.Pid, syscall.SIGKILL) })
+	ended := make(chan struct{})
+	late := context.AfterFunc(ctx, func() { r.kill(c.Process.Pid, ended) })
 	left := context.AfterFunc(r.over, func() { _ = syscall.Kill(-c.Process.Pid, syscall.SIGTERM) })
 	err := c.Wait()
+	close(ended)
 	left()
 	switch {
 	case !late():

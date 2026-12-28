@@ -3,6 +3,7 @@ package adhoc
 import (
 	"context"
 	"errors"
+	"io"
 	"maps"
 	"os"
 	"slices"
@@ -12,6 +13,7 @@ import (
 	"testing"
 	"time"
 
+	"charm.land/cvt"
 	"github.com/coder/websocket"
 
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/command"
@@ -130,6 +132,7 @@ type person struct {
 	ours, theirs *os.File
 	mu           sync.Mutex
 	seen         strings.Builder
+	now          *cvt.Emulator // what is on the terminal now
 }
 
 func newPerson(t *testing.T, b *bench) *person {
@@ -138,8 +141,16 @@ func newPerson(t *testing.T, b *bench) *person {
 	if err != nil {
 		t.Fatal(err)
 	}
-	p := &person{ours: ours, theirs: theirs}
-	t.Cleanup(func() { ours.Close(); theirs.Close() })
+	p := &person{ours: ours, theirs: theirs, now: cvt.NewEmulator(100, 30)}
+	t.Cleanup(func() {
+		// Close wakes no reader. The line does, and once our end is closed, so
+		// does that at the other end. Else each keeps an emulator of 4 MB.
+		ours.Close()
+		_, _ = theirs.WriteString("\n")
+		theirs.Close()
+	})
+	t.Cleanup(func() { p.now.Close() })
+	go func() { _, _ = io.Copy(io.Discard, p.now) }() // it answers questions, and waits until that is read
 	go func() {
 		buffer := make([]byte, 4096)
 		for {
@@ -149,6 +160,7 @@ func newPerson(t *testing.T, b *bench) *person {
 			}
 			p.mu.Lock()
 			p.seen.Write(buffer[:n])
+			_, _ = p.now.Write(buffer[:n])
 			p.mu.Unlock()
 		}
 	}()
@@ -160,6 +172,31 @@ func (p *person) sees(text string) bool {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	return strings.Contains(p.seen.String(), text)
+}
+
+// shows says that the text is on the terminal now. sees looks through all that
+// was ever there.
+func (p *person) shows(text string) bool {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	return strings.Contains(p.now.String(), text)
+}
+
+// showsStopped says that the list has the agent as a stopped one now.
+func (p *person) showsStopped(name string) bool {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	return slices.ContainsFunc(strings.Split(p.now.String(), "\n"), func(row string) bool {
+		return strings.Contains(row, name) && strings.Contains(row, "stopped")
+	})
+}
+
+// shuts presses Esc, and waits until the text is gone. A lone \x1b and a key
+// right after it would be one: this is Esc as the kitty protocol has it.
+func (p *person) shuts(t *testing.T, text string) {
+	t.Helper()
+	p.types("\x1b[27u")
+	eventually(t, "that it is closed: "+text, func() bool { return !p.shows(text) })
 }
 
 func (p *person) types(text string) { _, _ = p.ours.WriteString(text) }

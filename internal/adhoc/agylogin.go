@@ -216,12 +216,10 @@ func (w *workspace) egressAgyPlaceholder(ctx context.Context) []byte {
 	if err != nil || !said.True("held") || !said.True("usable") {
 		return nil
 	}
-	authMethod := strings.TrimSpace(said.Text("authMethod"))
-	if authMethod == "" {
-		authMethod = "consumer"
-	}
+	// Never what qits-egress says of the real login: agy 1.6.4 starts signed out with any other
+	// method in a file that holds only the token (qits-5626).
 	doc := map[string]any{
-		"auth_method": authMethod,
+		"auth_method": "consumer",
 		"token": map[string]any{
 			"access_token":  agyEgressPlaceholder,
 			"refresh_token": agyEgressPlaceholder,

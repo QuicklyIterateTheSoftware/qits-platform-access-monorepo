@@ -39,10 +39,10 @@ func TestTheListsOfARun(t *testing.T) {
 	eventually(t, "the requests", func() bool { return p.sees("a-repo · why") })
 	p.types("\x1b[B\x1b[A\x1b[6~\x1b[5~\x1b[F\x1b[H ")
 	eventually(t, "the id for the harness", func() bool { return strings.HasSuffix(typed(), "qits-rr-7 ") })
+	p.forget()
 	p.types("\x1b[<0;30;1M\x1b[<0;30;1m\x1b[<65;5;2M\x1b[<0;5;20M\x1b[<32;5;1M\x1b[<0;5;20m")
-	time.Sleep(50 * time.Millisecond)
-	p.types("\x1b") // it closes the list that the click opened
-	time.Sleep(100 * time.Millisecond)
+	eventually(t, "the list again", func() bool { return p.shows("a-repo · why") })
+	p.shuts(t, "a-repo · why")
 	p.types("x")
 	eventually(t, "the key", func() bool { return strings.HasSuffix(typed(), "qits-rr-7 x") })
 

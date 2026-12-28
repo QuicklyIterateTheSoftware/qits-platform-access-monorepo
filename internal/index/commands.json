@@ -1,26 +1,26 @@
 {
  "format": 4,
- "madeAt": "2026-12-28T07:55:36Z",
+ "madeAt": "2026-12-28T09:44:25Z",
  "services": [
   {
    "service": "certificates",
    "specVersion": "0",
    "etag": "\"1ae7efa21f440f169bf824034c1af382525b0a9833a9c4664f76d91bc884da71\"",
-   "madeAt": "2026-12-28T07:55:36Z",
+   "madeAt": "2026-12-28T09:44:25Z",
    "commands": []
   },
   {
    "service": "database",
    "specVersion": "1",
    "etag": "\"9ffeae3b22b4ca6e4d2c18fe2c43d0760e02676461f4ce8a742f8ee9de9cfd34\"",
-   "madeAt": "2026-12-28T07:55:36Z",
+   "madeAt": "2026-12-28T09:44:25Z",
    "commands": []
   },
   {
    "service": "deployments",
    "specVersion": "2026.1219.215302",
    "etag": "\"f97e01268b80610b84d271522bacf2dbde33f00b8cb479d7b2ee470db4a4f2b3\"",
-   "madeAt": "2026-12-28T07:55:36Z",
+   "madeAt": "2026-12-28T09:44:25Z",
    "groups": {
     "deployments": {
      "summary": "The deployer, qits-deployments.",
@@ -1225,7 +1225,7 @@
    "service": "dns",
    "specVersion": "1",
    "etag": "\"5e92df90e0cce7f3dd03fdbfb1f959cceb3685c9cb57a9365b35daa9f69590e1\"",
-   "madeAt": "2026-12-28T07:55:36Z",
+   "madeAt": "2026-12-28T09:44:25Z",
    "groups": {
     "dns": {
      "summary": "The platform's DNS records in qits-dns: every name with what it answers in the public zone and in its two views, and the shadow report of what it would change.",
@@ -1290,14 +1290,14 @@
    "service": "egress",
    "specVersion": "0",
    "etag": "\"52331aa3912aae249deb9ccf06b2c5aa1105207ac5c61c549d52cb352edab9a3\"",
-   "madeAt": "2026-12-28T07:55:36Z",
+   "madeAt": "2026-12-28T09:44:25Z",
    "commands": []
   },
   {
    "service": "events",
    "specVersion": "2026.1208.151428",
    "etag": "\"723a2614385d6a777ec5436e77344d85d9e1d61d930d54e2ee341667c97403c3\"",
-   "madeAt": "2026-12-28T07:55:36Z",
+   "madeAt": "2026-12-28T09:44:25Z",
    "commands": [
     {
      "command": "events names",
@@ -1366,8 +1366,8 @@
   {
    "service": "githost",
    "specVersion": "2026.1026.181411",
-   "etag": "\"09a7f67f5083731183a979a9c3ebfe43dab27dd182cfe45123639506a67bd5d2\"",
-   "madeAt": "2026-12-28T07:55:36Z",
+   "etag": "\"e46985ddc631da4e58602678494bfd8a9306572b07ec9c6d7f2185ca8e43a602\"",
+   "madeAt": "2026-12-28T09:44:25Z",
    "groups": {
     "repositories": {
      "summary": "The repositories of one project: list shows them, create stands a new one up, archive retires one, delete removes an archived one (or one with no history) for good, reconcile brings the rows in line with the wrapper.",
@@ -2309,7 +2309,7 @@
    "service": "idp",
    "specVersion": "2026.1209.162656",
    "etag": "\"f96cfebdfffcf0691228f101b7e1a72cfba571df674a6ca803488a8595f15627\"",
-   "madeAt": "2026-12-28T07:55:36Z",
+   "madeAt": "2026-12-28T09:44:25Z",
    "groups": {
     "remembered-devices": {
      "summary": "Your remembered browsers at the idp: the browsers that sign back in without a password. list shows them, and revoke forgets one and ends every session it opened.",
@@ -2586,7 +2586,7 @@
    "service": "maintenance",
    "specVersion": "2026.1216.170033",
    "etag": "\"8e209d7db455d81067ad6e8ee2b2be52a43452766cd073cfd6f47fca9bde756e\"",
-   "madeAt": "2026-12-28T07:55:36Z",
+   "madeAt": "2026-12-28T09:44:25Z",
    "groups": {
     "maintenance": {
      "summary": "Jobs of qits-maintenance.",
@@ -3287,8 +3287,8 @@
   {
    "service": "network-access",
    "specVersion": "0",
-   "etag": "\"c0611ce925d060ec0f9c2f191eaa4deaa52583820a7443f8278140006467d3e6\"",
-   "madeAt": "2026-12-28T07:55:36Z",
+   "etag": "\"552078f8b19cf7633b2cb2b0765348c1843eed7d84659652390abb097e19b548\"",
+   "madeAt": "2026-12-28T11:54:25Z",
    "groups": {
     "network-access": {
      "summary": "Reach the platform's private apps from this workstation: `up` runs the network-access companion in Docker, a WireGuard tunnel to the platform's WireGuard gateway (qits-gateway) with a proxy on 127.0.0.1:47813, and from then on every qits command, and a browser too, dials the platform's hosts through it.",
@@ -3416,7 +3416,9 @@
        "dnsAddress",
        "mtu",
        "domain",
-       "announcedAt"
+       "announcedAt",
+       "uploadLimit.mbit",
+       "uploadLimit.until"
       ]
      }
     },
@@ -3483,15 +3485,99 @@
        "config"
       ]
      }
+    },
+    {
+     "command": "network-access upload-limit",
+     "summary": "Limit what the nodes behind one internet address upload to the platform together, so that one big upload does not cut off the others on that line.",
+     "notes": [
+      "It counts for each internet address behind which qits-gateway has heard two nodes or more. A node that is alone behind its address has no limit. The first MB of each connection is free.",
+      "The gateway has it within seconds, without a restart, and connections stay. With --seconds it ends by itself, also when the platform cannot be reached then.",
+      "While it brakes, qits-gateway logs `upload limit` every 5 s with the address, the nodes and what each sent: `qits observe query --filter 'body~\"upload limit\"' --since 10m`.",
+      "`qits network-access edge` shows the limit in force.",
+      "HTTP 404: no row for that application. HTTP 400: a number out of bounds."
+     ],
+     "examples": [
+      "qits network-access upload-limit qits-gateway --mbit 60 --seconds 600",
+      "qits network-access upload-limit qits-gateway --mbit 60",
+      "qits network-access upload-limit qits-gateway --mbit 0"
+     ],
+     "operationId": "putUploadLimit",
+     "method": "PUT",
+     "path": "/network-access/api/private-edges/{application}/upload-limit",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:desk-admin"
+     ],
+     "args": [
+      {
+       "key": "application",
+       "in": "path",
+       "name": "application",
+       "position": 1,
+       "type": "string",
+       "description": "The edge's application, as `edge` names it.",
+       "required": true
+      },
+      {
+       "key": "body.mbit",
+       "in": "body",
+       "name": "mbit",
+       "options": [
+        "--mbit"
+       ],
+       "type": "integer",
+       "description": "The limit in Mbit/s, 10 to 10000. 0 is no limit.",
+       "minimum": -2147483648,
+       "maximum": 2147483647,
+       "required": true
+      },
+      {
+       "key": "body.seconds",
+       "in": "body",
+       "name": "seconds",
+       "options": [
+        "--seconds"
+       ],
+       "type": "integer",
+       "description": "How long it is there, up to a day, for example for a measurement. Without it the limit stays.",
+       "minimum": -2147483648,
+       "maximum": 2147483647
+      }
+     ],
+     "bodyType": "application/json",
+     "bodyRequired": true,
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "application",
+       "publicAddress",
+       "uploadLimit.mbit",
+       "uploadLimit.until"
+      ]
+     }
     }
    ]
   },
   {
    "service": "nodes",
    "specVersion": "0",
-   "etag": "\"92a26f2d8740c544894ffe6bb86f976915b62241805fe5c4866a3d5c8cb9c1ba\"",
-   "madeAt": "2026-12-28T07:55:36Z",
+   "etag": "\"0703e02160f3ac79632926b6bec136550a70416a8d9e4dddbf51b07323449847\"",
+   "madeAt": "2026-12-28T09:44:25Z",
    "groups": {
+    "devices": {
+     "summary": "Phones and WireGuard clients in the network of the project nodes: add, list and remove them. Not used yet: they connect once an admin opens the entrance.",
+     "notes": [
+      "A person has their own devices; qits:admin, qits:admin-agent and qits:desk-admin have all. Other agents have none.",
+      "`qits network-access peers` lists the devices of the network before this one, where all devices still are."
+     ]
+    },
+    "devices entrance": {
+     "summary": "The one node that devices call, off by default.",
+     "notes": [
+      "Everybody who is signed in may see it. To set it needs qits:admin, qits:admin-agent or qits:desk-admin."
+     ]
+    },
     "nodes": {
      "summary": "The machines of the network of the project nodes: list them, invite or remove one, and set its ports, public addresses and memory.",
      "notes": [
@@ -3546,6 +3632,311 @@
     }
    },
    "commands": [
+    {
+     "command": "devices add",
+     "summary": "Add a phone or a WireGuard client by its public key.",
+     "notes": [
+      "Make the keys on the device: `wg genkey | tee private.key | wg pubkey`. Give the public one here, and the private one to nobody.",
+      "The key of a removed device is refused for ever: make a new one.",
+      "One owner can have 20 devices. Removed ones do not count.",
+      "`qits devices config` then prints its WireGuard config, once the entrance is on."
+     ],
+     "examples": [
+      "qits devices add --name macbook --public-key 'bm9kZS1rZXktb2YtYm94LTAwMDAwMDAwMDAwMDAwMDA='"
+     ],
+     "operationId": "createDevice",
+     "method": "POST",
+     "path": "/nodes/api/devices",
+     "args": [
+      {
+       "key": "body.name",
+       "in": "body",
+       "name": "name",
+       "options": [
+        "--name"
+       ],
+       "type": "string",
+       "description": "Lower-case letters, digits and inner hyphens. Each owner has a name once.",
+       "required": true
+      },
+      {
+       "key": "body.owner",
+       "in": "body",
+       "name": "owner",
+       "options": [
+        "--owner"
+       ],
+       "type": "string",
+       "description": "Whose it is, the subject at the idp. Left out: the caller's. Only an admin may name another one, and a service has to."
+      },
+      {
+       "key": "body.publicKey",
+       "in": "body",
+       "name": "publicKey",
+       "options": [
+        "--public-key"
+       ],
+       "type": "string",
+       "description": "Its WireGuard public key, base64. The device makes the pair and keeps the private one.",
+       "required": true
+      }
+     ],
+     "bodyType": "application/json",
+     "bodyRequired": true,
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "id",
+       "name",
+       "owner",
+       "address",
+       "managed",
+       "lastSeenAt",
+       "createdAt",
+       "removedAt",
+       "publicKey"
+      ]
+     }
+    },
+    {
+     "command": "devices config",
+     "summary": "Print the WireGuard config of a device, without its private key.",
+     "notes": [
+      "Put the device's private key in the place of <PRIVATE_KEY>. The platform does not know it.",
+      "While the tunnel is on, all names are asked through it. Without the line DNS, the names of the platform work only where the router lets them through.",
+      "It is refused while the entrance is off: see `qits devices entrance show`."
+     ],
+     "examples": [
+      "qits devices config 3f2a9c1e-0000-4000-8000-000000000001 > qits.conf"
+     ],
+     "operationId": "getDeviceConnection",
+     "method": "GET",
+     "path": "/nodes/api/devices/{device}/connection",
+     "args": [
+      {
+       "key": "device",
+       "in": "path",
+       "name": "device",
+       "position": 1,
+       "type": "string",
+       "description": "Its id, a UUID.",
+       "required": true,
+       "label": "device id",
+       "completes": "devices list"
+      }
+     ],
+     "answerType": "application/json",
+     "output": {
+      "text": "config"
+     }
+    },
+    {
+     "command": "devices entrance off",
+     "summary": "Let no device in any more: all of them lose their connection. They stay registered.",
+     "examples": [
+      "qits devices entrance off"
+     ],
+     "operationId": "deleteDeviceEntrance",
+     "method": "DELETE",
+     "path": "/nodes/api/device-entrance",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:desk-admin"
+     ]
+    },
+    {
+     "command": "devices entrance set",
+     "summary": "Let devices in at a node with a public address that shares a network with DNS.",
+     "notes": [
+      "The agent of the node has to know devices. One from before lets none in.",
+      "The configs of all devices name this node. To take another one, switch it off first: every device then needs a new config."
+     ],
+     "examples": [
+      "qits devices entrance set --node buildbox"
+     ],
+     "operationId": "putDeviceEntrance",
+     "method": "PUT",
+     "path": "/nodes/api/device-entrance",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:desk-admin"
+     ],
+     "args": [
+      {
+       "key": "body.node",
+       "in": "body",
+       "name": "node",
+       "options": [
+        "--node"
+       ],
+       "type": "string",
+       "description": "The node's target, by its name in qits-system or its id.",
+       "required": true,
+       "completes": "nodes list"
+      }
+     ],
+     "bodyType": "application/json",
+     "bodyRequired": true,
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "node.target",
+       "endpoint",
+       "publicKey",
+       "setAt",
+       "setBy",
+       "problem"
+      ]
+     }
+    },
+    {
+     "command": "devices entrance show",
+     "summary": "Show which node devices call, or that the entrance is off.",
+     "examples": [
+      "qits devices entrance show"
+     ],
+     "operationId": "getDeviceEntrance",
+     "method": "GET",
+     "path": "/nodes/api/device-entrance",
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "node.target",
+       "endpoint",
+       "publicKey",
+       "setAt",
+       "setBy",
+       "problem"
+      ]
+     }
+    },
+    {
+     "command": "devices list",
+     "summary": "List your phones and WireGuard clients in the network of the nodes. An admin sees everybody's.",
+     "examples": [
+      "qits devices list",
+      "qits devices list --owner me --removed"
+     ],
+     "operationId": "listDevices",
+     "method": "GET",
+     "path": "/nodes/api/devices",
+     "args": [
+      {
+       "key": "owner",
+       "in": "query",
+       "name": "owner",
+       "options": [
+        "--owner"
+       ],
+       "type": "string",
+       "description": "Only those of this owner: me, or a subject at the idp. Nobody but an admin sees those of others."
+      },
+      {
+       "key": "removed",
+       "in": "query",
+       "name": "removed",
+       "options": [
+        "--removed"
+       ],
+       "type": "boolean",
+       "description": "Also those that were removed."
+      }
+     ],
+     "answerType": "application/json",
+     "output": {
+      "rows": "devices",
+      "columns": [
+       "id",
+       "name",
+       "owner",
+       "address",
+       "managed",
+       "lastSeenAt",
+       "createdAt",
+       "removedAt",
+       "publicKey"
+      ]
+     }
+    },
+    {
+     "command": "devices remove",
+     "summary": "Remove a device: its connection ends at once, and its key never gets in again.",
+     "notes": [
+      "To bring it back, add it with a new key."
+     ],
+     "examples": [
+      "qits devices remove 3f2a9c1e-0000-4000-8000-000000000001"
+     ],
+     "operationId": "removeDevice",
+     "method": "DELETE",
+     "path": "/nodes/api/devices/{device}",
+     "args": [
+      {
+       "key": "device",
+       "in": "path",
+       "name": "device",
+       "position": 1,
+       "type": "string",
+       "description": "Its id, a UUID.",
+       "required": true,
+       "label": "device id",
+       "completes": "devices list"
+      }
+     ],
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "id",
+       "name",
+       "owner",
+       "address",
+       "managed",
+       "lastSeenAt",
+       "createdAt",
+       "removedAt",
+       "publicKey"
+      ]
+     }
+    },
+    {
+     "command": "devices show",
+     "summary": "Show one device, also a removed one.",
+     "examples": [
+      "qits devices show 3f2a9c1e-0000-4000-8000-000000000001"
+     ],
+     "operationId": "getDevice",
+     "method": "GET",
+     "path": "/nodes/api/devices/{device}",
+     "args": [
+      {
+       "key": "device",
+       "in": "path",
+       "name": "device",
+       "position": 1,
+       "type": "string",
+       "description": "Its id, a UUID.",
+       "required": true,
+       "label": "device id",
+       "completes": "devices list"
+      }
+     ],
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "id",
+       "name",
+       "owner",
+       "address",
+       "managed",
+       "lastSeenAt",
+       "createdAt",
+       "removedAt",
+       "publicKey"
+      ]
+     }
+    },
     {
      "command": "nodes address",
      "summary": "Set the public addresses of a node. A node with one is a gateway, through which the others reach each other.",
@@ -5934,7 +6325,7 @@
    "service": "observability",
    "specVersion": "2026.1210.140655",
    "etag": "\"418dae3146aff190639cc25d19b3e47adebf96d898af3a392706b0eff783e9e6\"",
-   "madeAt": "2026-12-28T07:55:36Z",
+   "madeAt": "2026-12-28T09:44:25Z",
    "groups": {
     "observe issues": {
      "summary": "Stored error issues: every ERROR log of a platform service, folded by its fingerprint into one issue with a count, hourly counts, versions and a sample stack trace.",
@@ -6571,7 +6962,7 @@
    "service": "onboarding",
    "specVersion": "1",
    "etag": "\"8e724389d2c99b5e6f823e270ef28c59cfc84459624841c98d8f7fabedf2e3e6\"",
-   "madeAt": "2026-12-28T07:55:36Z",
+   "madeAt": "2026-12-28T09:44:25Z",
    "groups": {
     "onboarding tokens": {
      "summary": "The one-time onboarding tokens: mint one, list them, revoke one that is still active."
@@ -6759,7 +7150,7 @@
    "service": "orchestrator",
    "specVersion": "2026.1121.75621",
    "etag": "\"26fe0039705265ab7831edc8ac9fe3fa983c9dc85118507ce8958729ef9e50fe\"",
-   "madeAt": "2026-12-28T07:55:36Z",
+   "madeAt": "2026-12-28T09:44:25Z",
    "commands": [
     {
      "command": "orchestrator processes",
@@ -11380,7 +11771,7 @@
    "service": "registry",
    "specVersion": "2026.1207.43722",
    "etag": "\"55615e0efdfcfdff226f42b58df87e85ddd3a7e42f3bf0b913e02b2687e74273\"",
-   "madeAt": "2026-12-28T07:55:36Z",
+   "madeAt": "2026-12-28T09:44:25Z",
    "groups": {
     "artifacts": {
      "summary": "The platform's artifacts store, qits-artifacts."
@@ -11907,8 +12298,8 @@
   {
    "service": "release",
    "specVersion": "planned",
-   "etag": "\"139c09534ac35529c1fdbaf51d45c3c6810ee4f60c8dc5ddae5a114f2dfc0a5a\"",
-   "madeAt": "2026-12-28T07:55:36Z",
+   "etag": "\"dc182aeccb972dd9ac4167ac3ddd396780a7a02813403f31cebf3604ed09da95\"",
+   "madeAt": "2026-12-28T09:44:25Z",
    "groups": {
     "parity": {
      "summary": "CLI/landing feature parity: the operations one of the two mirrored apps (qits-platform-access-monorepo and qits-landing-app) makes and the other does not.",
@@ -15019,14 +15410,14 @@
    "service": "stt",
    "specVersion": "2026.812.171728",
    "etag": "\"d17e53562e4bf9c5e7c62b2af27190308da8814b0a9f40df50674b904e67f6c6\"",
-   "madeAt": "2026-12-28T07:55:36Z",
+   "madeAt": "2026-12-28T09:44:25Z",
    "commands": []
   },
   {
    "service": "system",
    "specVersion": "2026.1217.114945",
-   "etag": "\"dbae3e28fbf6a7e0ff1a953e8aed7d36e63ea9f00be2923975622f17f0fbb016\"",
-   "madeAt": "2026-12-28T07:55:36Z",
+   "etag": "\"c8f43be54c457c0fa9c10a8ce42e5f4e0bc2f68d7f127777f438b94eb577f9b2\"",
+   "madeAt": "2026-12-28T09:44:25Z",
    "groups": {
     "swarm": {
      "summary": "The platform's own docker swarm, read by qits-system: its nodes, services, configs and secrets, and the containers, images, networks and volumes of one node.",
@@ -15101,7 +15492,7 @@
     "targets mirror-image": {
      "summary": "Pin one target's node mirror to an image of its own, instead of the version the service pins for every target. `set` names the image; `clear` returns the target to the service pin. A connected runner is told before the command answers: it pulls the image and then replaces the mirror container once, on the same volumes. A target with no runner connected takes it at its runner's next hello. `qits targets show` shows the effective pin: its version, its image and its source, TARGET for the target's own image and SERVICE for the service pin.",
      "notes": [
-      "The image must be a tag of a node mirror's repository at the service pin's registry: <registry>/qits/qits-mirror-node:<tag> (the Java mirror) or <registry>/qits/qits-mirror-node-go:<tag> (the Go one)."
+      "The image must be a tag of the node mirror's repository at the service pin's registry: <registry>/qits/qits-mirror-node-go:<tag>."
      ]
     },
     "targets runner-image": {
@@ -17172,7 +17563,7 @@
         "--image"
        ],
        "type": "string",
-       "description": "A full image reference of a node mirror's repository, <registry>/qits/qits-mirror-node:<tag> (the Java mirror) or <registry>/qits/qits-mirror-node-go:<tag> (the Go one). A digest, another registry or another repository is refused",
+       "description": "A full image reference of the Go node mirror's repository, <registry>/qits/qits-mirror-node-go:<tag>. A digest, another registry or another repository is refused, the Java mirror's included",
        "required": true
       },
       {
@@ -18167,7 +18558,7 @@
    "service": "toggles",
    "specVersion": "0",
    "etag": "\"98908c80c722c66f3423dd6639a8c66e946ac7758f8dda710daccaacb6200cae\"",
-   "madeAt": "2026-12-28T07:55:36Z",
+   "madeAt": "2026-12-28T09:44:25Z",
    "groups": {
     "toggles": {
      "summary": "The platform's feature toggles in qits-toggles: list them, show one with its ordered rules, and replace a toggle's rules.",
@@ -18350,8 +18741,8 @@
   {
    "service": "workspaces",
    "specVersion": "0",
-   "etag": "\"11fe14f0a6db9f249d1cec13a16100ab2105ccd8b9d31baae135481367b829fe\"",
-   "madeAt": "2026-12-28T07:55:36Z",
+   "etag": "\"4cc8e1848554846d0089517a483c03990f69b2cfa71f3f7ae65f7f6d006b7456\"",
+   "madeAt": "2026-12-28T09:44:25Z",
    "groups": {
     "agents": {
      "summary": "The platform's agents: list them, show one, prompt, interrupt, stop or restart it, read its sessions, its chat and its worktree, attach to its terminal, keep its prompt draft, and discard it.",

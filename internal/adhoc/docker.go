@@ -210,6 +210,10 @@ func (e *engine) stop(ctx context.Context, name string) error {
 	return err
 }
 
+func (e *engine) rename(ctx context.Context, name, to string) error {
+	return e.call(ctx, http.MethodPost, "/containers/"+name+"/rename?name="+to, nil, nil)
+}
+
 // remove removes the container, never its named volumes.
 func (e *engine) remove(ctx context.Context, name string) error {
 	err := e.call(ctx, http.MethodDelete, "/containers/"+name+"?force=true", nil, nil)

@@ -24,7 +24,7 @@ func fast(t *testing.T, idle time.Duration) {
 
 func follow(t *testing.T, address, until string, args ...string) (commandtest.Outcome, bool) {
 	t.Helper()
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
 	defer cancel()
 	var out, errs commandtest.Text
 	seen := make(chan bool, 1)
@@ -71,7 +71,7 @@ func socketsWith(t *testing.T, options *websocket.AcceptOptions, serve ...func(c
 const record = `{"kind":"log","record":{"epochNanos":1767323045006000000,"severityNumber":17,"serviceName":"s","body":"a\u001b[31mb","traceId":"0123456789"}}`
 
 func TestTheSocketComesBack(t *testing.T) {
-	fast(t, 5*time.Second)
+	fast(t, stream.Idle)
 	time.Local = time.UTC
 	var filters commandtest.Text
 	say := func(ctx context.Context, c *websocket.Conn, texts ...string) {
@@ -116,7 +116,7 @@ func TestTheSocketComesBack(t *testing.T) {
 }
 
 func TestTheFiltersAreRefused(t *testing.T) {
-	fast(t, time.Second)
+	fast(t, stream.Idle)
 	address := sockets(t, func(ctx context.Context, c *websocket.Conn) {
 		_, _, _ = c.Read(ctx)
 		_ = c.Write(ctx, websocket.MessageText, []byte(`{"error":"no such field"}`))

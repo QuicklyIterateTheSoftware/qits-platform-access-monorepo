@@ -103,7 +103,9 @@ func TestTheTokenIsPrintedOnce(t *testing.T) {
 	s := testkit.NewServices(t, "POST /system/api/targets", answer, "POST "+path+"/registration-token", answer)
 	for _, line := range []string{"create --name box", "rotate-token --target box"} {
 		if got := run(s, line); got.Exit != 0 || got.Out != "curl SECRET | sh\n" || strings.Contains(got.Err, "SECRET") ||
-			!strings.HasPrefix(got.Err, "Install line for target box ("+id+"): shown only this once.") {
+			!strings.HasPrefix(got.Err, "Install line for target box ("+id+"): shown only this once.") ||
+			!strings.Contains(got.Err, "`qits nodes invite --node box --outside`") || !strings.Contains(got.Err, "`qits nodes shares use --node box`") ||
+			!strings.Contains(got.Err, "The line is good for 24 hours. After that, or when it is lost, `qits targets rotate-token --target box` makes a new one.") {
 			t.Errorf("%+v", got)
 		}
 		if got := run(s, line+" -o json"); strings.Count(got.Out, "SECRET") != 2 || got.Err != "" {
