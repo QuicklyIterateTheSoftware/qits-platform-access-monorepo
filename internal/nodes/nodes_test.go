@@ -49,7 +49,7 @@ func TestInvite(t *testing.T) {
 func TestResources(t *testing.T) {
 	const resources = "GET /nodes/api/resources"
 	const current = `{"nodeId":"1","target":"laptop","state":"current","receivedAt":"2026-01-01T00:00:00Z","ageSeconds":5,` +
-		`"memory":{"totalBytes":8589934592,"availableBytes":5368709120,"usedBytes":3221225472},"cpu":{"cores":4,"busyPercent":12.5},` +
+		`"memory":{"totalBytes":8589934592,"availableBytes":5368709120,"usedBytes":3221225472},"containerMemory":{"usableBytes":6442450944,"limitsBytes":1073741824,"othersBytes":0,"freeBytes":5368709120},"cpu":{"cores":4,"busyPercent":12.5},` +
 		`"fileSystems":[{"mountPoint":"/","sizeBytes":107374182400,"usedBytes":0,"availableBytes":53687091200},` +
 		`{"mountPoint":"/a\u001b[2J","sizeBytes":1048576,"usedBytes":1048576,"availableBytes":0}],"unmeasurableMountPoints":["/home"]}`
 	const old = `{"nodeId":"2","target":"old","state":"out-of-date","receivedAt":"2026-01-01T00:00:00Z","ageSeconds":120,` +
@@ -65,12 +65,12 @@ func TestResources(t *testing.T) {
 		rows = append(rows, strings.Join(strings.Fields(row), " "))
 	}
 	want := []string{
-		"NODE STATE AGE MEM USED CPU BUSY MOUNT USED SIZE AVAIL",
-		"laptop current 5s 3.0/8.0 GiB 12.5% of 4 / 0 B 100.0 GiB 50.0 GiB",
-		`laptop current 5s 3.0/8.0 GiB 12.5% of 4 /a\u001B[2J 1.0 MiB 1.0 MiB 0 B`,
-		"laptop current 5s 3.0/8.0 GiB 12.5% of 4 /home - - -",
-		"old out-of-date 2m0s 3.0/8.0 GiB - of 8 / 1.0 GiB 100.0 GiB 50.0 GiB",
-		"spare missing - - - - - - -",
+		"NODE STATE AGE MEM USED FOR CONTAINERS CPU BUSY MOUNT USED SIZE AVAIL",
+		"laptop current 5s 3.0/8.0 GiB 5.0/6.0 GiB 12.5% of 4 / 0 B 100.0 GiB 50.0 GiB",
+		`laptop current 5s 3.0/8.0 GiB 5.0/6.0 GiB 12.5% of 4 /a\u001B[2J 1.0 MiB 1.0 MiB 0 B`,
+		"laptop current 5s 3.0/8.0 GiB 5.0/6.0 GiB 12.5% of 4 /home - - -",
+		"old out-of-date 2m0s 3.0/8.0 GiB - - of 8 / 1.0 GiB 100.0 GiB 50.0 GiB",
+		"spare missing - - - - - - - -",
 	}
 	if exit != 0 || errs != "" || !slices.Equal(rows, want) {
 		t.Errorf("exit %d\n%s%s", exit, out, errs)
