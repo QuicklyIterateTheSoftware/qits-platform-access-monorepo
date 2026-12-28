@@ -124,7 +124,7 @@ of the one you chose. The line in the middle is the command you are building. Be
 | `␛` `←` | go back, or leave the filter |
 | `/` | filter the list; until `⏎` or `␛` every letter belongs to the filter |
 | `⌃R` | run the command |
-| `⌃C` | stop it |
+| `⌃C` | stop it; one that is refreshing your sign-in ends right after that |
 | `PgUp` `PgDn` | scroll the output |
 | `⌃P` | history: `⏎` runs a command again, `e` puts it back into the picker |
 | `⌃L` | in a list of values: ask the platform again |
