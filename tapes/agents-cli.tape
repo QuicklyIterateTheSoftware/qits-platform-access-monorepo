@@ -16,3 +16,5 @@ state an agent with leftover work
 $ qits agents discard 00000000-0000-4000-8000-0000000000a1
 state no agent with that id
 $ qits agents show 00000000-0000-4000-8000-0000000000a9
+state a resolved workspace slot with an archived agent session
+$ qits agents usage 00000000-0000-4000-8000-0000000000a1

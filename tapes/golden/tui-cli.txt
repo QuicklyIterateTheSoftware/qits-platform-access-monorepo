@@ -4,7 +4,7 @@
                                GRANTED, RUNNING, EXITED, FAILED, ENDING, ENDED.
         --target=<target>    Only the leases on this target, by its name.
         --type=<type>        Only the leases of this slot type. One of:
-                               WORKSPACE, RELEASE, IMAGE_BUILD, ADHOC.
+                               WORKSPACE, RELEASE, IMAGE_BUILD.
     -V, --version            Print version information and exit.
   Commands:
     end   End a lease, then show it.
@@ -63,8 +63,8 @@
   Usage: qits targets [-hV] [-o=table|json] [COMMAND]
   Commands: create, delete, disk-history, docker, greenlight, healthcheck, leases,
     list, login-check, maintenance, mirror-image, recalculate, reset-mirror,
-    rotate-token, runner-image, show, sign-in, swarm-services, update, usage,
-    work-volumes
+    rotate-token, runner-image, show, sign-in, swarm-services, tunnel-pause,
+    update, usage, use-off, work-volumes
   `qits targets --help` says more.
 
 ==== $ echo | qits tui (exit 2)

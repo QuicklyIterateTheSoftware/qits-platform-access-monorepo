@@ -65,3 +65,9 @@
   runnerPin.source   SERVICE
   runnerPin.image    registry.qits.wohlben.eu/qits/qits-system-runner-go:frozen-token-1
 
+==== $ qits targets tunnel-pause --target 00000000-0000-4000-8000-000000000001 --minutes 15 --reason nodes-15 (exit 0)
+  # a target in maintenance
+  $ qits targets tunnel-pause --target 00000000-0000-4000-8000-000000000001 --minutes 15 --reason nodes-15
+  backAt  2026-01-01 00:00:00 UTC
+  cutOff  -
+

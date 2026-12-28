@@ -10,13 +10,13 @@ A test holds the verdicts and their numbers to the commands `qits` has.
 
 | Verdict | Meaning | Commands |
 |---|---|---|
-| generated | One operation. Its options are parameters or body fields, and the JSON passes through. | 290 |
+| generated | One operation. Its options are parameters or body fields, and the JSON passes through. | 325 |
 | hand-written | Needs logic, a local file, a program, a terminal, a secret on stdout, or more than a plain stream. | 91 |
 | hand-written, "until ..." | Generated once the service has the named change. S: a parameter, a name beside an id, or a returned field (0). M: one new combined operation (2). L: more (2). Or its spec only lacks the command (2). | 6 |
 | change S, M, L | Not there yet: generated once the service has the named change. | 10 |
 | planned | Not there yet: will be hand-written. | 2 |
 
-`qits` has 387 commands, 12 more are planned, and 17 [left it](#commands-that-leave-qits).
+`qits` has 422 commands, 12 more are planned, and 17 [left it](#commands-that-leave-qits).
 
 The verdict judges `-o json`. Tables may get plainer. "Table only" marks a change that just keeps a fact in the table.
 
@@ -96,6 +96,10 @@ What follows from generating a command: an unknown name is the service's 404 wit
 | `projects desk prompt` | `POST /projects/api/projects/{projectId}/front-desk/prompt` | the positional words are joined with spaces into body text | none | no | - | write | generated | - |
 | `projects desk answer` | `GET /projects/api/projects/{projectId}/front-desk/last-answer` | - | none | no | table: fields, then the text | read | generated | - |
 | `projects desk triggers` | `GET /projects/api/projects/{projectId}/desk-triggers` | - | none | no | table: event count | read | generated | - |
+| `projects desk conversation cancel` | `DELETE /projects/api/projects/{projectId}/front-desk/conversation` | - | none | no | - | write | generated | - |
+| `projects desk conversation new` | `POST /projects/api/projects/{projectId}/front-desk/conversation` | - | none | no | - | write | generated | - |
+| `projects desk conversation show` | `GET /projects/api/projects/{projectId}/front-desk/conversation` | - | none | no | - | read | generated | - |
+| `projects desk opening` | `GET /projects/api/projects/{projectId}/desk-opening` | - | none | no | - | read | generated | - |
 | `projects agents list` | `GET /projects/api/projects/{projectId}/agents` | - | none | no | - | read | generated | - |
 | `projects agents prompt` | `POST /projects/api/projects/{projectId}/agents/{name}/prompt` | the positional words are joined with spaces into body text | none | no | - | write | generated | - |
 | `projects agents answer` | `GET /projects/api/projects/{projectId}/agents/{name}/last-answer` | - | none | no | table: fields, then the text | read | generated | - |
@@ -248,6 +252,7 @@ A project's image store (qits-5210): PNG, JPEG, GIF and WebP up to 5 MiB, readab
 | `release-request report` | `GET /release/api/repositories/{repoId}/release-requests/{requestId}/test-report`; `GET /release/api/repositories/{repoId}/release-requests/{requestId}/test-report/tests` (failed tests, `--tests`, `--test` with a text); `GET /release/api/repositories/{repoId}/release-requests/{requestId}/test-report/tests/{position}` (`--test`); `GET …/{requestId}/test-report/changed-coverage` (a line, `--coverage`); `GET …/{requestId}/changes/contracts` (a line, `--contracts`); `GET …/{requestId}` (how the build ended, when no test failed) | `--request` alone, or `--repository` alone: its only open request; `--test` is a position or a text, and excludes `--tests`, `--status` and `--text`; `--coverage` and `--contracts` exclude each other and all of these | none | no | table: more than plain columns; `--test` exits with 1 for no test, several tests or no report; read again once when a newer report came in between; the two lines wait at most 5 s, and stderr says which could not be read | read | hand-written | puts several answers together, compares the numbers, and finds one test by a text |
 | `release-request cancel-step` | `POST /release/api/repositories/{repoId}/release-requests/{requestId}/steps/{stepRunId}/cancel` | step id is positional; the repository and request are not named | none | no | - | write | generated | both are `-`: the step's own |
 | `release-request rerun-step` | `POST /release/api/repositories/{repoId}/release-requests/{requestId}/steps/{stepRunId}/rerun` | step id is positional; the repository and request are not named | none | no | - | write | generated | both are `-`: the step's own |
+| `release-request usage` | `GET /release/api/repositories/{repoId}/release-requests/{requestId}/usage` | - | none | no | - | read | generated | - |
 | `release-request preparers` | `GET /release/api/preparers` | - | none | no | - | read | generated | no name in it |
 | `release-request flaky-tests` | `GET /release/api/projects/{projectId}/flaky-tests` | - | none | no | - | read | generated | the service takes the project's name |
 
@@ -464,6 +469,8 @@ The holder is `--agent`, `--desk` (a slug, name or id), else the one the caller'
 | `targets maintenance schedule remove` | `DELETE /system/api/targets/{id}/maintenance/schedules/{scheduleId}` | - | none | 204: json prints nothing | - | write | generated | the service takes the name |
 | `targets runner-image set` | `PUT /system/api/targets/{id}/runner-image` | `--image` is body runnerImage | none | no | - | write | generated | the service takes the name |
 | `targets runner-image clear` | `DELETE /system/api/targets/{id}/runner-image` | - | none | no | - | write | generated | the service takes the name |
+| `targets tunnel-pause` | `POST /system/api/targets/{id}/tunnel-pause` | - | none | no | - | write | generated | - |
+| `targets use-off` | `POST /system/api/targets/{id}/use-off` | - | none | no | - | write | generated | - |
 
 ## nodes
 
@@ -489,6 +496,33 @@ The service answers at nodes.<domain>, not below qits.<domain>.
 | `nodes suggestions dismiss` | `POST /nodes/api/suggestions/{suggestion}/dismiss` | - | none | no | - | write | generated | - |
 | `nodes update show` | `GET /nodes/api/agent-rollout` | - | none | no | - | read | generated | - |
 | `nodes update retry` | `POST /nodes/api/agent-rollout/retry` | - | none | no | - | write | generated | - |
+| `nodes cleanups list` | `GET /nodes/api/cleanups` | - | none | no | - | read | generated | - |
+| `nodes cleanups show` | `GET /nodes/api/nodes/{node}/cleanup` | - | none | no | - | read | generated | - |
+| `nodes containers give-up` | `DELETE /nodes/api/containers/{container}` | - | none | no; nothing at a 204 | - | write | generated | - |
+| `nodes containers list` | `GET /nodes/api/containers` | - | none | no | - | read | generated | - |
+| `nodes containers logs` | `GET /nodes/api/containers/{container}/logs` | - | none | no | - | read | generated | - |
+| `nodes containers show` | `GET /nodes/api/containers/{container}` | - | none | no | - | read | generated | - |
+| `nodes containers start` | `POST /nodes/api/containers/{container}/start` | - | none | no | - | write | generated | - |
+| `nodes containers stop` | `POST /nodes/api/containers/{container}/stop` | - | none | no | - | write | generated | - |
+| `nodes orphans list` | `GET /nodes/api/orphans` | - | none | no | - | read | generated | - |
+| `nodes orphans remove` | `DELETE /nodes/api/orphans/{node}/{kind}/{id}` | - | none | no | - | write | generated | - |
+| `nodes services hand-back` | `POST /nodes/api/services/{service}/handback` | - | none | no; nothing at a 204 | - | write | generated | - |
+| `nodes services list` | `GET /nodes/api/services` | - | none | no | - | read | generated | - |
+| `nodes services remove` | `DELETE /nodes/api/services/{service}` | - | none | no; nothing at a 204 | - | write | generated | - |
+| `nodes services restart` | `POST /nodes/api/services/{service}/restart` | - | none | no | - | write | generated | - |
+| `nodes services results` | `GET /nodes/api/services/{service}/results` | - | none | no | - | read | generated | - |
+| `nodes services scale` | `PUT /nodes/api/services/{service}/replicas` | - | none | no | - | write | generated | - |
+| `nodes services show` | `GET /nodes/api/services/{service}` | - | none | no | - | read | generated | - |
+| `nodes services take-over` | `POST /nodes/api/services/{service}/takeover` | - | none | no | - | write | generated | - |
+| `nodes shares list` | `GET /nodes/api/shares` | - | none | no | - | read | generated | - |
+| `nodes shares remove` | `DELETE /nodes/api/nodes/{node}/share` | - | none | 204, no json form | - | write | generated | - |
+| `nodes shares set` | `PUT /nodes/api/nodes/{node}/share` | - | JSON body; schema when empty | no | - | write | generated | - |
+| `nodes shares use` | `PUT /nodes/api/nodes/{node}/shares/{other}` | - | none | no | - | write | generated | - |
+| `nodes subnets list` | `GET /nodes/api/subnets` | - | none | no | - | read | generated | - |
+| `nodes subnets set` | `PUT /nodes/api/nodes/{node}/swarm-subnet` | - | none | no | - | write | generated | - |
+| `nodes swarms create` | `POST /nodes/api/nodes/{node}/swarm` | - | none | no | asks for confirmation | no tool | generated | - |
+| `nodes swarms list` | `GET /nodes/api/swarms` | - | none | no | - | read | generated | - |
+| `nodes swarms volumes` | `GET /nodes/api/swarms/{swarm}/volumes` | - | none | no | - | read | generated | - |
 
 ## toggles
 
@@ -553,6 +587,7 @@ An agent is named by its id or by the work item it works on, as the first word o
 |---|---|---|---|---|---|---|---|---|
 | `agents list` | `GET /workspaces/api/agents` | - | none | no | - | read | generated | `projectId` takes a slug or name, `workId` a qualified id, `state` any case |
 | `agents show` | `GET /workspaces/api/agents/{id}` | - | none | no | - | read | generated | `{id}` also takes a work item |
+| `agents usage` | `GET /workspaces/api/agents/{id}/usage` | - | none | no | - | read | generated | - |
 | `agents prompt` | `POST /workspaces/api/agents/{id}/prompt` | - | none | no | - | write | generated | `{id}` also takes a work item; `--work` and the first positional are one argument |
 | `agents interrupt` | `POST /workspaces/api/agents/{id}/interrupt` | - | none | no | - | write | generated | `{id}` also takes a work item |
 | `agents stop` | `POST /workspaces/api/agents/{id}/stop` | - | none | no | - | write | generated | `{id}` also takes a work item |

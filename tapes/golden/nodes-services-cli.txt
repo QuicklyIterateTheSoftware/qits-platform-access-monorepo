@@ -1,0 +1,120 @@
+==== $ qits nodes services list (exit 0)
+  # a healthy service, asked by an admin
+  $ qits nodes services list
+  ID                                    NAME         CONSUMER          STATE    RUNNING  REPLICAS  GENERATION
+  00000000-0000-4000-8000-000000000001  dev-example  qits-deployments  running  1        1         1
+  Not shown, for the terminal is too narrow: RESULT OPERATION, RESULT DEPLOYMENT, RESULT OUTCOME, RESULT REASON,
+   RESULT PROBLEM, PROBLEM, IMAGE.
+
+==== $ qits nodes services show 00000000-0000-4000-8000-000000000001 (exit 0)
+  $ qits nodes services show 00000000-0000-4000-8000-000000000001
+  id                 00000000-0000-4000-8000-000000000001
+  name               dev-example
+  consumer           qits-deployments
+  state              running
+  running            1
+  replicas           1
+  generation         1
+  result.operation   deploy
+  result.deployment  deployment-1
+  result.outcome     healthy
+  result.reason      -
+  result.problem     -
+  problem            -
+  image              registry.example.org/example:1
+
+==== $ qits nodes services scale 00000000-0000-4000-8000-000000000001 --replicas 2 --deployment scale-1 (exit 0)
+  $ qits nodes services scale 00000000-0000-4000-8000-000000000001 --replicas 2 --deployment scale-1
+  id                 00000000-0000-4000-8000-000000000001
+  name               dev-example
+  consumer           qits-deployments
+  state              waiting
+  running            -
+  replicas           2
+  generation         2
+  result.operation   scale
+  result.deployment  scale-1
+  result.outcome     pending
+  result.reason      -
+  result.problem     -
+  problem            -
+  image              registry.example.org/example:1
+
+==== $ qits nodes services restart 00000000-0000-4000-8000-000000000001 --deployment restart-1 (exit 0)
+  $ qits nodes services restart 00000000-0000-4000-8000-000000000001 --deployment restart-1
+  id                 00000000-0000-4000-8000-000000000001
+  name               dev-example
+  consumer           qits-deployments
+  state              waiting
+  running            -
+  replicas           1
+  generation         2
+  result.operation   restart
+  result.deployment  restart-1
+  result.outcome     pending
+  result.reason      -
+  result.problem     -
+  problem            -
+  image              registry.example.org/example:1
+
+==== $ qits nodes services results 00000000-0000-4000-8000-000000000001 (exit 0)
+  # a service that was rolled back, asked by an admin
+  $ qits nodes services results 00000000-0000-4000-8000-000000000001
+  GENERATION  OPERATION  DEPLOYMENT  OUTCOME     KEPT  REASON     PROBLEM     REQUESTED AT      AT
+  2           deploy     deploymen…  rolled-ba…  no    unhealthy  a new tas…  2026-01-01 00:00  2026-01-01 00:00
+
+==== $ qits nodes services take-over 00000000-0000-4000-8000-000000000001 --consumer qits-deployments --swarm laptop --application dev:example (exit 0)
+  # a service that nobody has taken over, asked by an admin
+  $ qits nodes services take-over 00000000-0000-4000-8000-000000000001 --consumer qits-deployments --swarm lapto
+  p --application dev:example
+  id                 00000000-0000-4000-8000-000000000001
+  name               -
+  consumer           qits-deployments
+  state              waiting
+  running            -
+  replicas           -
+  generation         1
+  result.operation   takeover
+  result.deployment  -
+  result.outcome     pending
+  result.reason      -
+  result.problem     -
+  problem            -
+  image              -
+
+==== $ qits nodes services hand-back 00000000-0000-4000-8000-000000000001 (exit 0)
+  # a service that was taken over, asked by an admin
+  $ qits nodes services hand-back 00000000-0000-4000-8000-000000000001
+  id                 00000000-0000-4000-8000-000000000001
+  name               dev-example
+  consumer           qits-deployments
+  state              ending
+  running            1
+  replicas           1
+  generation         1
+  result.operation   takeover
+  result.deployment  -
+  result.outcome     healthy
+  result.reason      -
+  result.problem     -
+  problem            -
+  image              -
+
+==== $ qits nodes services remove 00000000-0000-4000-8000-000000000001 (exit 0)
+  # a healthy service, asked by an admin
+  $ qits nodes services remove 00000000-0000-4000-8000-000000000001
+  id                 00000000-0000-4000-8000-000000000001
+  name               dev-example
+  consumer           qits-deployments
+  state              ending
+  running            1
+  replicas           1
+  generation         1
+  result.operation   deploy
+  result.deployment  deployment-1
+  result.outcome     healthy
+  result.reason      -
+  result.problem     -
+  problem            -
+  image              registry.example.org/example:1
+

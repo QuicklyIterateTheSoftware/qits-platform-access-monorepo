@@ -1,0 +1,48 @@
+==== $ qits nodes cleanups list (exit 0)
+  # a node with unused images, asked by an admin
+  $ qits nodes cleanups list
+  NODE TARGET  LOOKED AT         DUE COUNT  DUE BYTES  REMOVED  FREED BYTES  FAILED  LAST REMOVED AT
+  laptop       2026-01-01 00:00  1          209715200  2        209715200    1       2026-01-01 00:00:00 UTC
+  platform     -                 0          0          0        0            0       -
+  spare        -                 0          0          0        0            0       -
+
+==== $ qits nodes cleanups show --node laptop (exit 0)
+  $ qits nodes cleanups show --node laptop
+  STATE     KIND       NAME                    OWN BYTES  SIZE BYTES  UNUSED FOR SECONDS  ID
+  due       image      registry.qits.example…  209715200  734003200   90000               sha256:8f434346648f6b…
+  in-use    image      registry.qits.example…  209715200  734003200   0                   sha256:1f434346648f6b…
+  newest    image      registry.qits.example…  -          104857600   90000               sha256:2f434346648f6b…
+  previous  image      registry.qits.example…  209715200  734003200   604800              sha256:3f434346648f6b…
+  waiting   container  nodes-00000000-0000-4…  4096       4096        1200                4f434346648f6b96df89d…
+
+==== $ qits nodes cleanups show --node laptop -o json | head -n 28 (exit 0)
+  $ qits nodes cleanups show --node laptop -o json | head -n 28
+  {
+    "remove" : false,
+    "unusedForSeconds" : 86400,
+    "node" : {
+      "id" : "00000000-0000-4000-8000-000000000001",
+      "target" : "laptop"
+    },
+    "lookedAt" : "2026-01-01T00:00:00Z",
+    "dueCount" : 1,
+    "dueBytes" : 209715200,
+    "keptBytes" : 419434496,
+    "others" : {
+      "mirrored" : {
+        "count" : 4,
+        "sizeBytes" : 1073741824
+      },
+      "foreign" : {
+        "count" : 2,
+        "sizeBytes" : 536870912
+      }
+    },
+    "removed" : 2,
+    "freedBytes" : 209715200,
+    "failed" : 1,
+    "lastRemovedAt" : "2026-01-01T00:00:00Z",
+    "found" : [ {
+      "kind" : "image",
+      "id" : "sha256:8f434346648f6b96df89dda901c5176b10a6d83961dd3c1ac88b59b2dc327aa4",
+

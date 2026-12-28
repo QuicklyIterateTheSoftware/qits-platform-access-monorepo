@@ -1,0 +1,98 @@
+==== $ qits nodes containers list (exit 0)
+  # a running container, asked by an admin
+  $ qits nodes containers list
+  ID                                    CONSUMER    REFERENCE   NODE TARG…  MEMORY MB  STATE    HEALTH   WANTED
+  00000000-0000-4000-8000-000000000001  qits-work…  workspace…  laptop      2048       running  healthy  running
+  Not shown, for the terminal is too narrow: GENERATION, STARTED AT, FINISHED AT, EXIT CODE, PROBLEM.
+
+==== $ qits nodes containers show 00000000-0000-4000-8000-000000000001 (exit 0)
+  $ qits nodes containers show 00000000-0000-4000-8000-000000000001
+  id           00000000-0000-4000-8000-000000000001
+  consumer     qits-workspaces
+  reference    workspace 17
+  node.target  laptop
+  memoryMb     2048
+  state        running
+  health       healthy
+  wanted       running
+  generation   1
+  startedAt    2026-01-01 00:00:00 UTC
+  finishedAt   -
+  exitCode     -
+  problem      -
+
+==== $ qits nodes containers logs 00000000-0000-4000-8000-000000000001 --cursor 1767600000000000000-1 --limit 100 (exit 0)
+  # a running container whose node answers for its logs, asked by an admin
+  $ qits nodes containers logs 00000000-0000-4000-8000-000000000001 --cursor 1767600000000000000-1 --limit 100
+  AT                       STREAM  TEXT
+  2026-01-01 00:00:00 UTC  stdout  listening on port 8080
+  2026-01-01 00:00:00 UTC  stderr  no configuration, using the defaults
+
+==== $ qits nodes containers stop 00000000-0000-4000-8000-000000000001 (exit 0)
+  # a running container, asked by an admin
+  $ qits nodes containers stop 00000000-0000-4000-8000-000000000001
+  id           00000000-0000-4000-8000-000000000001
+  consumer     qits-workspaces
+  reference    workspace 17
+  node.target  laptop
+  memoryMb     2048
+  state        stopping
+  health       healthy
+  wanted       stopped
+  generation   1
+  startedAt    2026-01-01 00:00:00 UTC
+  finishedAt   -
+  exitCode     -
+  problem      -
+
+==== $ qits nodes containers start 00000000-0000-4000-8000-000000000001 (exit 0)
+  # a stopped container, asked by an admin
+  $ qits nodes containers start 00000000-0000-4000-8000-000000000001
+  id           00000000-0000-4000-8000-000000000001
+  consumer     qits-workspaces
+  reference    workspace 17
+  node.target  laptop
+  memoryMb     2048
+  state        waiting
+  health       none
+  wanted       running
+  generation   2
+  startedAt    -
+  finishedAt   -
+  exitCode     -
+  problem      -
+
+==== $ qits nodes containers give-up 00000000-0000-4000-8000-000000000001 (exit 0)
+  $ qits nodes containers give-up 00000000-0000-4000-8000-000000000001
+  id           00000000-0000-4000-8000-000000000001
+  consumer     qits-workspaces
+  reference    workspace 17
+  node.target  laptop
+  memoryMb     2048
+  state        ending
+  health       healthy
+  wanted       ended
+  generation   1
+  startedAt    2026-01-01 00:00:00 UTC
+  finishedAt   -
+  exitCode     -
+  problem      -
+
+==== $ qits nodes orphans list (exit 0)
+  # a container that was given up, asked by an admin
+  $ qits nodes orphans list
+  NODE TARGET  KIND    ID             NAME  SIZE BYTES  CONSUMER       SINCE             DELETE AT         STATE
+  laptop       volume  00000000-000…  work  73400320    qits-workspa…  2026-01-01 00:00  2026-01-01 00:00  kept
+
+==== $ qits nodes orphans remove --node laptop --kind volume --id 00000000-0000-4000-8000-000000000002 (exit 0)
+  $ qits nodes orphans remove --node laptop --kind volume --id 00000000-0000-4000-8000-000000000002
+  node.target  laptop
+  kind         volume
+  id           00000000-0000-4000-8000-000000000002
+  name         work
+  sizeBytes    73400320
+  consumer     qits-workspaces
+  since        2026-01-01 00:00:00 UTC
+  deleteAt     2026-01-01 00:00:00 UTC
+  state        removing
+

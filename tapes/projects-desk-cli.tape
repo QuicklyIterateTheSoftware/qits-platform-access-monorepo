@@ -9,3 +9,11 @@ state a project whose named agent is running
 $ qits projects agents list
 $ qits projects agents prompt --name ui-builder Pitch a calmer header.
 $ qits projects agents answer --name ui-builder
+# A new conversation, and the message that it begins with.
+state a desk in a conversation
+$ qits projects desk conversation show
+$ qits projects desk conversation new
+state a desk whose conversation is to be replaced
+$ qits projects desk conversation cancel
+state a platform with work for a new desk
+$ qits projects desk opening

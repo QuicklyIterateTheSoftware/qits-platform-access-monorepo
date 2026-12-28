@@ -32,6 +32,7 @@
   activity                 -
   waitingOn                -
   messageHeldReason        -
+  goalDueSince             -
   attention.reason         -
   createdAt                2026-01-01 00:00:00 UTC
   lastActivityAt           2026-01-01 00:00:00 UTC
@@ -102,4 +103,11 @@
   $ qits agents show 00000000-0000-4000-8000-0000000000a9
   GET https://workspaces.qits.example.test/workspaces/api/agents/00000000-0000-4000-8000-0000000000a9 answered H
   TTP 404: Agent not found: 00000000-0000-4000-8000-0000000000a9
+
+==== $ qits agents usage 00000000-0000-4000-8000-0000000000a1 (exit 0)
+  # a resolved workspace slot with an archived agent session
+  $ qits agents usage 00000000-0000-4000-8000-0000000000a1
+  MODEL            MESSAGES  INPUT TOKENS  OUTPUT TOKENS  CACHE CREATION TOKENS  CACHE READ TOKENS
+  -                1         1             2              0                      0
+  claude-opus-5-5  2         10            20             30                     40
 

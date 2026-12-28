@@ -50,3 +50,7 @@
   host.error           -
   builders             -
 
+==== $ qits targets use-off --target 00000000-0000-4000-8000-000000000001 --reason nodes-15 (exit 0)
+  $ qits targets use-off --target 00000000-0000-4000-8000-000000000001 --reason nodes-15
+  said  Nothing of the shared networks is left here. The agent runs again.
+

@@ -28,11 +28,13 @@
 
 ==== $ qits users invitations revoke 00000000-0000-4000-8000-000000000001
   $ qits users invitations revoke 00000000-0000-4000-8000-000000000001
-  This takes back the invitation: whoever holds it cannot register any more. Type yes to go on:
+  This takes back the invitation: whoever holds it cannot register any more. If it connected a device and nobody
+   registered, that device is disconnected. Type yes to go on:
 
 ==== type no, press Enter (exit 1)
   $ qits users invitations revoke 00000000-0000-4000-8000-000000000001
-  This takes back the invitation: whoever holds it cannot register any more. Type yes to go on: no
+  This takes back the invitation: whoever holds it cannot register any more. If it connected a device and nobody
+   registered, that device is disconnected. Type yes to go on: no
   Nothing was sent. Without a terminal, pass --yes.
 
 ==== $ qits users invitations revoke 00000000-0000-4000-8000-000000000001 --yes (exit 0)

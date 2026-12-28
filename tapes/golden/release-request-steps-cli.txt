@@ -98,3 +98,10 @@
   REPO NAME           NAME                     FAILURES  LAST FAILED AT           REQUEST QUALIFIED ID  TICKET
   contract-suite-app  qits.wohlben.eu/contra…  2         2026-01-01 00:00:00 UTC  csa-rr-1              qits-900
 
+==== $ qits release-request usage --project 00000000-0000-4000-8000-000000000001 --request csa-rr-1 (exit 0)
+  # a failed release request with its measured use
+  $ qits release-request usage --project 00000000-0000-4000-8000-000000000001 --request csa-rr-1
+  STEP RUN ID  PHASE  STEP      SECONDS  CORES  OTHER COR…  WRITTEN B…  WAIT CPU  WAIT DISK  WAIT MEMORY  SHARED
+  104          build  npm test  60       1      11          60000000    0.5       0          0            no
+  Not shown, for the terminal is too narrow: SHORTAGE.
+

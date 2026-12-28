@@ -13,9 +13,9 @@
   Not shown, for the terminal is too narrow: RELEASE MEMORY, DETAIL, RESOLVERS, RESOLVERS STALE, REQUESTED AT.
 
 ==== $ qits targets show --target lab (exit 0)
-  gitMirror                      no
-  artifactsMirror                no
   imageMirror                    no
+  mirrorResets                   {"artifacts":{"generation":0,"requestedAt":null},"git":{"generation":0,"request
+  edAt":null},"images":{"generation":0,"requestedAt":null}}
   hostCleanup                    OWN
   maintenance.active             no
   maintenance.kind               -
