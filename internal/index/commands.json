@@ -1,25 +1,26 @@
 {
  "format": 4,
- "madeAt": "2026-12-28T09:44:25Z",
+ "madeAt": "2026-12-28T20:20:17Z",
  "services": [
   {
    "service": "certificates",
    "specVersion": "0",
    "etag": "\"1ae7efa21f440f169bf824034c1af382525b0a9833a9c4664f76d91bc884da71\"",
-   "madeAt": "2026-12-28T09:44:25Z",
+   "madeAt": "2026-12-28T20:20:17Z",
    "commands": []
   },
   {
    "service": "database",
    "specVersion": "1",
    "etag": "\"9ffeae3b22b4ca6e4d2c18fe2c43d0760e02676461f4ce8a742f8ee9de9cfd34\"",
-   "madeAt": "2026-12-28T09:44:25Z",
+   "madeAt": "2026-12-28T20:20:17Z",
    "commands": []
   },
   {
    "service": "deployments",
    "specVersion": "2026.1219.215302",
-   "madeAt": "2026-12-28T09:44:25Z",
+   "etag": "\"a9b5c00adb9fd1e0fe68dd74588bab6afcdbebe36f52a8a8343f9b1ec55039a4\"",
+   "madeAt": "2026-12-28T20:38:45Z",
    "groups": {
     "deployments": {
      "summary": "The deployer, qits-deployments.",
@@ -1241,7 +1242,7 @@
    "service": "dns",
    "specVersion": "1",
    "etag": "\"5e92df90e0cce7f3dd03fdbfb1f959cceb3685c9cb57a9365b35daa9f69590e1\"",
-   "madeAt": "2026-12-28T09:44:25Z",
+   "madeAt": "2026-12-28T20:20:17Z",
    "groups": {
     "dns": {
      "summary": "The platform's DNS records in qits-dns: every name with what it answers in the public zone and in its two views, and the shadow report of what it would change.",
@@ -1306,14 +1307,14 @@
    "service": "egress",
    "specVersion": "0",
    "etag": "\"52331aa3912aae249deb9ccf06b2c5aa1105207ac5c61c549d52cb352edab9a3\"",
-   "madeAt": "2026-12-28T09:44:25Z",
+   "madeAt": "2026-12-28T20:20:17Z",
    "commands": []
   },
   {
    "service": "events",
    "specVersion": "2026.1208.151428",
-   "etag": "\"723a2614385d6a777ec5436e77344d85d9e1d61d930d54e2ee341667c97403c3\"",
-   "madeAt": "2026-12-28T09:44:25Z",
+   "etag": "\"3cda90c1e750e1b380679132a2aa6748d476e5b0f6880dfe6258008d111f926c\"",
+   "madeAt": "2026-12-28T20:20:17Z",
    "commands": [
     {
      "command": "events names",
@@ -1382,8 +1383,8 @@
   {
    "service": "githost",
    "specVersion": "2026.1026.181411",
-   "etag": "\"e46985ddc631da4e58602678494bfd8a9306572b07ec9c6d7f2185ca8e43a602\"",
-   "madeAt": "2026-12-28T09:44:25Z",
+   "etag": "\"ea2014d227be8108cefcf6f6cbba11bf96b13bbecdfe0a37dd8910fb885c7fa5\"",
+   "madeAt": "2026-12-28T20:20:17Z",
    "groups": {
     "repositories": {
      "summary": "The repositories of one project: list shows them, create stands a new one up, archive retires one, delete removes an archived one (or one with no history) for good, reconcile brings the rows in line with the wrapper.",
@@ -1395,7 +1396,7 @@
      ]
     },
     "repositories backup": {
-     "summary": "A repository's backup twin, the copy on the forge the project's backups push to: reset makes the twin's main ours when it shares no history with ours."
+     "summary": "The copies of a project's repositories on a forge outside of the platform: set says where the wrapper is copied to and the others follow, show tells where and with which sign-in, remove ends the copies, reset makes one copy's main ours when it shares no history with ours."
     }
    },
    "commands": [
@@ -1474,6 +1475,77 @@
      }
     },
     {
+     "command": "repositories backup remove",
+     "summary": "End the copies of a project's repositories outside of the platform. What is on the forge stays there.",
+     "notes": [
+      "Without --confirm nothing is changed: the answer lists the repositories whose copies would stop.",
+      "It takes the address of every repository of the project, archived ones too. The old addresses stay readable with `qits repositories backup show`.",
+      "Only a person (qits:admin, signed in as a person), an admin agent or the platform's delivery desk may do this. Other agents, CI and another project's desk are refused (HTTP 403). Who did it, when and why is recorded: `qits repositories backup show`."
+     ],
+     "examples": [
+      "qits repositories backup remove --project qits --reason \"The organisation closes\"",
+      "qits repositories backup remove --project qits --reason \"The organisation closes\" --confirm"
+     ],
+     "operationId": "removeProjectBackupAddress",
+     "method": "DELETE",
+     "path": "/githost/api/projects/{project}/backup-address",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:desk",
+      "qits:system"
+     ],
+     "args": [
+      {
+       "key": "body.confirm",
+       "in": "body",
+       "name": "confirm",
+       "options": [
+        "--confirm"
+       ],
+       "type": "boolean",
+       "description": "Take the addresses away. Without it nothing is changed: the answer says which copies would stop"
+      },
+      {
+       "key": "body.reason",
+       "in": "body",
+       "name": "reason",
+       "options": [
+        "--reason"
+       ],
+       "type": "string",
+       "description": "Why, in a sentence. It is recorded with who decided it",
+       "required": true
+      },
+      {
+       "key": "project",
+       "in": "path",
+       "name": "project",
+       "options": [
+        "--project"
+       ],
+       "type": "string",
+       "description": "The project: its slug, or its id",
+       "required": true,
+       "completes": "projects list"
+      }
+     ],
+     "bodyType": "application/json",
+     "bodyRequired": true,
+     "answerType": "application/json",
+     "output": {
+      "rows": "repositories",
+      "columns": [
+       "repository",
+       "outcome",
+       "previousBackupUrl"
+      ],
+      "warn": {
+       "preview": "Nothing was changed. Run it again with --confirm to do this."
+      }
+     }
+    },
+    {
      "command": "repositories backup reset",
      "summary": "Reset a repository's backup twin whose main shares no history with ours, such as a forge's seed commit (a README the forge created): ordinary backups are refused on such a twin, and this makes its main ours.",
      "notes": [
@@ -1542,6 +1614,138 @@
        "pushedSha",
        "decidedBy",
        "reason"
+      ]
+     }
+    },
+    {
+     "command": "repositories backup set",
+     "summary": "Set where a project's wrapper is copied to outside of the platform. The project's other repositories follow from it. This publishes code: the forge decides who can read the copies.",
+     "notes": [
+      "Without --confirm nothing is changed: the answer lists the repositories that would be copied, and where to. Run it again with --confirm to store the address and queue a first backup of each.",
+      "Create the repositories on the forge first, empty: one for the wrapper and one for each repository the wrapper declares, in the same organisation. One whose copy is missing or refused is listed as NOT_COPIED with the reason and gets no address.",
+      "The address has to be https, on the forge of the present address or else the one the platform is configured for, and hold no credentials, query or dot segments. A copy that cannot be reached, needs a sign-in, or holds something else is refused (HTTP 409) with the reason and what to do.",
+      "Only a person (qits:admin, signed in as a person), an admin agent or the platform's delivery desk may do this. Other agents, CI and another project's desk are refused (HTTP 403). Who did it, when and why is recorded: `qits repositories backup show`."
+     ],
+     "examples": [
+      "qits repositories backup set --project qits --backup-url https://github.com/example-org/qits-qits.git --reason \"A copy outside of the platform\"",
+      "qits repositories backup set --project qits --backup-url https://github.com/example-org/qits-qits.git --reason \"A copy outside of the platform\" --confirm"
+     ],
+     "operationId": "setProjectBackupAddress",
+     "method": "PUT",
+     "path": "/githost/api/projects/{project}/backup-address",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:desk",
+      "qits:system"
+     ],
+     "args": [
+      {
+       "key": "body.backupUrl",
+       "in": "body",
+       "name": "backupUrl",
+       "options": [
+        "--backup-url"
+       ],
+       "type": "string",
+       "description": "Where the project's wrapper is copied to: https://<forge>/<organisation>/<repository>.git. The other repositories go next to it, each under the name its .gitmodules entry has",
+       "required": true
+      },
+      {
+       "key": "body.confirm",
+       "in": "body",
+       "name": "confirm",
+       "options": [
+        "--confirm"
+       ],
+       "type": "boolean",
+       "description": "Store the address and copy. Without it nothing is changed: the answer says what would be copied"
+      },
+      {
+       "key": "body.reason",
+       "in": "body",
+       "name": "reason",
+       "options": [
+        "--reason"
+       ],
+       "type": "string",
+       "description": "Why, in a sentence. It is recorded with who decided it",
+       "required": true
+      },
+      {
+       "key": "project",
+       "in": "path",
+       "name": "project",
+       "options": [
+        "--project"
+       ],
+       "type": "string",
+       "description": "The project: its slug, or its id",
+       "required": true,
+       "completes": "projects list"
+      }
+     ],
+     "seconds": 600,
+     "bodyType": "application/json",
+     "bodyRequired": true,
+     "answerType": "application/json",
+     "output": {
+      "rows": "repositories",
+      "columns": [
+       "repository",
+       "outcome",
+       "backupUrl",
+       "previousBackupUrl",
+       "detail"
+      ],
+      "warn": {
+       "preview": "Nothing was changed. Run it again with --confirm to do this."
+      }
+     }
+    },
+    {
+     "command": "repositories backup show",
+     "summary": "Show where a project's wrapper is copied to outside of the platform, with which sign-in, and who decided it when and why.",
+     "notes": [
+      "The other repositories of the project take their address from the wrapper's. `qits repositories list` shows how each one's last backup went.",
+      "The table has the decisions; -o json has the address and the sign-in too, with what to do when there is none."
+     ],
+     "examples": [
+      "qits repositories backup show --project qits -o json"
+     ],
+     "operationId": "getProjectBackupAddress",
+     "method": "GET",
+     "path": "/githost/api/projects/{project}/backup-address",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:agent",
+      "qits:desk-admin",
+      "qits:system"
+     ],
+     "args": [
+      {
+       "key": "project",
+       "in": "path",
+       "name": "project",
+       "options": [
+        "--project"
+       ],
+       "type": "string",
+       "description": "The project: its slug, or its id",
+       "required": true,
+       "completes": "projects list"
+      }
+     ],
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "wrapper",
+       "backupUrl",
+       "signIn.kind",
+       "signIn.route",
+       "signIn.detail",
+       "changes"
       ]
      }
     },
@@ -2324,8 +2528,8 @@
   {
    "service": "idp",
    "specVersion": "2026.1209.162656",
-   "etag": "\"f96cfebdfffcf0691228f101b7e1a72cfba571df674a6ca803488a8595f15627\"",
-   "madeAt": "2026-12-28T09:44:25Z",
+   "etag": "\"623d6fe8e566b84652007469011e1d2dd16595d9cf1800059e8ce468d5cc1248\"",
+   "madeAt": "2026-12-28T20:20:17Z",
    "groups": {
     "remembered-devices": {
      "summary": "Your remembered browsers at the idp: the browsers that sign back in without a password. list shows them, and revoke forgets one and ends every session it opened.",
@@ -2602,7 +2806,7 @@
    "service": "maintenance",
    "specVersion": "2026.1216.170033",
    "etag": "\"8e209d7db455d81067ad6e8ee2b2be52a43452766cd073cfd6f47fca9bde756e\"",
-   "madeAt": "2026-12-28T09:44:25Z",
+   "madeAt": "2026-12-28T20:20:17Z",
    "groups": {
     "maintenance": {
      "summary": "Jobs of qits-maintenance.",
@@ -3303,8 +3507,8 @@
   {
    "service": "network-access",
    "specVersion": "0",
-   "etag": "\"552078f8b19cf7633b2cb2b0765348c1843eed7d84659652390abb097e19b548\"",
-   "madeAt": "2026-12-28T11:54:25Z",
+   "etag": "\"707ff1f090c845e12ea4295072aae7d26a56681679e80fb537f52949bf116c6f\"",
+   "madeAt": "2026-12-28T20:20:17Z",
    "groups": {
     "network-access": {
      "summary": "Reach the platform's private apps from this workstation: `up` runs the network-access companion in Docker, a WireGuard tunnel to the platform's WireGuard gateway (qits-gateway) with a proxy on 127.0.0.1:47813, and from then on every qits command, and a browser too, dials the platform's hosts through it.",
@@ -3578,7 +3782,8 @@
   {
    "service": "nodes",
    "specVersion": "0",
-   "madeAt": "2026-12-28T15:41:02Z",
+   "etag": "\"172d18e8575d23f9e0913d7f7f80a26f7d2e42c18186756ed8e922eb946cdfdb\"",
+   "madeAt": "2026-12-28T20:20:17Z",
    "groups": {
     "devices": {
      "summary": "Phones and WireGuard clients in the network of the project nodes: add, list and remove them. Not used yet: they connect once an admin opens the entrance.",
@@ -3682,7 +3887,7 @@
         "--owner"
        ],
        "type": "string",
-       "description": "Whose it is, the subject at the idp. Left out: the caller's. Only an admin may name another one, and a service has to."
+       "description": "Whose it is, the subject at the idp. Left out: the caller's. Only qits-idp may name somebody else, and has to."
       },
       {
        "key": "body.publicKey",
@@ -6453,9 +6658,11 @@
     },
     {
      "command": "nodes update show",
-     "summary": "Show how far the update of the agents is: the newest release, and the node that has stopped it, with the reason.",
+     "summary": "Show how far the update of the agents is: the release that nodes-control offers, and the node that has stopped it, with the reason.",
      "notes": [
-      "The table counts the nodes. -o json lists them, in the order in which they update."
+      "The table counts the nodes. -o json lists them, in the order in which they update.",
+      "The release is the one with the agent that was built with the running nodes-control. So while a deployment is held, its agent is not offered.",
+      "unavailable: nodes-control has not found that release in the store, just after its start or because it is gone. Its log says which build it looks for."
      ],
      "examples": [
       "qits nodes update show",
@@ -6490,7 +6697,7 @@
    "service": "observability",
    "specVersion": "2026.1210.140655",
    "etag": "\"418dae3146aff190639cc25d19b3e47adebf96d898af3a392706b0eff783e9e6\"",
-   "madeAt": "2026-12-28T09:44:25Z",
+   "madeAt": "2026-12-28T20:20:17Z",
    "groups": {
     "observe issues": {
      "summary": "Stored error issues: every ERROR log of a platform service, folded by its fingerprint into one issue with a count, hourly counts, versions and a sample stack trace.",
@@ -7127,7 +7334,7 @@
    "service": "orchestrator",
    "specVersion": "2026.1121.75621",
    "etag": "\"26fe0039705265ab7831edc8ac9fe3fa983c9dc85118507ce8958729ef9e50fe\"",
-   "madeAt": "2026-12-28T09:44:25Z",
+   "madeAt": "2026-12-28T20:20:17Z",
    "commands": [
     {
      "command": "orchestrator processes",
@@ -7335,8 +7542,8 @@
   {
    "service": "projects",
    "specVersion": "0",
-   "etag": "\"21026ac30d0d85e138d8ca1396242c3ccbcfeaf5454b813e5effa63f0b192566\"",
-   "madeAt": "2026-12-28T07:55:36Z",
+   "etag": "\"b6947a4bc86239af4fcce37e9cfc9fac9284fd77e7b776e1f6749267de688fc7\"",
+   "madeAt": "2026-12-28T20:20:17Z",
    "groups": {
     "agent-mcp": {
      "summary": "The catalog of MCP servers the platform gives its agents, in qits-projects.",
@@ -11673,7 +11880,7 @@
    "service": "registry",
    "specVersion": "2026.1207.43722",
    "etag": "\"55615e0efdfcfdff226f42b58df87e85ddd3a7e42f3bf0b913e02b2687e74273\"",
-   "madeAt": "2026-12-28T09:44:25Z",
+   "madeAt": "2026-12-28T20:20:17Z",
    "groups": {
     "artifacts": {
      "summary": "The platform's artifacts store, qits-artifacts."
@@ -12200,8 +12407,8 @@
   {
    "service": "release",
    "specVersion": "planned",
-   "etag": "\"dc182aeccb972dd9ac4167ac3ddd396780a7a02813403f31cebf3604ed09da95\"",
-   "madeAt": "2026-12-28T09:44:25Z",
+   "etag": "\"84c014a0e109365ca93eb80b5332a9bd6d4af80b51208d8cae8679fe883cf686\"",
+   "madeAt": "2026-12-28T20:20:17Z",
    "groups": {
     "parity": {
      "summary": "CLI/landing feature parity: the operations one of the two mirrored apps (qits-platform-access-monorepo and qits-landing-app) makes and the other does not.",
@@ -15312,14 +15519,14 @@
    "service": "stt",
    "specVersion": "2026.812.171728",
    "etag": "\"d17e53562e4bf9c5e7c62b2af27190308da8814b0a9f40df50674b904e67f6c6\"",
-   "madeAt": "2026-12-28T09:44:25Z",
+   "madeAt": "2026-12-28T20:20:17Z",
    "commands": []
   },
   {
    "service": "system",
    "specVersion": "2026.1217.114945",
-   "etag": "\"c8f43be54c457c0fa9c10a8ce42e5f4e0bc2f68d7f127777f438b94eb577f9b2\"",
-   "madeAt": "2026-12-28T09:44:25Z",
+   "etag": "\"633852e29352ba8478ea83e92ea68ea3ebc43df8bc3d7c6c060e1832d1924d60\"",
+   "madeAt": "2026-12-28T20:20:17Z",
    "groups": {
     "swarm": {
      "summary": "The platform's own docker swarm, read by qits-system: its nodes, services, configs and secrets, and the containers, images, networks and volumes of one node.",
@@ -18460,7 +18667,7 @@
    "service": "toggles",
    "specVersion": "0",
    "etag": "\"98908c80c722c66f3423dd6639a8c66e946ac7758f8dda710daccaacb6200cae\"",
-   "madeAt": "2026-12-28T09:44:25Z",
+   "madeAt": "2026-12-28T20:20:17Z",
    "groups": {
     "toggles": {
      "summary": "The platform's feature toggles in qits-toggles: list them, show one with its ordered rules, and replace a toggle's rules.",
@@ -18643,8 +18850,8 @@
   {
    "service": "workspaces",
    "specVersion": "0",
-   "etag": "\"4cc8e1848554846d0089517a483c03990f69b2cfa71f3f7ae65f7f6d006b7456\"",
-   "madeAt": "2026-12-28T09:44:25Z",
+   "etag": "\"e6df779d2ed7b599d8b52707f31f62f99d981c692eb92cf510084b81fb8def76\"",
+   "madeAt": "2026-12-28T20:20:17Z",
    "groups": {
     "agents": {
      "summary": "The platform's agents: list them, show one, prompt, interrupt, stop or restart it, read its sessions, its chat and its worktree, attach to its terminal, keep its prompt draft, and discard it.",

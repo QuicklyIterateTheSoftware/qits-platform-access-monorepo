@@ -27,6 +27,8 @@ type World struct {
 	Terminal bool
 	// Now is the commands' clock; nil is the real one.
 	Now func() time.Time
+	// Silence is platform.Platform's.
+	Silence time.Duration
 }
 
 func New(t *testing.T, commands []handwritten.Command, answers ...string) *World {
@@ -36,7 +38,7 @@ func New(t *testing.T, commands []handwritten.Command, answers ...string) *World
 // Run is what the line prints, and its exit code. The line is split at spaces.
 func (w *World) Run(stdin, line string) (out, errs string, exit int) {
 	var o, e strings.Builder
-	p := &platform.Platform{Env: w.Env(), Err: &e, Handed: w.Handed, Now: w.Now}
+	p := &platform.Platform{Env: w.Env(), Err: &e, Handed: w.Handed, Now: w.Now, Silence: w.Silence}
 	store := &index.Store{Platform: p, Dir: w.t.TempDir()}
 	if w.Shipped {
 		var err error
