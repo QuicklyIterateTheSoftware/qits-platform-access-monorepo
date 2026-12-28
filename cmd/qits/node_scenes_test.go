@@ -96,17 +96,66 @@ func TestDownOnANode(t *testing.T) {
 				t.Errorf("%s sends every host through the node's proxy, or was not written: %s", file, got)
 			}
 		}
-		m.Answers["GET /healthz"], m.AfterStop = healthOfNode, ""
 		run(t, m, 0, "network-access status", "node       lap", "HTTP 200")
-		run(t, m, 1, "network-access up --name lap", "needs no companion", "qits nodes proxy --node lap --state off", "sudo systemctl stop nodes-agent; docker start")
 		if ran := run(t, m, 0, "network-access down --revoke", "peer p1 revoked"); docker(ran) != "rm volume" {
 			t.Error(ran.Started)
 		}
 		if got := access(m); strings.Contains(got, "p1") || !strings.Contains(got, `"node":"lap"`) {
 			t.Error(got)
 		}
-		m.Answers["GET /healthz"] = "503 {}"
-		run(t, m, 1, "network-access status", "HTTP 503")
+		// And back: `up` takes the port from the agent.
+		if ran := run(t, m, 0, "network-access up --name lap", "the proxy of the node lap is off now", "companion"); !strings.Contains(strings.Join(ran.Requests, "\n"), `PUT /nodes/api/nodes/n2/proxy`) {
+			t.Error(ran.Requests)
+		}
+		if got := access(m); strings.Contains(got, `"node"`) || !strings.Contains(got, `"proxy":"`+m.URL) {
+			t.Error(got)
+		}
+		m.ProxyOff, m.AfterStop = true, ""
+		m.Answers["GET /healthz"] = healthOfNode
+		m.Answers["GET /nodes/api/nodes"] = "503 {}"
+		run(t, m, 1, "network-access up --name lap", "cannot be asked to switch its proxy off", "sudo systemctl stop nodes-agent; docker start")
+	})
+	// The agent has the port only from the stop on, and never beside a companion that is to run.
+	t.Run("the proxy is off before", func(t *testing.T) {
+		m := start(t, onNode("false", works))
+		m.Answers["GET /healthz"], m.AfterStop, m.ProxyOff = "200 up", healthOfNode, true
+		m.Answers["PUT /nodes/api/nodes/n2/proxy"] = "403 {}"
+		if ran := run(t, m, 1, "network-access down", "could not be switched on", "qits nodes proxy --node lap --state on", "Nothing was changed"); docker(ran) != "" {
+			t.Error(ran.Started)
+		}
+		m.Answers["PUT /nodes/api/nodes/n2/proxy"] = "200 {}"
+		m.Broken = "/githost/api/repository-records"
+		if ran := run(t, m, 1, "network-access down", "The companion runs again, as before."); docker(ran) != "stop start" || !m.ProxyOff {
+			t.Error(ran.Started, m.ProxyOff)
+		}
+		m.Broken = ""
+		if ran := run(t, m, 0, "network-access down", "goes through its node lap"); docker(ran) != "stop" || m.ProxyOff {
+			t.Error(ran.Started, m.ProxyOff)
+		}
+	})
+	// Who answers at the port counts, and not what the file says.
+	t.Run("the companion was started by hand", func(t *testing.T) {
+		stuck := func() *machine.Machine {
+			m := start(t, onNode("true", works))
+			m.Answers["GET /healthz"], m.AfterStop = "200 up", healthOfNode
+			m.Write("home/.config/qits/access.json", `{"peerId":"p1","proxy":"`+m.URL+`","node":"lap","image":"registry.example.test/qits/companion","version":"2026.1.1","cli":"2026.1222.95213","domain":"example.test"}`, 0o600)
+			return m
+		}
+		m := stuck()
+		run(t, m, 1, "network-access status --no-refresh", "the settings of this computer do not name it")
+		run(t, m, 0, "network-access status", "the companion was started again", "peer       p1")
+		if got := access(m); strings.Contains(got, `"node"`) || !strings.Contains(m.Read("home/.npmrc")+m.Read("home/s.xml"), "proxy") {
+			t.Error(got, m.Read("home/.npmrc"))
+		}
+		if ran := run(t, stuck(), 0, "network-access down", "goes through its node lap"); docker(ran) != "stop" {
+			t.Error(ran.Started)
+		}
+		run(t, stuck(), 0, "network-access up --name lap", "the proxy of the node lap is off now")
+		// After --force without a node the file names no proxy at all.
+		m = stuck()
+		m.Write("home/.config/qits/access.json", `{"peerId":"p1","image":"registry.example.test/qits/companion","version":"2026.1.1","cli":"2026.1222.95213","domain":"example.test"}`, 0o600)
+		m.Write("state/docker.inspect", "0\nrunning\n", 0o644)
+		run(t, m, 0, "network-access status", "the companion was started again")
 	})
 	// Whatever goes wrong, the companion is there again, and the files are as they were.
 	for name, c := range map[string]struct {
@@ -120,7 +169,7 @@ func TestDownOnANode(t *testing.T) {
 		"a call fails":            {works, func(m *machine.Machine) { m.Answers["GET /githost/api/repository-records"] = "403 {}" }, "", "A call without a proxy failed"},
 		"Git fails":               {works, func(m *machine.Machine) { m.Answers["GET /git/a/b/info/refs"] = "404 {}" }, "", "`git ls-remote` without a proxy failed"},
 		"the proxy never came":    {works, func(*machine.Machine) {}, "stop start", "did not serve"},
-		"the proxy leads nowhere": {works, throughProxy, "stop start start", "A call through the node's proxy failed"},
+		"the proxy leads nowhere": {works, throughProxy, "stop start", "A call through the node's proxy failed"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
@@ -147,7 +196,7 @@ func TestDownOnANode(t *testing.T) {
 		m.Answers["GET /healthz"] = "200 up"
 		throughProxy(m)
 		m.Answers["PUT /nodes/api/nodes/n2/proxy"] = "503 {}"
-		run(t, m, 1, "network-access down", "THE COMPANION IS STOPPED", "`sudo systemctl stop nodes-agent; docker start qits-network-access-companion; sudo systemctl start nodes-agent`")
+		run(t, m, 1, "network-access down", "THE COMPANION IS STOPPED", "`sudo systemctl stop nodes-agent; docker start qits-network-access-companion; sudo systemctl start nodes-agent; qits network-access status`")
 		// Again: it says what it found, and goes on from there.
 		m.Write("state/docker.inspect", "0\nexited\n", 0o644)
 		m.Answers["GET /healthz"], m.AfterStop = healthOfNode, ""
@@ -202,12 +251,12 @@ func TestDownOnANode(t *testing.T) {
 		says   string
 		docker string // with --force
 	}{
-		"it cannot ask":    {func(m *machine.Machine) { m.Answers["GET /nodes/api/nodes"] = "503 {}" }, "Could not ask whether this computer is a node", "rm"},
-		"its proxy is off": {onNode("false", works), "its proxy is off", "rm"},
+		"it cannot ask":         {func(m *machine.Machine) { m.Answers["GET /nodes/api/nodes"] = "503 {}" }, "Could not ask whether this computer is a node", "stop"},
+		"its way does not work": {onNode("true", `"setting":"trial","state":"passed","problem":null`), "its use of apps is not on yet", "stop"},
 		"a workspace uses the companion": {func(m *machine.Machine) {
 			m.Write(adHocFiles+"ws-1.json", `{"companion":"172.17.0.4"}`, 0o600)
 		}, "ws-1. Without it Claude, Antigravity, Git, npm, Maven and curl in them stop", "stop"},
-		"names are hidden": {func(m *machine.Machine) { m.Answers["GET /git/a/b/info/refs"] = "404 {}" }, "without a proxy failed", "stop start start"},
+		"names are hidden": {func(m *machine.Machine) { m.Answers["GET /git/a/b/info/refs"] = "404 {}" }, "without a proxy failed", "stop start"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			m := start(t, onNode("true", works))
@@ -221,8 +270,8 @@ func TestDownOnANode(t *testing.T) {
 			if strings.Contains(c.docker, "start") {
 				exit = 1
 			}
-			if ran := run(t, m, exit, "network-access down --force", c.says, "--force goes on"); docker(ran) != c.docker {
-				t.Error(ran.Started)
+			if ran := run(t, m, exit, "network-access down --force", c.says, "--force goes on"); docker(ran) != c.docker || !strings.Contains(ran.Out+ran.Err, "as the way back: ") && exit == 0 && !strings.Contains(ran.Out, "goes through its node") {
+				t.Error(ran.Started, ran.Out)
 			}
 		})
 	}

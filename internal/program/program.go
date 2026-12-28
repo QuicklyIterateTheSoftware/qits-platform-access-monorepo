@@ -11,6 +11,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+	"syscall"
 	"time"
 
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/safetext"
@@ -37,6 +38,8 @@ type Command struct {
 	Stdin string
 	// Limit is the time it gets; 0 is no limit.
 	Limit time.Duration
+	// Apart: Ctrl-C at the terminal does not reach it.
+	Apart bool
 }
 
 // ErrTimeout: the program did not end within its limit and was killed.
@@ -78,6 +81,9 @@ func Run(ctx context.Context, c Command) (Result, error) {
 	var out, errs bytes.Buffer
 	process := exec.CommandContext(ctx, path, c.Args[1:]...)
 	process.Env, process.Dir, process.Stdout, process.Stderr = Environ(c.Env), c.Dir, &out, &errs
+	if c.Apart {
+		process.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
+	}
 	process.WaitDelay = time.Second // a child of it may hold the output open
 	if c.Stdin != "" {
 		process.Stdin = strings.NewReader(c.Stdin)

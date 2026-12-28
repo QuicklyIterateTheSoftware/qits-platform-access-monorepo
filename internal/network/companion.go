@@ -95,11 +95,14 @@ var (
 type machine struct {
 	*handwritten.Call
 	dir string // of the session
+	at  string // where the companion is to answer; "" is as the environment says
 }
 
 const elsewhere = "qits network-access is for a workstation: host containers reach the platform's services over the overlay."
 
-func machineOf(call *handwritten.Call) machine { return machine{call, call.Platform.Store().Dir} }
+func machineOf(call *handwritten.Call) machine {
+	return machine{Call: call, dir: call.Platform.Store().Dir}
+}
 
 func (m machine) state() (*access.State, error) {
 	state, err := access.Read(m.dir)
@@ -116,6 +119,9 @@ func (m machine) signedIn() bool {
 
 // address is where the companion answers on this machine.
 func (m machine) address() string {
+	if m.at != "" {
+		return m.at
+	}
 	told := strings.TrimSpace(m.Platform.Env["QITS_NETWORK_ACCESS_PROXY"])
 	if told == "" || strings.EqualFold(told, "off") {
 		return access.DefaultProxy
@@ -431,12 +437,20 @@ func (m machine) revoke(ctx context.Context, id string) error {
 }
 
 // removeCompanion removes the container. With forget its key and access.json go
-// too; without it the next `up` has the same peer.
-func (m machine) removeCompanion(ctx context.Context, d docker, state *access.State, forget bool) error {
-	if err := m.removeContainers(ctx, d, forget); err != nil {
+// too; without it the next `up` has the same peer. With stopped the container stays.
+func (m machine) removeCompanion(ctx context.Context, d docker, state *access.State, forget, stopped bool) error {
+	var err error
+	if stopped {
+		var ran program.Result
+		if ran, err = d.try(ctx, dockerLimit, "", stopContainer...); err == nil && !ran.OK() && !absent(ran) {
+			err = failed(stopContainer, ran)
+		}
+	} else {
+		err = m.removeContainers(ctx, d, forget)
+	}
+	if err != nil {
 		return err
 	}
-	var err error
 	if forget {
 		err = access.Delete(m.dir)
 	} else if state != nil {

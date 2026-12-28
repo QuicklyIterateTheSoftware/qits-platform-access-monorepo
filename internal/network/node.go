@@ -111,39 +111,82 @@ func (m machine) proxyAt(state *access.State) string {
 	return m.address()
 }
 
-// stopped says whether the companion's container is there and does not run.
-func (d docker) stopped(ctx context.Context) bool {
+// status is that of the companion's container, or "".
+func (d docker) status(ctx context.Context) string {
 	ran, err := d.try(ctx, dockerLimit, "", "inspect", "-f", "{{.State.Status}}", container)
-	said := strings.TrimSpace(ran.Out)
-	return err == nil && ran.OK() && (said == "exited" || said == "created" || said == "dead")
+	if err != nil || !ran.OK() {
+		return ""
+	}
+	return strings.TrimSpace(ran.Out)
+}
+
+func (d docker) running(ctx context.Context) bool { return d.path != "" && d.status(ctx) == "running" }
+
+func (d docker) stopped(ctx context.Context) bool {
+	if d.path == "" {
+		return false
+	}
+	said := d.status(ctx)
+	return said == "exited" || said == "created" || said == "dead"
+}
+
+// nodeAt says whether the agent of a node has the port, and companionAt whether
+// something else answers there.
+func nodeAt(ctx context.Context, address string) bool {
+	_, ok := access.Healthy(ctx, address).Node()
+	return ok
+}
+
+func companionAt(ctx context.Context, address string) bool {
+	health := access.Healthy(ctx, address)
+	_, node := health.Node()
+	return health.Status != 0 && !node
 }
 
 // wayBack are the commands that start the companion again without any answer of
-// the platform. The agent has the port while its proxy serves.
+// the platform. The agent has the port while its proxy serves. `status` then
+// writes down that it is the companion again.
 func wayBack(ctx context.Context, address string) string {
-	if _, ok := access.Healthy(ctx, address).Node(); ok {
-		return "`sudo systemctl stop nodes-agent; " + line(startContainer) + "; sudo systemctl start nodes-agent`"
+	start := line(startContainer)
+	if nodeAt(ctx, address) {
+		start = "sudo systemctl stop nodes-agent; " + start + "; sudo systemctl start nodes-agent"
 	}
-	return "`" + line(startContainer) + "`"
+	return "`" + start + "; qits network-access status`"
 }
 
-// toNode moves this machine from the companion to the proxy of its node. When
-// that does not work, the companion runs again. Until it is stopped, nothing
+// toNode moves this machine from the companion to the proxy of its node, which
+// it switches on right before the stop: otherwise the agent could take the port
+// after a restart of the machine, with the companion's settings still in force.
+// When it does not work, the companion runs again. Until it is stopped, nothing
 // changes; then no signal ends this halfway.
 func (m machine) toNode(ctx context.Context, state *access.State, n *node, revoke bool, d docker, noDocker error) error {
 	address := m.proxyAt(state)
-	moved := state != nil && state.Node != ""
-	stopped := noDocker == nil && d.stopped(ctx)
+	// The file may say otherwise, after the way back by hand.
+	runs := companionAt(ctx, address) || d.running(ctx)
+	moved := state != nil && state.Node != "" && !runs
+	if state != nil && !moved {
+		before := *state
+		before.Node = ""
+		state = &before
+	}
+	stopped := d.stopped(ctx)
 	if !moved {
-		if err := m.mayMove(ctx, n); err != nil {
+		if err := m.mayMove(ctx); err != nil {
 			return err
 		}
 		if noDocker != nil && state != nil && state.Image != "" {
 			return noDocker
 		}
+		if stopped {
+			m.Println("The companion was stopped already: an earlier `down` was interrupted, or somebody stopped it. Going on from there.")
+		}
 	}
-	if stopped && !moved {
-		m.Println("The companion was stopped already: an earlier `down` was interrupted, or somebody stopped it. Going on from there.")
+	switched := false
+	if !n.proxy {
+		if err := m.proxy(ctx, n, "on"); err != nil {
+			return m.unchanged(ctx, fmt.Sprintf("The proxy of the node could not be switched on: %v\nAn admin has to: `qits nodes proxy --node %s --state on`. Run this again right after it.", err, n.name))
+		}
+		switched = true
 	}
 	// Whether the companion is to run again if this fails.
 	restore := !moved && noDocker == nil
@@ -154,10 +197,14 @@ func (m machine) toNode(ctx context.Context, state *access.State, n *node, revok
 		if !restore {
 			return why
 		}
-		return m.back(context.WithoutCancel(ctx), why, state, n, address)
+		return m.back(context.WithoutCancel(ctx), why, d, state, n, switched, address)
+	}
+	if ctx.Err() != nil {
+		return back(ctx.Err())
 	}
 	if restore && !stopped {
-		ran, err := d.try(ctx, dockerLimit, "", stopContainer...)
+		// To its end: a stop that goes on would end a companion that was started again.
+		ran, err := d.try(context.WithoutCancel(ctx), dockerLimit, "", stopContainer...)
 		switch {
 		case err != nil:
 			return back(err)
@@ -198,7 +245,7 @@ func (m machine) toNode(ctx context.Context, state *access.State, n *node, revok
 	m.remind(ctx, &now)
 	if !revoke {
 		if restore {
-			m.Printf("the companion is stopped and stays as the way back, also when the platform does not answer: %s. `qits network-access down --revoke` removes it.\n", wayBack(ctx, address))
+			m.Printf("the companion is stopped and stays as the way back: `qits network-access up`, or when the platform does not answer %s. `qits network-access down --revoke` removes it.\n", wayBack(ctx, address))
 		}
 		return nil
 	}
@@ -218,10 +265,7 @@ func (m machine) toNode(ctx context.Context, state *access.State, n *node, revok
 }
 
 // mayMove tries the way of the node while the companion still runs.
-func (m machine) mayMove(ctx context.Context, n *node) error {
-	if err := m.way(ctx, n); err != nil {
-		return m.unchanged(ctx, "This computer is the node "+n.name+", but its own way to the platform does not work yet: "+err.Error())
-	}
+func (m machine) mayMove(ctx context.Context) error {
 	if pid := oldDaemon(m.Platform); pid != 0 {
 		if err := m.refuse(ctx, fmt.Sprintf("A `qits session-daemon` of another version runs (process %d). It would send npm and Maven through the node's proxy, which takes only hosts of the platform. Restart it: `systemctl --user restart qits-session-daemon`, or end it and start it again where you started it.", pid)); err != nil {
 			return err
@@ -241,7 +285,7 @@ func (m machine) mayMove(ctx context.Context, n *node) error {
 func (m machine) unchanged(ctx context.Context, why string) error {
 	ctx = context.WithoutCancel(ctx)
 	if d, err := dockerOf(m.Platform.Env); err == nil && d.stopped(ctx) {
-		return failure.Failedf("%s\nNothing was changed. The companion is stopped: an earlier `down` was interrupted, or somebody stopped it. %s starts it again.", why, wayBack(ctx, m.proxyAt(m.quietly())))
+		return failure.Failedf("%s\nNothing was changed. The companion is stopped: an earlier `down` was interrupted, or somebody stopped it. This starts it again: %s.", why, wayBack(ctx, m.proxyAt(m.quietly())))
 	}
 	return failure.Failedf("%s\nNothing was changed: the companion stays.", why)
 }
@@ -259,8 +303,9 @@ func (m machine) refuse(ctx context.Context, why string) error {
 }
 
 // back starts the companion again. The agent takes the port within seconds of
-// the stop, so its proxy may have to be switched off first.
-func (m machine) back(ctx context.Context, why error, state *access.State, n *node, address string) error {
+// the stop, so its proxy is switched off first where it was not on before, or
+// has the port.
+func (m machine) back(ctx context.Context, why error, d docker, state *access.State, n *node, switched bool, address string) error {
 	var err error
 	if state != nil {
 		err = state.Write(m.dir)
@@ -270,49 +315,76 @@ func (m machine) back(ctx context.Context, why error, state *access.State, n *no
 	if err != nil {
 		m.Warn("warning: cannot put %s back: %v", access.Path(m.dir), err)
 	}
-	d, err := dockerOf(m.Platform.Env)
-	if err != nil {
-		return failure.Failedf("%v\n%v", why, err)
-	}
-	start := func() error {
-		_, err := d.must(ctx, "", startContainer...)
-		return err
-	}
-	off := ""
-	if err = start(); err != nil {
-		if _, taken := access.Healthy(ctx, address).Node(); taken {
-			if refused := m.proxyOff(ctx, n); refused != nil {
-				return failure.Failedf("%v\nTHE COMPANION IS STOPPED. The node's proxy has its port, and could not be switched off (%v). This starts it again, without the platform: %s. Then, once the platform answers: `qits nodes proxy --node %s --state off`.", why, refused, wayBack(ctx, address), n.name)
-			}
-			off = fmt.Sprintf(" The node's proxy is off now: `qits nodes proxy --node %s --state on` before the next try.", n.name)
-			for deadline := time.Now().Add(healthLimit); err != nil && time.Now().Before(deadline); {
-				time.Sleep(healthPoll)
-				if _, taken := access.Healthy(ctx, address).Node(); !taken {
-					err = start()
-				}
-			}
+	note, taken := "", nodeAt(ctx, address)
+	off := fmt.Sprintf("`qits nodes proxy --node %s --state off`", n.name)
+	if switched || taken {
+		refused := m.proxy(ctx, n, "off")
+		switch {
+		case refused != nil && taken:
+			return failure.Failedf("%v\nTHE COMPANION IS STOPPED. The node's proxy has its port, and could not be switched off (%v). This starts the companion again, without the platform: %s. Then, once the platform answers, an admin runs %s, or the agent takes the port after a restart of this computer.", why, refused, wayBack(ctx, address), off)
+		case refused != nil:
+			note = fmt.Sprintf(" The node's proxy is still on (%v): an admin has to run %s, or the agent takes the port after a restart of this computer.", refused, off)
+		case !switched:
+			note = " The node's proxy is off now; `down` switches it on again."
 		}
 	}
-	if err != nil {
-		return failure.Failedf("%v\nTHE COMPANION IS STOPPED and could not be started again (%v): %s starts it.%s", why, err, wayBack(ctx, address), off)
+	for deadline := time.Now().Add(healthLimit); ; time.Sleep(healthPoll) {
+		if !nodeAt(ctx, address) {
+			if _, err = d.must(ctx, "", startContainer...); err == nil {
+				break
+			}
+		}
+		if (!switched && !taken) || time.Now().After(deadline) {
+			return failure.Failedf("%v\nTHE COMPANION IS STOPPED and could not be started again (%v). This starts it: %s.%s", why, err, wayBack(ctx, address), note)
+		}
 	}
 	if !m.awaitHealthy(ctx, address) {
-		return failure.Failedf("%v\nThe companion is started again, but it is not healthy yet: see `qits network-access status`.%s", why, off)
+		return failure.Failedf("%v\nThe companion is started again, but it is not healthy yet: see `qits network-access status`.%s", why, note)
 	}
-	return failure.Failedf("%v\nThe companion runs again, as before.%s", why, off)
+	return failure.Failedf("%v\nThe companion runs again, as before.%s", why, note)
 }
 
-// proxyOff takes the port from the agent.
-func (m machine) proxyOff(ctx context.Context, n *node) (err error) {
+// proxy switches that of the node "on" or "off".
+func (m machine) proxy(ctx context.Context, n *node, to string) (err error) {
 	for _, p := range []*platform.Platform{m.Platform, m.with("off")} {
 		limited, cancel := context.WithTimeout(ctx, nodesLimit)
-		_, err = answer.Call(limited, p, platform.Request{App: platform.Nodes, Method: http.MethodPut, Path: answer.Path("/nodes/api/nodes/{}/proxy", n.id)}, map[string]string{"state": "off"})
+		_, err = answer.Call(limited, p, platform.Request{App: platform.Nodes, Method: http.MethodPut, Path: answer.Path("/nodes/api/nodes/{}/proxy", n.id)}, map[string]string{"state": to})
 		cancel()
 		if err == nil {
 			break
 		}
 	}
 	return err
+}
+
+// portFree takes the port from the agent for a companion that `up` starts.
+func (m machine) portFree(ctx context.Context, n *node, address string) error {
+	if n.proxy {
+		if err := m.proxy(ctx, n, "off"); err != nil {
+			return failure.Failedf("This computer is the node %[1]s, whose proxy takes the companion's port, and it could not be switched off (%[2]v). An admin has to: `qits nodes proxy --node %[1]s --state off`. If the platform does not answer and `down` has left the companion here, this starts it: %[3]s.", n.name, err, wayBack(ctx, address))
+		}
+		m.Printf("the proxy of the node %s is off now: the companion takes its place\n", n.name)
+	}
+	for deadline := time.Now().Add(healthLimit); nodeAt(ctx, address); time.Sleep(healthPoll) {
+		if time.Now().After(deadline) {
+			return failure.Failedf("The agent of the node still serves its proxy at %s: `sudo nodes-agent status` may say why.", address)
+		}
+	}
+	return nil
+}
+
+// again writes down that the companion is the proxy, after somebody started it
+// by hand, and brings npm, Maven and Git in step.
+func (m machine) again(ctx context.Context, state *access.State) error {
+	address := m.proxyAt(state)
+	state.Node, state.Proxy = "", address
+	if err := state.Write(m.dir); err != nil {
+		return failure.Failedf("Cannot write %s: %v", access.Path(m.dir), err)
+	}
+	m.Println("the companion was started again: platform calls, Git, npm and Maven go through it")
+	m.gitFollows(ctx, address)
+	m.registryFollows(ctx)
+	return nil
 }
 
 // oldDaemon is the process of a session daemon that is not this program, or 0.

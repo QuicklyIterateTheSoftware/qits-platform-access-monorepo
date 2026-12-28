@@ -5,7 +5,6 @@ package network
 
 import (
 	"context"
-	"fmt"
 	"net/http"
 	"os"
 	"os/signal"
@@ -61,7 +60,7 @@ var Commands = []handwritten.Command{
 			"It gets the image the platform names, makes the companion's key, registers it as a CLI connection of yours (once: a later `up` reuses it), hands it its tunnel and starts it, published on 127.0.0.1:47813 only. Running it again, or `status`, brings the companion onto the current config and image.",
 			"The image: one already in Docker is used as it is; else, while a companion is running, this command fetches the image through it and hands it to `docker load`, since the Docker daemon itself never goes through the companion; else `docker pull`.",
 			"Git follows for the git host, once `qits git-login --configure` set it up, and npm and Maven, once `qits registry-login --configure` set them up.",
-			"On a computer that is a node whose proxy is on it refuses: that one needs no companion, see `qits network-access down`.",
+			"A computer that is a node needs no companion, see `qits network-access down`. There `up` is the way back: it first switches the node's proxy off, which takes an admin and frees the port.",
 			"--dry-run runs no docker, registers no device and writes no file. It needs no Docker, and runs with QITS_TOKEN too.",
 			"Registering the device takes qits:admin. network-access is a private app: `up` reaches it through the companion already running, and makes all its calls before it replaces that companion. With none running, see qits-network-access-service's README, \"Joining by hand\".",
 		},
@@ -76,8 +75,8 @@ var Commands = []handwritten.Command{
 		Notes: []string{
 			"--revoke also revokes the device at the platform and deletes the key's volume and access.json. It takes qits:admin, and runs before the companion is removed.",
 			"To leave the platform altogether, run `qits offboarding` instead: it does what --revoke does, then signs this machine out.",
-			"On a computer that is a node, once `qits nodes proxy` has its proxy on, `down` moves it there: it checks that the node reaches the platform and tries a call and a `git ls-remote` without any proxy, stops the companion, waits for the node's proxy at the same address, and tries both through it. When one of them fails, or you press Ctrl-C, it starts the companion again, and for that switches the node's proxy off if it has taken the port. When all is well the companion stays, stopped, as a way back that needs no platform; --revoke removes it. Browsers keep their setting; npm, Maven and Docker then go direct, by the node's routes. --dry-run does not ask about the node.",
-			"It changes nothing and exits with 1 when it cannot ask whether this computer is a node, when the node's proxy is off, when an ad-hoc workspace runs that uses the companion, when a call without a proxy fails on a node, or when a `qits session-daemon` of another version runs there. --force goes on.",
+			"On a computer that is a node, `down` moves it to the node's proxy: it checks that the node reaches the platform and tries a call and a `git ls-remote` without any proxy, switches the node's proxy on (an admin has to, by `qits nodes proxy`, when you are none), stops the companion, waits for the node's proxy at the same address, and tries both through it. When one of them fails, or you press Ctrl-C, it switches the node's proxy off and starts the companion again. When all is well the companion stays, stopped, as a way back that needs no platform; --revoke removes it. Browsers keep their setting; npm, Maven and Docker then go direct, by the node's routes. --dry-run does not ask about the node.",
+			"It changes nothing and exits with 1 when it cannot ask whether this computer is a node, when the node's own way does not work, when an ad-hoc workspace runs that uses the companion, when a call without a proxy fails on a node, or when a `qits session-daemon` of another version runs there. --force goes on; where the node or its way is missing, it then only stops the companion and keeps it as the way back.",
 			"--dry-run revokes nothing, runs no docker and deletes no file. It needs no Docker, and runs with QITS_TOKEN too.",
 			"network-access is a private app: once the companion is down, a later `up` needs a running tunnel, or see qits-network-access-service's README, \"Joining by hand\".",
 			"When the Docker daemon's HTTPS proxy is still the companion, `down` says how to take it out: with the companion stopped, every pull would fail.",
@@ -95,7 +94,7 @@ var Commands = []handwritten.Command{
 		Summary: "Shows the device from access.json, the companion container's state and its health check.",
 		Notes: []string{
 			"While the companion is healthy, it also asks network-access whether the companion is current: its config, its image, and the CLI that set it up. When one is not, it brings the companion current as `up` does, and says so first: the tunnel restarts for a few seconds. --no-refresh only reports.",
-			"On a computer that uses the proxy of its node, it shows the node and the health of that proxy instead.",
+			"On a computer that uses the proxy of its node, it shows the node and the health of that proxy instead. When the companion was started again by hand, it brings the CLI, Git, npm and Maven back to it.",
 			"It also marks the device as a CLI connection when it is not one yet, so the network-access page never asks you to download its config.",
 		},
 		Examples: []string{"qits network-access status", "qits network-access status --no-refresh"},
@@ -117,17 +116,14 @@ func up(ctx context.Context, call *handwritten.Call) error {
 	}
 	var d docker
 	if !dry {
-		// Asked here and not at the platform, which may not answer.
-		at := m.proxyAt(m.quietly())
-		if n, ok := access.Healthy(ctx, at).Node(); ok {
-			name := safetext.Line(n.Name)
-			return failure.Failedf("The agent of this computer's node %[1]s serves the proxy at %[2]s: it needs no companion, and there is no port for one. `qits network-access down` moves it there. To go back to a companion, first run `qits nodes proxy --node %[1]s --state off`. If the platform does not answer and `down` has left the companion here, this starts it: %[3]s.", name, at, wayBack(ctx, at))
-		}
 		if d, err = ready(ctx, env); err != nil {
 			return err
 		}
 	}
 	said, err := m.ask(ctx, http.MethodGet, "/companion", nil)
+	if at := m.proxyAt(m.quietly()); err != nil && !dry && nodeAt(ctx, at) {
+		return failure.Failedf("%v\nIf `down` has left the companion here, this starts it: %s.", err, wayBack(ctx, at))
+	}
 	if err != nil {
 		return err
 	}
@@ -137,9 +133,21 @@ func up(ctx context.Context, call *handwritten.Call) error {
 	}
 	if !dry {
 		// The agent of a node wants the same port, and may take it later. One
-		// that cannot be asked about does not stop anybody.
-		if n, err := m.node(ctx); err == nil && n != nil && n.proxy {
-			return failure.Failedf("This computer is the node %[1]s, whose agent serves the proxy: it needs no companion. `qits network-access down` moves it there. To go back to a companion, first run `qits nodes proxy --node %[1]s --state off`.", n.name)
+		// that cannot be asked about does not stop anybody, unless it has it.
+		at := m.proxyAt(m.quietly())
+		n, err := m.node(ctx)
+		if err != nil && nodeAt(ctx, at) {
+			return failure.Failedf("The agent of this computer's node has the port of the companion, and the platform cannot be asked to switch its proxy off: %v\nIf `down` has left the companion here, this starts it: %s.", err, wayBack(ctx, at))
+		}
+		if err == nil && n != nil {
+			if err := m.portFree(ctx, n, at); err != nil {
+				return err
+			}
+			m.at = m.address()
+			m.Platform = m.with("off") // the proxy that calls went through is gone
+			if companionAt(ctx, at) {
+				m.Platform = m.with(at)
+			}
 		}
 		return m.connect(ctx, d, c, m.register(device))
 	}
@@ -181,6 +189,7 @@ func down(ctx context.Context, call *handwritten.Call) error {
 	defer stop()
 	signal.Notify(make(chan os.Signal, 1), syscall.SIGPIPE) // nor an output that is gone
 	d, noDocker := dockerOf(env)
+	d.apart = true
 	n, err := m.node(ctx)
 	why := ""
 	switch {
@@ -188,8 +197,10 @@ func down(ctx context.Context, call *handwritten.Call) error {
 		return m.unchanged(ctx, "Interrupted.")
 	case err != nil:
 		why = "Could not ask whether this computer is a node of the platform, and so has another way there: " + safetext.Line(err.Error())
-	case n != nil && !n.proxy:
-		why = fmt.Sprintf("This computer is the node %[1]s, and its proxy is off. `qits nodes proxy --node %[1]s --state on` and `qits network-access down` once more move the CLI, Git and browsers to it.", n.name)
+	case n != nil:
+		if err := m.way(ctx, n); err != nil {
+			why = "This computer is the node " + n.name + ", but its own way to the platform does not work yet: " + err.Error()
+		}
 	}
 	if why != "" {
 		if err := m.refuse(ctx, why); err != nil {
@@ -203,7 +214,7 @@ func down(ctx context.Context, call *handwritten.Call) error {
 			}
 		}
 	}
-	if n != nil && n.proxy {
+	if n != nil && why == "" {
 		return m.toNode(ctx, state, n, revoke, d, noDocker)
 	}
 	// Before the revoke: a machine that cannot remove its companion keeps its
@@ -216,14 +227,19 @@ func down(ctx context.Context, call *handwritten.Call) error {
 			return err
 		}
 	}
-	if err := m.removeCompanion(ctx, d, state, revoke); err != nil {
+	// Where --force went on, it may be the only way: it stays, stopped.
+	kept := why != "" && !revoke
+	if err := m.removeCompanion(ctx, d, state, revoke, kept); err != nil {
 		return err
 	}
 	m.Println("the companion is stopped; platform calls go direct")
+	if kept {
+		m.Printf("it stays as the way back: %s\n", wayBack(ctx, m.proxyAt(state)))
+	}
 	m.gitFollows(ctx, "")
 	m.registryFollows(ctx)
 	m.remind(ctx, state)
-	if !revoke {
+	if !revoke && !kept {
 		m.Println("a later `up` needs a running tunnel to reach network-access, or the by-hand path: see qits-network-access-service's README, \"Joining by hand\"")
 	}
 	return nil
@@ -244,6 +260,15 @@ func showStatus(ctx context.Context, call *handwritten.Call) error {
 	if state == nil {
 		m.Println("not set up: run `qits network-access up`")
 		return said
+	}
+	if d, err := dockerOf(env); state.Node != "" && companionAt(ctx, state.Proxy) || state.Proxy == "" && err == nil && d.running(ctx) {
+		if m.On("no-refresh") {
+			m.Println("the companion runs, but the settings of this computer do not name it: run `qits network-access status`")
+			return said
+		}
+		if err := m.again(ctx, state); err != nil {
+			return err
+		}
 	}
 	if state.Node != "" {
 		return m.showNode(ctx, state)

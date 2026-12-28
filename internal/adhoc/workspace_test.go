@@ -14,8 +14,8 @@ import (
 
 	"github.com/coder/websocket"
 
-	"qits.wohlben.eu/qits-platform-access-monorepo/internal/answer"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/access"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/answer"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/network"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/platform"
 )

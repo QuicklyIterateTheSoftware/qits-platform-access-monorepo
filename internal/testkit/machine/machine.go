@@ -42,6 +42,7 @@ type Machine struct {
 	// is stopped; "" is no agent. From its first answer it has the port, so that
 	// `docker start` fails, until its proxy is switched off.
 	AfterStop string
+	ProxyOff  bool // the node's; the platform switches it
 	// Broken is a path that answers 502 while the agent has the port.
 	Broken   string
 	requests []string
@@ -182,16 +183,17 @@ func (m *Machine) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		m.requests = append(m.requests, strings.TrimSpace(r.Method+" "+r.URL.RequestURI()+auth+" "+string(body)))
 	}
 	said, known := m.Answers[r.Method+" "+r.URL.Path]
-	if m.AfterStop != "" {
-		const taken = "state/docker.start"
+	const taken = "state/docker.start"
+	if known && r.Method == http.MethodPut && strings.HasSuffix(r.URL.Path, "/proxy") && strings.HasPrefix(said, "200") {
+		if m.ProxyOff = strings.Contains(string(body), "off"); m.ProxyOff {
+			m.Remove(taken)
+		}
+	}
+	if m.AfterStop != "" && !m.ProxyOff && r.URL.Path == "/healthz" {
 		log := m.Read("state/log")
-		if r.URL.Path == "/healthz" && (m.Read(taken) != "" || strings.LastIndex(log, "docker|stop|") > strings.LastIndex(log, "docker|start|")) {
+		if m.Read(taken) != "" || strings.LastIndex(log, "docker|stop|") > strings.LastIndex(log, "docker|start|") {
 			said = m.AfterStop
 			m.Write(taken, "1\nBind for 127.0.0.1:47813 failed: port is already allocated\n", 0o644)
-		}
-		if known && r.Method == http.MethodPut && strings.HasSuffix(r.URL.Path, "/proxy") && strings.HasPrefix(said, "200") {
-			m.AfterStop = ""
-			m.Remove(taken)
 		}
 	}
 	switch {
