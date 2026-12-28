@@ -470,15 +470,10 @@
   "notesTitle": "Notes",
   "notes": [
    "- up, down and status are workstation commands, signed in as a person: with QITS_TOKEN or inside the platform they refuse, because host containers reach the platform's services over the overlay. The exception is `up --dry-run` and `down --dry-run`, which also run with QITS_TOKEN: they run nothing and only print the docker commands, which is how a workspace live-checks this command.",
-   "- Registering a device takes qits:admin.",
+   "- Registering a device takes an admin or desk role. Without one, stay on the WireGuard config that Add device gives.",
    "- QITS_NETWORK_ACCESS_PROXY=<url> names the companion's address instead of access.json's, and QITS_NETWORK_ACCESS_PROXY=off sends every call direct.",
    "- Only https and wss calls to hosts under the platform's domain go through the companion; loopback and every QITS_URL_* address go direct. When the companion does not answer, calls go direct with one warning.",
    "- Git follows too, for the git host only and with no command of its own: when `qits git-login --configure` set Git up for it, `up` sets that host's http.<origin>.proxy in your --global Git config to the companion and `down` unsets it, `qits session-daemon` keeps the line in step while it runs (reconnects included), and `qits git-credential` repairs it on the next fetch."
-  ]
- },
- "onboarding tokens": {
-  "description": [
-   "The one-time onboarding tokens: mint one, list them, revoke one that is still active."
   ]
  },
  "artifacts": {

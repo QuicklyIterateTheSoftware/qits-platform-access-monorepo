@@ -112,11 +112,6 @@ func (m machine) state() (*access.State, error) {
 	return state, nil
 }
 
-func (m machine) signedIn() bool {
-	read, err := m.Platform.Store().Read()
-	return err == nil && read != nil
-}
-
 // address is where the companion answers on this machine.
 func (m machine) address() string {
 	if m.at != "" {
@@ -143,7 +138,7 @@ func (m machine) ask(ctx context.Context, method, template string, body any, val
 func unreached(err error) error {
 	var refused *failure.Error
 	if errors.As(err, &refused) && refused.Status == 0 && strings.HasPrefix(refused.Message, "Cannot reach ") {
-		return failure.Failedf("%s\nnetwork-access answers only through the private network; to join without it, see the network-access README \"Joining by hand\"", refused.Message)
+		return failure.Failedf("%s\nnetwork-access answers only through the private network. To get there: %s", refused.Message, firstWay)
 	}
 	return err
 }
@@ -245,7 +240,7 @@ func (m machine) register(device string) func(context.Context, string) (enrolled
 }
 
 // connect gets the image, makes the key, enrolls it, and starts the companion
-// with its tunnel. `up`, `status` and `onboarding` share it.
+// with its tunnel. `up` and `status` share it.
 func (m machine) connect(ctx context.Context, d docker, c companion, enroll func(context.Context, string) (enrolled, error)) error {
 	// Before any call that replaces the companion: the image may come through
 	// it.
@@ -301,10 +296,8 @@ func (m machine) connect(ctx context.Context, d docker, c companion, enroll func
 		return failure.Failedf("The companion did not answer healthy within %d s; platform calls stay direct. `docker logs %s` says why.", int(healthLimit.Seconds()), container)
 	}
 	m.Println("platform calls now go through the companion")
-	if m.signedIn() { // not yet, right after an onboarding
-		m.gitFollows(ctx, address)
-		m.registryFollows(ctx)
-	}
+	m.gitFollows(ctx, address)
+	m.registryFollows(ctx)
 	return nil
 }
 
@@ -343,8 +336,8 @@ func (m machine) obtain(ctx context.Context, d docker, c companion) error {
 	case noLogin.MatchString(pulled.Said()):
 		return &failure.Error{Exit: notReady, Message: "The registry refused to pull " + c.String() + ": run `qits registry-login --configure` so Docker gets its login from your qits session, then run `qits network-access up` again."}
 	}
-	return failure.Failedf("%v\nNo network-access companion is running to fetch the image through. Either start the old one (`docker start %s`) and run `qits network-access up` again, or load the image by hand as qits-network-access-service's README, \"Joining by hand\", says, e.g. `ssh <server> docker save %s | docker load`, then run `qits network-access up` again.",
-		failed(pull, pulled), container, c)
+	return failure.Failedf("%v\nNo network-access companion is running to fetch the image through. Either start the old one (`docker start %s`), or, %s; or load the image by hand, e.g. `ssh <server> docker save %s | docker load`. Then run `qits network-access up` again.",
+		failed(pull, pulled), container, firstWay, c)
 }
 
 // linkMTU is the MTU of the link to the gateway as this machine has it. Inside

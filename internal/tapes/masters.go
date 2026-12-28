@@ -14,7 +14,6 @@ import (
 	maintenance "qits.wohlben.eu/qits-maintenance-golden-masters"
 	network "qits.wohlben.eu/qits-network-access-golden-masters"
 	observability "qits.wohlben.eu/qits-observability-golden-masters"
-	onboarding "qits.wohlben.eu/qits-onboarding-golden-masters"
 	orchestrator "qits.wohlben.eu/qits-orchestrator-golden-masters"
 	nodescontrol "qits.wohlben.eu/qits-platform-access-monorepo/internal/contracts/foreign/nodes-control-goservice"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/golden"
@@ -39,7 +38,6 @@ var masters = map[string]func() ([]*golden.Recording, error){
 	"network-access": read(network.FS),
 	"nodes":          read(nodescontrol.FS),
 	"observability":  read(observability.FS),
-	"onboarding":     read(onboarding.FS),
 	"orchestrator":   read(orchestrator.FS),
 	"projects":       read(projects.FS, daemon.FS),
 	"registry":       read(artifacts.FS),

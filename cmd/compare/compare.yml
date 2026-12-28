@@ -52,10 +52,6 @@ allowed:
     is: 'stderr: Go «DELETE \S+ answered HTTP (404|409): .*'
     why: the service's own message instead of Java's; the exit code is the same
     ticket: qits-4469
-  - command: onboarding tokens revoke
-    is: 'stderr: Go «\S+ \S+ answered HTTP (404|409): .*'
-    why: the service's own message instead of Java's; the exit code is the same
-    ticket: qits-4481
   - command: signing-keys generate
     is: '(stderr|table): Go «.*», Java «(Nothing was generated\.|This generates .*)»'
     why: Go asks on stderr, so that stdout is the answer's alone
@@ -726,10 +722,6 @@ allowed:
     is: 'help: only Java has example qits login --idp-url .*'
     why: the options with a service's address go away; QITS_DOMAIN names the platform
     ticket: qits-4393
-  - command: onboarding
-    is: 'help: only Java has --output='
-    why: the join has no JSON; Java took the option and did nothing with it
-    ticket: qits-4393
   - command: checkout sync
     is: 'stderr: used wrongly, Go «(\S+) is not in a Git repository\.», Java «\S+/\. is not in a Git repository\.»'
     why: Java leaves a dot at the end of the folder
@@ -742,22 +734,6 @@ allowed:
     is: 'help: only Go has exit code 1'
     why: git can fail; both exit with 1 then, and Java's help does not say so
     ticket: qits-4393
-  - command: onboarding tokens list
-    is: 'mcp: only (Go|Java) has (kind|state): string.*'
-    why: Go's schema names the allowed values
-    ticket: qits-4393
-  - command: onboarding tokens list
-    is: "stderr: used wrongly, Go «[^»]*'--(kind|state)' \\(<>\\)[^»]*», Java «[^»]*\\([a-z|]+\\)[^»]*»"
-    why: Java writes the values in place of a name
-    ticket: qits-4686
-  - command: onboarding tokens list
-    is: 'exit: Go 2 after nothing «--limit is at least 1, not .*'
-    why: the spec has the service's bounds
-    ticket: qits-4686
-  - command: onboarding tokens list
-    is: 'stderr: .*tokens\?kind=DEVICE&state=ACTIVE.*, Java .*tokens\?state=ACTIVE&kind=DEVICE.*'
-    why: the parameters stand in another order
-    ticket: qits-4686
   - command: deployments
     is: 'help: only Java has (--application \(required\)|example .*)'
     why: the examples name an environment by its name, not by its id; a line of Java's text begins with an option
@@ -1609,15 +1585,6 @@ data: "line":"two"}
     - { line: "users register --token t jan", says: POST /idp/api/auth/register 409 }
     - { line: "users register --token t jan", says: POST /idp/api/auth/register 500 }
     - { line: "users register --token t jan", says: POST /idp/api/auth/register 200, body: "{}" }
-  onboarding tokens mint:
-    - { line: "onboarding tokens mint --kind workstation --label lap" }
-    - { line: "onboarding tokens mint --kind target --label lab --target-id t1 --ttl 2h" }
-    - { line: "onboarding tokens mint --kind workstation --label lab --owner-user-id u1" }
-    - { line: "onboarding tokens mint --kind target --label lab" }
-    - { line: "onboarding tokens mint --kind workstation --label lab --target-id x" }
-    - { line: "onboarding tokens mint --kind nonsense --label lab" }
-    - { line: "onboarding tokens mint" }
-    - { line: "onboarding tokens mint --kind workstation --label lap", says: POST /onboarding/api/tokens 403 }
   wait:
     - { line: "wait --agent 7c1e2d3f-0000-4000-8000-000000000001 --event EntityTransitioned --when entities[].status=VERIFIED --when a=1 --timeout 1h30m --label x" }
     - { line: "wait --agent 7c1e2d3f-0000-4000-8000-000000000001 --event EntityTransitioned" }
@@ -1686,8 +1653,6 @@ data: "line":"two"}
     - { line: "network-access down --dry-run" }
   network-access status:
     - { line: "network-access status" }
-  onboarding:
-    - { line: "onboarding --token x" }
   offboarding:
     - { line: "offboarding --dry-run" }
   certificate issue:

@@ -18,14 +18,14 @@ import (
 
 var offboarding = handwritten.Command{NoMCP: onThisMachine, Behaves: handwritten.Local, Run: leave, Command: index.Command{
 	Command: "offboarding",
-	Summary: "Leaves the platform from this workstation in one command, the counterpart of `qits onboarding`.",
+	Summary: "Leaves the platform from this workstation in one command.",
 	Notes: []string{
 		"First it revokes this machine's network-access device, through the companion and before the companion goes, then removes the companion's container, its key's volume and access.json, exactly as `qits network-access down --revoke` does.",
 		"Then it signs this machine out: it stops and disables the qits-session-daemon user service, takes the qits blocks out of the npm, Maven and Go files `qits registry-login --configure` wrote and its entry out of the Docker config, and deletes registries.json, git.json (the Git sign-in) and t.json (the session of `qits login`).",
-		"To join again, mint a fresh onboarding token and run: curl -fsSL -H 'Qits-Key: <key>' https://public.qits.<domain>/onboarding | QITS_ONBOARDING_TOKEN=<token> sh (the key is the part of the token between qits_onb_<kind>_ and the ~; the line minted with the token is this one, filled in)",
+		"To connect again: " + firstWay + ". Then sign in with `QITS_DOMAIN=<domain> qits login`: the first sign-in needs the platform's name, which `offboarding` prints at its end. When the qits binary is gone too, the page of the link has \"download qits\" (Linux on x86-64, in WSL too) until about 15 minutes after the join; make it executable and put it in a folder on your PATH.",
 		"Without --yes it lists what it removes and asks for a yes on the terminal; with no terminal and no --yes it refuses.",
 		"When the revoke is refused (not signed in, a 401 or 403, network-access out of reach) it stops before removing anything and says why. --force removes this machine's side anyway and says that the device is still active: revoke it on the network-access page.",
-		"Revoking takes qits:admin. On a machine that has not joined and is not signed in it says so and exits 0. With QITS_TOKEN or inside the platform it refuses.",
+		"Revoking takes an admin or desk role. On a machine that has not joined and is not signed in it says so and exits 0. With QITS_TOKEN or inside the platform it refuses.",
 		"Left as they are: Git's credential helper line for the git host, docker-credential-qits, the session daemon's unit file, and the qits binary.",
 	},
 	Examples: []string{"qits offboarding", "qits offboarding --dry-run", "qits offboarding --yes", "qits offboarding --yes --force"},
@@ -123,7 +123,7 @@ func leave(ctx context.Context, call *handwritten.Call) error {
 	} else {
 		m.Printf("\nThis workstation's side is removed, but its device %s is STILL ACTIVE: revoke it on the network-access page.\n", safetext.Line(stillActive))
 	}
-	m.Printf("To join again, mint a fresh onboarding token and run:\n  curl -fsSL -H 'Qits-Key: <key>' https://public.qits.%s/onboarding | QITS_ONBOARDING_TOKEN=<token> sh\n(the key is the part of the token between qits_onb_<kind>_ and the ~; the line minted with the token is this one, filled in)\n", domain)
+	m.Printf("To connect again: %s. Then sign in: QITS_DOMAIN=%s qits login\n", firstWay, domain)
 	return nil
 }
 

@@ -10,13 +10,13 @@ A test holds the verdicts and their numbers to the commands `qits` has.
 
 | Verdict | Meaning | Commands |
 |---|---|---|
-| generated | One operation. Its options are parameters or body fields, and the JSON passes through. | 335 |
-| hand-written | Needs logic, a local file, a program, a terminal, a secret on stdout, or more than a plain stream. | 91 |
+| generated | One operation. Its options are parameters or body fields, and the JSON passes through. | 332 |
+| hand-written | Needs logic, a local file, a program, a terminal, a secret on stdout, or more than a plain stream. | 89 |
 | hand-written, "until ..." | Generated once the service has the named change. S: a parameter, a name beside an id, or a returned field (0). M: one new combined operation (2). L: more (2). Or its spec only lacks the command (2). | 6 |
 | change S, M, L | Not there yet: generated once the service has the named change. | 10 |
 | planned | Not there yet: will be hand-written. | 2 |
 
-`qits` has 432 commands, 12 more are planned, and 17 [left it](#commands-that-leave-qits).
+`qits` has 427 commands, 12 more are planned, and 17 [left it](#commands-that-leave-qits).
 
 The verdict judges `-o json`. Tables may get plainer. "Table only" marks a change that just keeps a fact in the table.
 
@@ -52,7 +52,7 @@ What follows from generating a command: an unknown name is the service's 404 wit
 - a word that stands for null or a boolean, a text that a blank clears, and at least one change: `targets update`
 - a time limit per command: `targets docker df`, `targets docker gc ...`
 - a stderr note when the answer says `truncated`: `repositories commits`, `commit-changes`, `commit-diff`
-- enum values in any case, when the service takes them: `onboarding tokens list`
+- enum values in any case, when the service takes them: `users invitations list`
 - operations from the spec of `qits-workspace-godaemon`: `workspaces agents ...`
 
 ## Sign-in, helpers and this machine
@@ -569,15 +569,10 @@ The service answers at nodes.<domain>, not below qits.<domain>.
 | `network-access delete-edge` | `DELETE /network-access/api/private-edges/{application}` | - | none | 204, no json form | - | write | generated | - |
 | `network-access upload-limit` | `PUT /network-access/api/private-edges/{application}/upload-limit` | - | none | no | - | write | generated | - |
 
-## onboarding and offboarding
+## offboarding
 
 | Command | Operations | Not in the spec | stdin | JSON differs | Notes | MCP | Verdict | Reason or service change |
 |---|---|---|---|---|---|---|---|---|
-| `onboarding` | `POST /onboarding/redeem`, then the steps of network-access up | the token comes from `--token`, QITS_ONBOARDING_TOKEN or a hidden prompt | text (a hidden prompt) | has no json form | calls without a sign-in; makes a key; writes files | no tool | hand-written | a secret, a prompt, Docker and local files |
-| `onboarding tokens mint` | `POST /onboarding/api/tokens` | `--kind` is upper-cased, workstation or target; `--target-id` exactly with kind target | none | no, but it holds the token | prints a one-time token on stdout, a note on stderr | no tool | hand-written | a secret on stdout |
-| `onboarding tokens list` | `GET /onboarding/api/tokens` | - | none | no | - | read | generated | - |
-| `onboarding tokens revoke` | `DELETE /onboarding/api/tokens/{id}` | - | none | no | own texts for 404 and 409; the service's message replaces them | write | generated | the service's 404 and 409 messages say the same |
-| `onboarding audit` | `GET /onboarding/api/audit` | - | none | no | - | read | generated | - |
 | `offboarding` | `POST /network-access/api/peers/{peerId}/revoke`, plus Docker and local files | `--force`, `--dry-run` | text (asks for yes) | has no json form | - | no tool | hand-written | Docker, local files, a confirmation that lists a local plan |
 
 ## artifacts

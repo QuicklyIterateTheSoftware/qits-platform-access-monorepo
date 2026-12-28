@@ -96,7 +96,7 @@ func New(t *testing.T, program string) *Machine {
 		"XDG_CACHE_HOME": m.Path("cache"), "TMPDIR": m.Path("tmp"), "FAKES": m.Path("state"), "TZ": "UTC", "LANG": "C.UTF-8",
 		"QITS_AUTO_UPDATE": "off", "GIT_CONFIG_NOSYSTEM": "1", "QITS_GIT_HOST_URL": "https://githost.qits.example.test",
 		"QITS_URL_LANDING": "https://qits.example.test"}
-	for _, app := range []string{"ARTIFACTS", "NETWORK_ACCESS", "ONBOARDING", "PROJECTS", "GITHOST", "RELEASE", "WORKSPACES", "EVENTS", "CERTIFICATES", "NODES"} {
+	for _, app := range []string{"ARTIFACTS", "NETWORK_ACCESS", "PROJECTS", "GITHOST", "RELEASE", "WORKSPACES", "EVENTS", "CERTIFICATES", "NODES"} {
 		m.Env["QITS_"+app+"_URL"] = m.URL
 	}
 	return m

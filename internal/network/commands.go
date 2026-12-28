@@ -1,5 +1,5 @@
 // Package network brings this workstation onto the platform's private network,
-// and off the platform: `qits network-access`, `onboarding` and `offboarding`.
+// and off the platform: `qits network-access` and `offboarding`.
 // A companion in Docker holds the WireGuard tunnel, with a proxy in front.
 package network
 
@@ -40,8 +40,11 @@ var Groups = map[string]index.Group{
 			"Git follows for the git host only, when `qits git-login --configure` set Git up for it; `qits session-daemon` and `qits git-credential` keep that line in step.",
 		},
 	},
-	"onboarding tokens": {Summary: "The one-time onboarding tokens: mint one, list them, revoke one that is still active."},
 }
+
+// firstWay connects a computer that has no way to the platform yet, or no
+// longer: `up` needs one itself. It has no step for the CLI (qits-5483).
+const firstWay = "on a connected device, open Network access, Add device, Show a link, open the link in this computer's browser, and turn on the WireGuard config it gives"
 
 var (
 	nameOption = index.Arg{Key: "name", Options: []string{"--name"}, Type: "string", Label: "label", Description: "The device's name, a DNS label. Default: this machine's short host name."}
@@ -62,7 +65,7 @@ var Commands = []handwritten.Command{
 			"Git follows for the git host, once `qits git-login --configure` set it up, and npm and Maven, once `qits registry-login --configure` set them up.",
 			"A computer that is a node needs no companion, see `qits network-access down`. There `up` is the way back: it first switches the node's proxy off, which takes an admin and frees the port.",
 			"--dry-run runs no docker, registers no device and writes no file. It needs no Docker, and runs with QITS_TOKEN too.",
-			"Registering the device takes qits:admin. network-access is a private app: `up` reaches it through the companion already running, and makes all its calls before it replaces that companion. With none running, see qits-network-access-service's README, \"Joining by hand\".",
+			"Registering the device takes an admin or desk role; without one, stay on the WireGuard config of Add device. network-access is a private app: `up` reaches it through the companion already running, and makes all its calls before it replaces that companion. With none running: " + firstWay + ". Once `up` is done, that WireGuard connection may go.",
 		},
 		Examples: []string{"qits network-access up", "qits network-access up --name laptop", "qits network-access up --dry-run"},
 		ExitCodes: []string{"The companion is up and healthy.", "The platform refused, docker failed, or the companion did not become healthy in 20 s.", notJoined,
@@ -73,12 +76,12 @@ var Commands = []handwritten.Command{
 		Command: "network-access down",
 		Summary: "Stops the network-access companion: platform calls go direct again, and so do Git, npm and Maven. The device and the companion's key stay, so the next `up` reuses them.",
 		Notes: []string{
-			"--revoke also revokes the device at the platform and deletes the key's volume and access.json. It takes qits:admin, and runs before the companion is removed.",
+			"--revoke also revokes the device at the platform and deletes the key's volume and access.json. It takes an admin or desk role, and runs before the companion is removed.",
 			"To leave the platform altogether, run `qits offboarding` instead: it does what --revoke does, then signs this machine out.",
 			"On a computer that is a node, `down` moves it to the node's proxy: it checks that the node reaches the platform and tries a call and a `git ls-remote` without any proxy, switches the node's proxy on (an admin has to, by `qits nodes proxy`, when you are none), stops the companion, waits for the node's proxy at the same address, and tries both through it. When one of them fails, or you press Ctrl-C, it switches the node's proxy off and starts the companion again. When all is well the companion stays, stopped, as a way back that needs no platform; --revoke removes it. Browsers keep their setting; npm, Maven and Docker then go direct, by the node's routes. --dry-run does not ask about the node.",
 			"It changes nothing and exits with 1 when it cannot ask whether this computer is a node, when the node's own way does not work, when an ad-hoc workspace runs that uses the companion, when a call without a proxy fails on a node, or when a `qits session-daemon` of another version runs there. --force goes on; where the node or its way is missing, it then only stops the companion and keeps it as the way back.",
 			"--dry-run revokes nothing, runs no docker and deletes no file. It needs no Docker, and runs with QITS_TOKEN too.",
-			"network-access is a private app: once the companion is down, a later `up` needs a running tunnel, or see qits-network-access-service's README, \"Joining by hand\".",
+			"network-access is a private app: once the companion is down, a later `up` needs another way there: " + firstWay + ".",
 			"When the Docker daemon's HTTPS proxy is still the companion, `down` says how to take it out: with the companion stopped, every pull would fail.",
 		},
 		Examples:  []string{"qits network-access down", "qits network-access down --revoke", "qits network-access down --revoke --dry-run"},
@@ -102,7 +105,7 @@ var Commands = []handwritten.Command{
 			"Used wrongly, or not on a workstation.", "It had to be brought current, and Docker is missing or not running."},
 		NoOutput: true, Args: []index.Arg{{Key: "no-refresh", Options: []string{"--no-refresh"}, Type: "boolean", Description: "Only report whether the companion is current; never restart it."}},
 	}},
-	onboarding, mint, offboarding,
+	offboarding,
 }
 
 func up(ctx context.Context, call *handwritten.Call) error {
@@ -240,7 +243,7 @@ func down(ctx context.Context, call *handwritten.Call) error {
 	m.registryFollows(ctx)
 	m.remind(ctx, state)
 	if !revoke && !kept {
-		m.Println("a later `up` needs a running tunnel to reach network-access, or the by-hand path: see qits-network-access-service's README, \"Joining by hand\"")
+		m.Println("a later `up` needs another way to network-access: " + firstWay)
 	}
 	return nil
 }

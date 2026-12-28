@@ -64,7 +64,7 @@ Go. It replaced a Java CLI: the tag `2026.1222.95213` has its last source.
     internal/signin    login, git-login, git-credential
     internal/registry  registry-login and docker-credential: the files of npm, Maven, Go and Docker
     internal/daemon    session-daemon
-    internal/network   network-access, onboarding, offboarding; access.json is internal/access
+    internal/network   network-access, offboarding; access.json is internal/access
     internal/checkout  checkout sync and checkout-daemon
     internal/worktree  worktree
     internal/program   starts git, docker, systemctl; internal/repo is git in one repository

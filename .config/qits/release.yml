@@ -32,7 +32,6 @@ contracts:
     qits-dns-service: { packages: [maven] }
     qits-githost-goservice: { packages: [maven] }
     qits-release-service: { packages: [maven] }
-    qits-onboarding-goservice: { packages: [maven] }
     nodes-control-goservice: { packages: [maven] }
 
   # qits-2465: pact parity with qits-landing-app, reported on every release request. An
@@ -62,6 +61,7 @@ contracts:
       qits-events-service:
         getEvent: "landing show-project-event (ui); the qits CLI has no command for it yet"
         listEventNames: "landing show-event-names (ui); the qits CLI has no command for it yet"
+      qits-onboarding-goservice: "the retired service (qits-5483): qits-landing-app's released pact still names it until its own pact is gone"
       qits-githost-service: "the qits CLI calls no qits-githost-service door; landing pages: show-changed-image, show-project-loc"
       qits-githost-goservice:
         getRaw: "landing show-changed-image (ui); the qits CLI has no command for it yet"
