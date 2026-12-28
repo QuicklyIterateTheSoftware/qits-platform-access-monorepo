@@ -1,5 +1,5 @@
-// Package pact records what `qits nodes invite` and `qits nodes resources` ask
-// qits-nodes-control. It is a package of its own because it links the native pact library.
+// Package pact records what `qits nodes invite`, `qits nodes resources` and, on a
+// node, `qits network-access` ask qits-nodes-control. It is a package of its own because it links the native pact library.
 package pact
 
 import (
@@ -11,7 +11,9 @@ import (
 	"qits.wohlben.eu/qits-integrations-golib/contracts"
 
 	nodescontrol "qits.wohlben.eu/qits-platform-access-monorepo/internal/contracts/foreign/nodes-control-goservice"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/network"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/nodes"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/platform"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/testkit/commandtest"
 )
 
@@ -22,6 +24,17 @@ func TestOwnPacts(t *testing.T) {
 	contracts.MustReadGoldenMasters(t, nodescontrol.FS, "nodes-control-goservice").Pact(t, consumer, nil,
 		row("a target that has not joined, asked by an admin", "--ttl", "60", "--memory", "256"),
 		row("a target that has not joined, asked by an admin for a machine outside", "--outside"),
+		access("nodes, asked by an admin", "listNodes", func(ctx context.Context, p *platform.Platform, _ *network.Node) error {
+			_, err := network.NodeHere(ctx, p)
+			return err
+		}, "[].id", "[].target", "[].address", "[].proxy"),
+		access("a shared network that a node uses, asked by an admin", "listShares", func(ctx context.Context, p *platform.Platform, n *network.Node) error {
+			_, err := n.Way(ctx, p)
+			return err
+		}, "shares[].network", "shares[].uses[].node.id", "shares[].uses[].setting", "shares[].uses[].state", "shares[].uses[].problem"),
+		access("nodes, asked by an admin", "putProxy", func(ctx context.Context, p *platform.Platform, n *network.Node) error {
+			return n.Switch(ctx, p, "on")
+		}),
 		resources("the resources of nodes, asked by an agent of the platform"),
 	).Run(t)
 }
@@ -65,6 +78,26 @@ func resources(state string) contracts.GoldenRow {
 				return errors.New(said.Err)
 			}
 			return nil
+		},
+	}
+}
+
+// access is a call of `down`, which is no command by itself: `up` makes the first and the last, too.
+func access(state, operation string, ask func(context.Context, *platform.Platform, *network.Node) error, consumes ...string) contracts.GoldenRow {
+	var keeps []string
+	if operation == "listNodes" { // one that has not joined has no address
+		keeps = []string{"$"}
+	}
+	return contracts.GoldenRow{
+		Trigger:        contracts.Trigger{Kind: "command", Key: "command", Value: "qits network-access down"},
+		State:          state,
+		OperationID:    operation,
+		RequestHeaders: map[string]string{"Authorization": "{authorization}"},
+		Consumes:       consumes,
+		KeepsElements:  keeps,
+		Call: func(ctx context.Context, base string, recorded contracts.Operation) error {
+			token := strings.TrimPrefix(recorded.Params["authorization"], "Bearer ")
+			return ask(ctx, &platform.Platform{Env: platform.Env{"QITS_TOKEN": token, "QITS_NODES_URL": base}}, network.NodeOf(recorded.Params["node"]))
 		},
 	}
 }

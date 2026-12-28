@@ -84,6 +84,39 @@
       ]
     },
     {
+      "name": "a node whose proxy has no port, asked by an admin",
+      "slug": "a-node-whose-proxy-has-no-port-asked-by-an-admin",
+      "params": {
+        "authorization": "Bearer contract-qits-admin",
+        "node": "laptop"
+      },
+      "dependsOn": [],
+      "operations": [
+        {
+          "operationId": "getNode",
+          "method": "GET",
+          "path": "/nodes/api/nodes/{node}",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "status": 200,
+          "file": "a-node-whose-proxy-has-no-port-asked-by-an-admin/getNode.json",
+          "frozen": {
+            "ids": [
+              "$.id"
+            ],
+            "instants": [
+              "$.joinedAt",
+              "$.lastContactAt",
+              "$.report.reportedAt"
+            ],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        }
+      ]
+    },
+    {
       "name": "a target that has not joined, asked by an admin",
       "slug": "a-target-that-has-not-joined-asked-by-an-admin",
       "params": {
@@ -438,6 +471,25 @@
           }
         },
         {
+          "operationId": "putProxy",
+          "method": "PUT",
+          "path": "/nodes/api/nodes/{node}/proxy",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "body": {
+            "state": "on"
+          },
+          "status": 404,
+          "file": "no-such-target-asked-by-an-admin/putProxy.json",
+          "frozen": {
+            "ids": [],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        },
+        {
           "operationId": "listNodePaths",
           "method": "GET",
           "path": "/nodes/api/nodes/{node}/paths",
@@ -557,6 +609,26 @@
           },
           "status": 404,
           "file": "no-such-target-asked-by-an-admin/deleteShare.json",
+          "frozen": {
+            "ids": [],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        },
+        {
+          "operationId": "putShareUploadLimit",
+          "method": "PUT",
+          "path": "/nodes/api/nodes/{node}/share/upload-limit",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "body": {
+            "mbit": 60,
+            "seconds": 600
+          },
+          "status": 404,
+          "file": "no-such-target-asked-by-an-admin/putShareUploadLimit.json",
           "frozen": {
             "ids": [],
             "instants": [],
@@ -757,6 +829,47 @@
             {
               "name": "NodesChanged",
               "file": "nodes-asked-by-an-admin/putMemoryLimit.NodesChanged.json",
+              "frozen": {
+                "ids": [
+                  "$.nodes[*].nodeId"
+                ],
+                "instants": [],
+                "strings": []
+              }
+            }
+          ]
+        },
+        {
+          "operationId": "putProxy",
+          "method": "PUT",
+          "path": "/nodes/api/nodes/{node}/proxy",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "body": {
+            "state": "on"
+          },
+          "status": 200,
+          "file": "nodes-asked-by-an-admin/putProxy.json",
+          "frozen": {
+            "ids": [
+              "$.id"
+            ],
+            "instants": [
+              "$.joinedAt",
+              "$.lastContactAt",
+              "$.report.reportedAt"
+            ],
+            "strings": [],
+            "listFilteredTo": null
+          },
+          "publishes": [
+            "NodesChanged"
+          ],
+          "events": [
+            {
+              "name": "NodesChanged",
+              "file": "nodes-asked-by-an-admin/putProxy.NodesChanged.json",
               "frozen": {
                 "ids": [
                   "$.nodes[*].nodeId"
@@ -1667,6 +1780,22 @@
           }
         },
         {
+          "operationId": "putProxy",
+          "method": "PUT",
+          "path": "/nodes/api/nodes/{node}/proxy",
+          "body": {
+            "state": "on"
+          },
+          "status": 401,
+          "file": "nodes-asked-without-a-sign-in/putProxy.json",
+          "frozen": {
+            "ids": [],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        },
+        {
           "operationId": "createJoinToken",
           "method": "POST",
           "path": "/nodes/api/join-tokens",
@@ -1836,6 +1965,23 @@
           "path": "/nodes/api/nodes/{node}/share",
           "status": 401,
           "file": "nodes-asked-without-a-sign-in/deleteShare.json",
+          "frozen": {
+            "ids": [],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        },
+        {
+          "operationId": "putShareUploadLimit",
+          "method": "PUT",
+          "path": "/nodes/api/nodes/{node}/share/upload-limit",
+          "body": {
+            "mbit": 60,
+            "seconds": 600
+          },
+          "status": 401,
+          "file": "nodes-asked-without-a-sign-in/putShareUploadLimit.json",
           "frozen": {
             "ids": [],
             "instants": [],
@@ -2146,6 +2292,25 @@
           }
         },
         {
+          "operationId": "putProxy",
+          "method": "PUT",
+          "path": "/nodes/api/nodes/{node}/proxy",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "body": {
+            "state": "on"
+          },
+          "status": 403,
+          "file": null,
+          "frozen": {
+            "ids": [],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        },
+        {
           "operationId": "createJoinToken",
           "method": "POST",
           "path": "/nodes/api/join-tokens",
@@ -2359,6 +2524,26 @@
           }
         },
         {
+          "operationId": "putShareUploadLimit",
+          "method": "PUT",
+          "path": "/nodes/api/nodes/{node}/share/upload-limit",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "body": {
+            "mbit": 60,
+            "seconds": 600
+          },
+          "status": 403,
+          "file": null,
+          "frozen": {
+            "ids": [],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        },
+        {
           "operationId": "putShareUse",
           "method": "PUT",
           "path": "/nodes/api/nodes/{node}/shares/{other}",
@@ -2523,6 +2708,25 @@
           }
         },
         {
+          "operationId": "putProxy",
+          "method": "PUT",
+          "path": "/nodes/api/nodes/{node}/proxy",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "body": {
+            "state": "on"
+          },
+          "status": 403,
+          "file": null,
+          "frozen": {
+            "ids": [],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        },
+        {
           "operationId": "createJoinToken",
           "method": "POST",
           "path": "/nodes/api/join-tokens",
@@ -2626,6 +2830,26 @@
           "path": "/nodes/api/nodes/{node}/share",
           "headers": {
             "Authorization": "{authorization}"
+          },
+          "status": 403,
+          "file": null,
+          "frozen": {
+            "ids": [],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        },
+        {
+          "operationId": "putShareUploadLimit",
+          "method": "PUT",
+          "path": "/nodes/api/nodes/{node}/share/upload-limit",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "body": {
+            "mbit": 60,
+            "seconds": 600
           },
           "status": 403,
           "file": null,
@@ -2890,6 +3114,25 @@
           }
         },
         {
+          "operationId": "putProxy",
+          "method": "PUT",
+          "path": "/nodes/api/nodes/{node}/proxy",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "body": {
+            "state": "maybe"
+          },
+          "status": 400,
+          "file": "nodes-asked-by-an-admin-with-wrong-values/putProxy.json",
+          "frozen": {
+            "ids": [],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        },
+        {
           "operationId": "createJoinToken",
           "method": "POST",
           "path": "/nodes/api/join-tokens",
@@ -2979,6 +3222,25 @@
           },
           "status": 400,
           "file": "nodes-asked-by-an-admin-with-wrong-values/putShare.json",
+          "frozen": {
+            "ids": [],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        },
+        {
+          "operationId": "putShareUploadLimit",
+          "method": "PUT",
+          "path": "/nodes/api/nodes/{node}/share/upload-limit",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "body": {
+            "mbit": 2
+          },
+          "status": 400,
+          "file": "nodes-asked-by-an-admin-with-wrong-values/putShareUploadLimit.json",
           "frozen": {
             "ids": [],
             "instants": [],
@@ -15222,6 +15484,26 @@
           }
         },
         {
+          "operationId": "putShareUploadLimit",
+          "method": "PUT",
+          "path": "/nodes/api/nodes/{node}/share/upload-limit",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "body": {
+            "mbit": 60,
+            "seconds": 600
+          },
+          "status": 404,
+          "file": "a-network-that-can-be-shared-asked-by-an-admin-about-its-node/putShareUploadLimit.json",
+          "frozen": {
+            "ids": [],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        },
+        {
           "operationId": "putDeviceEntrance",
           "method": "PUT",
           "path": "/nodes/api/device-entrance",
@@ -15364,6 +15646,49 @@
             {
               "name": "NodesChanged",
               "file": "a-shared-network-that-nobody-uses-asked-by-an-admin-about-its-node/putShare.NodesChanged.json",
+              "frozen": {
+                "ids": [
+                  "$.nodes[*].nodeId"
+                ],
+                "instants": [],
+                "strings": []
+              }
+            }
+          ]
+        },
+        {
+          "operationId": "putShareUploadLimit",
+          "method": "PUT",
+          "path": "/nodes/api/nodes/{node}/share/upload-limit",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "body": {
+            "mbit": 60,
+            "seconds": 600
+          },
+          "status": 200,
+          "file": "a-shared-network-that-nobody-uses-asked-by-an-admin-about-its-node/putShareUploadLimit.json",
+          "frozen": {
+            "ids": [
+              "$.node.id",
+              "$.setBy"
+            ],
+            "instants": [
+              "$.setAt",
+              "$.reportedAt",
+              "$.uploadLimit.until"
+            ],
+            "strings": [],
+            "listFilteredTo": null
+          },
+          "publishes": [
+            "NodesChanged"
+          ],
+          "events": [
+            {
+              "name": "NodesChanged",
+              "file": "a-shared-network-that-nobody-uses-asked-by-an-admin-about-its-node/putShareUploadLimit.NodesChanged.json",
               "frozen": {
                 "ids": [
                   "$.nodes[*].nodeId"
@@ -17748,6 +18073,9 @@
             "instants": [],
             "strings": [],
             "listFilteredTo": null
+          },
+          "responseHeaders": {
+            "ETag": "\"f3b1ecb31316c0dba13d7538e7ec7c2d\""
           }
         },
         {
@@ -17950,6 +18278,40 @@
           },
           "status": 403,
           "file": "a-device-of-another-person-asked-by-a-person-who-adds-one-for-them/createDevice.json",
+          "frozen": {
+            "ids": [],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        }
+      ]
+    },
+    {
+      "name": "a device that was removed, asked by its app, which adds another one",
+      "slug": "a-device-that-was-removed-asked-by-its-app-which-adds-another-one",
+      "params": {
+        "authorization": "Bearer contract-app-of-the-phone",
+        "device": "00000000-0000-4000-8000-000000000001",
+        "node": "laptop",
+        "other": "platform",
+        "owner": "00000000-0000-4000-8000-000000000002"
+      },
+      "dependsOn": [],
+      "operations": [
+        {
+          "operationId": "createDevice",
+          "method": "POST",
+          "path": "/nodes/api/devices",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "body": {
+            "name": "tablet",
+            "publicKey": "dGFibGV0ICAgICAgICAgICAgICAgICAgICAgICAgICA="
+          },
+          "status": 403,
+          "file": "a-device-that-was-removed-asked-by-its-app-which-adds-another-one/createDevice.json",
           "frozen": {
             "ids": [],
             "instants": [],

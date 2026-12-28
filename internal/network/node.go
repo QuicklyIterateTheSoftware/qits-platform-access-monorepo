@@ -5,12 +5,9 @@ import (
 	"encoding/json"
 	"fmt"
 	"maps"
-	"net"
-	"net/http"
 	"net/url"
 	"os"
 	"path/filepath"
-	"slices"
 	"strings"
 	"time"
 
@@ -33,12 +30,6 @@ const (
 	gitLimit   = 30 * time.Second
 )
 
-// node is this computer in the network of the nodes.
-type node struct {
-	id, name string
-	proxy    bool // is switched on
-}
-
 // with is the platform with another proxy; "off" is none.
 func (m machine) with(proxy string) *platform.Platform {
 	env := maps.Clone(m.Platform.Env)
@@ -48,59 +39,37 @@ func (m machine) with(proxy string) *platform.Platform {
 
 // either asks as every command does, and then without a proxy: the companion
 // may run and lead nowhere.
-func (m machine) either(ctx context.Context, path string) (all *answer.Value, err error) {
+func (m machine) either(ctx context.Context, ask func(context.Context, *platform.Platform) error) (err error) {
 	for _, p := range []*platform.Platform{m.Platform, m.with("off")} {
 		limited, cancel := context.WithTimeout(ctx, nodesLimit)
-		all, err = answer.Get(limited, p, platform.Nodes, path)
+		err = ask(limited, p)
 		cancel()
 		if err == nil {
 			break
 		}
 	}
-	return all, err
+	return err
 }
 
-// node finds the one that has an address of this machine; nil is none.
-func (m machine) node(ctx context.Context) (*node, error) {
-	here, err := net.InterfaceAddrs()
-	if err != nil {
-		return nil, err
-	}
-	all, err := m.either(ctx, "/nodes/api/nodes")
-	if err != nil {
-		return nil, err
-	}
-	for _, one := range all.Elements() {
-		at := net.ParseIP(one.Text("address"))
-		if at != nil && slices.ContainsFunc(here, func(a net.Addr) bool { in, ok := a.(*net.IPNet); return ok && in.IP.Equal(at) }) {
-			return &node{one.Text("id"), safetext.Line(one.Text("target")), one.True("proxy")}, nil
-		}
-	}
-	return nil, nil
+func (m machine) node(ctx context.Context) (n *Node, err error) {
+	err = m.either(ctx, func(ctx context.Context, p *platform.Platform) (err error) { n, err = NodeHere(ctx, p); return err })
+	return n, err
 }
 
-// way is nil when the node uses a shared network of the platform and that
-// works.
-func (m machine) way(ctx context.Context, n *node) error {
-	all, err := m.either(ctx, "/nodes/api/shares")
-	if err != nil {
+// way is why the node's own way to the platform does not work, or nil.
+func (m machine) way(ctx context.Context, n *Node) error {
+	why := ""
+	if err := m.either(ctx, func(ctx context.Context, p *platform.Platform) (err error) { why, err = n.Way(ctx, p); return err }); err != nil {
 		return err
 	}
-	why := "it uses no shared network"
-	for _, share := range all.Items("shares") {
-		for _, use := range share.Items("uses") {
-			switch {
-			case use.Text("node.id") != n.id:
-			case use.Text("setting") != "on" || use.Text("state") != "on":
-				why = "its use of " + share.Text("network") + " is not on yet"
-			case use.Text("problem") != "":
-				why = share.Text("network") + ": " + use.Text("problem")
-			default:
-				return nil
-			}
-		}
+	if why != "" {
+		return failure.Failedf("%s", why)
 	}
-	return failure.Failedf("%s", safetext.Line(why))
+	return nil
+}
+
+func (m machine) proxy(ctx context.Context, n *Node, to string) error {
+	return m.either(ctx, func(ctx context.Context, p *platform.Platform) error { return n.Switch(ctx, p, to) })
 }
 
 // proxyAt is where the companion, or the node's proxy, answers.
@@ -159,7 +128,7 @@ func wayBack(ctx context.Context, address string) string {
 // after a restart of the machine, with the companion's settings still in force.
 // When it does not work, the companion runs again. Until it is stopped, nothing
 // changes; then no signal ends this halfway.
-func (m machine) toNode(ctx context.Context, state *access.State, n *node, revoke bool, d docker, noDocker error) error {
+func (m machine) toNode(ctx context.Context, state *access.State, n *Node, revoke bool, d docker, noDocker error) error {
 	address := m.proxyAt(state)
 	// The file may say otherwise, after the way back by hand.
 	runs := companionAt(ctx, address) || d.running(ctx)
@@ -305,7 +274,7 @@ func (m machine) refuse(ctx context.Context, why string) error {
 // back starts the companion again. The agent takes the port within seconds of
 // the stop, so its proxy is switched off first where it was not on before, or
 // has the port.
-func (m machine) back(ctx context.Context, why error, d docker, state *access.State, n *node, switched bool, address string) error {
+func (m machine) back(ctx context.Context, why error, d docker, state *access.State, n *Node, switched bool, address string) error {
 	var err error
 	if state != nil {
 		err = state.Write(m.dir)
@@ -344,21 +313,8 @@ func (m machine) back(ctx context.Context, why error, d docker, state *access.St
 	return failure.Failedf("%v\nThe companion runs again, as before.%s", why, note)
 }
 
-// proxy switches that of the node "on" or "off".
-func (m machine) proxy(ctx context.Context, n *node, to string) (err error) {
-	for _, p := range []*platform.Platform{m.Platform, m.with("off")} {
-		limited, cancel := context.WithTimeout(ctx, nodesLimit)
-		_, err = answer.Call(limited, p, platform.Request{App: platform.Nodes, Method: http.MethodPut, Path: answer.Path("/nodes/api/nodes/{}/proxy", n.id)}, map[string]string{"state": to})
-		cancel()
-		if err == nil {
-			break
-		}
-	}
-	return err
-}
-
 // portFree takes the port from the agent for a companion that `up` starts.
-func (m machine) portFree(ctx context.Context, n *node, address string) error {
+func (m machine) portFree(ctx context.Context, n *Node, address string) error {
 	if n.proxy {
 		if err := m.proxy(ctx, n, "off"); err != nil {
 			return failure.Failedf("This computer is the node %[1]s, whose proxy takes the companion's port, and it could not be switched off (%[2]v). An admin has to: `qits nodes proxy --node %[1]s --state off`. If the platform does not answer and `down` has left the companion here, this starts it: %[3]s.", n.name, err, wayBack(ctx, address))

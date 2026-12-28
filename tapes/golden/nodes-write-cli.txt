@@ -90,6 +90,21 @@
           "required" : [ "protocol", "port" ],
           "type" : "object"
 
+==== $ qits nodes proxy --node laptop --state on (exit 0)
+  $ qits nodes proxy --node laptop --state on
+  target               laptop
+  name                 laptop
+  nameProblem          -
+  address              100.97.0.2
+  joinedAt             2026-01-01 00:00:00 UTC
+  lastContactAt        2026-01-01 00:00:00 UTC
+  publicAddresses      -
+  allowedPorts         1
+  memoryLimitMb        128
+  report.agentVersion  2026.1224.93000
+  joinTokenExpiresAt   -
+  id                   00000000-0000-4000-8000-000000000001
+
 ==== $ echo '{"addresses":[{"address":"203.0.113.9","port":27812}]}' | qits nodes address --node laptop (exit 0)
   $ echo '{"addresses":[{"address":"203.0.113.9","port":27812}]}' | qits nodes address --node laptop
   target               laptop

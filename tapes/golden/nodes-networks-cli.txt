@@ -59,56 +59,78 @@
   # a network that can be shared, asked by an admin about its node
   $ echo '{"network":"qits-private","subnet":"10.231.0.0/20","ports":[443],"dns":"dev-dns:5300"}' | qits nodes s
   hares set --node platform
-  node.target  platform
-  network      qits-private
-  subnet       10.231.0.0/20
-  ports        443
-  dns          dev-dns:5300
-  state        -
-  services     -
-  check        -
-  problem      -
-  uses         -
-  conflicts    -
+  node.target        platform
+  network            qits-private
+  subnet             10.231.0.0/20
+  ports              443
+  dns                dev-dns:5300
+  uploadLimit.mbit   -
+  uploadLimit.until  -
+  state              -
+  services           -
+  check              -
+  problem            -
+  uses               -
+  conflicts          -
 
 ==== $ qits nodes shares use --node laptop --share platform --state trial --seconds 600 (exit 0)
   # a shared network that nobody uses, asked by an admin
   $ qits nodes shares use --node laptop --share platform --state trial --seconds 600
-  node.target  platform
-  network      qits-private
-  subnet       10.231.0.0/20
-  ports        443
-  dns          dev-dns:5300
-  state        working
-  services     12
-  check        10.231.7.33:443
-  problem      -
-  uses         1
-  conflicts    -
+  node.target        platform
+  network            qits-private
+  subnet             10.231.0.0/20
+  ports              443
+  dns                dev-dns:5300
+  uploadLimit.mbit   -
+  uploadLimit.until  -
+  state              working
+  services           12
+  check              10.231.7.33:443
+  problem            -
+  uses               1
+  conflicts          -
 
 ==== $ qits nodes shares list (exit 0)
   # a shared network whose trial has passed, asked by an admin
   $ qits nodes shares list
-  NODE TARGET  NETWORK       SUBNET         PORTS  DNS           STATE    SERVICES  CHECK          PROBLEM  USES
-  platform     qits-private  10.231.0.0/20  443    dev-dns:5300  working  12        10.231.7.33:…  -        1
-  Not shown, for the terminal is too narrow: CONFLICTS.
+  NODE TARGET  NETWORK     SUBNET      PORTS  DNS         UPLOAD LI…  UPLOAD LIM…  STATE    SERVICES  CHECK
+  platform     qits-priv…  10.231.0.…  443    dev-dns:5…  -           -            working  12        10.231.7.…
+  Not shown, for the terminal is too narrow: PROBLEM, USES, CONFLICTS.
 
 ==== $ qits nodes shares use --node laptop --share platform --state on (exit 0)
   $ qits nodes shares use --node laptop --share platform --state on
-  node.target  platform
-  network      qits-private
-  subnet       10.231.0.0/20
-  ports        443
-  dns          dev-dns:5300
-  state        working
-  services     12
-  check        10.231.7.33:443
-  problem      -
-  uses         1
-  conflicts    -
+  node.target        platform
+  network            qits-private
+  subnet             10.231.0.0/20
+  ports              443
+  dns                dev-dns:5300
+  uploadLimit.mbit   -
+  uploadLimit.until  -
+  state              working
+  services           12
+  check              10.231.7.33:443
+  problem            -
+  uses               1
+  conflicts          -
+
+==== $ qits nodes shares upload-limit --node platform --mbit 60 --seconds 600 (exit 0)
+  # a shared network that nobody uses, asked by an admin about its node
+  $ qits nodes shares upload-limit --node platform --mbit 60 --seconds 600
+  node.target        platform
+  network            qits-private
+  subnet             10.231.0.0/20
+  ports              443
+  dns                dev-dns:5300
+  uploadLimit.mbit   60
+  uploadLimit.until  2026-01-01 00:00:00 UTC
+  state              working
+  services           12
+  check              10.231.7.33:443
+  problem            -
+  uses               -
+  conflicts          -
 
 ==== $ qits nodes shares remove --node platform (exit 0)
-  # a shared network that nobody uses, asked by an admin about its node
   $ qits nodes shares remove --node platform
   Done.
 
