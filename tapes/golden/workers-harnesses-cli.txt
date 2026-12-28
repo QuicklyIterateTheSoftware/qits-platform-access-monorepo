@@ -1,0 +1,26 @@
+==== $ qits work queue (exit 0)
+  # a queue with several harnesses
+  $ qits work queue
+  QUALIFIED ID         ARCHETYPE  STATUS    PRIORITY  RETURNED  TITLE
+  contract-00000001-2  TICKET     REPORTED  0         no        Round the totals
+
+  Harness of new workers, in turn: CLAUDE, KIMI, AGY
+  Next worker: Antigravity, after 1 more item is finished
+  Passed over: Kimi Code, it is not signed in
+
+==== $ qits workers list (exit 0)
+  $ qits workers list
+  ID                                    NAME      HARNESS  STATE    RUN STATE  ACTIVITY  NODE  CREATED AT
+  00000000-0000-4000-8000-000000000002  worker-1  CLAUDE   WORKING  RUNNING    WAITING   -     2026-01-01 00:00
+  Not shown, for the terminal is too narrow: HELD BECAUSE.
+
+==== $ qits work queue set --harnesses AGY,CLAUDE -o json | head -n 7 (exit 0)
+  $ qits work queue set --harnesses AGY,CLAUDE -o json | head -n 7
+  {
+    "mode" : "ON",
+    "passedAt" : "2026-01-01T00:00:00Z",
+    "settings" : {
+      "workersPerWorkspace" : 1,
+      "harnesses" : [ "AGY", "CLAUDE" ],
+      "changedBy" : "dev",
+

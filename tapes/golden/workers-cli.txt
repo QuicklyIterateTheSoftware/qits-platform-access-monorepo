@@ -4,8 +4,10 @@
   QUALIFIED ID         ARCHETYPE  STATUS    PRIORITY  RETURNED  TITLE
   contract-00000001-2  TICKET     REPORTED  0         no        Round the totals
 
+  Harness of new workers: CLAUDE
+  Next worker: Claude Code, after 1 more item is finished
+
 ==== $ qits work queue set --help (exit 0)
-    -h, --help                Show this help message and exit.
         --mode=<mode>         OFF: the platform assigns nothing by itself. DRY: a
                                 pass only says what it would do. ON: it does it.
                                 One of: OFF, DRY, ON.
@@ -34,15 +36,17 @@
   Examples:
     qits work queue set --mode DRY
     qits work queue set --per-worker 10 --new-worker-at 5
+    qits work queue set --harnesses CLAUDE,AGY
 
-==== $ qits work queue set --mode DRY --per-worker 12 --new-worker-at 6 --workers-per-workspace 2 -o json | head -n 14 (exit 0)
+==== $ qits work queue set --mode DRY --per-worker 12 --new-worker-at 6 --workers-per-workspace 2 -o json | head -n 15 (exit 0)
   $ qits work queue set --mode DRY --per-worker 12 --new-worker-at 6 --workers-per-workspace 2 -o json | head -n
-   14
+   15
   {
     "mode" : "DRY",
     "passedAt" : null,
     "settings" : {
       "workersPerWorkspace" : 2,
+      "harnesses" : [ "CLAUDE" ],
       "changedBy" : "dev",
       "changedAt" : "2026-01-01T00:00:00Z",
       "perWorker" : 12,
@@ -55,14 +59,16 @@
 
 ==== $ qits workers list (exit 0)
   $ qits workers list
-  ID                                    NAME      STATE    RUN STATE  ACTIVITY  NODE  CREATED AT  HELD BECAUSE
-  00000000-0000-4000-8000-000000000002  worker-1  WORKING  RUNNING    WAITING   -     2026-01-01  -
+  ID                                    NAME      HARNESS  STATE    RUN STATE  ACTIVITY  NODE  CREATED AT
+  00000000-0000-4000-8000-000000000002  worker-1  CLAUDE   WORKING  RUNNING    WAITING   -     2026-01-01 00:00
+  Not shown, for the terminal is too narrow: HELD BECAUSE.
 
 ==== $ qits workers create (exit 0)
   $ qits workers create
   {
     "id" : "00000000-0000-4000-8000-000000000003",
     "name" : "worker-2",
+    "harness" : "CLAUDE",
     "state" : "STARTED",
     "runState" : "QUEUED",
     "activity" : null,
@@ -114,6 +120,7 @@
   {
     "id" : "00000000-0000-4000-8000-000000000002",
     "name" : "worker-1",
+    "harness" : "CLAUDE",
     "state" : "ENDING",
     "runState" : "RUNNING",
     "activity" : "WAITING",

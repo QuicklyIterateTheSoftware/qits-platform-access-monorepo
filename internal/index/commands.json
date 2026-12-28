@@ -11363,6 +11363,7 @@
       "columns": [
        "id",
        "name",
+       "harness",
        "state",
        "runState",
        "activity",
