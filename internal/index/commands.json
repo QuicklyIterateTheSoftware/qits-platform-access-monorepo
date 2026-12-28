@@ -1383,8 +1383,8 @@
   {
    "service": "githost",
    "specVersion": "2026.1026.181411",
-   "etag": "\"ea2014d227be8108cefcf6f6cbba11bf96b13bbecdfe0a37dd8910fb885c7fa5\"",
-   "madeAt": "2026-12-28T20:20:17Z",
+   "etag": "\"ad87336de793e57f13a6206ae254119cf2cd0d01394e1ac030a0227c0ecff4eb\"",
+   "madeAt": "2026-12-28T21:10:34Z",
    "groups": {
     "repositories": {
      "summary": "The repositories of one project: list shows them, create stands a new one up, archive retires one, delete removes an archived one (or one with no history) for good, reconcile brings the rows in line with the wrapper.",
@@ -1720,6 +1720,7 @@
       "qits:admin",
       "qits:admin-agent",
       "qits:agent",
+      "qits:desk",
       "qits:desk-admin",
       "qits:system"
      ],
