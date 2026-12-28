@@ -1,9 +1,13 @@
 package deployments
 
 import (
+	"context"
 	"strings"
 	"testing"
 
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/cli"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/index"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/platform"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/testkit"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/testkit/commandtest"
 )
@@ -42,6 +46,56 @@ func TestASettingIsNeverPrinted(t *testing.T) {
 	for _, c := range Commands() {
 		if c.Command.Command == "deployments settings set" && c.Stdin != "body.value" {
 			t.Error("the value must come from stdin")
+		}
+	}
+}
+
+// generated runs a command of the shipped index.
+func generated(t *testing.T, s *testkit.Services, line string) commandtest.Outcome {
+	t.Helper()
+	shipped, err := index.Shipped()
+	if err != nil {
+		t.Fatal(err)
+	}
+	var out, errs strings.Builder
+	p := &platform.Platform{Env: s.Env(), Err: &errs}
+	app := &cli.App{In: strings.NewReader(""), Out: &out, Err: &errs, Platform: p, HandWritten: Commands(), Store: &index.Store{Platform: p, Shipped: shipped}}
+	exit := app.Run(context.Background(), strings.Fields(line))
+	return commandtest.Outcome{Out: out.String(), Err: errs.String(), Exit: exit}
+}
+
+// The databases are held, let go, or left as they are; the help says that they are deleted (qits-5690).
+func TestARetirementHoldsTheDatabasesOnlyWhenAsked(t *testing.T) {
+	const line, post = "deployments retire --application a --environment dev", "POST /deployments/api/applications/a/retire"
+	s := testkit.NewServices(t, post, `{"applicationName":"a","environmentName":"dev","serviceName":"dev-a","previousStatus":"ACTIVE",
+		"databaseNotice":"The database a is deleted for good after 2027-01-04T18:00:00Z, with its role."}`)
+	for option, body := range map[string]string{"": "", " --keep-database": ` {"keepDatabase":true}`, " --no-keep-database": ` {"keepDatabase":false}`} {
+		got := generated(t, s, line+option)
+		if got.Exit != 0 || !strings.Contains(got.Out, "The database a is deleted for good after 2027-01-04T18:00:00Z") {
+			t.Errorf("%q: %+v", option, got)
+		}
+		if asked := s.Asked(); len(asked) != 1 || asked[0] != post+"?environment=dev"+body {
+			t.Errorf("%q: %q", option, asked)
+		}
+	}
+	if help := strings.Join(strings.Fields(generated(t, s, "deployments retire --help").Out), " "); !strings.Contains(help, "DELETED FOR GOOD 7 days later") || !strings.Contains(help, "--keep-database") {
+		t.Error(help)
+	}
+}
+
+// A service from before qits-5690 ignores the flag, and would delete what the person wants to keep.
+func TestAHoldThatTheServiceDoesNotKnowIsAnError(t *testing.T) {
+	const line = "deployments retire --application a --environment dev"
+	s := testkit.NewServices(t, "POST /deployments/api/applications/a/retire", `{"applicationName":"a","environmentName":"dev","serviceName":"dev-a","previousStatus":"ACTIVE"}`)
+	for _, form := range []string{"", " -o json"} {
+		got := generated(t, s, line+" --keep-database"+form)
+		if got.Exit != 1 || !strings.Contains(got.Err, "The databases are NOT held") || !strings.Contains(got.Out, "dev-a") {
+			t.Errorf("%+v", got)
+		}
+		for _, option := range []string{"", " --no-keep-database"} {
+			if got := generated(t, s, line+option+form); got.Exit != 0 || got.Err != "" {
+				t.Errorf("%q: %+v", option, got)
+			}
 		}
 	}
 }

@@ -19,7 +19,7 @@ require (
 	golang.org/x/text v0.45.0
 	gopkg.in/yaml.v3 v3.0.1
 	qits.wohlben.eu/qits-artifacts-goservice-golden-masters v0.20261227.122355
-	qits.wohlben.eu/qits-deployments-goservice-golden-masters v0.20261227.161215
+	qits.wohlben.eu/qits-deployments-goservice-golden-masters v0.20261228.200859
 	qits.wohlben.eu/qits-egress-golden-masters v0.20261225.111327
 	qits.wohlben.eu/qits-events-golden-masters v0.20261228.192007
 	qits.wohlben.eu/qits-githost-golden-masters v0.20261228.201826
@@ -34,7 +34,7 @@ require (
 	qits.wohlben.eu/qits-system-golden-masters v0.20261228.175620
 	qits.wohlben.eu/qits-toggles-golden-masters v0.20261228.153709
 	qits.wohlben.eu/qits-workspace-daemon-golden-masters v0.20261228.193813
-	qits.wohlben.eu/qits-workspaces-golden-masters v0.20261228.184608
+	qits.wohlben.eu/qits-workspaces-golden-masters v0.20261228.201726
 )
 
 require (

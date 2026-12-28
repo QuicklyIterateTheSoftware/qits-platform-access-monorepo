@@ -14,6 +14,7 @@ import (
 	"testing"
 	"time"
 
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/platform"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/testkit"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/testkit/commandtest"
 )
@@ -327,5 +328,15 @@ func TestDownloadsStayInTheirFolder(t *testing.T) {
 	}
 	if have := filesIn(t, outside); len(have) != 2 || have["file"] != "mine" || have["1/keep"] != "mine" {
 		t.Error("written outside:", have)
+	}
+}
+
+func TestADownloadMayPause(t *testing.T) {
+	s := testkit.NewServices(t)
+	s.Config.Handler = testkit.Pauses(200*time.Millisecond, "application/octet-stream", "one", "two")
+	var got strings.Builder
+	p := &platform.Platform{Env: s.Env(), Silence: 20 * time.Millisecond}
+	if err := download(t.Context(), p, "/artifacts/apk/a/2", &got); err != nil || got.String() != "onetwo" {
+		t.Errorf("%q %v", got.String(), err)
 	}
 }
