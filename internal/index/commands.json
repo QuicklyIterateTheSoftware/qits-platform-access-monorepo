@@ -9531,6 +9531,7 @@
        "completes": "workers list"
       }
      ],
+     "seconds": 60,
      "bodyType": "application/json",
      "bodyRequired": true,
      "answerType": "application/json"

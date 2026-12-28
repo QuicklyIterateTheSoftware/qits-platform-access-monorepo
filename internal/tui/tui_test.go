@@ -79,7 +79,9 @@ const fakeQits = `#!/bin/sh
 echo "$*" >> "$0.calls"
 [ -e "$0.fail" ] && { echo "401 - no" >&2; echo more >&2; exit 1; }
 case "$1$2" in
-  things--output) printf 'SLUG  NAME\none   The first\ntwo   The second\n\nnot a row\n';;
+  things--output)
+    while [ -e "$0.hold" ] && kill -0 $PPID; do sleep 0.01; done
+    printf 'SLUG  NAME\none   The first\ntwo   The second\n\nnot a row\n';;
   parts--thing)  printf 'STATE   THE ID  X\nLIVE    p1      y\nFAILED  p2      y\n';;
   buildsshow)
     [ "$3" = many ] || { echo "tui=$QITS_TUI"; echo "to stderr" >&2; exit 3; }
@@ -172,6 +174,23 @@ func (w *world) until(text string) {
 	for end := time.Now().Add(10 * time.Second); !strings.Contains(w.screenText(), text); time.Sleep(2 * time.Millisecond) {
 		if time.Now().After(end) {
 			w.Fatalf("%q never came:\n%s", text, w.screenText())
+		}
+	}
+}
+
+// hold keeps the list of things from answering until release is called. A test
+// that fails before that removes the file with its directory, and a script whose
+// test process is gone stops waiting too.
+func (w *world) hold() (release func()) {
+	w.Helper()
+	path := w.program + ".hold"
+	if err := os.WriteFile(path, nil, 0o600); err != nil {
+		w.Fatal(err)
+	}
+	return func() {
+		w.Helper()
+		if err := os.Remove(path); err != nil {
+			w.Fatal(err)
 		}
 	}
 }
@@ -306,8 +325,10 @@ func TestThePlatformFillsAList(t *testing.T) {
 	if got := w.calls(); got[0] != "" {
 		t.Error("nothing was to be asked:", got)
 	}
+	release := w.hold()
 	w.keys("enter")
 	w.shows("loading…")
+	release()
 	w.until("▸ one   The first")
 	w.not("not a row")
 	w.keys(`"SECOND" enter`)
@@ -335,8 +356,10 @@ func TestThePlatformFillsAList(t *testing.T) {
 	w.shows(" $ qits pick --thing two --other x\n")
 	// Ctrl-L asks again.
 	w.jump("--thing")
+	release = w.hold()
 	w.keys("enter ctrl-l")
 	w.shows("loading…")
+	release()
 	w.until("The first")
 	w.keys(`"three"`)
 	w.shows("▸ not in the list: three")
@@ -467,8 +490,8 @@ func TestASecretGoesToStdinOnly(t *testing.T) {
 	w.keys("enter")
 	w.shows("(typed, not shown)", " $ qits keep\n")
 	w.keys("ctrl-r")
-	w.until("got 7 characters")
-	w.shows("argv=keep")
+	w.until(" exit 0 ┐")
+	w.shows("got 7 characters", "argv=keep")
 	w.keys("enter")
 	w.shows("▸ _")
 	w.keys("escape ctrl-p enter")
