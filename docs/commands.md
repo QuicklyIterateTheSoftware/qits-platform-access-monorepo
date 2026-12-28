@@ -10,13 +10,13 @@ A test holds the verdicts and their numbers to the commands `qits` has.
 
 | Verdict | Meaning | Commands |
 |---|---|---|
-| generated | One operation. Its options are parameters or body fields, and the JSON passes through. | 289 |
+| generated | One operation. Its options are parameters or body fields, and the JSON passes through. | 290 |
 | hand-written | Needs logic, a local file, a program, a terminal, a secret on stdout, or more than a plain stream. | 91 |
 | hand-written, "until ..." | Generated once the service has the named change. S: a parameter, a name beside an id, or a returned field (0). M: one new combined operation (2). L: more (2). Or its spec only lacks the command (2). | 6 |
 | change S, M, L | Not there yet: generated once the service has the named change. | 10 |
 | planned | Not there yet: will be hand-written. | 2 |
 
-`qits` has 386 commands, 12 more are planned, and 17 [left it](#commands-that-leave-qits).
+`qits` has 387 commands, 12 more are planned, and 17 [left it](#commands-that-leave-qits).
 
 The verdict judges `-o json`. Tables may get plainer. "Table only" marks a change that just keeps a fact in the table.
 
@@ -456,6 +456,7 @@ The holder is `--agent`, `--desk` (a slug, name or id), else the one the caller'
 | `targets work-volumes purge` | `DELETE /system/api/work-volumes/{ownerApp}/{workKey}` | - | none | no | - | write | generated | two positionals |
 | `targets swarm-services` | `GET /system/api/swarm/services` | - | none | no | - | read | generated | - |
 | `targets usage` | `GET /system/api/targets/usage` | - | none | no | the table also prints unplacedQueued in a line below, and computed cells (percent, sizes) | read | generated | the table gets plain cells |
+| `targets disk-history` | `GET /system/api/targets/{id}/disk-history` | - | none | no | - | read | generated | the service takes the name |
 | `targets maintenance start` | `POST /system/api/targets/{id}/maintenance` | - | none | no | - | write | generated | the service takes durations and endLeases |
 | `targets maintenance end` | `DELETE /system/api/targets/{id}/maintenance` | - | none | no | - | write | generated | the service takes the name |
 | `targets maintenance schedule add` | `POST /system/api/targets/{id}/maintenance/schedules` | `--days` is split at commas and MON becomes MONDAY (the service takes both) | none | no | - | write | generated | the days are an enum, split at commas |
