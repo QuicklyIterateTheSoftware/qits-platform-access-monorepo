@@ -59,6 +59,8 @@ var signInText = index.Command{
 		"A claude or agy sign-in pauses at AWAITING_CODE and asks for the code on stdin. With none given (stdin closed or empty), it prints the command that resumes the same sign-in with --sign-in and --code, and exits 1: the sign-in itself keeps running on the target until it expires.",
 		"--sign-in resumes a sign-in already running, whose URL or code this command already showed, also while the target reads PRESENT; a renewal is resumed with it too, without --renew. A sign-in that has ended takes no code: its end is the answer. --code needs --sign-in and is a usage error alone.",
 		"FAILED, EXPIRED or CANCELLED fails naming the state and its detail. --timeout reached deletes the sign-in (best effort) and fails naming the last state.",
+		"While it waits, a read that is not answered, is cut short or gets HTTP 5xx does not end it: it asks again until --timeout, with one note on stderr when that begins and one when it is answered again. The first reads, every other error and whatever starts the sign-in or posts the code fail at once.",
+		"A restart of qits-system loses a running sign-in: the command then fails with HTTP 404 and says so. `qits targets login-check` shows whether the login is there; a new sign-in may be refused until the runner has ended the old one, at most 10 minutes after its start.",
 		"Without --target, the list is the answer: it exits 0 whether or not a target needs a sign-in. --sign-in, --code and --renew need --target.",
 		"--output has no effect here: this command prints notices, never the service's answer.",
 	},
@@ -73,7 +75,7 @@ var signInText = index.Command{
 	},
 	ExitCodes: []string{
 		"The harness reports PRESENT (already, or once the sign-in or the renewal succeeds); or, without --target, the targets that need a sign-in were listed (or none does).",
-		"The platform refused or cannot be reached, the sign-in failed, expired or was cancelled, no code was given at AWAITING_CODE, or --timeout passed (the message names the last state, or the command that resumes).",
+		"The platform refused, it could not be reached at the start or until --timeout, the sign-in failed, expired, was cancelled or was lost in a restart of qits-system, no code was given at AWAITING_CODE or it may not have arrived (the message names the command that resumes), or --timeout passed (the message names the last state).",
 		"Used wrongly, not signed in, or the session ended (run `qits login`).",
 	},
 	Args: []index.Arg{
@@ -94,6 +96,7 @@ var loginCheckText = index.Command{
 		"Release-only: a target without a slot for a workspace or a desk needs no login. With --target it is checked too.",
 		"For each login that is ABSENT the command that signs it in stands below the table.",
 		"With --target, a disconnected target is refused: HTTP 409 TARGET_UNAVAILABLE.",
+		"While it waits, a read that is not answered, is cut short or gets HTTP 5xx does not end it: it asks again until --timeout, with one note on stderr when that begins and one when it is answered again. If that lasts until --timeout, it prints what it knows, and the targets it still waited for have the result NO ANSWER. The first read and every other error fail at once.",
 		"-o json is a list in both forms, one object per target: id, name, result (CHECKED, NO_ANSWER or SKIPPED), detail, and login as in `qits targets list`, which is null unless the result is CHECKED.",
 	},
 	Examples: []string{
@@ -103,7 +106,7 @@ var loginCheckText = index.Command{
 	},
 	ExitCodes: []string{
 		"Every target that was asked reported a new login state, also when a login is ABSENT; or there was none to ask.",
-		"The platform refused or cannot be reached, or a target that was asked has the result NO ANSWER.",
+		"The platform refused or could not be reached at the start, or a target that was asked has the result NO ANSWER, also because the platform could not be reached until --timeout.",
 		"Used wrongly, not signed in, or the session ended (run `qits login`).",
 	},
 	Roles: []string{"qits:admin", "qits:admin-agent", "qits:desk-admin", "qits:system"},

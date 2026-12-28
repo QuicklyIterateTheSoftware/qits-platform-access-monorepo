@@ -6,11 +6,11 @@ import (
 	"fmt"
 	"net/http"
 	"strings"
-	"time"
 
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/answer"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/failure"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/handwritten"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/operation"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/platform"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/safetext"
 )
@@ -69,12 +69,17 @@ func runLoginCheck(ctx context.Context, call *handwritten.Call) error {
 			c.result, c.detail = noAnswer, safetext.Line(refused.Message)
 		}
 	}
-	for deadline := time.Now().Add(limit); len(waiting) > 0 && time.Now().Before(deadline); {
+	away := outage{call: call}
+	for deadline := operation.Now(call).Add(limit); len(waiting) > 0 && operation.Now(call).Before(deadline); {
 		if err := sleep(ctx, poll); err != nil {
 			return err
 		}
-		if targets, err = read(); err != nil {
+		targets, err := read()
+		if err := away.polled(ctx, err); err != nil {
 			return err
+		}
+		if err != nil {
+			continue
 		}
 		for _, t := range targets {
 			// The time is the runner's own, so it is only compared with its earlier one.
@@ -90,7 +95,12 @@ func runLoginCheck(ctx context.Context, call *handwritten.Call) error {
 			}
 		}
 	}
-	return printChecks(call, checks)
+	if away.last != nil {
+		for _, c := range waiting {
+			c.detail = "qits-system could not be read; " + c.detail
+		}
+	}
+	return printChecks(call, checks, away.last)
 }
 
 // notViable is why a target is not checked without --target, or "". It follows
@@ -147,7 +157,8 @@ func harnessState(t *answer.Value, harness string) string {
 	return t.Cell("login." + harness)
 }
 
-func printChecks(call *handwritten.Call, checks []*check) error {
+// printChecks takes the error of the last poll, nil when it was answered.
+func printChecks(call *handwritten.Call, checks []*check, last error) error {
 	harnesses := checkHarnesses(checks)
 	var items []*answer.Value
 	var rows [][]string
@@ -195,6 +206,9 @@ func printChecks(call *handwritten.Call, checks []*check) error {
 			call.Printf("\nNot signed in:\n%s\n", strings.Join(signIns, "\n"))
 		}
 	})
+	if len(without) > 0 && last != nil {
+		return failure.Failedf("No new login state of %s. The last error:\n%v", strings.Join(without, ", "), last)
+	}
 	if len(without) > 0 {
 		return failure.Failedf("No new login state of %s.", strings.Join(without, ", "))
 	}
