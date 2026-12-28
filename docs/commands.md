@@ -282,7 +282,7 @@ A project's image store (qits-5210): PNG, JPEG, GIF and WebP up to 5 MiB, readab
 | `deployments public-edge show` | `GET /deployments/api/public-edge` | - | none | no | the JSON also has when the ingress was asked and when it started | read | generated | - |
 | `deployments rollback` | `POST /deployments/api/applications/{applicationId}/rollback` | - | none | no | - | write | generated | - |
 | `deployments redeploy` | `POST /deployments/api/applications/{applicationId}/redeploy` | - | none | no | - | write | generated | - |
-| `deployments retire` | `POST /deployments/api/applications/{applicationId}/retire` | - | none | no | - | write | generated | - |
+| `deployments retire` | `POST /deployments/api/applications/{applicationId}/retire` | - | none | no | - | write | generated | `--no-keep-database` sends false; the text says which databases are deleted, and when |
 | `deployments decommission` | `POST /deployments/api/applications/{applicationId}/decommission` | `--repository` repeats | none | no | - | write | generated | a name also works after retire; one that was never deployed is `<environment>:<name>`, without `--environment` and with `--repository` |
 | `deployments decommissions` | `GET /deployments/api/applications/{applicationId}/decommissions` | - | none | no | the table counts what was deleted; the JSON names it | read | generated | - |
 | `deployments resolver-drift` | `GET /deployments/api/resolver-drift` | - | none | no | the text also counts by verdict | read | generated | - |
