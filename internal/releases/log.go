@@ -60,6 +60,31 @@ func (r *run) log(ctx context.Context, take func(string)) (source string, cut bo
 	return source, true, nil
 }
 
+// logLines hands over whole lines of the step's log, joining any that a page
+// boundary split.
+func (r *run) logLines(ctx context.Context, take func([]string)) (source string, cut bool, err error) {
+	var part strings.Builder
+	source, cut, err = r.log(ctx, func(text string) {
+		end := strings.LastIndexByte(text, '\n') + 1
+		if end == 0 {
+			part.WriteString(text)
+			return
+		}
+		whole := text[:end]
+		if part.Len() > 0 {
+			part.WriteString(whole)
+			whole = part.String()
+			part.Reset()
+		}
+		part.WriteString(text[end:])
+		take(lines(whole))
+	})
+	if part.Len() > 0 {
+		take(lines(part.String()))
+	}
+	return source, cut, err
+}
+
 // lines are a text's lines without their ends.
 func lines(text string) (out []string) {
 	for line := range strings.Lines(text) {
@@ -77,9 +102,9 @@ func (r *run) print(lines ...string) {
 func (r *run) printLog(ctx context.Context) error {
 	r.print("", "--- log of step "+r.id+" ---")
 	any := false
-	source, cut, err := r.log(ctx, func(text string) {
-		any = any || text != ""
-		r.print(lines(text)...)
+	source, cut, err := r.logLines(ctx, func(batch []string) {
+		any = any || len(batch) > 0
+		r.print(batch...)
 	})
 	switch {
 	case err != nil:
@@ -100,8 +125,8 @@ func (r *run) printLog(ctx context.Context) error {
 // printTail shows the end of a failed step's log.
 func (r *run) printTail(ctx context.Context) {
 	var tail []string
-	_, _, err := r.log(ctx, func(text string) {
-		tail = append(tail, lines(text)...)
+	_, _, err := r.logLines(ctx, func(batch []string) {
+		tail = append(tail, batch...)
 		tail = tail[max(0, len(tail)-2*tailLines):] // some for empty lines at the end
 	})
 	if err != nil {
