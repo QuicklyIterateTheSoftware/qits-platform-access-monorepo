@@ -3,8 +3,10 @@ package tui
 import (
 	"context"
 	"fmt"
+	"io"
 	"os"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -84,6 +86,60 @@ func TestInATerminal(t *testing.T) {
 	until("\x1b[?25h\x1b[?1049l")
 	if after, err := term.GetState(int(program.Fd())); err != nil || !reflect.DeepEqual(after, before) {
 		t.Error("the terminal is not as it was", err)
+	}
+}
+
+// The list is as one that refreshes the session: it ends later than it is told
+// to, and must not be killed before that.
+func TestQuittingEndsAList(t *testing.T) {
+	w := newWorld(t)
+	w.hold()
+	busy := w.program + ".busy"
+	if err := os.WriteFile(busy, nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { os.Remove(busy) }) // before the cleanup that waits for the list
+	trap := `#!/bin/sh
+trap 'while [ -e "$0.busy" ] && kill -0 $PPID; do sleep 0.01; done; echo ended >> "$0.calls"; exit 1' TERM
+`
+	if err := os.WriteFile(w.program, []byte(trap+fakeQits), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	w.on("pick", "--thing")
+	person, program := pseudoTerminal(t, 100, 30)
+	go io.Copy(io.Discard, person)
+	quit := make(chan error, 1)
+	go func() { quit <- show(context.Background(), program, program, w.app, nil, false) }()
+	fmt.Fprint(person, "\r")
+	for end := time.Now().Add(10 * time.Second); w.calls()[0] == ""; time.Sleep(2 * time.Millisecond) {
+		if time.Now().After(end) {
+			t.Fatal("the list never started")
+		}
+	}
+	fmt.Fprint(person, "\rq") // Enter closes a list without values; Esc has a time limit
+	select {
+	case err := <-quit:
+		if err != nil {
+			t.Fatal(err)
+		}
+	case <-time.After(10 * time.Second):
+		t.Fatal("q did not end it")
+	}
+	if err := os.Remove(busy); err != nil {
+		t.Fatal(err)
+	}
+	ended := make(chan struct{})
+	go func() {
+		w.runner.lists.Wait()
+		close(ended)
+	}()
+	select {
+	case <-ended:
+	case <-time.After(10 * time.Second):
+		t.Fatal("the list still runs")
+	}
+	if calls := w.calls(); !slices.Contains(calls, "ended") {
+		t.Error("the list was killed:", calls)
 	}
 }
 

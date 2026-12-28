@@ -59,12 +59,12 @@ func Command(commands func() (*catalog.Command, error)) handwritten.Command {
 				return failure.Failedf("%v", err)
 			}
 			changed := make(chan struct{}, 1)
-			r := &runner{program: program(), changed: func() {
+			r := newRunner(program(), func() {
 				select {
 				case changed <- struct{}{}:
 				default: // a paint is due already
 				}
-			}}
+			})
 			app := newApp(root, header(call.Platform), env.Mode() != platform.Workstation, r)
 			return show(ctx, in, out, app, changed, !utf8Terminal(env))
 		},
@@ -111,7 +111,7 @@ func show(ctx context.Context, in, out *os.File, a *app, changed <-chan struct{}
 		fmt.Fprint(out, "\x1b[?25h\x1b[?1049l")
 		_ = term.Restore(int(in.Fd()), before)
 	}()
-	defer a.runner.stop() // nobody would see its output
+	defer a.runner.end() // nobody would see its output
 	ctx, stop := signal.NotifyContext(ctx, syscall.SIGINT, syscall.SIGTERM, syscall.SIGHUP)
 	defer stop()
 	resized := make(chan os.Signal, 1)

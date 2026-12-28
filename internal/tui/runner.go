@@ -36,6 +36,16 @@ type runner struct {
 	program func() string
 	changed func() // there is something new to paint
 	now     *run
+
+	lists sync.WaitGroup // the commands that list values
+	over  context.Context
+	leave context.CancelFunc // ends the lists, and lets no new one start
+}
+
+func newRunner(program func() string, changed func()) *runner {
+	r := &runner{program: program, changed: changed}
+	r.over, r.leave = context.WithCancel(context.Background())
+	return r
 }
 
 // run is one started command and its output.
@@ -129,6 +139,23 @@ func (r *runner) stop() {
 	}
 }
 
+// end is for the end of the TUI: it ends all that runs. A list gets no SIGKILL.
+// It may be refreshing the session, and a refresh that is cut short signs the
+// person out. Such a list ends by itself after that.
+func (r *runner) end() {
+	r.leave()
+	r.stop()
+	ended := make(chan struct{})
+	go func() {
+		r.lists.Wait()
+		close(ended)
+	}()
+	select {
+	case <-ended:
+	case <-time.After(grace):
+	}
+}
+
 // shown are the title and the lines of the output box.
 func (r *runner) shown() (string, []string) {
 	if r.now == nil {
@@ -169,6 +196,9 @@ func (r *run) Write(output []byte) (int, error) {
 func (r *runner) list(args []string) (string, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), listLimit)
 	defer cancel()
+	if err := r.over.Err(); err != nil {
+		return "", err
+	}
 	c := r.command(args, "")
 	var out, errs bytes.Buffer
 	c.Stdout, c.Stderr = &out, &errs
@@ -176,7 +206,9 @@ func (r *runner) list(args []string) (string, error) {
 		return "", err
 	}
 	late := context.AfterFunc(ctx, func() { _ = syscall.Kill(-c.Process.Pid, syscall.SIGKILL) })
+	left := context.AfterFunc(r.over, func() { _ = syscall.Kill(-c.Process.Pid, syscall.SIGTERM) })
 	err := c.Wait()
+	left()
 	switch {
 	case !late():
 		return "", errors.New("no answer in time")

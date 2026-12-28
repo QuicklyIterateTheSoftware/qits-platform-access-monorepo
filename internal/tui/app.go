@@ -446,14 +446,14 @@ func (a *app) ask() {
 	args, column := a.of().Line(a.editing.Arg), a.editing.Column
 	q := &question{line: a.sourceKey(), done: make(chan struct{})}
 	a.asked = q
-	go func() {
+	a.runner.lists.Go(func() {
 		var table string
 		if table, q.err = a.runner.list(args); q.err == nil {
 			q.choices = choices.FromTable(table, column)
 		}
 		close(q.done)
 		a.changed()
-	}()
+	})
 }
 
 // waiting: the open list is not there yet.

@@ -106,8 +106,11 @@ func newWorld(t *testing.T) *world {
 	if err := os.WriteFile(path, []byte(fakeQits), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	r := &runner{program: func() string { return path }, changed: func() {}}
-	t.Cleanup(r.stop)
+	r := newRunner(func() string { return path }, func() {})
+	t.Cleanup(func() {
+		r.end()
+		r.lists.Wait() // a list writes into the directory that is removed next
+	})
 	a := newApp(commands(), "qits tui · here", false, r)
 	a.size = frame{width: 100, height: 30}
 	return &world{t, a, path}
