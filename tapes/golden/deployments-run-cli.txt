@@ -13,6 +13,10 @@
   serviceName      contract-00000001-contract-app-00000001
   previousStatus   ACTIVE
 
+  The database contract_app_00000001 is deleted for good after 2026-01-01T00:00:00Z, with its role.
+  To keep it: qits deployments retire --application contract-app-00000001 --environment contract-00000001 --keep
+  -database
+
 ==== $ qits deployments rollback --application contract-app-00000001 --environment contract-00000001 --version 2026.101.110000 --reason "the newer version answers 500" (exit 0)
   # an application to roll back asked for by its name
   $ qits deployments rollback --application contract-app-00000001 --environment contract-00000001 --version 2026
