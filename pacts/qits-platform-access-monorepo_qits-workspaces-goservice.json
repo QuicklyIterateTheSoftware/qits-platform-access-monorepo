@@ -3213,6 +3213,7 @@
           "content": {
             "limits": [
               {
+                "ageSeconds": 1.5,
                 "group": "gemini",
                 "resetsAt": "2026-01-01T03:00:00Z",
                 "usedPercent": 62,
