@@ -49,6 +49,7 @@
   $ qits agents stop 00000000-0000-4000-8000-0000000000a1
   agentId         00000000-0000-4000-8000-0000000000a1
   entityId        contract-00000001-9
+  name            -
   workspaceRowId  1
   state           ACTIVE
   runState        STOPPED
@@ -66,6 +67,7 @@
   $ qits agents restart 00000000-0000-4000-8000-0000000000a1
   agentId         00000000-0000-4000-8000-0000000000a1
   entityId        contract-00000001-9
+  name            -
   workspaceRowId  1
   state           ACTIVE
   runState        RUNNING
@@ -85,6 +87,7 @@
   $ qits agents discard 00000000-0000-4000-8000-0000000000a5
   agentId         00000000-0000-4000-8000-0000000000a5
   entityId        contract-00000001-10
+  name            -
   workspaceRowId  -
   state           REMOVED
   runState        QUEUED

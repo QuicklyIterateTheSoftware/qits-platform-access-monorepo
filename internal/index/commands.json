@@ -1,26 +1,26 @@
 {
  "format": 4,
- "madeAt": "2026-12-28T05:29:30Z",
+ "madeAt": "2026-12-28T07:55:36Z",
  "services": [
   {
    "service": "certificates",
    "specVersion": "0",
    "etag": "\"1ae7efa21f440f169bf824034c1af382525b0a9833a9c4664f76d91bc884da71\"",
-   "madeAt": "2026-12-28T05:29:30Z",
+   "madeAt": "2026-12-28T07:55:36Z",
    "commands": []
   },
   {
    "service": "database",
    "specVersion": "1",
    "etag": "\"9ffeae3b22b4ca6e4d2c18fe2c43d0760e02676461f4ce8a742f8ee9de9cfd34\"",
-   "madeAt": "2026-12-28T05:29:30Z",
+   "madeAt": "2026-12-28T07:55:36Z",
    "commands": []
   },
   {
    "service": "deployments",
    "specVersion": "2026.1219.215302",
    "etag": "\"f97e01268b80610b84d271522bacf2dbde33f00b8cb479d7b2ee470db4a4f2b3\"",
-   "madeAt": "2026-12-28T05:29:30Z",
+   "madeAt": "2026-12-28T07:55:36Z",
    "groups": {
     "deployments": {
      "summary": "The deployer, qits-deployments.",
@@ -1225,7 +1225,7 @@
    "service": "dns",
    "specVersion": "1",
    "etag": "\"5e92df90e0cce7f3dd03fdbfb1f959cceb3685c9cb57a9365b35daa9f69590e1\"",
-   "madeAt": "2026-12-28T05:29:30Z",
+   "madeAt": "2026-12-28T07:55:36Z",
    "groups": {
     "dns": {
      "summary": "The platform's DNS records in qits-dns: every name with what it answers in the public zone and in its two views, and the shadow report of what it would change.",
@@ -1290,14 +1290,14 @@
    "service": "egress",
    "specVersion": "0",
    "etag": "\"52331aa3912aae249deb9ccf06b2c5aa1105207ac5c61c549d52cb352edab9a3\"",
-   "madeAt": "2026-12-28T05:29:30Z",
+   "madeAt": "2026-12-28T07:55:36Z",
    "commands": []
   },
   {
    "service": "events",
    "specVersion": "2026.1208.151428",
    "etag": "\"723a2614385d6a777ec5436e77344d85d9e1d61d930d54e2ee341667c97403c3\"",
-   "madeAt": "2026-12-28T05:29:30Z",
+   "madeAt": "2026-12-28T07:55:36Z",
    "commands": [
     {
      "command": "events names",
@@ -1367,7 +1367,7 @@
    "service": "githost",
    "specVersion": "2026.1026.181411",
    "etag": "\"09a7f67f5083731183a979a9c3ebfe43dab27dd182cfe45123639506a67bd5d2\"",
-   "madeAt": "2026-12-28T05:29:30Z",
+   "madeAt": "2026-12-28T07:55:36Z",
    "groups": {
     "repositories": {
      "summary": "The repositories of one project: list shows them, create stands a new one up, archive retires one, delete removes an archived one (or one with no history) for good, reconcile brings the rows in line with the wrapper.",
@@ -2308,8 +2308,8 @@
   {
    "service": "idp",
    "specVersion": "2026.1209.162656",
-   "etag": "\"3934ff76639a90f4b317158eb243b1286836bef05bcd50f5f0c94c84de3b2f27\"",
-   "madeAt": "2026-12-28T05:29:30Z",
+   "etag": "\"f96cfebdfffcf0691228f101b7e1a72cfba571df674a6ca803488a8595f15627\"",
+   "madeAt": "2026-12-28T07:55:36Z",
    "groups": {
     "remembered-devices": {
      "summary": "Your remembered browsers at the idp: the browsers that sign back in without a password. list shows them, and revoke forgets one and ends every session it opened.",
@@ -2428,8 +2428,9 @@
      "summary": "Delete a user: their sign-ins and sessions go with them.",
      "notes": [
       "Needs qits:admin or qits:admin-agent, and nobody can delete themselves.",
+      "The tokens of the user's agents end with them, and the open invitations and device links that the user or their agents made are revoked.",
       "HTTP 403: managing users needs qits:admin or qits:admin-agent.",
-      "HTTP 404: there is no such user. HTTP 409: it is the user this call is signed in as."
+      "HTTP 404: there is no such user. HTTP 409: it is the user this call is signed in as, or the last one with qits:admin."
      ],
      "examples": [
       "qits users delete jan"
@@ -2585,7 +2586,7 @@
    "service": "maintenance",
    "specVersion": "2026.1216.170033",
    "etag": "\"8e209d7db455d81067ad6e8ee2b2be52a43452766cd073cfd6f47fca9bde756e\"",
-   "madeAt": "2026-12-28T05:29:30Z",
+   "madeAt": "2026-12-28T07:55:36Z",
    "groups": {
     "maintenance": {
      "summary": "Jobs of qits-maintenance.",
@@ -3287,7 +3288,7 @@
    "service": "network-access",
    "specVersion": "0",
    "etag": "\"c0611ce925d060ec0f9c2f191eaa4deaa52583820a7443f8278140006467d3e6\"",
-   "madeAt": "2026-12-28T05:29:30Z",
+   "madeAt": "2026-12-28T07:55:36Z",
    "groups": {
     "network-access": {
      "summary": "Reach the platform's private apps from this workstation: `up` runs the network-access companion in Docker, a WireGuard tunnel to the platform's WireGuard gateway (qits-gateway) with a proxy on 127.0.0.1:47813, and from then on every qits command, and a browser too, dials the platform's hosts through it.",
@@ -3489,7 +3490,7 @@
    "service": "nodes",
    "specVersion": "0",
    "etag": "\"92a26f2d8740c544894ffe6bb86f976915b62241805fe5c4866a3d5c8cb9c1ba\"",
-   "madeAt": "2026-12-28T05:29:30Z",
+   "madeAt": "2026-12-28T07:55:36Z",
    "groups": {
     "nodes": {
      "summary": "The machines of the network of the project nodes: list them, invite or remove one, and set its ports, public addresses and memory.",
@@ -5933,7 +5934,7 @@
    "service": "observability",
    "specVersion": "2026.1210.140655",
    "etag": "\"418dae3146aff190639cc25d19b3e47adebf96d898af3a392706b0eff783e9e6\"",
-   "madeAt": "2026-12-28T05:29:30Z",
+   "madeAt": "2026-12-28T07:55:36Z",
    "groups": {
     "observe issues": {
      "summary": "Stored error issues: every ERROR log of a platform service, folded by its fingerprint into one issue with a count, hourly counts, versions and a sample stack trace.",
@@ -6570,7 +6571,7 @@
    "service": "onboarding",
    "specVersion": "1",
    "etag": "\"8e724389d2c99b5e6f823e270ef28c59cfc84459624841c98d8f7fabedf2e3e6\"",
-   "madeAt": "2026-12-28T05:29:30Z",
+   "madeAt": "2026-12-28T07:55:36Z",
    "groups": {
     "onboarding tokens": {
      "summary": "The one-time onboarding tokens: mint one, list them, revoke one that is still active."
@@ -6758,7 +6759,7 @@
    "service": "orchestrator",
    "specVersion": "2026.1121.75621",
    "etag": "\"26fe0039705265ab7831edc8ac9fe3fa983c9dc85118507ce8958729ef9e50fe\"",
-   "madeAt": "2026-12-28T05:29:30Z",
+   "madeAt": "2026-12-28T07:55:36Z",
    "commands": [
     {
      "command": "orchestrator processes",
@@ -6966,8 +6967,8 @@
   {
    "service": "projects",
    "specVersion": "0",
-   "etag": "\"63b182b814d38c89a1c81450c24cc4e0269121e1427ce1d5589e9f84f5992dc4\"",
-   "madeAt": "2026-12-28T05:29:30Z",
+   "etag": "\"21026ac30d0d85e138d8ca1396242c3ccbcfeaf5454b813e5effa63f0b192566\"",
+   "madeAt": "2026-12-28T07:55:36Z",
    "groups": {
     "agent-mcp": {
      "summary": "The catalog of MCP servers the platform gives its agents, in qits-projects.",
@@ -9437,7 +9438,7 @@
      "notes": [
       "--mode FLOW runs the phase the item's status starts and every phase after it, until a status starts none. --mode PHASE runs that one phase, then stops. A machine at REFINED waits for a person or an admin agent to move it to READY_FOR_DEV, unless it is the platform's delivery desk and the project qits lets it start refined items, which holds for the items of every project (`qits projects delivery --project qits` shows whether it may).",
       "It prints the item, the mode, the phase started, the agent's branch and the assignee.",
-      "Pressing takes qits:admin, or the platform's delivery desk, which names the rule it presses under; a plain agent is answered HTTP 403.",
+      "Pressing takes qits:admin, qits:admin-agent, or the platform's delivery desk, which names the rule it presses under; a plain agent is answered HTTP 403.",
       "The service refuses a status that starts no phase, a feature or a task, a blocked item, an item at REFINED or READY_FOR_DEV whose needs are not all met, or a project with no wrapper (HTTP 409), and says why.",
       "Refusals: 400 a mode it does not know, 403 your roles, 404 an item it does not know, 409 an item no phase can start from."
      ],
@@ -11361,7 +11362,7 @@
    "service": "registry",
    "specVersion": "2026.1207.43722",
    "etag": "\"55615e0efdfcfdff226f42b58df87e85ddd3a7e42f3bf0b913e02b2687e74273\"",
-   "madeAt": "2026-12-28T05:29:30Z",
+   "madeAt": "2026-12-28T07:55:36Z",
    "groups": {
     "artifacts": {
      "summary": "The platform's artifacts store, qits-artifacts."
@@ -11889,7 +11890,7 @@
    "service": "release",
    "specVersion": "planned",
    "etag": "\"139c09534ac35529c1fdbaf51d45c3c6810ee4f60c8dc5ddae5a114f2dfc0a5a\"",
-   "madeAt": "2026-12-28T05:29:30Z",
+   "madeAt": "2026-12-28T07:55:36Z",
    "groups": {
     "parity": {
      "summary": "CLI/landing feature parity: the operations one of the two mirrored apps (qits-platform-access-monorepo and qits-landing-app) makes and the other does not.",
@@ -15000,14 +15001,14 @@
    "service": "stt",
    "specVersion": "2026.812.171728",
    "etag": "\"d17e53562e4bf9c5e7c62b2af27190308da8814b0a9f40df50674b904e67f6c6\"",
-   "madeAt": "2026-12-28T05:29:30Z",
+   "madeAt": "2026-12-28T07:55:36Z",
    "commands": []
   },
   {
    "service": "system",
    "specVersion": "2026.1217.114945",
    "etag": "\"dbae3e28fbf6a7e0ff1a953e8aed7d36e63ea9f00be2923975622f17f0fbb016\"",
-   "madeAt": "2026-12-28T05:29:30Z",
+   "madeAt": "2026-12-28T07:55:36Z",
    "groups": {
     "swarm": {
      "summary": "The platform's own docker swarm, read by qits-system: its nodes, services, configs and secrets, and the containers, images, networks and volumes of one node.",
@@ -18148,7 +18149,7 @@
    "service": "toggles",
    "specVersion": "0",
    "etag": "\"98908c80c722c66f3423dd6639a8c66e946ac7758f8dda710daccaacb6200cae\"",
-   "madeAt": "2026-12-28T05:29:30Z",
+   "madeAt": "2026-12-28T07:55:36Z",
    "groups": {
     "toggles": {
      "summary": "The platform's feature toggles in qits-toggles: list them, show one with its ordered rules, and replace a toggle's rules.",
@@ -18331,13 +18332,13 @@
   {
    "service": "workspaces",
    "specVersion": "0",
-   "etag": "\"c9f5a35649bcfcf2c310108834df13de92ca2de25f9c9ad3f9a9676c64f64bb6\"",
-   "madeAt": "2026-12-28T05:29:30Z",
+   "etag": "\"11fe14f0a6db9f249d1cec13a16100ab2105ccd8b9d31baae135481367b829fe\"",
+   "madeAt": "2026-12-28T07:55:36Z",
    "groups": {
     "agents": {
      "summary": "The platform's agents: list them, show one, prompt, interrupt, stop or restart it, read its sessions, its chat and its worktree, attach to its terminal, keep its prompt draft, and discard it.",
      "notes": [
-      "An agent is named by the work item it works on (qits-123), or by its own id, which `qits agents list` shows. A work item means its one ACTIVE agent; none is refused (exit 1).",
+      "An agent is named by a work item (qits-123), or by its own id, which `qits agents list` shows. A work item means the one ACTIVE agent that was dispatched on it, else the one it is assigned to; none is refused (exit 1). stop and discard take only the id when the agent holds other open items.",
       "The reads are open to every credential, qits:agent included; but an agent whose token names a project, and every desk but the platform's delivery desk, read sessions and transcripts only of their own project. prompt, interrupt, stop and restart need qits:admin, qits:admin-agent, qits:desk-admin, qits:desk (within its own project) or qits:system; discard and draft save|discard need qits:admin, qits:admin-agent, qits:desk-admin or qits:desk. A refused credential is HTTP 403 by design.",
       "chat, attach and files go through the agent proxy to the daemon of the slot the agent is placed in now, so none of them takes the slot. qits:agent reaches only its own agent there."
      ]
@@ -18375,7 +18376,8 @@
      "summary": "Remove an agent: its worktrees, credential and draft go.",
      "notes": [
       "It needs qits:admin, qits:admin-agent, qits:desk-admin or qits:desk (a desk, within its own project; the platform's delivery desk in every one). qits:agent alone is refused (HTTP 403) by design.",
-      "Without --force the service refuses (HTTP 409) an agent whose worktrees hold work that never reached the git host (AGENT_HAS_LEFTOVER_WORK), whose daemon does not answer (AGENT_DAEMON_UNREACHABLE) or that is still busy (AGENT_BUSY). --force removes it anyway and throws the leftover work away."
+      "Without --force the service refuses (HTTP 409) an agent whose worktrees hold work that never reached the git host (AGENT_HAS_LEFTOVER_WORK), whose daemon does not answer (AGENT_DAEMON_UNREACHABLE) or that is still busy (AGENT_BUSY). --force removes it anyway and throws the leftover work away.",
+      "Named by a work item, an agent that holds other open items is refused (HTTP 409 AGENT_HOLDS_OTHER_ITEMS), and the message names them and the agent's id. Give the id to do it anyway, --force does not."
      ],
      "examples": [
       "qits agents discard 00000000-0000-4000-8000-0000000000a1",
@@ -18400,7 +18402,7 @@
        ],
        "position": 1,
        "type": "string",
-       "description": "The agent: the work item it works on (qits-123), or the agent's own id, as `qits agents list` shows it. A work item means its one ACTIVE agent; none is HTTP 404.",
+       "description": "The agent: a work item (qits-123), or the agent's own id, as `qits agents list` shows it. A work item means the one ACTIVE agent that was dispatched on it, else the one it is assigned to; none is HTTP 404. When that agent holds other open items too, only its id is taken: a work item is HTTP 409.",
        "required": true,
        "label": "agent",
        "completes": "agents list"
@@ -18424,6 +18426,7 @@
       "columns": [
        "agentId",
        "entityId",
+       "name",
        "workspaceRowId",
        "state",
        "runState",
@@ -18459,7 +18462,7 @@
        ],
        "position": 1,
        "type": "string",
-       "description": "The agent: the work item it works on (qits-123), or the agent's own id, as `qits agents list` shows it. A work item means its one ACTIVE agent; none is HTTP 404.",
+       "description": "The agent: a work item (qits-123), or the agent's own id, as `qits agents list` shows it. A work item means the one ACTIVE agent that was dispatched on it, else the one it is assigned to; none is HTTP 404.",
        "required": true,
        "label": "agent",
        "completes": "agents list"
@@ -18497,7 +18500,7 @@
        ],
        "position": 1,
        "type": "string",
-       "description": "The agent: the work item it works on (qits-123), or the agent's own id, as `qits agents list` shows it. A work item means its one ACTIVE agent; none is HTTP 404.",
+       "description": "The agent: a work item (qits-123), or the agent's own id, as `qits agents list` shows it. A work item means the one ACTIVE agent that was dispatched on it, else the one it is assigned to; none is HTTP 404.",
        "required": true,
        "label": "agent",
        "completes": "agents list"
@@ -18554,7 +18557,7 @@
        ],
        "position": 1,
        "type": "string",
-       "description": "The agent: the work item it works on (qits-123), or the agent's own id, as `qits agents list` shows it. A work item means its one ACTIVE agent; none is HTTP 404.",
+       "description": "The agent: a work item (qits-123), or the agent's own id, as `qits agents list` shows it. A work item means the one ACTIVE agent that was dispatched on it, else the one it is assigned to; none is HTTP 404.",
        "required": true,
        "label": "agent",
        "completes": "agents list"
@@ -18602,7 +18605,7 @@
        ],
        "position": 1,
        "type": "string",
-       "description": "The agent: the work item it works on (qits-123), or the agent's own id, as `qits agents list` shows it. A work item means its one ACTIVE agent; none is HTTP 404.",
+       "description": "The agent: a work item (qits-123), or the agent's own id, as `qits agents list` shows it. A work item means the one ACTIVE agent that was dispatched on it, else the one it is assigned to; none is HTTP 404.",
        "required": true,
        "label": "agent",
        "completes": "agents list"
@@ -18656,7 +18659,7 @@
        ],
        "position": 1,
        "type": "string",
-       "description": "The agent: the work item it works on (qits-123), or the agent's own id, as `qits agents list` shows it. A work item means its one ACTIVE agent; none is HTTP 404.",
+       "description": "The agent: a work item (qits-123), or the agent's own id, as `qits agents list` shows it. A work item means the one ACTIVE agent that was dispatched on it, else the one it is assigned to; none is HTTP 404.",
        "required": true,
        "label": "agent",
        "completes": "agents list"
@@ -18792,7 +18795,7 @@
        ],
        "position": 1,
        "type": "string",
-       "description": "The agent: the work item it works on (qits-123), or the agent's own id, as `qits agents list` shows it. A work item means its one ACTIVE agent; none is HTTP 404.",
+       "description": "The agent: a work item (qits-123), or the agent's own id, as `qits agents list` shows it. A work item means the one ACTIVE agent that was dispatched on it, else the one it is assigned to; none is HTTP 404.",
        "required": true,
        "label": "agent",
        "completes": "agents list"
@@ -18837,7 +18840,7 @@
      "notes": [
       "An ad-hoc agent stops: open it again with `qits agents adhoc restore`.",
       "It needs qits:admin, qits:admin-agent, qits:desk-admin or qits:desk (a desk, within its own project; the platform's delivery desk in every one). qits:agent and qits:system are refused (HTTP 403) by design. No token value is answered or printed.",
-      "HTTP 409 AGENT_BUSY while a turn is running (--force stops it and renews anyway), AGENT_REMOVED, AGENT_NO_TOKEN (the agent holds none: it gets one on its next start) or AGENT_TOKEN_CHANGED (renew again); HTTP 502 AGENT_TOKEN_UNAVAILABLE when qits-idp did not mint the new token, nothing changed; HTTP 503 AGENT_DAEMON_UNREACHABLE when a running agent's daemon does not answer: the new token is stored and the old one revoked all the same, so restart the agent once its daemon is back.",
+      "HTTP 409 AGENT_BUSY while a turn is running (--force stops it and renews anyway), AGENT_REMOVED, AGENT_NO_TOKEN (the agent holds none: it gets one on its next start), AGENT_TOKEN_CHANGED (renew again) or ADHOC_LEADER_GONE (the ad-hoc agent's leader was deleted); HTTP 502 AGENT_TOKEN_UNAVAILABLE when qits-idp did not mint the new token, nothing changed; HTTP 503 AGENT_DAEMON_UNREACHABLE when a running agent's daemon does not answer: the new token is stored and the old one revoked all the same, so restart the agent once its daemon is back.",
       "A standing agent's old token is refused the moment the new one is minted. For any other agent, oldTokenDeleted false in the answer means the old token is still valid at qits-idp until the commission reconcile deletes it."
      ],
      "examples": [
@@ -18863,7 +18866,7 @@
        ],
        "position": 1,
        "type": "string",
-       "description": "The agent: the work item it works on (qits-123), or the agent's own id, as `qits agents list` shows it. A work item means its one ACTIVE agent; none is HTTP 404.",
+       "description": "The agent: a work item (qits-123), or the agent's own id, as `qits agents list` shows it. A work item means the one ACTIVE agent that was dispatched on it, else the one it is assigned to; none is HTTP 404.",
        "required": true,
        "label": "agent",
        "completes": "agents list"
@@ -18922,7 +18925,7 @@
        ],
        "position": 1,
        "type": "string",
-       "description": "The agent: the work item it works on (qits-123), or the agent's own id, as `qits agents list` shows it. A work item means its one ACTIVE agent; none is HTTP 404.",
+       "description": "The agent: a work item (qits-123), or the agent's own id, as `qits agents list` shows it. A work item means the one ACTIVE agent that was dispatched on it, else the one it is assigned to; none is HTTP 404.",
        "required": true,
        "label": "agent",
        "completes": "agents list"
@@ -18933,6 +18936,7 @@
       "columns": [
        "agentId",
        "entityId",
+       "name",
        "workspaceRowId",
        "state",
        "runState",
@@ -18971,7 +18975,7 @@
        ],
        "position": 1,
        "type": "string",
-       "description": "The agent: the work item it works on (qits-123), or the agent's own id, as `qits agents list` shows it. A work item means its one ACTIVE agent; none is HTTP 404.",
+       "description": "The agent: a work item (qits-123), or the agent's own id, as `qits agents list` shows it. A work item means the one ACTIVE agent that was dispatched on it, else the one it is assigned to; none is HTTP 404.",
        "required": true,
        "label": "agent",
        "completes": "agents list"
@@ -19019,7 +19023,7 @@
        ],
        "position": 1,
        "type": "string",
-       "description": "The agent: the work item it works on (qits-123), or the agent's own id, as `qits agents list` shows it. A work item means its one ACTIVE agent; none is HTTP 404.",
+       "description": "The agent: a work item (qits-123), or the agent's own id, as `qits agents list` shows it. A work item means the one ACTIVE agent that was dispatched on it, else the one it is assigned to; none is HTTP 404.",
        "required": true,
        "label": "agent",
        "completes": "agents list"
@@ -19061,7 +19065,8 @@
      "notes": [
       "Nothing places, resumes or drives a stopped agent; a wait that fires for it is heard once it is restarted or prompted.",
       "It needs qits:admin, qits:admin-agent, qits:desk-admin or qits:desk (a desk, within its own project; the platform's delivery desk in every one), or qits:system. qits:agent alone is refused (HTTP 403) by design.",
-      "An agent already STOPPED stays so. A removed agent is HTTP 409 AGENT_REMOVED."
+      "An agent already STOPPED stays so. A removed agent is HTTP 409 AGENT_REMOVED.",
+      "Named by a work item, an agent that holds other open items is refused (HTTP 409 AGENT_HOLDS_OTHER_ITEMS), and the message names them and the agent's id. Give the id to do it anyway."
      ],
      "examples": [
       "qits agents stop 00000000-0000-4000-8000-0000000000a1"
@@ -19086,7 +19091,7 @@
        ],
        "position": 1,
        "type": "string",
-       "description": "The agent: the work item it works on (qits-123), or the agent's own id, as `qits agents list` shows it. A work item means its one ACTIVE agent; none is HTTP 404.",
+       "description": "The agent: a work item (qits-123), or the agent's own id, as `qits agents list` shows it. A work item means the one ACTIVE agent that was dispatched on it, else the one it is assigned to; none is HTTP 404. When that agent holds other open items too, only its id is taken: a work item is HTTP 409.",
        "required": true,
        "label": "agent",
        "completes": "agents list"
@@ -19097,6 +19102,7 @@
       "columns": [
        "agentId",
        "entityId",
+       "name",
        "workspaceRowId",
        "state",
        "runState",
@@ -19135,7 +19141,7 @@
        ],
        "position": 1,
        "type": "string",
-       "description": "The agent: the work item it works on (qits-123), or the agent's own id, as `qits agents list` shows it. A work item means its one ACTIVE agent; none is HTTP 404.",
+       "description": "The agent: a work item (qits-123), or the agent's own id, as `qits agents list` shows it. A work item means the one ACTIVE agent that was dispatched on it, else the one it is assigned to; none is HTTP 404.",
        "required": true,
        "label": "agent",
        "completes": "agents list"
@@ -19202,7 +19208,7 @@
         "--agent"
        ],
        "type": "string",
-       "description": "The agent whose waits these are: the work item it works on (qits-123), or its own id. Not with `desk`. Default: the holder the caller's token belongs to.",
+       "description": "The agent whose waits these are: a work item (qits-123) that it was dispatched on or holds, or its own id. Not with `desk`. Default: the holder the caller's token belongs to.",
        "completes": "agents list"
       },
       {
@@ -19338,7 +19344,7 @@
         "--agent"
        ],
        "type": "string",
-       "description": "The agent whose waits these are: the work item it works on (qits-123), or its own id. Not with `desk`. Default: the holder the caller's token belongs to.",
+       "description": "The agent whose waits these are: a work item (qits-123) that it was dispatched on or holds, or its own id. Not with `desk`. Default: the holder the caller's token belongs to.",
        "completes": "agents list"
       },
       {
@@ -19405,7 +19411,7 @@
         "--agent"
        ],
        "type": "string",
-       "description": "The agent whose waits these are: the work item it works on (qits-123), or its own id. Not with `desk`. Default: the holder the caller's token belongs to.",
+       "description": "The agent whose waits these are: a work item (qits-123) that it was dispatched on or holds, or its own id. Not with `desk`. Default: the holder the caller's token belongs to.",
        "completes": "agents list"
       },
       {
@@ -19507,7 +19513,7 @@
         "--agent"
        ],
        "type": "string",
-       "description": "The agent whose waits these are: the work item it works on (qits-123), or its own id. Not with `desk`. Default: the holder the caller's token belongs to.",
+       "description": "The agent whose waits these are: a work item (qits-123) that it was dispatched on or holds, or its own id. Not with `desk`. Default: the holder the caller's token belongs to.",
        "completes": "agents list"
       },
       {
@@ -19611,7 +19617,7 @@
         "--agent"
        ],
        "type": "string",
-       "description": "The agent whose waits these are: the work item it works on (qits-123), or its own id. Not with `desk`. Default: the holder the caller's token belongs to.",
+       "description": "The agent whose waits these are: a work item (qits-123) that it was dispatched on or holds, or its own id. Not with `desk`. Default: the holder the caller's token belongs to.",
        "completes": "agents list"
       },
       {
