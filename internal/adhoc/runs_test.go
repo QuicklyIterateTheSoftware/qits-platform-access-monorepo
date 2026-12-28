@@ -388,9 +388,9 @@ func TestALockThatIsHeldWhenQitsCloses(t *testing.T) {
 		t.Cleanup(lock.Release)
 	}
 	t.Run("stop", func(t *testing.T) {
-		before := lockLimit
-		lockLimit = 300 * time.Millisecond
-		defer func() { lockLimit = before }()
+		before, usual := lockLimit, failsAfter
+		lockLimit, failsAfter = 300*time.Millisecond, 2*time.Minute // the start alone asks Docker many times
+		defer func() { lockLimit, failsAfter = before, usual }()
 		b, p, done := two(t, func(*bench) {})
 		alone(t, b, p)
 		held(t, b.workspace(t, "ws-7", "lease-1"))
