@@ -76,7 +76,9 @@ func TestDeleteInTheList(t *testing.T) {
 	ask(1)
 	eventually(t, "the question again", func() bool { return p.sees("Remove Ad hoc 1 (adhoc-one) with its checkout") })
 	p.types("\r")
-	eventually(t, "the refusal", func() bool { return p.sees("Ad hoc 1 (adhoc-one) is not removed: it has work that is not pushed") && p.sees("f remove anyway") })
+	eventually(t, "the refusal", func() bool {
+		return p.sees("Ad hoc 1 (adhoc-one) is not removed: it has work that is not pushed") && p.sees("f remove anyway")
+	})
 	p.types("\r")
 	time.Sleep(50 * time.Millisecond)
 	if there, _ := b.there("agent-adhoc-one"); !there {
