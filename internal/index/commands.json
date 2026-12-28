@@ -6690,6 +6690,118 @@
        "build"
       ]
      }
+    },
+    {
+     "command": "nodes usable-memory clear",
+     "summary": "Take back the setting for the usable memory of a node: containers may use what the machine has less 2 GiB.",
+     "examples": [
+      "qits nodes usable-memory clear --node buildbox"
+     ],
+     "operationId": "deleteUsableMemory",
+     "method": "DELETE",
+     "path": "/nodes/api/nodes/{node}/usable-memory",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:desk-admin"
+     ],
+     "args": [
+      {
+       "key": "node",
+       "in": "path",
+       "name": "node",
+       "options": [
+        "--node"
+       ],
+       "type": "string",
+       "description": "The node's target, by its name in qits-system or its id.",
+       "required": true,
+       "completes": "nodes list"
+      }
+     ],
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "target",
+       "name",
+       "nameProblem",
+       "address",
+       "joinedAt",
+       "lastContactAt",
+       "publicAddresses",
+       "allowedPorts",
+       "memoryLimitMb",
+       "report.agentVersion",
+       "joinTokenExpiresAt",
+       "id"
+      ]
+     }
+    },
+    {
+     "command": "nodes usable-memory set",
+     "summary": "Set how much memory of a node containers may use, when the machine reports more than it has or should keep some for itself.",
+     "notes": [
+      "It counts for new containers, starts and more memory. Nothing that runs is stopped.",
+      "Without a setting it is what the machine has less 2 GiB. A value above what the machine has is taken and has no effect.",
+      "`qits nodes resources` shows what the machine has and what of it containers may use. `qits nodes memory` is another setting: the memory of the agent itself."
+     ],
+     "examples": [
+      "qits nodes usable-memory set --node buildbox --memory 40960"
+     ],
+     "operationId": "putUsableMemory",
+     "method": "PUT",
+     "path": "/nodes/api/nodes/{node}/usable-memory",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:desk-admin"
+     ],
+     "args": [
+      {
+       "key": "body.usableMemoryMb",
+       "in": "body",
+       "name": "usableMemoryMb",
+       "options": [
+        "--memory"
+       ],
+       "type": "integer",
+       "description": "The memory of the machine in MiB that containers may use.",
+       "minimum": 1,
+       "maximum": 16777216,
+       "required": true
+      },
+      {
+       "key": "node",
+       "in": "path",
+       "name": "node",
+       "options": [
+        "--node"
+       ],
+       "type": "string",
+       "description": "The node's target, by its name in qits-system or its id.",
+       "required": true,
+       "completes": "nodes list"
+      }
+     ],
+     "bodyType": "application/json",
+     "bodyRequired": true,
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "target",
+       "name",
+       "nameProblem",
+       "address",
+       "joinedAt",
+       "lastContactAt",
+       "publicAddresses",
+       "allowedPorts",
+       "memoryLimitMb",
+       "report.agentVersion",
+       "joinTokenExpiresAt",
+       "id"
+      ]
+     }
     }
    ]
   },
