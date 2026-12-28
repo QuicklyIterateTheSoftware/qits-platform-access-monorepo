@@ -55,7 +55,7 @@ func secret(text index.Command, did string) handwritten.Command {
 		return call.Print(v, func() {
 			fmt.Fprintln(call.Out, line)
 			fmt.Fprintf(call.Err, "Install line for target %s: shown only this once. Run it on the target's own machine; it installs the runner,"+
-				" which registers with it once. Lost, `qits targets rotate-token --target %s` makes a new one.\n", described, named)
+				" which registers with it once. The machine has to reach the private network first: `qits nodes invite --node %s --outside` joins one that does not. Lost, `qits targets rotate-token --target %s` makes a new one.\n", described, named, named)
 		})
 	}
 	return c
