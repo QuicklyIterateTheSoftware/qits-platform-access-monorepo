@@ -203,7 +203,7 @@ func (m *Machine) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case r.URL.Path == "/idp/token":
 		said = m.token(string(body))
 	case r.URL.Path == "/healthz":
-		said = `200 {"ok":true}`
+		said = `200 {"peerId":"peer-1"}` // the companion
 	default:
 		said = "404 {}"
 	}

@@ -36,6 +36,13 @@ func (h Health) Node() (node Node, ok bool) {
 	return Node{said.Node, said.Domain}, true
 }
 
+// Companion says whether the companion answered: it names its peer. Anything
+// else at its port is some program of this machine.
+func (h Health) Companion() bool {
+	var said struct{ PeerID *string }
+	return json.Unmarshal([]byte(h.Body), &said) == nil && said.PeerID != nil
+}
+
 const healthTimeout = 3 * time.Second
 
 // Healthy asks the companion's /healthz, on this machine and without a token.

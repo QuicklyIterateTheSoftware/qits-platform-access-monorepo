@@ -14,6 +14,7 @@ import (
 
 const (
 	healthOfNode = `200 {"node":"lap","address":"100.97.0.2","domain":"example.test","networks":["10.231.0.0/20"]}`
+	companion    = `200 {"peerId":"peer-1","tunnelIp":"100.96.0.2","lastHandshake":"2026-12-28T10:00:00Z","endpoint":"203.0.113.7:51820"}`
 	aCommit      = "0123456789012345678901234567890123456789"
 )
 
@@ -77,7 +78,7 @@ func TestDownOnANode(t *testing.T) {
 
 	t.Run("it moves", func(t *testing.T) {
 		m := start(t, onNode("true", works))
-		m.Answers["GET /healthz"], m.AfterStop = "200 up", healthOfNode
+		m.Answers["GET /healthz"], m.AfterStop = companion, healthOfNode
 		m.Write(adHocFiles+"ws-2.json", `{"companion":"172.17.0.4","ended":"over"}`, 0o600)
 		m.Write(adHocFiles+"ws-3.json", `{"companion":""}`, 0o600)
 		ran := run(t, m, 0, "network-access down", "a call works without a proxy", "git ls-remote works without a proxy", "a call works, but not through the node's proxy", "git ls-remote works through the node's proxy", "goes through its node lap", "/proxy.pac",
@@ -118,7 +119,7 @@ func TestDownOnANode(t *testing.T) {
 	// The agent has the port only from the stop on, and never beside a companion that is to run.
 	t.Run("the proxy is off before", func(t *testing.T) {
 		m := start(t, onNode("false", works))
-		m.Answers["GET /healthz"], m.AfterStop, m.ProxyOff = "200 up", healthOfNode, true
+		m.Answers["GET /healthz"], m.AfterStop, m.ProxyOff = companion, healthOfNode, true
 		m.Answers["PUT /nodes/api/nodes/n2/proxy"] = "403 {}"
 		if ran := run(t, m, 1, "network-access down", "could not be switched on", "qits nodes proxy --node lap --state on", "Nothing was changed"); docker(ran) != "" {
 			t.Error(ran.Started)
@@ -137,7 +138,7 @@ func TestDownOnANode(t *testing.T) {
 	t.Run("the companion was started by hand", func(t *testing.T) {
 		stuck := func() *machine.Machine {
 			m := start(t, onNode("true", works))
-			m.Answers["GET /healthz"], m.AfterStop = "200 up", healthOfNode
+			m.Answers["GET /healthz"], m.AfterStop = companion, healthOfNode
 			m.Write("home/.config/qits/access.json", `{"peerId":"p1","proxy":"`+m.URL+`","node":"lap","image":"registry.example.test/qits/companion","version":"2026.1.1","cli":"2026.1222.95213","domain":"example.test"}`, 0o600)
 			return m
 		}
@@ -157,6 +158,17 @@ func TestDownOnANode(t *testing.T) {
 		m.Write("state/docker.inspect", "0\nrunning\n", 0o644)
 		run(t, m, 0, "network-access status", "the companion was started again")
 	})
+	t.Run("another program has the port", func(t *testing.T) {
+		m := start(t, onNode("true", works))
+		run(t, m, 0, "network-access down")
+		before := access(m) + m.Read("home/.npmrc")
+		for _, stranger := range []string{"200 hello", "404 {}", `200 {"ok":true}`} {
+			m.Answers["GET /healthz"] = stranger
+			if ran := run(t, m, 1, "network-access status", "node       lap"); access(m)+m.Read("home/.npmrc") != before || strings.Contains(ran.Out, "started again") {
+				t.Error(stranger, ran.Out, access(m))
+			}
+		}
+	})
 	// Whatever goes wrong, the companion is there again, and the files are as they were.
 	for name, c := range map[string]struct {
 		use    string
@@ -174,7 +186,7 @@ func TestDownOnANode(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 			m := start(t, onNode("true", c.use))
-			m.Answers["GET /healthz"] = "200 up" // the companion, until it is stopped
+			m.Answers["GET /healthz"] = companion // the companion, until it is stopped
 			c.change(m)
 			if c.docker == "" {
 				c.says += "|Nothing was changed"
@@ -193,7 +205,7 @@ func TestDownOnANode(t *testing.T) {
 	}
 	t.Run("the platform cannot switch the proxy off", func(t *testing.T) {
 		m := start(t, onNode("true", works))
-		m.Answers["GET /healthz"] = "200 up"
+		m.Answers["GET /healthz"] = companion
 		throughProxy(m)
 		m.Answers["PUT /nodes/api/nodes/n2/proxy"] = "503 {}"
 		run(t, m, 1, "network-access down", "THE COMPANION IS STOPPED", "`sudo systemctl stop nodes-agent; docker start qits-network-access-companion; sudo systemctl start nodes-agent; qits network-access status`")
@@ -214,7 +226,7 @@ func TestDownOnANode(t *testing.T) {
 	// Also with QITS_NETWORK_ACCESS_PROXY=off, which would try the way without it twice.
 	t.Run("the call goes through the proxy", func(t *testing.T) {
 		m := start(t, onNode("true", works))
-		m.Answers["GET /healthz"], m.AfterStop = "200 up", healthOfNode
+		m.Answers["GET /healthz"], m.AfterStop = companion, healthOfNode
 		m.SignIn(time.Hour)
 		m.Write("home/.config/qits/t.json", strings.ReplaceAll(m.Read("home/.config/qits/t.json"), m.URL+"/idp", "https://idp.qits.example.test/idp"), 0o600)
 		m.Env["QITS_GITHOST_URL"] = "https://githost.qits.example.test"
@@ -226,7 +238,7 @@ func TestDownOnANode(t *testing.T) {
 	})
 	t.Run("Ctrl-C", func(t *testing.T) {
 		m := start(t, onNode("true", works))
-		m.Answers["GET /healthz"] = "200 up" // the agent never comes
+		m.Answers["GET /healthz"] = companion // the agent never comes
 		command := m.Command("network-access", "down")
 		var out strings.Builder
 		command.Stdout, command.Stderr = &out, &out
@@ -261,7 +273,7 @@ func TestDownOnANode(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			m := start(t, onNode("true", works))
 			c.change(m)
-			m.Answers["GET /healthz"], m.AfterStop = "200 up", healthOfNode
+			m.Answers["GET /healthz"], m.AfterStop = companion, healthOfNode
 			before := access(m)
 			if ran := run(t, m, 1, "network-access down", c.says, "Nothing was changed", "--force"); docker(ran) != "" || access(m) != before {
 				t.Errorf("%v %s", ran.Started, access(m))
@@ -277,7 +289,7 @@ func TestDownOnANode(t *testing.T) {
 	}
 	t.Run("an old session daemon", func(t *testing.T) {
 		m := start(t, onNode("true", works))
-		m.Answers["GET /healthz"], m.AfterStop = "200 up", healthOfNode
+		m.Answers["GET /healthz"], m.AfterStop = companion, healthOfNode
 		raw, err := os.ReadFile(program)
 		if err != nil {
 			t.Fatal(err)
@@ -319,10 +331,10 @@ func TestLoginOnANode(t *testing.T) {
 	if ran := m.Run("", "login", "--no-browser"); !strings.Contains(ran.Out+ran.Err, "https://idp.qits.example.test/idp") {
 		t.Errorf("%+v", ran)
 	}
-	for _, companion := range []string{"200 up", `200 {"domain":"example.test"}`, `200 {"node":"lap","domain":"evil/x"}`} {
-		m.Answers["GET /healthz"] = companion
+	for _, other := range []string{companion, `200 {"domain":"example.test"}`, `200 {"node":"lap","domain":"evil/x"}`} {
+		m.Answers["GET /healthz"] = other
 		if ran := m.Run("", "login", "--no-browser"); ran.Exit != 2 || !strings.Contains(ran.Err, "No platform named") {
-			t.Errorf("%s: %+v", companion, ran)
+			t.Errorf("%s: %+v", other, ran)
 		}
 	}
 }

@@ -100,16 +100,14 @@ func (d docker) stopped(ctx context.Context) bool {
 }
 
 // nodeAt says whether the agent of a node has the port, and companionAt whether
-// something else answers there.
+// the companion does.
 func nodeAt(ctx context.Context, address string) bool {
 	_, ok := access.Healthy(ctx, address).Node()
 	return ok
 }
 
 func companionAt(ctx context.Context, address string) bool {
-	health := access.Healthy(ctx, address)
-	_, node := health.Node()
-	return health.Status != 0 && !node
+	return access.Healthy(ctx, address).Companion()
 }
 
 // wayBack are the commands that start the companion again without any answer of
