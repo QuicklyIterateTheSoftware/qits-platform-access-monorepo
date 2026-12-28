@@ -99,3 +99,22 @@ func TestAHoldThatTheServiceDoesNotKnowIsAnError(t *testing.T) {
 		}
 	}
 }
+
+// The applications table shows each application's rollback floor, and -o json includes the reason too (qits-5516).
+func TestApplicationsShowRollbackFloor(t *testing.T) {
+	s := testkit.NewServices(t, "GET /deployments/api/applications", `{"applications":[
+		{"name":"floored","environmentName":"dev","repositoryName":"floored-repo","rollbackFloor":"2026.1228.13705","rollbackFloorReason":"needs newer release","branch":null,"createdAt":"2026-01-01T00:00:00Z"},
+		{"name":"plain","environmentName":"dev","repositoryName":"plain-repo","rollbackFloor":null,"rollbackFloorReason":null,"branch":null,"createdAt":"2026-01-01T00:00:00Z"}
+	]}`)
+	table := generated(t, s, "deployments applications")
+	if table.Exit != 0 || !strings.Contains(table.Out, "ROLLBACK FLOOR") || !strings.Contains(table.Out, "2026.1228.13705") {
+		t.Errorf("table: %+v", table)
+	}
+	raw := generated(t, s, "deployments applications -o json")
+	if raw.Exit != 0 || !strings.Contains(raw.Out, `"rollbackFloor" : "2026.1228.13705"`) || !strings.Contains(raw.Out, `"rollbackFloorReason" : "needs newer release"`) {
+		t.Errorf("json: %+v", raw)
+	}
+	if help := strings.Join(strings.Fields(generated(t, s, "deployments rollback --help").Out), " "); !strings.Contains(help, "rollback floor") {
+		t.Errorf("help: %s", help)
+	}
+}
