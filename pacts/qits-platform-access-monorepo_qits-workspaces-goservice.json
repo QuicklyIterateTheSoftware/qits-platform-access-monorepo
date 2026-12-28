@@ -540,7 +540,16 @@
           ]
         },
         "matchingRules": {
-          "body": {},
+          "body": {
+            "$.removed[0].workspaceId": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          },
           "header": {
             "Content-Type": {
               "combine": "AND",
