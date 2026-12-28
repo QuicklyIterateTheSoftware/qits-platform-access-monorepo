@@ -95,17 +95,13 @@ func TestTheNewQitsGoesOnWithTheUpdate(t *testing.T) {
 	if err := <-done; err != nil {
 		t.Fatal(err)
 	}
-	b.docker.do(func() { // a container takes a moment to stop, else nobody sees the pending screen
-		ended := b.docker.ended
-		b.docker.ended = func() { time.Sleep(300 * time.Millisecond); ended() }
-	})
 	b.line(map[string]any{"agent": "adhoc-one", "update": true})
 	q := newPerson(t, b)
+	b.stopsOnceSeen(q)
 	go func() { done <- restore(t.Context(), b.call) }()
 	eventually(t, "the pending screen", func() bool { return q.sees("Updating workspace ws-7 to 2") })
 	eventually(t, "the agent", func() bool { return q.sees("ready-resumed-agent-adhoc-one") })
 	eventually(t, "the new lease runs", func() bool { return b.cloud.state("lease-2") == stateRunning })
-	time.Sleep(50 * time.Millisecond)
 	q.types("\x1d")
 	if err := <-done; err != nil {
 		t.Error(err)
@@ -134,7 +130,6 @@ func TestAFailedUpdateOfQitsDoesNotStopTheWorkspaces(t *testing.T) {
 	eventually(t, "the agent", func() bool { return p.sees("ready-resumed-agent-made-up") })
 	eventually(t, "the reason", func() bool { return p.sees("qits is not updated: no space left") })
 	eventually(t, "the new lease runs", func() bool { return b.cloud.state("lease-2") == stateRunning })
-	time.Sleep(50 * time.Millisecond)
 	p.types("\x1d")
 	if err := <-done; err != nil {
 		t.Error(err)
@@ -193,8 +188,7 @@ func TestTheNewQitsUpdatesOnce(t *testing.T) {
 	if b.asked() != n || renews != 0 || b.cloud.state("lease-3") != "" {
 		t.Error("again:", b.asked()-n, renews, b.cloud.state("lease-3"))
 	}
-	q.types("\x1b") // alone, it closes the list
-	time.Sleep(4 * escapeTime)
+	q.shuts(t, "Update the workspace")
 	q.types("\x1d")
 	if err := <-done; err != nil {
 		t.Error(err)

@@ -2,6 +2,7 @@ package adhoc
 
 import (
 	"context"
+	"fmt"
 	"image/png"
 	"slices"
 	"strings"
@@ -190,8 +191,11 @@ func asking(states <-chan string) func(*bench, string, *websocket.Conn) {
 	return func(b *bench, command string, s *websocket.Conn) {
 		tell(s, "ready-"+command)
 		go func() {
+			n := 0
 			for state := range states {
 				_ = s.Write(context.Background(), websocket.MessageBinary, []byte(`{"type":"prompt",`+state+`}`))
+				n++
+				tell(s, fmt.Sprintf("heard-%d ", n))
 			}
 		}()
 		for b.inside.read(s, "") {
@@ -204,6 +208,10 @@ func TestAMessageFromTheBox(t *testing.T) {
 	imagePause = 300 * time.Millisecond
 	t.Cleanup(func() { imagePause = before })
 	states := make(chan string, 9)
+	came := make(chan struct{}, 9)
+	usual := pictured
+	pictured = func() { came <- struct{}{} }
+	t.Cleanup(func() { pictured = usual })
 	b := newBench(t, asking(states))
 	clips(t, b.call.Platform.Env, "image/png", picture(t, png.Encode))
 	b.inside.image = func(string, string, []byte) (int, string) { return 201, `{"path":"/x/a-1.png"}` }
@@ -213,6 +221,11 @@ func TestAMessageFromTheBox(t *testing.T) {
 	go func() { done <- start(t.Context(), b.call) }()
 	eventually(t, "the agent", func() bool { return p.sees("ready-command-agent-adhoc-one") && p.sees("F3 agent 1 ") })
 	typed := func() string { return strings.Join(b.inside.data(), "") }
+	tells := func(n int, state string) {
+		t.Helper()
+		states <- state
+		eventually(t, "the state", func() bool { return p.sees(fmt.Sprintf("heard-%d ", n)) })
+	}
 	says := func(what string) {
 		t.Helper()
 		eventually(t, what, func() bool { return p.sees(what) })
@@ -225,25 +238,21 @@ func TestAMessageFromTheBox(t *testing.T) {
 	eventually(t, "the box", func() bool { return p.sees("F6 message") })
 	p.types("hello\r")
 	says("not connected to the agent")
-	states <- `"blocked":""`
-	time.Sleep(50 * time.Millisecond)
+	tells(1, `"blocked":""`)
 	p.types("\r")
 	says("the workspace is too old")
-	states <- `"blocked":"","dialog":true`
-	time.Sleep(50 * time.Millisecond)
+	tells(2, `"blocked":"","dialog":true`)
 	p.types("\r")
 	says("the agent asks something above")
-	states <- `"blocked":"DRAFT","dialog":false`
-	time.Sleep(50 * time.Millisecond)
+	tells(3, `"blocked":"DRAFT","dialog":false`)
 	p.types("\r")
 	says("there is unsent text")
-	states <- `"blocked":"","dialog":false`
-	time.Sleep(50 * time.Millisecond)
+	tells(4, `"blocked":"","dialog":false`)
 
 	// The text comes as typed, the image as a paste, and then the Enter.
 	p.types("\x1b[13;2uthis: \x16")
 	eventually(t, "the image", func() bool { return p.sees("[Image #1]") })
-	time.Sleep(200 * time.Millisecond)
+	eventually(t, "the image itself", func() bool { return len(came) > 0 })
 	p.types("\r")
 	const want = "hello\nthis: \x1b[200~/x/a-1.png\x1b[201~ \r"
 	eventually(t, "the message", func() bool { return typed() == want })
@@ -255,13 +264,9 @@ func TestAMessageFromTheBox(t *testing.T) {
 	// A command stays, and closing the box keeps it. Then the keys go to the agent.
 	p.types("/clear\r")
 	eventually(t, "the refusal", func() bool { return p.sees("commands with / or !") })
-	p.types("\x1b[17~")
-	time.Sleep(50 * time.Millisecond)
-	p.types("x")
+	p.types("\x1b[17~x")
 	eventually(t, "the key", func() bool { return typed() == want+"x" })
-	p.types("\x1b[14~")
-	time.Sleep(50 * time.Millisecond)
-	p.types("q")
+	p.types("\x1b[14~q")
 	if err := <-done; err != nil {
 		t.Error(err)
 	}

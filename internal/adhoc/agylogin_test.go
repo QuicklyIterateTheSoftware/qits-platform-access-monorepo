@@ -79,7 +79,10 @@ func TestAgyLoginGoesIntoTheContainerWithoutRefreshToken(t *testing.T) {
 func TestAgyLoginSyncsIntoAlreadyRunningContainer(t *testing.T) {
 	b := newBench(t, nobody)
 	// Start the container BEFORE the user signed in to AGY (e.g., an older workspace).
-	w, _ := b.up(t)
+	w := b.workspace(t, "ws-7", "l1")
+	if err := w.up(t.Context(), b.call, 0); err != nil {
+		t.Fatal(err)
+	}
 	path := agyFolder + "/" + agyTokenLegacy
 	if got := b.docker.file(w.homeVolume(), path); got != "" {
 		t.Fatalf("expected no AGY token before sign-in, got %q", got)
@@ -157,6 +160,9 @@ func TestAgyLoginUsesEgressPlaceholderWhenHeld(t *testing.T) {
 	got := b.docker.file(w.homeVolume(), path)
 	if !strings.Contains(got, agyEgressPlaceholder) || !strings.Contains(got, agyEgressExpiry) || !strings.Contains(got, "egress@example.test") {
 		t.Fatalf("expected egress placeholder at %s, got %q", path, got)
+	}
+	if !strings.Contains(got, `"auth_method":"consumer"`) { // qits-egress says another one (qits-5626)
+		t.Fatalf("agy starts signed out with it: %q", got)
 	}
 	if strings.Contains(got, "workstation-real") || strings.Contains(got, "agy-refresh") {
 		t.Fatalf("workstation token leaked when egress holds AGY: %q", got)

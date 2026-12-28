@@ -151,6 +151,25 @@
               }
             }
           ]
+        },
+        {
+          "operationId": "putDeviceEntrance",
+          "method": "PUT",
+          "path": "/nodes/api/device-entrance",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "body": {
+            "node": "{node}"
+          },
+          "status": 409,
+          "file": "a-target-that-has-not-joined-asked-by-an-admin/putDeviceEntrance.json",
+          "frozen": {
+            "ids": [],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
         }
       ]
     },
@@ -574,6 +593,25 @@
           },
           "status": 404,
           "file": "no-such-target-asked-by-an-admin/getNodeCleanup.json",
+          "frozen": {
+            "ids": [],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        },
+        {
+          "operationId": "putDeviceEntrance",
+          "method": "PUT",
+          "path": "/nodes/api/device-entrance",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "body": {
+            "node": "{node}"
+          },
+          "status": 404,
+          "file": "no-such-target-asked-by-an-admin/putDeviceEntrance.json",
           "frozen": {
             "ids": [],
             "instants": [],
@@ -1047,6 +1085,25 @@
             "ids": [
               "$.node.id"
             ],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        },
+        {
+          "operationId": "putDeviceEntrance",
+          "method": "PUT",
+          "path": "/nodes/api/device-entrance",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "body": {
+            "node": "{node}"
+          },
+          "status": 409,
+          "file": "nodes-asked-by-an-admin/putDeviceEntrance.json",
+          "frozen": {
+            "ids": [],
             "instants": [],
             "strings": [],
             "listFilteredTo": null
@@ -15163,6 +15220,25 @@
             "strings": [],
             "listFilteredTo": null
           }
+        },
+        {
+          "operationId": "putDeviceEntrance",
+          "method": "PUT",
+          "path": "/nodes/api/device-entrance",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "body": {
+            "node": "{node}"
+          },
+          "status": 409,
+          "file": "a-network-that-can-be-shared-asked-by-an-admin-about-its-node/putDeviceEntrance.json",
+          "frozen": {
+            "ids": [],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
         }
       ]
     },
@@ -16190,6 +16266,1861 @@
           },
           "status": 200,
           "file": "a-node-with-unused-images-asked-by-its-agent/putAgentContainers.json",
+          "frozen": {
+            "ids": [],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        }
+      ]
+    },
+    {
+      "name": "a person without devices, asked by the person",
+      "slug": "a-person-without-devices-asked-by-the-person",
+      "params": {
+        "authorization": "Bearer contract-person",
+        "device": "00000000-0000-4000-8000-000000000001",
+        "node": "laptop",
+        "other": "platform",
+        "owner": "00000000-0000-4000-8000-000000000002"
+      },
+      "dependsOn": [],
+      "operations": [
+        {
+          "operationId": "listDevices",
+          "method": "GET",
+          "path": "/nodes/api/devices",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "status": 200,
+          "file": "a-person-without-devices-asked-by-the-person/listDevices.json",
+          "frozen": {
+            "ids": [],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        },
+        {
+          "operationId": "createDevice",
+          "method": "POST",
+          "path": "/nodes/api/devices",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "body": {
+            "name": "tablet",
+            "publicKey": "dGFibGV0ICAgICAgICAgICAgICAgICAgICAgICAgICA="
+          },
+          "status": 201,
+          "file": "a-person-without-devices-asked-by-the-person/createDevice.json",
+          "frozen": {
+            "ids": [
+              "$.createdBy",
+              "$.id",
+              "$.owner"
+            ],
+            "instants": [
+              "$.createdAt"
+            ],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        },
+        {
+          "operationId": "getDevice",
+          "method": "GET",
+          "path": "/nodes/api/devices/{device}",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "status": 404,
+          "file": "a-person-without-devices-asked-by-the-person/getDevice.json",
+          "frozen": {
+            "ids": [],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        },
+        {
+          "operationId": "removeDevice",
+          "method": "DELETE",
+          "path": "/nodes/api/devices/{device}",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "status": 404,
+          "file": "a-person-without-devices-asked-by-the-person/removeDevice.json",
+          "frozen": {
+            "ids": [],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        },
+        {
+          "operationId": "getDeviceConnection",
+          "method": "GET",
+          "path": "/nodes/api/devices/{device}/connection",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "status": 404,
+          "file": "a-person-without-devices-asked-by-the-person/getDeviceConnection.json",
+          "frozen": {
+            "ids": [],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        },
+        {
+          "operationId": "getDeviceEntrance",
+          "method": "GET",
+          "path": "/nodes/api/device-entrance",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "status": 200,
+          "file": "a-person-without-devices-asked-by-the-person/getDeviceEntrance.json",
+          "frozen": {
+            "ids": [],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        }
+      ]
+    },
+    {
+      "name": "a device of a person, asked by the person",
+      "slug": "a-device-of-a-person-asked-by-the-person",
+      "params": {
+        "authorization": "Bearer contract-person",
+        "device": "00000000-0000-4000-8000-000000000001",
+        "node": "laptop",
+        "other": "platform",
+        "owner": "00000000-0000-4000-8000-000000000002"
+      },
+      "dependsOn": [],
+      "operations": [
+        {
+          "operationId": "listDevices",
+          "method": "GET",
+          "path": "/nodes/api/devices",
+          "query": {
+            "owner": "me"
+          },
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "status": 200,
+          "file": "a-device-of-a-person-asked-by-the-person/listDevices.json",
+          "frozen": {
+            "ids": [
+              "$.devices[*].createdBy",
+              "$.devices[*].id",
+              "$.devices[*].owner"
+            ],
+            "instants": [
+              "$.devices[*].createdAt"
+            ],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        },
+        {
+          "operationId": "createDevice",
+          "method": "POST",
+          "path": "/nodes/api/devices",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "body": {
+            "name": "phone",
+            "publicKey": "cGhvbmUgICAgICAgICAgICAgICAgICAgICAgICAgICA="
+          },
+          "status": 200,
+          "file": "a-device-of-a-person-asked-by-the-person/createDevice.json",
+          "frozen": {
+            "ids": [
+              "$.createdBy",
+              "$.id",
+              "$.owner"
+            ],
+            "instants": [
+              "$.createdAt"
+            ],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        },
+        {
+          "operationId": "getDevice",
+          "method": "GET",
+          "path": "/nodes/api/devices/{device}",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "status": 200,
+          "file": "a-device-of-a-person-asked-by-the-person/getDevice.json",
+          "frozen": {
+            "ids": [
+              "$.createdBy",
+              "$.id",
+              "$.owner"
+            ],
+            "instants": [
+              "$.createdAt"
+            ],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        },
+        {
+          "operationId": "removeDevice",
+          "method": "DELETE",
+          "path": "/nodes/api/devices/{device}",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "status": 200,
+          "file": "a-device-of-a-person-asked-by-the-person/removeDevice.json",
+          "frozen": {
+            "ids": [
+              "$.id",
+              "$.owner",
+              "$.createdBy",
+              "$.removedBy"
+            ],
+            "instants": [
+              "$.createdAt",
+              "$.removedAt"
+            ],
+            "strings": [],
+            "listFilteredTo": null
+          },
+          "publishes": [
+            "DeviceRemoved"
+          ],
+          "events": [
+            {
+              "name": "DeviceRemoved",
+              "file": "a-device-of-a-person-asked-by-the-person/removeDevice.DeviceRemoved.json",
+              "frozen": {
+                "ids": [
+                  "$.deviceId",
+                  "$.owner"
+                ],
+                "instants": [],
+                "strings": []
+              }
+            }
+          ]
+        },
+        {
+          "operationId": "getDeviceConnection",
+          "method": "GET",
+          "path": "/nodes/api/devices/{device}/connection",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "status": 409,
+          "file": "a-device-of-a-person-asked-by-the-person/getDeviceConnection.json",
+          "frozen": {
+            "ids": [],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        }
+      ]
+    },
+    {
+      "name": "a device of a person, asked by an admin",
+      "slug": "a-device-of-a-person-asked-by-an-admin",
+      "params": {
+        "authorization": "Bearer contract-qits-admin",
+        "device": "00000000-0000-4000-8000-000000000001",
+        "node": "laptop",
+        "other": "platform",
+        "owner": "00000000-0000-4000-8000-000000000002"
+      },
+      "dependsOn": [],
+      "operations": [
+        {
+          "operationId": "listDevices",
+          "method": "GET",
+          "path": "/nodes/api/devices",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "status": 200,
+          "file": "a-device-of-a-person-asked-by-an-admin/listDevices.json",
+          "frozen": {
+            "ids": [
+              "$.devices[*].createdBy",
+              "$.devices[*].id",
+              "$.devices[*].owner"
+            ],
+            "instants": [
+              "$.devices[*].createdAt"
+            ],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        },
+        {
+          "operationId": "createDevice",
+          "method": "POST",
+          "path": "/nodes/api/devices",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "body": {
+            "name": "tablet",
+            "publicKey": "dGFibGV0ICAgICAgICAgICAgICAgICAgICAgICAgICA=",
+            "owner": "{owner}"
+          },
+          "status": 201,
+          "file": "a-device-of-a-person-asked-by-an-admin/createDevice.json",
+          "frozen": {
+            "ids": [
+              "$.createdBy",
+              "$.id",
+              "$.owner"
+            ],
+            "instants": [
+              "$.createdAt"
+            ],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        },
+        {
+          "operationId": "getDevice",
+          "method": "GET",
+          "path": "/nodes/api/devices/{device}",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "status": 200,
+          "file": "a-device-of-a-person-asked-by-an-admin/getDevice.json",
+          "frozen": {
+            "ids": [
+              "$.createdBy",
+              "$.id",
+              "$.owner"
+            ],
+            "instants": [
+              "$.createdAt"
+            ],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        },
+        {
+          "operationId": "removeDevice",
+          "method": "DELETE",
+          "path": "/nodes/api/devices/{device}",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "status": 200,
+          "file": "a-device-of-a-person-asked-by-an-admin/removeDevice.json",
+          "frozen": {
+            "ids": [
+              "$.id",
+              "$.owner",
+              "$.createdBy",
+              "$.removedBy"
+            ],
+            "instants": [
+              "$.createdAt",
+              "$.removedAt"
+            ],
+            "strings": [],
+            "listFilteredTo": null
+          },
+          "publishes": [
+            "DeviceRemoved"
+          ],
+          "events": [
+            {
+              "name": "DeviceRemoved",
+              "file": "a-device-of-a-person-asked-by-an-admin/removeDevice.DeviceRemoved.json",
+              "frozen": {
+                "ids": [
+                  "$.deviceId",
+                  "$.owner"
+                ],
+                "instants": [],
+                "strings": []
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "a device of a person, asked by a service",
+      "slug": "a-device-of-a-person-asked-by-a-service",
+      "params": {
+        "authorization": "Bearer contract-qits-system",
+        "device": "00000000-0000-4000-8000-000000000001",
+        "node": "laptop",
+        "other": "platform",
+        "owner": "00000000-0000-4000-8000-000000000002"
+      },
+      "dependsOn": [],
+      "operations": [
+        {
+          "operationId": "listDevices",
+          "method": "GET",
+          "path": "/nodes/api/devices",
+          "query": {
+            "owner": "{owner}"
+          },
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "status": 200,
+          "file": "a-device-of-a-person-asked-by-a-service/listDevices.json",
+          "frozen": {
+            "ids": [
+              "$.devices[*].createdBy",
+              "$.devices[*].id",
+              "$.devices[*].owner"
+            ],
+            "instants": [
+              "$.devices[*].createdAt"
+            ],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        },
+        {
+          "operationId": "createDevice",
+          "method": "POST",
+          "path": "/nodes/api/devices",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "body": {
+            "name": "tablet",
+            "publicKey": "dGFibGV0ICAgICAgICAgICAgICAgICAgICAgICAgICA=",
+            "owner": "{owner}",
+            "id": "0d000000-0000-4000-8000-000000000002",
+            "managed": true
+          },
+          "status": 201,
+          "file": "a-device-of-a-person-asked-by-a-service/createDevice.json",
+          "frozen": {
+            "ids": [
+              "$.id",
+              "$.owner"
+            ],
+            "instants": [
+              "$.createdAt"
+            ],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        },
+        {
+          "operationId": "getDevice",
+          "method": "GET",
+          "path": "/nodes/api/devices/{device}",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "status": 200,
+          "file": "a-device-of-a-person-asked-by-a-service/getDevice.json",
+          "frozen": {
+            "ids": [
+              "$.createdBy",
+              "$.id",
+              "$.owner"
+            ],
+            "instants": [
+              "$.createdAt"
+            ],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        },
+        {
+          "operationId": "removeDevice",
+          "method": "DELETE",
+          "path": "/nodes/api/devices/{device}",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "status": 200,
+          "file": "a-device-of-a-person-asked-by-a-service/removeDevice.json",
+          "frozen": {
+            "ids": [
+              "$.createdBy",
+              "$.id",
+              "$.owner"
+            ],
+            "instants": [
+              "$.createdAt",
+              "$.removedAt"
+            ],
+            "strings": [],
+            "listFilteredTo": null
+          },
+          "publishes": [
+            "DeviceRemoved"
+          ],
+          "events": [
+            {
+              "name": "DeviceRemoved",
+              "file": "a-device-of-a-person-asked-by-a-service/removeDevice.DeviceRemoved.json",
+              "frozen": {
+                "ids": [
+                  "$.deviceId",
+                  "$.owner"
+                ],
+                "instants": [],
+                "strings": []
+              }
+            }
+          ]
+        },
+        {
+          "operationId": "getDeviceConnection",
+          "method": "GET",
+          "path": "/nodes/api/devices/{device}/connection",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "status": 409,
+          "file": "a-device-of-a-person-asked-by-a-service/getDeviceConnection.json",
+          "frozen": {
+            "ids": [],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        }
+      ]
+    },
+    {
+      "name": "a device of another person, asked by a person",
+      "slug": "a-device-of-another-person-asked-by-a-person",
+      "params": {
+        "authorization": "Bearer contract-person",
+        "device": "00000000-0000-4000-8000-000000000001",
+        "node": "laptop",
+        "other": "platform",
+        "owner": "00000000-0000-4000-8000-000000000002"
+      },
+      "dependsOn": [],
+      "operations": [
+        {
+          "operationId": "listDevices",
+          "method": "GET",
+          "path": "/nodes/api/devices",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "status": 200,
+          "file": "a-device-of-another-person-asked-by-a-person/listDevices.json",
+          "frozen": {
+            "ids": [],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        },
+        {
+          "operationId": "createDevice",
+          "method": "POST",
+          "path": "/nodes/api/devices",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "body": {
+            "name": "phone",
+            "publicKey": "cGhvbmUgICAgICAgICAgICAgICAgICAgICAgICAgICA="
+          },
+          "status": 409,
+          "file": "a-device-of-another-person-asked-by-a-person/createDevice.json",
+          "frozen": {
+            "ids": [],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        },
+        {
+          "operationId": "getDevice",
+          "method": "GET",
+          "path": "/nodes/api/devices/{device}",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "status": 404,
+          "file": "a-device-of-another-person-asked-by-a-person/getDevice.json",
+          "frozen": {
+            "ids": [],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        },
+        {
+          "operationId": "removeDevice",
+          "method": "DELETE",
+          "path": "/nodes/api/devices/{device}",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "status": 404,
+          "file": "a-device-of-another-person-asked-by-a-person/removeDevice.json",
+          "frozen": {
+            "ids": [],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        },
+        {
+          "operationId": "getDeviceConnection",
+          "method": "GET",
+          "path": "/nodes/api/devices/{device}/connection",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "status": 404,
+          "file": "a-device-of-another-person-asked-by-a-person/getDeviceConnection.json",
+          "frozen": {
+            "ids": [],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        }
+      ]
+    },
+    {
+      "name": "a device that was removed, asked by the person",
+      "slug": "a-device-that-was-removed-asked-by-the-person",
+      "params": {
+        "authorization": "Bearer contract-person",
+        "device": "00000000-0000-4000-8000-000000000001",
+        "node": "laptop",
+        "other": "platform",
+        "owner": "00000000-0000-4000-8000-000000000002"
+      },
+      "dependsOn": [],
+      "operations": [
+        {
+          "operationId": "listDevices",
+          "method": "GET",
+          "path": "/nodes/api/devices",
+          "query": {
+            "removed": "true"
+          },
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "status": 200,
+          "file": "a-device-that-was-removed-asked-by-the-person/listDevices.json",
+          "frozen": {
+            "ids": [
+              "$.devices[*].id",
+              "$.devices[*].owner",
+              "$.devices[*].createdBy",
+              "$.devices[*].removedBy"
+            ],
+            "instants": [
+              "$.devices[*].createdAt",
+              "$.devices[*].removedAt"
+            ],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        },
+        {
+          "operationId": "createDevice",
+          "method": "POST",
+          "path": "/nodes/api/devices",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "body": {
+            "name": "phone",
+            "publicKey": "cGhvbmUgICAgICAgICAgICAgICAgICAgICAgICAgICA="
+          },
+          "status": 409,
+          "file": "a-device-that-was-removed-asked-by-the-person/createDevice.json",
+          "frozen": {
+            "ids": [],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        },
+        {
+          "operationId": "getDevice",
+          "method": "GET",
+          "path": "/nodes/api/devices/{device}",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "status": 200,
+          "file": "a-device-that-was-removed-asked-by-the-person/getDevice.json",
+          "frozen": {
+            "ids": [
+              "$.id",
+              "$.owner",
+              "$.createdBy",
+              "$.removedBy"
+            ],
+            "instants": [
+              "$.createdAt",
+              "$.removedAt"
+            ],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        },
+        {
+          "operationId": "removeDevice",
+          "method": "DELETE",
+          "path": "/nodes/api/devices/{device}",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "status": 200,
+          "file": "a-device-that-was-removed-asked-by-the-person/removeDevice.json",
+          "frozen": {
+            "ids": [
+              "$.id",
+              "$.owner",
+              "$.createdBy",
+              "$.removedBy"
+            ],
+            "instants": [
+              "$.createdAt",
+              "$.removedAt"
+            ],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        },
+        {
+          "operationId": "getDeviceConnection",
+          "method": "GET",
+          "path": "/nodes/api/devices/{device}/connection",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "status": 409,
+          "file": "a-device-that-was-removed-asked-by-the-person/getDeviceConnection.json",
+          "frozen": {
+            "ids": [],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        }
+      ]
+    },
+    {
+      "name": "as many devices as there can be, asked by a person",
+      "slug": "as-many-devices-as-there-can-be-asked-by-a-person",
+      "params": {
+        "authorization": "Bearer contract-person",
+        "device": "00000000-0000-4000-8000-000000000001",
+        "node": "laptop",
+        "other": "platform",
+        "owner": "00000000-0000-4000-8000-000000000002"
+      },
+      "dependsOn": [],
+      "operations": [
+        {
+          "operationId": "createDevice",
+          "method": "POST",
+          "path": "/nodes/api/devices",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "body": {
+            "name": "tablet",
+            "publicKey": "dGFibGV0ICAgICAgICAgICAgICAgICAgICAgICAgICA="
+          },
+          "status": 503,
+          "file": "as-many-devices-as-there-can-be-asked-by-a-person/createDevice.json",
+          "frozen": {
+            "ids": [],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        }
+      ]
+    },
+    {
+      "name": "an entrance for devices, asked by the person",
+      "slug": "an-entrance-for-devices-asked-by-the-person",
+      "params": {
+        "authorization": "Bearer contract-person",
+        "device": "00000000-0000-4000-8000-000000000001",
+        "node": "laptop",
+        "other": "platform",
+        "owner": "00000000-0000-4000-8000-000000000002"
+      },
+      "dependsOn": [],
+      "operations": [
+        {
+          "operationId": "getDeviceEntrance",
+          "method": "GET",
+          "path": "/nodes/api/device-entrance",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "status": 200,
+          "file": "an-entrance-for-devices-asked-by-the-person/getDeviceEntrance.json",
+          "frozen": {
+            "ids": [
+              "$.node.id",
+              "$.setBy"
+            ],
+            "instants": [
+              "$.setAt"
+            ],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        },
+        {
+          "operationId": "getDeviceConnection",
+          "method": "GET",
+          "path": "/nodes/api/devices/{device}/connection",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "status": 200,
+          "file": "an-entrance-for-devices-asked-by-the-person/getDeviceConnection.json",
+          "frozen": {
+            "ids": [
+              "$.device"
+            ],
+            "instants": [],
+            "strings": [
+              "$.config"
+            ],
+            "listFilteredTo": null
+          }
+        },
+        {
+          "operationId": "createDevice",
+          "method": "POST",
+          "path": "/nodes/api/devices",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "body": {
+            "name": "tablet",
+            "publicKey": "dGFibGV0ICAgICAgICAgICAgICAgICAgICAgICAgICA="
+          },
+          "status": 201,
+          "file": "an-entrance-for-devices-asked-by-the-person/createDevice.json",
+          "frozen": {
+            "ids": [
+              "$.createdBy",
+              "$.id",
+              "$.owner"
+            ],
+            "instants": [
+              "$.createdAt"
+            ],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        },
+        {
+          "operationId": "removeDevice",
+          "method": "DELETE",
+          "path": "/nodes/api/devices/{device}",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "status": 200,
+          "file": "an-entrance-for-devices-asked-by-the-person/removeDevice.json",
+          "frozen": {
+            "ids": [
+              "$.id",
+              "$.owner",
+              "$.createdBy",
+              "$.removedBy"
+            ],
+            "instants": [
+              "$.createdAt",
+              "$.removedAt"
+            ],
+            "strings": [],
+            "listFilteredTo": null
+          },
+          "publishes": [
+            "DeviceRemoved"
+          ],
+          "events": [
+            {
+              "name": "DeviceRemoved",
+              "file": "an-entrance-for-devices-asked-by-the-person/removeDevice.DeviceRemoved.json",
+              "frozen": {
+                "ids": [
+                  "$.deviceId",
+                  "$.owner"
+                ],
+                "instants": [],
+                "strings": []
+              }
+            }
+          ]
+        },
+        {
+          "operationId": "putDeviceEntrance",
+          "method": "PUT",
+          "path": "/nodes/api/device-entrance",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "body": {
+            "node": "{node}"
+          },
+          "status": 403,
+          "file": null,
+          "frozen": {
+            "ids": [],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        },
+        {
+          "operationId": "deleteDeviceEntrance",
+          "method": "DELETE",
+          "path": "/nodes/api/device-entrance",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "status": 403,
+          "file": null,
+          "frozen": {
+            "ids": [],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        }
+      ]
+    },
+    {
+      "name": "an entrance for devices, asked by a service",
+      "slug": "an-entrance-for-devices-asked-by-a-service",
+      "params": {
+        "authorization": "Bearer contract-qits-system",
+        "device": "00000000-0000-4000-8000-000000000001",
+        "node": "laptop",
+        "other": "platform",
+        "owner": "00000000-0000-4000-8000-000000000002"
+      },
+      "dependsOn": [],
+      "operations": [
+        {
+          "operationId": "getDeviceConnection",
+          "method": "GET",
+          "path": "/nodes/api/devices/{device}/connection",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "status": 200,
+          "file": "an-entrance-for-devices-asked-by-a-service/getDeviceConnection.json",
+          "frozen": {
+            "ids": [
+              "$.device"
+            ],
+            "instants": [],
+            "strings": [
+              "$.config"
+            ],
+            "listFilteredTo": null
+          }
+        },
+        {
+          "operationId": "createDevice",
+          "method": "POST",
+          "path": "/nodes/api/devices",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "body": {
+            "name": "phone",
+            "publicKey": "cGhvbmUgICAgICAgICAgICAgICAgICAgICAgICAgICA=",
+            "owner": "{owner}",
+            "id": "{device}",
+            "managed": true
+          },
+          "status": 200,
+          "file": "an-entrance-for-devices-asked-by-a-service/createDevice.json",
+          "frozen": {
+            "ids": [
+              "$.createdBy",
+              "$.id",
+              "$.owner"
+            ],
+            "instants": [
+              "$.createdAt"
+            ],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        },
+        {
+          "operationId": "removeDevice",
+          "method": "DELETE",
+          "path": "/nodes/api/devices/{device}",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "status": 200,
+          "file": "an-entrance-for-devices-asked-by-a-service/removeDevice.json",
+          "frozen": {
+            "ids": [
+              "$.createdBy",
+              "$.id",
+              "$.owner"
+            ],
+            "instants": [
+              "$.createdAt",
+              "$.removedAt"
+            ],
+            "strings": [],
+            "listFilteredTo": null
+          },
+          "publishes": [
+            "DeviceRemoved"
+          ],
+          "events": [
+            {
+              "name": "DeviceRemoved",
+              "file": "an-entrance-for-devices-asked-by-a-service/removeDevice.DeviceRemoved.json",
+              "frozen": {
+                "ids": [
+                  "$.deviceId",
+                  "$.owner"
+                ],
+                "instants": [],
+                "strings": []
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "an entrance for devices, asked by an admin",
+      "slug": "an-entrance-for-devices-asked-by-an-admin",
+      "params": {
+        "authorization": "Bearer contract-qits-admin",
+        "device": "00000000-0000-4000-8000-000000000001",
+        "node": "laptop",
+        "other": "platform",
+        "owner": "00000000-0000-4000-8000-000000000002"
+      },
+      "dependsOn": [],
+      "operations": [
+        {
+          "operationId": "getDeviceEntrance",
+          "method": "GET",
+          "path": "/nodes/api/device-entrance",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "status": 200,
+          "file": "an-entrance-for-devices-asked-by-an-admin/getDeviceEntrance.json",
+          "frozen": {
+            "ids": [
+              "$.node.id",
+              "$.setBy"
+            ],
+            "instants": [
+              "$.setAt"
+            ],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        },
+        {
+          "operationId": "putDeviceEntrance",
+          "method": "PUT",
+          "path": "/nodes/api/device-entrance",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "body": {
+            "node": "{other}"
+          },
+          "status": 409,
+          "file": "an-entrance-for-devices-asked-by-an-admin/putDeviceEntrance.json",
+          "frozen": {
+            "ids": [],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        },
+        {
+          "operationId": "deleteDeviceEntrance",
+          "method": "DELETE",
+          "path": "/nodes/api/device-entrance",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "status": 204,
+          "file": null,
+          "frozen": {
+            "ids": [],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          },
+          "publishes": [
+            "NodesChanged"
+          ],
+          "events": [
+            {
+              "name": "NodesChanged",
+              "file": "an-entrance-for-devices-asked-by-an-admin/deleteDeviceEntrance.NodesChanged.json",
+              "frozen": {
+                "ids": [
+                  "$.nodes[*].nodeId"
+                ],
+                "instants": [],
+                "strings": []
+              }
+            }
+          ]
+        },
+        {
+          "operationId": "deleteShare",
+          "method": "DELETE",
+          "path": "/nodes/api/nodes/{node}/share",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "status": 409,
+          "file": "an-entrance-for-devices-asked-by-an-admin/deleteShare.json",
+          "frozen": {
+            "ids": [],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        }
+      ]
+    },
+    {
+      "name": "a node that can be the entrance for devices, asked by an admin",
+      "slug": "a-node-that-can-be-the-entrance-for-devices-asked-by-an-admin",
+      "params": {
+        "authorization": "Bearer contract-qits-admin",
+        "device": "00000000-0000-4000-8000-000000000001",
+        "node": "laptop",
+        "other": "platform",
+        "owner": "00000000-0000-4000-8000-000000000002"
+      },
+      "dependsOn": [],
+      "operations": [
+        {
+          "operationId": "putDeviceEntrance",
+          "method": "PUT",
+          "path": "/nodes/api/device-entrance",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "body": {
+            "node": "{node}"
+          },
+          "status": 200,
+          "file": "a-node-that-can-be-the-entrance-for-devices-asked-by-an-admin/putDeviceEntrance.json",
+          "frozen": {
+            "ids": [
+              "$.node.id",
+              "$.setBy"
+            ],
+            "instants": [
+              "$.setAt"
+            ],
+            "strings": [],
+            "listFilteredTo": null
+          },
+          "publishes": [
+            "NodesChanged"
+          ],
+          "events": [
+            {
+              "name": "NodesChanged",
+              "file": "a-node-that-can-be-the-entrance-for-devices-asked-by-an-admin/putDeviceEntrance.NodesChanged.json",
+              "frozen": {
+                "ids": [
+                  "$.nodes[*].nodeId"
+                ],
+                "instants": [],
+                "strings": []
+              }
+            }
+          ]
+        },
+        {
+          "operationId": "deleteDeviceEntrance",
+          "method": "DELETE",
+          "path": "/nodes/api/device-entrance",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "status": 204,
+          "file": null,
+          "frozen": {
+            "ids": [],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        }
+      ]
+    },
+    {
+      "name": "devices, asked by an admin with wrong values",
+      "slug": "devices-asked-by-an-admin-with-wrong-values",
+      "params": {
+        "authorization": "Bearer contract-qits-admin",
+        "device": "00000000-0000-4000-8000-000000000001",
+        "node": "laptop",
+        "other": "platform",
+        "owner": "00000000-0000-4000-8000-000000000002"
+      },
+      "dependsOn": [],
+      "operations": [
+        {
+          "operationId": "listDevices",
+          "method": "GET",
+          "path": "/nodes/api/devices",
+          "query": {
+            "removed": "perhaps"
+          },
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "status": 400,
+          "file": "devices-asked-by-an-admin-with-wrong-values/listDevices.json",
+          "frozen": {
+            "ids": [],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        },
+        {
+          "operationId": "createDevice",
+          "method": "POST",
+          "path": "/nodes/api/devices",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "body": {
+            "name": "My Phone",
+            "publicKey": "cGhvbmUgICAgICAgICAgICAgICAgICAgICAgICAgICA="
+          },
+          "status": 400,
+          "file": "devices-asked-by-an-admin-with-wrong-values/createDevice.json",
+          "frozen": {
+            "ids": [],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        },
+        {
+          "operationId": "putDeviceEntrance",
+          "method": "PUT",
+          "path": "/nodes/api/device-entrance",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "body": {
+            "node": ""
+          },
+          "status": 400,
+          "file": "devices-asked-by-an-admin-with-wrong-values/putDeviceEntrance.json",
+          "frozen": {
+            "ids": [],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        }
+      ]
+    },
+    {
+      "name": "devices, asked by an agent of the platform",
+      "slug": "devices-asked-by-an-agent-of-the-platform",
+      "params": {
+        "authorization": "Bearer contract-qits-agent",
+        "device": "00000000-0000-4000-8000-000000000001",
+        "node": "laptop",
+        "other": "platform",
+        "owner": "00000000-0000-4000-8000-000000000002"
+      },
+      "dependsOn": [],
+      "operations": [
+        {
+          "operationId": "listDevices",
+          "method": "GET",
+          "path": "/nodes/api/devices",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "status": 403,
+          "file": "devices-asked-by-an-agent-of-the-platform/listDevices.json",
+          "frozen": {
+            "ids": [],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        },
+        {
+          "operationId": "createDevice",
+          "method": "POST",
+          "path": "/nodes/api/devices",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "body": {
+            "name": "tablet",
+            "publicKey": "dGFibGV0ICAgICAgICAgICAgICAgICAgICAgICAgICA="
+          },
+          "status": 403,
+          "file": "devices-asked-by-an-agent-of-the-platform/createDevice.json",
+          "frozen": {
+            "ids": [],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        },
+        {
+          "operationId": "getDevice",
+          "method": "GET",
+          "path": "/nodes/api/devices/{device}",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "status": 403,
+          "file": "devices-asked-by-an-agent-of-the-platform/getDevice.json",
+          "frozen": {
+            "ids": [],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        },
+        {
+          "operationId": "removeDevice",
+          "method": "DELETE",
+          "path": "/nodes/api/devices/{device}",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "status": 403,
+          "file": "devices-asked-by-an-agent-of-the-platform/removeDevice.json",
+          "frozen": {
+            "ids": [],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        },
+        {
+          "operationId": "getDeviceConnection",
+          "method": "GET",
+          "path": "/nodes/api/devices/{device}/connection",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "status": 403,
+          "file": "devices-asked-by-an-agent-of-the-platform/getDeviceConnection.json",
+          "frozen": {
+            "ids": [],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        },
+        {
+          "operationId": "getDeviceEntrance",
+          "method": "GET",
+          "path": "/nodes/api/device-entrance",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "status": 200,
+          "file": "devices-asked-by-an-agent-of-the-platform/getDeviceEntrance.json",
+          "frozen": {
+            "ids": [],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        },
+        {
+          "operationId": "putDeviceEntrance",
+          "method": "PUT",
+          "path": "/nodes/api/device-entrance",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "body": {
+            "node": "{node}"
+          },
+          "status": 403,
+          "file": null,
+          "frozen": {
+            "ids": [],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        },
+        {
+          "operationId": "deleteDeviceEntrance",
+          "method": "DELETE",
+          "path": "/nodes/api/device-entrance",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "status": 403,
+          "file": null,
+          "frozen": {
+            "ids": [],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        }
+      ]
+    },
+    {
+      "name": "an entrance for devices, asked by the agent of its node",
+      "slug": "an-entrance-for-devices-asked-by-the-agent-of-its-node",
+      "params": {
+        "agentToken": "contract-agent-of-laptop",
+        "device": "00000000-0000-4000-8000-000000000001"
+      },
+      "dependsOn": [],
+      "operations": [
+        {
+          "operationId": "getAgentPeers",
+          "method": "GET",
+          "path": "/nodes/api/agent/peers",
+          "headers": {
+            "Nodes-Agent-Token": "{agentToken}"
+          },
+          "status": 200,
+          "file": "an-entrance-for-devices-asked-by-the-agent-of-its-node/getAgentPeers.json",
+          "frozen": {
+            "ids": [
+              "$.self.id",
+              "$.self.devices[*].id",
+              "$.peers[*].id",
+              "$.peers[*].direct.caller"
+            ],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        },
+        {
+          "operationId": "putAgentReport",
+          "method": "PUT",
+          "path": "/nodes/api/agent/report",
+          "headers": {
+            "Nodes-Agent-Token": "{agentToken}"
+          },
+          "body": {
+            "agentVersion": "2026.1224.93000",
+            "port": 27812,
+            "wsl2Nat": false,
+            "addresses": [
+              {
+                "address": "192.168.1.20",
+                "interface": "enp3s0",
+                "kind": "lan"
+              }
+            ],
+            "paths": [],
+            "devices": [
+              {
+                "id": "{device}",
+                "seenAt": "2026-01-05T07:59:00Z"
+              }
+            ]
+          },
+          "status": 204,
+          "file": null,
+          "frozen": {
+            "ids": [],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          },
+          "publishes": [
+            "NodesChanged"
+          ],
+          "events": [
+            {
+              "name": "NodesChanged",
+              "file": "an-entrance-for-devices-asked-by-the-agent-of-its-node/putAgentReport.NodesChanged.json",
+              "frozen": {
+                "ids": [
+                  "$.nodes[*].nodeId"
+                ],
+                "instants": [],
+                "strings": []
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "devices, asked without a sign-in",
+      "slug": "devices-asked-without-a-sign-in",
+      "params": {
+        "device": "00000000-0000-4000-8000-000000000001"
+      },
+      "dependsOn": [],
+      "operations": [
+        {
+          "operationId": "listDevices",
+          "method": "GET",
+          "path": "/nodes/api/devices",
+          "status": 401,
+          "file": "devices-asked-without-a-sign-in/listDevices.json",
+          "frozen": {
+            "ids": [],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        },
+        {
+          "operationId": "createDevice",
+          "method": "POST",
+          "path": "/nodes/api/devices",
+          "body": {
+            "name": "tablet",
+            "publicKey": "dGFibGV0ICAgICAgICAgICAgICAgICAgICAgICAgICA="
+          },
+          "status": 401,
+          "file": "devices-asked-without-a-sign-in/createDevice.json",
+          "frozen": {
+            "ids": [],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        },
+        {
+          "operationId": "getDevice",
+          "method": "GET",
+          "path": "/nodes/api/devices/{device}",
+          "status": 401,
+          "file": "devices-asked-without-a-sign-in/getDevice.json",
+          "frozen": {
+            "ids": [],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        },
+        {
+          "operationId": "removeDevice",
+          "method": "DELETE",
+          "path": "/nodes/api/devices/{device}",
+          "status": 401,
+          "file": "devices-asked-without-a-sign-in/removeDevice.json",
+          "frozen": {
+            "ids": [],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        },
+        {
+          "operationId": "getDeviceConnection",
+          "method": "GET",
+          "path": "/nodes/api/devices/{device}/connection",
+          "status": 401,
+          "file": "devices-asked-without-a-sign-in/getDeviceConnection.json",
+          "frozen": {
+            "ids": [],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        },
+        {
+          "operationId": "getDeviceEntrance",
+          "method": "GET",
+          "path": "/nodes/api/device-entrance",
+          "status": 401,
+          "file": "devices-asked-without-a-sign-in/getDeviceEntrance.json",
+          "frozen": {
+            "ids": [],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        },
+        {
+          "operationId": "putDeviceEntrance",
+          "method": "PUT",
+          "path": "/nodes/api/device-entrance",
+          "body": {
+            "node": "laptop"
+          },
+          "status": 401,
+          "file": "devices-asked-without-a-sign-in/putDeviceEntrance.json",
+          "frozen": {
+            "ids": [],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        },
+        {
+          "operationId": "deleteDeviceEntrance",
+          "method": "DELETE",
+          "path": "/nodes/api/device-entrance",
+          "status": 401,
+          "file": "devices-asked-without-a-sign-in/deleteDeviceEntrance.json",
+          "frozen": {
+            "ids": [],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        }
+      ]
+    },
+    {
+      "name": "a device of another person, asked by a person who adds one for them",
+      "slug": "a-device-of-another-person-asked-by-a-person-who-adds-one-for-them",
+      "params": {
+        "authorization": "Bearer contract-person",
+        "device": "00000000-0000-4000-8000-000000000001",
+        "node": "laptop",
+        "other": "platform",
+        "owner": "00000000-0000-4000-8000-000000000002"
+      },
+      "dependsOn": [],
+      "operations": [
+        {
+          "operationId": "createDevice",
+          "method": "POST",
+          "path": "/nodes/api/devices",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "body": {
+            "name": "tablet",
+            "publicKey": "dGFibGV0ICAgICAgICAgICAgICAgICAgICAgICAgICA=",
+            "owner": "{owner}"
+          },
+          "status": 403,
+          "file": "a-device-of-another-person-asked-by-a-person-who-adds-one-for-them/createDevice.json",
+          "frozen": {
+            "ids": [],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        }
+      ]
+    },
+    {
+      "name": "a device of a person, asked by the person who adds another one of its name",
+      "slug": "a-device-of-a-person-asked-by-the-person-who-adds-another-one-of-its-name",
+      "params": {
+        "authorization": "Bearer contract-person",
+        "device": "00000000-0000-4000-8000-000000000001",
+        "node": "laptop",
+        "other": "platform",
+        "owner": "00000000-0000-4000-8000-000000000002"
+      },
+      "dependsOn": [],
+      "operations": [
+        {
+          "operationId": "createDevice",
+          "method": "POST",
+          "path": "/nodes/api/devices",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "body": {
+            "name": "phone",
+            "publicKey": "dGFibGV0ICAgICAgICAgICAgICAgICAgICAgICAgICA="
+          },
+          "status": 409,
+          "file": "a-device-of-a-person-asked-by-the-person-who-adds-another-one-of-its-name/createDevice.json",
+          "frozen": {
+            "ids": [],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        }
+      ]
+    },
+    {
+      "name": "a device of a person, asked by an admin who adds another one with its id",
+      "slug": "a-device-of-a-person-asked-by-an-admin-who-adds-another-one-with-its-id",
+      "params": {
+        "authorization": "Bearer contract-qits-admin",
+        "device": "00000000-0000-4000-8000-000000000001",
+        "node": "laptop",
+        "other": "platform",
+        "owner": "00000000-0000-4000-8000-000000000002"
+      },
+      "dependsOn": [],
+      "operations": [
+        {
+          "operationId": "createDevice",
+          "method": "POST",
+          "path": "/nodes/api/devices",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "body": {
+            "name": "tablet",
+            "publicKey": "dGFibGV0ICAgICAgICAgICAgICAgICAgICAgICAgICA=",
+            "id": "{device}"
+          },
+          "status": 409,
+          "file": "a-device-of-a-person-asked-by-an-admin-who-adds-another-one-with-its-id/createDevice.json",
+          "frozen": {
+            "ids": [],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        }
+      ]
+    },
+    {
+      "name": "a person who was deleted, asked by the person",
+      "slug": "a-person-who-was-deleted-asked-by-the-person",
+      "params": {
+        "authorization": "Bearer contract-person",
+        "device": "00000000-0000-4000-8000-000000000001",
+        "node": "laptop",
+        "other": "platform",
+        "owner": "00000000-0000-4000-8000-000000000002"
+      },
+      "dependsOn": [],
+      "operations": [
+        {
+          "operationId": "createDevice",
+          "method": "POST",
+          "path": "/nodes/api/devices",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "body": {
+            "name": "tablet",
+            "publicKey": "dGFibGV0ICAgICAgICAgICAgICAgICAgICAgICAgICA="
+          },
+          "status": 409,
+          "file": "a-person-who-was-deleted-asked-by-the-person/createDevice.json",
+          "frozen": {
+            "ids": [],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        }
+      ]
+    },
+    {
+      "name": "as many devices as one person can have, asked by the person",
+      "slug": "as-many-devices-as-one-person-can-have-asked-by-the-person",
+      "params": {
+        "authorization": "Bearer contract-person",
+        "device": "00000000-0000-4000-8000-000000000001",
+        "node": "laptop",
+        "other": "platform",
+        "owner": "00000000-0000-4000-8000-000000000002"
+      },
+      "dependsOn": [],
+      "operations": [
+        {
+          "operationId": "createDevice",
+          "method": "POST",
+          "path": "/nodes/api/devices",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "body": {
+            "name": "tablet",
+            "publicKey": "dGFibGV0ICAgICAgICAgICAgICAgICAgICAgICAgICA="
+          },
+          "status": 409,
+          "file": "as-many-devices-as-one-person-can-have-asked-by-the-person/createDevice.json",
+          "frozen": {
+            "ids": [],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        }
+      ]
+    },
+    {
+      "name": "as many devices added within an hour as can be, asked by the person",
+      "slug": "as-many-devices-added-within-an-hour-as-can-be-asked-by-the-person",
+      "params": {
+        "authorization": "Bearer contract-person",
+        "device": "00000000-0000-4000-8000-000000000001",
+        "node": "laptop",
+        "other": "platform",
+        "owner": "00000000-0000-4000-8000-000000000002"
+      },
+      "dependsOn": [],
+      "operations": [
+        {
+          "operationId": "createDevice",
+          "method": "POST",
+          "path": "/nodes/api/devices",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "body": {
+            "name": "tablet",
+            "publicKey": "dGFibGV0ICAgICAgICAgICAgICAgICAgICAgICAgICA="
+          },
+          "status": 429,
+          "file": "as-many-devices-added-within-an-hour-as-can-be-asked-by-the-person/createDevice.json",
           "frozen": {
             "ids": [],
             "instants": [],

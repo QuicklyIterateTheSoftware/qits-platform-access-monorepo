@@ -8,7 +8,9 @@ import (
 	"os/exec"
 	"slices"
 	"strings"
+	"sync/atomic"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/private"
@@ -128,9 +130,9 @@ func TestTheQuestionBeforeAnUpdate(t *testing.T) {
 
 // updating shows two agents in one outdated workspace, both at work; the
 // second one is shown.
-func updatingBench(t *testing.T) (*bench, *person, chan error) {
+func updatingBench(t *testing.T, prepare ...func(*bench)) (*bench, *person, chan error) {
 	quick(t)
-	b, p, done := parting(t)
+	b, p, done := parting(t, prepare...)
 	b.cloud.do(func() {
 		b.cloud.daemon, b.cloud.image = "1", "2"
 		for _, one := range b.cloud.agents {
@@ -153,6 +155,20 @@ func (b *bench) confirm(t *testing.T, p *person) {
 	p.types("\r")
 	eventually(t, "the question", func() bool { return p.sees("Update workspace ws-7 from 1 to 2?") })
 	p.types("\r")
+}
+
+// stopsOnceSeen has a container stop only when the person has seen the pending
+// screen of the update.
+func (b *bench) stopsOnceSeen(p *person) {
+	b.docker.do(func() {
+		ended := b.docker.ended
+		b.docker.ended = func() {
+			for until := time.Now().Add(failsAfter); !p.sees("Updating workspace ws-7 to 2") && time.Now().Before(until); {
+				time.Sleep(5 * time.Millisecond)
+			}
+			ended()
+		}
+	})
 }
 
 func (b *bench) runsAnew(t *testing.T) {
@@ -185,17 +201,12 @@ func TestAnUpdateWhileTheAgentsWork(t *testing.T) {
 	eventually(t, "the list", func() bool { return p.sees("also while its agents work") })
 	p.types("\r")
 	eventually(t, "the question", func() bool { return p.sees("Working now:") && p.sees("adhoc-one") && p.sees("Esc keep it") })
-	p.types("\x1b")
-	time.Sleep(100 * time.Millisecond)
+	p.shuts(t, "Esc keep it")
 	if n := b.asked(); n != 0 || b.docker.box("qits-adhoc-ws-7") == nil {
 		t.Fatal("Esc updates")
 	}
-	b.docker.do(func() { // a container takes a moment to stop
-		ended := b.docker.ended
-		b.docker.ended = func() { time.Sleep(300 * time.Millisecond); ended() }
-	})
+	b.stopsOnceSeen(p)
 	p.forget()
-	time.Sleep(50 * time.Millisecond)
 	b.confirm(t, p)
 	eventually(t, "the pending screen", func() bool { return p.sees("Updating workspace ws-7 to 2") })
 	eventually(t, "the same agent", func() bool { return p.sees("ready-resumed-agent-made-up") })
@@ -212,7 +223,6 @@ func TestAnUpdateWhileTheAgentsWork(t *testing.T) {
 	})
 	p.types("more")
 	eventually(t, "its keys", func() bool { return strings.Contains(strings.Join(b.inside.data(), ""), "more") })
-	time.Sleep(50 * time.Millisecond)
 	p.types("\x1d")
 	if err := <-done; err != nil {
 		t.Error(err)
@@ -271,7 +281,21 @@ func TestAnUpdateWhoseContainerDoesNotStart(t *testing.T) {
 // The person closes qits after the old container went: the background process
 // goes on.
 func TestAnUpdateWhoseTerminalCloses(t *testing.T) {
-	b, p, done := updatingBench(t)
+	closed := make(chan struct{})
+	var asks atomic.Int32
+	b, p, done := updatingBench(t, func(b *bench) {
+		b.cloud.first = func(_ http.ResponseWriter, r *http.Request) bool {
+			if !strings.HasSuffix(r.URL.Path, "/replace") || asks.Add(1) == 1 {
+				return false
+			}
+			select {
+			case <-closed:
+				return false
+			case <-r.Context().Done():
+				return true
+			}
+		}
+	})
 	w := b.workspace(t, "ws-7", "lease-1")
 	w.replaces(b.call, service{b.call.Platform})
 	ctx, stop := context.WithCancel(t.Context())
@@ -288,6 +312,7 @@ func TestAnUpdateWhoseTerminalCloses(t *testing.T) {
 		t.Error(err)
 	}
 	b.cloud.do(func() { b.cloud.refusal = 0 })
+	close(closed)
 	eventually(t, "the new lease runs", func() bool { return b.cloud.state("lease-2") == stateRunning })
 	eventually(t, "all is written down", func() bool { return !w.updating() })
 	b.runsAnew(t)
@@ -295,17 +320,22 @@ func TestAnUpdateWhoseTerminalCloses(t *testing.T) {
 
 // Closing qits does not break off the start of the new container.
 func TestAStartOutlivesItsTerminal(t *testing.T) {
-	before := closing
-	closing = 50 * time.Millisecond
-	defer func() { closing = before }()
-	ctx, stop := context.WithCancel(t.Context())
-	longer, end := lasting(ctx, closing)
-	defer end()
-	stop()
-	if longer.Err() != nil {
-		t.Error("ended at once")
-	}
-	eventually(t, "its end", func() bool { return longer.Err() != nil })
+	synctest.Test(t, func(t *testing.T) {
+		ctx, stop := context.WithCancel(t.Context())
+		longer, end := lasting(ctx, closing)
+		defer end()
+		stop()
+		time.Sleep(closing - 1)
+		synctest.Wait()
+		if longer.Err() != nil {
+			t.Error("ended too early")
+		}
+		time.Sleep(1)
+		synctest.Wait()
+		if longer.Err() == nil {
+			t.Error("no end")
+		}
+	})
 }
 
 // A holder of an older qits knows neither replacements nor the mark of an
@@ -354,8 +384,8 @@ func TestASecondTerminalFollowsTheUpdate(t *testing.T) {
 	b.confirm(t, p)
 	eventually(t, "the first one", func() bool { return p.sees("ready-resumed-agent-made-up") })
 	eventually(t, "the second one", func() bool { return q.sees("ready-resumed-agent-adhoc-one") })
+	eventually(t, "the new lease runs", func() bool { return b.cloud.state("lease-2") == stateRunning })
 	b.runsAnew(t)
-	time.Sleep(50 * time.Millisecond)
 	p.types("\x1d")
 	q.types("\x1d")
 	for _, one := range []chan error{done, ended} {

@@ -37,9 +37,7 @@ func TestOneTerminalForSeveralAgents(t *testing.T) {
 	// The next free number starts one.
 	p.types("\x1bOR")
 	eventually(t, "the list", func() bool { return p.sees("1 adhoc-one ◂") && p.sees("2 new agent") })
-	p.types("7")                      // nobody
-	time.Sleep(50 * time.Millisecond) // else both numbers are one text
-	p.types("2")
+	p.types("7\x1b[50u") // 7 is nobody, then 2 as the kitty protocol has it: "72" would be one text
 	eventually(t, "the second agent", func() bool { return p.sees("ready-command-agent-made-up") && p.sees("F3 agent 2 of 2") })
 	p.types("to-two")
 	eventually(t, "its keys", func() bool { return strings.Contains(strings.Join(b.inside.data(), ""), "to-two") })
@@ -68,7 +66,6 @@ func TestOneTerminalForSeveralAgents(t *testing.T) {
 	before = b.dials()
 	p.types("\x1b[50u") // 2, as the kitty protocol has it
 	eventually(t, "the second agent again", func() bool { return b.dials() > before })
-	time.Sleep(50 * time.Millisecond)
 
 	// The one that is shown ends; the other one goes on.
 	p.types("Q")
@@ -118,10 +115,9 @@ func TestAnAgentThatCannotBeShown(t *testing.T) {
 	p.types("2")
 	eventually(t, "the reason", func() bool { return p.sees("It did not work") && p.sees("The agent does not start: no room") })
 	p.types("nobody-gets-this")
-	time.Sleep(50 * time.Millisecond)
 	b.cloud.do(func() { b.cloud.silent, b.cloud.problem = false, "" })
 	before, sized := b.dials(), b.sized()
-	p.types("1")
+	p.types("\x1b[49u") // 1, in a form that does not join the text
 	eventually(t, "the first agent again", func() bool { return b.dials() > before && b.sized() > sized })
 	eventually(t, "its heading", func() bool { return p.sees("F3 agent 1 of 2") })
 	if strings.Contains(strings.Join(b.inside.data(), ""), "nobody") {
@@ -147,16 +143,15 @@ func TestThePendingScreen(t *testing.T) {
 	eventually(t, "the first agent", func() bool { return p.sees("ready-command-agent-adhoc-one") })
 	b.cloud.do(func() { b.cloud.silent = true })
 	choose := func(key string) {
+		p.forget()
 		p.types("\x1bOR")
-		eventually(t, "the list", func() bool { return p.sees("2 ") && p.sees("Delete ends it") })
-		time.Sleep(50 * time.Millisecond)
+		eventually(t, "the list", func() bool { return (p.shows("2 new agent") || p.shows("2 made-up")) && p.shows("Delete ends it") })
 		p.types(key)
 	}
 	choose("2")
 	eventually(t, "the pending screen", func() bool { return p.sees("starts in workspace ws-7") && p.sees("F3 agent 2 of 2") })
 	eventually(t, "its name", func() bool { return p.sees("made-up starts in workspace ws-7") && p.sees("The workspace prepares it") })
 	p.types("lost-keys\x1bOP")
-	time.Sleep(50 * time.Millisecond)
 
 	// Back to the first one meanwhile: the new one goes on.
 	before, sized := b.dials(), b.sized()
@@ -176,9 +171,7 @@ func TestThePendingScreen(t *testing.T) {
 	before = b.dials()
 	choose("2")
 	eventually(t, "the second agent", func() bool { return b.dials() > before && p.sees("ready-command-agent-made-up") })
-	p.types("\x1bOS")
-	time.Sleep(50 * time.Millisecond)
-	p.types("q")
+	p.types("\x1bOSq")
 	if err := <-done; err != nil {
 		t.Error(err)
 	}

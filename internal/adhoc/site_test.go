@@ -120,7 +120,6 @@ func TestAgentsOnOtherMachines(t *testing.T) {
 	f.mu.Unlock()
 
 	p.types("\x1bOP") // while it is open, no key gets to the agent
-	time.Sleep(50 * time.Millisecond)
 
 	// One Ctrl-C interrupts. The second one asks, the third one ends it.
 	p.types("\x03")
@@ -136,10 +135,7 @@ func TestAgentsOnOtherMachines(t *testing.T) {
 	// qits stays open. The agent here was never touched.
 	p.types("1")
 	eventually(t, "the agent here again", func() bool { return b.dials() > 1 })
-	time.Sleep(50 * time.Millisecond)
-	p.types("\x1bOS")
-	time.Sleep(50 * time.Millisecond)
-	p.types("q")
+	p.types("\x1bOSq")
 	if err := <-done; err != nil || !strings.Contains(b.errs.String(), "adhoc-one keeps running") {
 		t.Error(err, b.errs)
 	}
@@ -165,9 +161,7 @@ func TestOpenAnyAgent(t *testing.T) {
 	eventually(t, "the list", func() bool { return p.sees("ws-proof ws-21") && p.sees("q closes qits") })
 	p.types("2")
 	eventually(t, "the refusal", func() bool { return p.sees("403") })
-	p.types("\x1b")
-	time.Sleep(100 * time.Millisecond)
-	p.types("\x1bOR")
+	p.types("\x1b[27u\x1bOR")
 	eventually(t, "the agents there", func() bool { return p.sees("tester") && p.sees("waits for too long") })
 	if p.sees("new agent") {
 		t.Error("only the platform starts agents there")

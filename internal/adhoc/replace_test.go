@@ -16,9 +16,16 @@ import (
 // The daemon of a workspace that is older than its image is replaced between
 // two turns (qits-4990).
 
+// ages makes the last key one of long ago.
+func ages(typing string) {
+	then := time.Now().Add(-2 * typingFor)
+	_ = os.Chtimes(typing, then, then)
+}
+
+// quick has no short typingFor: the reports in between take as long as they do.
 func quick(t *testing.T) {
 	before := []time.Duration{waitReplace, typingFor, touchEvery}
-	waitReplace, typingFor, touchEvery = 20*time.Millisecond, 1500*time.Millisecond, 50*time.Millisecond
+	waitReplace, typingFor, touchEvery = 20*time.Millisecond, time.Minute, 50*time.Millisecond
 	t.Cleanup(func() { waitReplace, typingFor, touchEvery = before[0], before[1], before[2] })
 }
 
@@ -330,9 +337,8 @@ func TestAnyKeyHoldsTheReplacementBack(t *testing.T) {
 		t.Fatal("replaced right after a key:", n)
 	}
 	// Some time after the last key, it is.
-	eventually(t, "the replacement", func() bool { return b.replaced() == 1 })
+	eventually(t, "the replacement", func() bool { ages(typing); return b.replaced() == 1 })
 	eventually(t, "the resumed session", func() bool { return p.sees("ready-resumed-agent-adhoc-one") })
-	time.Sleep(50 * time.Millisecond)
 	p.types("Q")
 	if err := <-done; err != nil {
 		t.Error(err)
@@ -359,14 +365,14 @@ func TestTheTerminalFollowsTheNewDaemon(t *testing.T) {
 		t.Fatal("replaced under a draft:", n)
 	}
 	p.types("\r")
-	eventually(t, "the replacement", func() bool { return b.replaced() == 1 })
+	typing := b.workspace(t, "ws-7", "lease-1").file(".typing")
+	eventually(t, "the replacement", func() bool { ages(typing); return b.replaced() == 1 })
 	eventually(t, "the resumed session", func() bool { return p.sees("ready-resumed-agent-adhoc-one") })
 	if box := b.docker.box("qits-adhoc-ws-7"); box == nil || box.body["Labels"].(map[string]any)[labelLease] != "lease-2" {
 		t.Fatal("the new container")
 	}
 	p.types("more")
 	eventually(t, "the keys reach it", func() bool { return strings.Contains(strings.Join(b.inside.data(), ""), "more") })
-	time.Sleep(50 * time.Millisecond)
 	p.types("Q")
 	if err := <-done; err != nil {
 		t.Error(err)

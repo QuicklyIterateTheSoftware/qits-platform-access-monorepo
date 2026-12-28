@@ -3,7 +3,6 @@ package adhoc
 import (
 	"strings"
 	"testing"
-	"time"
 )
 
 // An admin agent shares a workspace with the others (qits-5390), and --admin
@@ -83,11 +82,9 @@ func TestTheListStartsAnAdminAgent(t *testing.T) {
 				for _, text := range sees {
 					eventually(t, text, func() bool { return p.sees(text) })
 				}
-				time.Sleep(50 * time.Millisecond) // else the keys are one text
 				p.types(key)
 				if menu {
 					eventually(t, "the menu", func() bool { return p.sees("▸ Claude Code") })
-					time.Sleep(50 * time.Millisecond)
 					p.types(enter)
 				}
 			}

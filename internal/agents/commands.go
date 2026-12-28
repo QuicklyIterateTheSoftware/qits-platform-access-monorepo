@@ -11,7 +11,7 @@ var (
 	agent = index.Arg{Key: "agent", Position: 1, Type: "string", Label: "agent", Completes: "agents list",
 		Description: "The agent's id, as `qits agents list` shows it. Leave it out with --work."}
 	work = index.Arg{Key: "work", Options: []string{"--work"}, Type: "string", Label: "work", Completes: "agents list", Column: "ENTITY ID",
-		Description: "Instead of <agent>: the work item whose one active agent is meant, by its qualified id (qits-123) or its id. An item with no active agent is refused (exit 1)."}
+		Description: "Instead of <agent>: a work item, by its qualified id (qits-123) or its id. It means the one active agent that was dispatched on it, else the one it is assigned to. With none it is refused (exit 1)."}
 )
 
 // Commands are those of this package.

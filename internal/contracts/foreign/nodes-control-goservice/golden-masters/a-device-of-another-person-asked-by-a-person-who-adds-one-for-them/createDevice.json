@@ -1,0 +1,4 @@
+{
+  "code": "owner-refused",
+  "message": "only an admin may add a device for somebody else"
+}

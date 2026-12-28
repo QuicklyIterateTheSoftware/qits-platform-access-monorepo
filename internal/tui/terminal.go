@@ -64,7 +64,7 @@ func Command(commands func() (*catalog.Command, error)) handwritten.Command {
 				case changed <- struct{}{}:
 				default: // a paint is due already
 				}
-			})
+			}, call.Platform.Store().Still)
 			app := newApp(root, header(call.Platform), env.Mode() != platform.Workstation, r)
 			return show(ctx, in, out, app, changed, !utf8Terminal(env))
 		},
@@ -101,6 +101,9 @@ const between = 30 * time.Millisecond
 // show runs the app in the terminal until it ends, and gives the terminal
 // back as it was.
 func show(ctx context.Context, in, out *os.File, a *app, changed <-chan struct{}, ascii bool) error {
+	// The last thing, for it may wait: the person has the terminal back by then,
+	// and Ctrl-C ends this program.
+	defer a.runner.end()
 	// Raw: Ctrl-C is a key, and no signal to this program.
 	before, err := term.MakeRaw(int(in.Fd()))
 	if err != nil {
@@ -111,7 +114,6 @@ func show(ctx context.Context, in, out *os.File, a *app, changed <-chan struct{}
 		fmt.Fprint(out, "\x1b[?25h\x1b[?1049l")
 		_ = term.Restore(int(in.Fd()), before)
 	}()
-	defer a.runner.end() // nobody would see its output
 	ctx, stop := signal.NotifyContext(ctx, syscall.SIGINT, syscall.SIGTERM, syscall.SIGHUP)
 	defer stop()
 	resized := make(chan os.Signal, 1)

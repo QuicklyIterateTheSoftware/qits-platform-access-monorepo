@@ -10,13 +10,13 @@ A test holds the verdicts and their numbers to the commands `qits` has.
 
 | Verdict | Meaning | Commands |
 |---|---|---|
-| generated | One operation. Its options are parameters or body fields, and the JSON passes through. | 325 |
+| generated | One operation. Its options are parameters or body fields, and the JSON passes through. | 334 |
 | hand-written | Needs logic, a local file, a program, a terminal, a secret on stdout, or more than a plain stream. | 91 |
 | hand-written, "until ..." | Generated once the service has the named change. S: a parameter, a name beside an id, or a returned field (0). M: one new combined operation (2). L: more (2). Or its spec only lacks the command (2). | 6 |
 | change S, M, L | Not there yet: generated once the service has the named change. | 10 |
 | planned | Not there yet: will be hand-written. | 2 |
 
-`qits` has 422 commands, 12 more are planned, and 17 [left it](#commands-that-leave-qits).
+`qits` has 431 commands, 12 more are planned, and 17 [left it](#commands-that-leave-qits).
 
 The verdict judges `-o json`. Tables may get plainer. "Table only" marks a change that just keeps a fact in the table.
 
@@ -523,6 +523,14 @@ The service answers at nodes.<domain>, not below qits.<domain>.
 | `nodes swarms create` | `POST /nodes/api/nodes/{node}/swarm` | - | none | no | asks for confirmation | no tool | generated | - |
 | `nodes swarms list` | `GET /nodes/api/swarms` | - | none | no | - | read | generated | - |
 | `nodes swarms volumes` | `GET /nodes/api/swarms/{swarm}/volumes` | - | none | no | - | read | generated | - |
+| `devices add` | `POST /nodes/api/devices` | - | none | no | the private key stays on the device; a refusal is the service's sentence, such as for the 21st device of an owner, the 41st within an hour, or an owner who was deleted | write | generated | - |
+| `devices config` | `GET /nodes/api/devices/{device}/connection` | - | none | no | text: the WireGuard config, with `<PRIVATE_KEY>` for the private key | read | generated | - |
+| `devices list` | `GET /nodes/api/devices` | - | none | no | - | read | generated | - |
+| `devices remove` | `DELETE /nodes/api/devices/{device}` | - | none | no | - | write | generated | - |
+| `devices show` | `GET /nodes/api/devices/{device}` | - | none | no | - | read | generated | - |
+| `devices entrance off` | `DELETE /nodes/api/device-entrance` | - | none | 204, no json form | - | write | generated | - |
+| `devices entrance set` | `PUT /nodes/api/device-entrance` | - | none | no | - | write | generated | - |
+| `devices entrance show` | `GET /nodes/api/device-entrance` | - | none | no | - | read | generated | - |
 
 ## toggles
 
@@ -558,6 +566,7 @@ The service answers at nodes.<domain>, not below qits.<domain>.
 | `network-access edge` | `GET /network-access/api/private-edge` | - | none | no | - | read | generated | - |
 | `network-access config` | `GET /network-access/api/peers/{peerId}/config` | - | none | has no json form (text) | no secret: the key is a placeholder | read | generated | `--app` sends app=true |
 | `network-access delete-edge` | `DELETE /network-access/api/private-edges/{application}` | - | none | 204, no json form | - | write | generated | - |
+| `network-access upload-limit` | `PUT /network-access/api/private-edges/{application}/upload-limit` | - | none | no | - | write | generated | - |
 
 ## onboarding and offboarding
 
@@ -581,7 +590,7 @@ The service answers at nodes.<domain>, not below qits.<domain>.
 
 ## agents
 
-An agent is named by its id or by the work item it works on, as the first word or with `--work`. The service finds the one active agent of the item; none is exit 1.
+An agent is named by its id or by a work item, as the first word or with `--work`. A work item means the one active agent that was dispatched on it, else the one it is assigned to; the service finds it, and none is exit 1. `stop` and `discard` by a work item are refused (HTTP 409, exit 1) when the agent holds other open items; its id goes through.
 
 | Command | Operations | Not in the spec | stdin | JSON differs | Notes | MCP | Verdict | Reason or service change |
 |---|---|---|---|---|---|---|---|---|
@@ -606,7 +615,7 @@ An agent is named by its id or by the work item it works on, as the first word o
 | `agents draft discard` | `DELETE /workspaces/api/agents/{id}/prompt-draft` | - | none | 204: json prints nothing | - | write | generated | `{id}` also takes a work item |
 | `agents adhoc new` | `GET` and `POST /workspaces/api/adhoc/agents`, `GET /workspaces/api/adhoc/agents/{id}`, `POST …/{id}/start`, `/stop` and `/replace`, `DELETE …/{id}`, with `--admin` `"admin": true` in the body of the first `POST`; `POST /workspaces/api/adhoc/leases/{id}/claim` and `/report`; `GET /projects/api/projects`, `GET /githost/api/projects/{project}/repositories`, `GET /projects/api/projects/{projectId}/work`; with `--work` `GET` and `PATCH /projects/api/work/{entity}`; `GET /release/api/projects/{projectId}/release-requests`, `GET /release/api/projects/{projectId}/release-requests/{requestId}`, `GET /events/api/stream`, `GET /events/api/events`; the daemon in the container: `GET agent-worktrees/{agentId}`, WebSocket `terminal/commands/{commandId}`; the reads of `update` | takes over the terminal | no | none | runs a container with two volumes in the local Docker, after short ones that look for the git mirror of this machine and link the repositories from it into `/srv/qits/workspaces/<id>`, and `agents adhoc hold`; F12 may replace the running binary as `update` does, and goes on as the new one (`restore`, with the hidden `--update` when the container is to be updated too); may run `claude auth status`; state files | no tool | hand-written | needs a terminal, starts a process, local files |
 | `agents adhoc list` | `GET /workspaces/api/adhoc/agents` | - | none | yes: names the fields for a person | none | no tool | hand-written | it is for the caller's machine |
-| `agents adhoc restore` | as `agents adhoc new` | as `agents adhoc new`; a picker without a name; `--refill` makes new files for a workspace whose directory is gone, which is refused otherwise | no | none | as `agents adhoc new` | no tool | hand-written | needs a terminal, starts a process, local files |
+| `agents adhoc restore` | as `agents adhoc new` | as `agents adhoc new`; a picker without a name; `--refill` makes new files for a workspace whose directory is gone, which is refused otherwise; a container that Docker cannot end, for a process in it outlives SIGKILL, is renamed to `qits-adhoc-<workspace>-stuck-<id>` and removed when it has ended | no | none | as `agents adhoc new` | no tool | hand-written | needs a terminal, starts a process, local files |
 | `agents open` | `GET /workspaces/api/agents`, `GET /workspaces/api/agents/{id}`, `GET /workspaces/api/adhoc/agents`, `POST /workspaces/api/adhoc/agents/{id}/replace`, `GET /workspaces/api/workspaces/{id}`, `GET /githost/api/repositories/{name}/branches?project={slug}`; `WS /workspaces/agent/{id}/terminal`; the reads of the heading as `agents adhoc new` | the agent's terminal below a heading; a list of workspaces without an agent | no | none | 0 closed or ended, 1 failed, 2 used wrongly | no tool | hand-written | needs a terminal, local files |
 | `agents adhoc stop` | `GET /workspaces/api/adhoc/agents/{id}`, `POST …/{id}/stop?command={commandId}`, `GET /workspaces/api/adhoc/agents`, `POST /workspaces/api/adhoc/leases/{id}/report` | - | no | none | stops the container with its last agent | no tool | hand-written | local Docker |
 | `agents adhoc remove` | `GET` and `DELETE /workspaces/api/adhoc/agents/{id}`, `POST /workspaces/api/adhoc/leases/{id}/report` | - | no | none | removes the container, its volumes and its directory below `/srv/qits/workspaces` with the last agent | no tool | hand-written | local Docker |

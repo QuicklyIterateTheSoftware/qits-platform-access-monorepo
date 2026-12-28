@@ -130,8 +130,7 @@ func TestALateStopDoesNotEndTheNextRun(t *testing.T) {
 						p.forget()
 						p.types("\x1bOR")
 						eventually(t, "the other one", func() bool { return p.seesRunning("adhoc-one") })
-						p.types("\x1b")
-						time.Sleep(50 * time.Millisecond) // else both keys are one
+						p.shuts(t, "Delete ends it")
 						p.types("Q")
 					}
 					h.asked(t)
@@ -238,9 +237,7 @@ func TestTheEndOfARunFromElsewhereIsTold(t *testing.T) {
 	eventually(t, "that it has ended", func() bool { return p.sees("adhoc-two has ended") && n.Load() == 1 })
 	b.elsewhere("agent-two")
 	before := lists.Load()
-	p.types("\x1bOR") // closes the list
-	time.Sleep(50 * time.Millisecond)
-	p.types("\x1bOR") // asks who runs
+	p.types("\x1bOR\x1bOR") // closes the list, and asks who runs
 	eventually(t, "the list", func() bool { return lists.Load() > before })
 	time.Sleep(100 * time.Millisecond) // qits knows that it runs, and does not start it
 	p.types("2")
@@ -262,7 +259,7 @@ func TestTheEndOfARunFromElsewhereIsTold(t *testing.T) {
 // opened. Then the answer to the stop says nothing any more.
 func TestALateStopOfAnAgentThatWasLeft(t *testing.T) {
 	stopped, started := make(chan struct{}), make(chan struct{})
-	var stops, starts atomic.Int32
+	var stops, starts, looks atomic.Int32
 	b, p, done := two(t, func(b *bench) {
 		b.cloud.first = func(w http.ResponseWriter, r *http.Request) bool {
 			switch {
@@ -276,6 +273,8 @@ func TestALateStopOfAnAgentThatWasLeft(t *testing.T) {
 				if starts.Add(1) == 2 { // restore asks for the first
 					<-started
 				}
+			case r.Method == http.MethodGet && r.URL.Path == adhocPath+"/agent-two" && starts.Load() == 2:
+				looks.Add(1)
 			}
 			return false
 		}
@@ -290,15 +289,14 @@ func TestALateStopOfAnAgentThatWasLeft(t *testing.T) {
 	p.forget()
 	p.types("\x1bOR")
 	eventually(t, "that it is stopped", func() bool { return p.sees("stopped") })
+	b.cloud.do(func() { b.cloud.silent = true }) // so qits asks for the harness once it has the answer to the start
 	p.types("2")
 	eventually(t, "the start", func() bool { return starts.Load() == 2 })
 	p.forget()
-	p.types("\x1bOR")
-	time.Sleep(50 * time.Millisecond)
-	p.types("1")
+	p.types("\x1bOR1")
 	eventually(t, "the other one again", func() bool { return p.sees("F3 agent 1 of 2") && p.sees("ready-command-one") })
 	start()
-	eventually(t, "that it runs", func() bool { _, runs := b.there("agent-two"); return runs })
+	eventually(t, "that qits knows that it runs", func() bool { return looks.Load() > 0 })
 	p.types("\x1d")
 	eventually(t, "what it waits for", func() bool { return strings.Contains(b.said(), "the stop of adhoc-two") })
 	stop()
@@ -444,8 +442,7 @@ func TestTheLastAgentWasDeletedElsewhere(t *testing.T) {
 	b.cloud.do(func() { delete(b.cloud.agents, "agent-one") })
 	p.types("\x1bOR")
 	eventually(t, "that it is the only one", func() bool { return p.sees("1 adhoc-two ◂") })
-	p.types("\x1b")
-	time.Sleep(50 * time.Millisecond) // else both keys are one
+	p.shuts(t, "Delete ends it")
 	p.forget()
 	p.types("\x1bOR")
 	eventually(t, "the list", func() bool { return p.sees("adhoc-two ◂") })
