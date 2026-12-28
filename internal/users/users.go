@@ -36,7 +36,7 @@ var Commands = []handwritten.Command{
 		Summary: "Invites one new user: prints a link that connects their first device and registers them.",
 		Notes: []string{
 			"THE LINK IS WORTH AN ADMIN ACCOUNT: it registers one user, once, with the platform's bootstrap roles, which include qits:admin, and it connects one device to the private network before that. Give it to one person only, privately. It is printed alone on stdout and nowhere else.",
-			"The person opens the link on their device, or scans or pastes it in the qits app for Android. It ends after --ttl. Lost or in the wrong hands, take it back with `qits users invitations revoke <id>` and invite again. Needs qits:admin.",
+			"The person opens the link on their device, or scans or pastes it in the qits app for Android. It ends after --ttl. Lost or in the wrong hands, take it back with `qits users invitations revoke <id>` and invite again. Needs qits:admin or qits:admin-agent.",
 			"--no-connect mints a bare register token instead, for a person whose device is in the network already: they run `qits users register`.",
 			"-o json prints the idp's answer: the token's id, the token, its links, when it was minted and when it ends.",
 		},

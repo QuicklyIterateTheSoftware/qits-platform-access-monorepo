@@ -329,7 +329,7 @@ A project's image store (qits-5210): PNG, JPEG, GIF and WebP up to 5 MiB, readab
 | `users subjects` | `GET /idp/api/user-subjects` | - | none | no | adds a fixed sentence to a 403 | read | generated | - |
 | `users delete` | `DELETE /idp/api/users/{username}` | - | none | 204; prints a sentence for json too | adds a fixed sentence to a 403; own texts for 404 and 409 | write | generated | the service's messages replace the own texts |
 | `users invitations list` | `GET /idp/api/register-tokens` | - | none | no | never carries a token | read | generated | - |
-| `users invitations revoke` | `DELETE /idp/api/register-tokens/{id}` | asks first; `--yes` skips the question | none | no | an agent cannot revoke | no tool | generated | - |
+| `users invitations revoke` | `DELETE /idp/api/register-tokens/{id}` | asks first; `--yes` skips the question | none | no | an ordinary agent cannot revoke | no tool | generated | - |
 
 ## remembered-devices
 

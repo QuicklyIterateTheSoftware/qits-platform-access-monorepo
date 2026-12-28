@@ -31,7 +31,7 @@ var (
 	dockerArg = index.Arg{Key: "docker", Options: []string{"--docker"}, Type: "boolean", Description: "Let the agents of the workspace use this machine's Docker, to run containers. That is as good as root on this machine. The workspace keeps it."}
 	kvmArg    = index.Arg{Key: "kvm", Options: []string{"--kvm"}, Type: "boolean", Description: "Give the workspace /dev/kvm, for example for an Android emulator. The workspace keeps it."}
 
-	adminArg = index.Arg{Key: "admin", Options: []string{"--admin"}, Type: "boolean", Description: "Start an admin agent: it also has the role qits:admin-agent, with which it can create or delete any project. Only a person with qits:admin may ask for it. The agent keeps it."}
+	adminArg = index.Arg{Key: "admin", Options: []string{"--admin"}, Type: "boolean", Description: "Start an admin agent: it also has the role qits:admin-agent, with which it may do almost all that a person with qits:admin may, such as deleting a project or approving its own work. Only a person with qits:admin may ask for it. The agent keeps it."}
 
 	adminHelp  = "--admin gives the role alone, and --docker does not give it. An admin agent shares a workspace with the other agents, and agents of one workspace can read each other's token: any of them could use its role. --workspace new gives it one of its own. With --docker as well, whatever uses this machine's Docker can read the token of the admin agent."
 	extrasHelp = "Most work needs neither --docker nor --kvm. An agent joins only a workspace that has what you ask for, and one with Docker only if you ask for Docker or name the workspace; else it gets a new one. A workspace that runs without them needs a stop first. An Android emulator takes about 6 GB of memory: add --memory 14g."

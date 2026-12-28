@@ -361,7 +361,7 @@ func TestWhatIsNotServed(t *testing.T) {
 		handwritten.Command{Command: index.Command{Command: "clash", Summary: "x", Args: []index.Arg{{Name: "output", Position: 1, Type: "string"}}}})
 	got := w.alice().InitializeResult().Instructions
 	if !strings.Contains(got, "agentReadOnly=true") || !strings.HasSuffix(got, "Not served here (3):\n- qits clash: two of its arguments are called output.\n"+
-		"- qits parts delete: a person must confirm it.\n- qits stream: runs until stopped.") {
+		"- qits parts delete: it asks for a confirmation first.\n- qits stream: runs until stopped.") {
 		t.Error(got)
 	}
 }

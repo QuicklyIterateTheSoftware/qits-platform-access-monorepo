@@ -75,15 +75,15 @@
    "An epic's or a ticket's dossier (dossier), its refinement room itself (refinement: open, show, discard) and the HTML designs of a refinement (design) are here too.",
    "An item can need other items: \"needs\" names each one and the status it must reach, such as qits-1897 at VERIFIED. It can also need a release request ({\"releaseRequest\":\"qits-ci-service-rr-12\"}, met at FINALIZED), a branch ({\"repository\":\"qits-ci-service\",\"branch\":\"ticket/qits-12\"}, met when it is live) and a date ({\"at\":\"2026-12-25T11:34:00Z\"}, with its zone, met when it has passed). A request or a branch may be of another project; name a branch's with \"project\". An item whose needs are not all met is not dispatched from REFINED or READY_FOR_DEV. Its holder is told when the last one is met. A need whose request was withdrawn or whose branch was dropped can no longer be met: it is shown so, the holder and the desk are told, and it still holds the item. create and update write the whole list, like tags.",
    "A write reads its payload, a JSON document, on stdin. With nothing on stdin (a terminal, or empty) it sends nothing and prints its usage and the payload's JSON schema instead, served by the service for that archetype.",
-   "Every archetype has a lifecycle: REPORTED, REFINED, READY_FOR_DEV, IMPLEMENTING, IMPLEMENTED, VERIFYING, VERIFIED, DONE, and DROPPED for work a decision was taken not to do, with an outcome saying why (status names them). Features and tasks walk the same nine words as epics and tickets. A SKIP transition lets READY_FOR_DEV move straight to IMPLEMENTED, bypassing IMPLEMENTING, and IMPLEMENTED move straight to VERIFIED, bypassing VERIFYING. IMPLEMENTING only moves forward or drops; it never moves back. REFINED to READY_FOR_DEV needs a person, an ad-hoc agent that holds the item, or a start_refined setting; the notes of `work status` say who. `status` names the moves open from where an item stands."
+   "Every archetype has a lifecycle: REPORTED, REFINED, READY_FOR_DEV, IMPLEMENTING, IMPLEMENTED, VERIFYING, VERIFIED, DONE, and DROPPED for work a decision was taken not to do, with an outcome saying why (status names them). Features and tasks walk the same nine words as epics and tickets. A SKIP transition lets READY_FOR_DEV move straight to IMPLEMENTED, bypassing IMPLEMENTING, and IMPLEMENTED move straight to VERIFIED, bypassing VERIFYING. IMPLEMENTING only moves forward or drops; it never moves back. REFINED to READY_FOR_DEV needs a person, an admin agent, an ad-hoc agent that holds the item, or a start_refined setting; the notes of `work status` say who. `status` names the moves open from where an item stands."
   ],
   "notesTitle": "Notes",
   "notes": [
    "- --entity, --output and --projects-url may come before or after the command.",
    "- --entity is the item's qualified id (qits-100) or its id, sent to the service as it is; the service resolves either. So is every id inside a payload (parent, membership.parent, supersededBy, and needs[].item, as in {\"needs\":[{\"item\":\"qits-90\",\"status\":\"VERIFIED\"}]}).",
-   "- Reading takes qits:admin or qits:agent; so does writing, except an epic's status move, which takes qits:admin. An agent writes only in its own project.",
-   "- REFINED to READY_FOR_DEV takes a person signed in with their own `qits` CLI or the browser. An ad-hoc agent (`qits agents adhoc`), which a person leads, may do it on an item of its project assigned to its name. The platform's one delivery desk, that of the project qits, may do it in every project while the project qits sets front_desk.delivery.start_refined. A project agent may do it on an item assigned to it while its own project sets start_refined. Any other agent credential is refused (HTTP 409).",
-   "- An issue is one thing that a person has to do or decide. The delivery desk creates one, or the agent that holds the item it is about; a person or the desk resolves it (see create and status). Open ones, of all projects: qits work list --archetype ISSUE --status OPEN. Comment with qits work comment create."
+   "- Reading takes qits:admin or qits:agent; so does writing. An agent writes only in its own project, an admin agent (qits:admin-agent) in every one.",
+   "- REFINED to READY_FOR_DEV takes a person signed in with their own `qits` CLI or the browser, or an admin agent (qits:admin-agent), for any item, its own too. An ad-hoc agent (`qits agents adhoc`), which a person leads, may do it on an item of its project assigned to its name. The platform's one delivery desk, that of the project qits, may do it in every project while the project qits sets front_desk.delivery.start_refined. A project agent may do it on an item assigned to it while its own project sets start_refined. Any other agent credential is refused (HTTP 409).",
+   "- An issue is one thing that a person has to do or decide. The delivery desk creates one, or the agent that holds the item it is about; a person, an admin agent or the desk resolves it (see create and status). Open ones, of all projects: qits work list --archetype ISSUE --status OPEN. Comment with qits work comment create."
   ]
  },
  "work branch": {
@@ -99,7 +99,7 @@
   "notesTitle": "Notes",
   "notes": [
    "- The author is the signed-in caller (an agent's comment is its agent's), and an edit leaves it as it is. Only a comment's author may edit it (HTTP 403 otherwise).",
-   "- Deleting a comment takes qits:admin."
+   "- Deleting a comment takes qits:admin, qits:admin-agent, qits:desk-admin or the delivery desk."
   ]
  },
  "work dossier": {
@@ -173,7 +173,7 @@
    "- --pitch, --output and --projects-url may come before or after the command.",
    "- --pitch is the pitch's id, as list and create print it.",
    "- Reading takes qits:admin, qits:admin-agent, qits:desk-admin, qits:desk, qits:agent or qits:system, in the pitch's project.",
-   "- Only a named agent creates a pitch, in its own project, and only the pitch's agent adds a version; everybody else is refused (HTTP 403), an admin included. The pitch's agent, qits:admin or qits:desk-admin may archive it.",
+   "- Only a named agent creates a pitch, in its own project, and only the pitch's agent adds a version; everybody else is refused (HTTP 403), an admin included. The pitch's agent, qits:admin, qits:admin-agent or qits:desk-admin may archive it.",
    "- The HTML is not cleaned by the service: show it only in a sandboxed frame with no scripts."
   ]
  },
@@ -212,7 +212,7 @@
   "notesTitle": "Notes",
   "notes": [
    "- --output and --deployments-url may come before or after the command.",
-   "- Reading (list, preview) takes qits:admin, qits:admin-agent, qits:desk-admin, qits:system or qits:agent. Writing (set, delete) takes qits:admin or qits:system."
+   "- Reading (list, preview) takes qits:admin, qits:admin-agent, qits:desk-admin, qits:system or qits:agent. Writing (set, delete) takes qits:admin, qits:admin-agent or qits:system."
   ]
  },
  "deployments requests": {
@@ -260,7 +260,7 @@
  "users": {
   "description": [
    "The people who sign in to the platform, on the idp: invite prints a link that connects one person's first device and registers them, register spends one on a new username and shows the generated password once, list shows the users and their roles, subjects shows each user's subject id (what a toggle's user rule names), and delete removes one.",
-   "invite, list and delete need qits:admin; subjects needs qits:admin or the delivery desk; register needs only the token, and no sign-in."
+   "invite, invitations, list and delete need qits:admin or qits:admin-agent; subjects needs one of them or the delivery desk; register needs only the token, and no sign-in."
   ],
   "notesTitle": "Notes",
   "notes": [
@@ -431,7 +431,7 @@
   "notesTitle": "Notes",
   "notes": [
    "- Rules are tried in order and the first that matches decides: USER (the caller, or the user a service acts for, is one of userSubjects), TIME (now is after afterInstant), and STATIC, which always matches and is always the last.",
-   "- Reading takes any signed-in caller. Changing the rules takes qits:admin or qits:desk-admin.",
+   "- Reading takes any signed-in caller. Changing the rules takes qits:admin, qits:admin-agent or qits:desk-admin.",
    "- --output and --toggles-url may come before or after the command."
   ]
  },

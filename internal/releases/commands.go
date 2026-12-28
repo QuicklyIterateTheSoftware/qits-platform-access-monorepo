@@ -174,7 +174,7 @@ var Commands = []handwritten.Command{
 			Command: "signing-keys export",
 			Summary: "Write the Android signing key to <dir>: qits-android-signing.p12 (a PKCS#12 keystore, alias qits-release) and qits-android-signing.password. Both are created readable by you alone (mode 0600), and an existing file is never overwritten.",
 			Notes: []string{
-				"The key is handed only to a person who names its fingerprint: type it back when asked, or pass it with --confirm. Every export is recorded with your name. An agent's token is refused.",
+				"The key is handed only to a person with qits:admin or an admin agent (qits:admin-agent) who names its fingerprint: type it back when asked, or pass it with --confirm. Every export is recorded with the name of who made it. The delivery desk and ordinary agents are refused.",
 				"--out is created when it is missing.",
 				"The paths written are printed.",
 			},

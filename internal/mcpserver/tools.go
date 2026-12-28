@@ -76,7 +76,7 @@ func toolOf(n *command.Node, hand []handwritten.Command) (tool, string) {
 		t.reads = hand[i].Reads
 	}
 	if c.Confirm != "" {
-		return t, "a person must confirm it"
+		return t, "it asks for a confirmation first"
 	}
 	schemas, required := map[string]any{}, []string{}
 	add := func(name string, schema map[string]any) bool {

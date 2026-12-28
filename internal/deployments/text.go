@@ -15,7 +15,7 @@ var settingsSetText = index.Command{
 		"qits deployments settings set --application qits-ci --environment dev --key API_TOKEN --secret < token.txt",
 	},
 	Method: "PUT", Path: "/deployments/api/settings/{application}/{environment}/{key}", Stdin: "body.value",
-	Roles:    []string{"qits:admin", "qits:system"},
+	Roles:    []string{"qits:admin", "qits:admin-agent", "qits:system"},
 	BodyType: "application/json",
 	Args: []index.Arg{
 		{Key: "application", In: "path", Name: "application", Options: []string{"--application"}, Type: "string", Required: true, Completes: "deployments applications", Description: "The application, as qits-deployments names it: qits-ci."},
