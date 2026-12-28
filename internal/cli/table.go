@@ -28,7 +28,11 @@ func (a *App) show(o index.Output, operation string, value any) {
 			empty = false
 		}
 	}
-	if text, _ := at(value, o.Text).(string); o.Text != "" && text != "" {
+	text := nextWorker(operation, value)
+	if o.Text != "" {
+		text, _ = at(value, o.Text).(string)
+	}
+	if text != "" {
 		if !empty {
 			fmt.Fprintln(a.Out)
 		}
