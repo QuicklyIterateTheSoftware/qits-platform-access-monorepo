@@ -3,7 +3,11 @@ package network
 import (
 	"context"
 	"encoding/json"
+	"fmt"
+	"maps"
 	"net"
+	"net/http"
+	"net/url"
 	"os"
 	"path/filepath"
 	"slices"
@@ -15,6 +19,7 @@ import (
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/failure"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/gitconfig"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/platform"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/private"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/program"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/safetext"
 )
@@ -34,15 +39,34 @@ type node struct {
 	proxy    bool // is switched on
 }
 
+// with is the platform with another proxy; "off" is none.
+func (m machine) with(proxy string) *platform.Platform {
+	env := maps.Clone(m.Platform.Env)
+	env["QITS_NETWORK_ACCESS_PROXY"] = proxy
+	return &platform.Platform{Env: env, Err: m.Platform.Err, AnswerLimit: m.Platform.AnswerLimit, Now: m.Platform.Now}
+}
+
+// either asks as every command does, and then without a proxy: the companion
+// may run and lead nowhere.
+func (m machine) either(ctx context.Context, path string) (all *answer.Value, err error) {
+	for _, p := range []*platform.Platform{m.Platform, m.with("off")} {
+		limited, cancel := context.WithTimeout(ctx, nodesLimit)
+		all, err = answer.Get(limited, p, platform.Nodes, path)
+		cancel()
+		if err == nil {
+			break
+		}
+	}
+	return all, err
+}
+
 // node finds the one that has an address of this machine; nil is none.
 func (m machine) node(ctx context.Context) (*node, error) {
 	here, err := net.InterfaceAddrs()
 	if err != nil {
 		return nil, err
 	}
-	ctx, cancel := context.WithTimeout(ctx, nodesLimit)
-	defer cancel()
-	all, err := answer.Get(ctx, m.Platform, platform.Nodes, "/nodes/api/nodes")
+	all, err := m.either(ctx, "/nodes/api/nodes")
 	if err != nil {
 		return nil, err
 	}
@@ -58,9 +82,7 @@ func (m machine) node(ctx context.Context) (*node, error) {
 // way is nil when the node uses a shared network of the platform and that
 // works.
 func (m machine) way(ctx context.Context, n *node) error {
-	ctx, cancel := context.WithTimeout(ctx, nodesLimit)
-	defer cancel()
-	all, err := answer.Get(ctx, m.Platform, platform.Nodes, "/nodes/api/shares")
+	all, err := m.either(ctx, "/nodes/api/shares")
 	if err != nil {
 		return err
 	}
@@ -81,59 +103,85 @@ func (m machine) way(ctx context.Context, n *node) error {
 	return failure.Failedf("%s", safetext.Line(why))
 }
 
-// toNode moves this machine from the companion to the proxy of its node. When
-// that does not work, all is as it was.
-func (m machine) toNode(ctx context.Context, state *access.State, n *node, revoke bool) error {
-	address := m.address()
+// proxyAt is where the companion, or the node's proxy, answers.
+func (m machine) proxyAt(state *access.State) string {
 	if state != nil && state.Proxy != "" {
-		address = state.Proxy
+		return state.Proxy
 	}
-	_, already := access.Healthy(ctx, address).Node()
-	d, noDocker := dockerOf(m.Platform.Env)
-	if !already {
-		if err := m.way(ctx, n); err != nil {
-			return failure.Failedf("The companion stays: this computer is the node %s, but its own way to the platform does not work yet: %v", n.name, err)
+	return m.address()
+}
+
+// stopped says whether the companion's container is there and does not run.
+func (d docker) stopped(ctx context.Context) bool {
+	ran, err := d.try(ctx, dockerLimit, "", "inspect", "-f", "{{.State.Status}}", container)
+	said := strings.TrimSpace(ran.Out)
+	return err == nil && ran.OK() && (said == "exited" || said == "created" || said == "dead")
+}
+
+// wayBack are the commands that start the companion again without any answer of
+// the platform. The agent has the port while its proxy serves.
+func wayBack(ctx context.Context, address string) string {
+	if _, ok := access.Healthy(ctx, address).Node(); ok {
+		return "`sudo systemctl stop nodes-agent; " + line(startContainer) + "; sudo systemctl start nodes-agent`"
+	}
+	return "`" + line(startContainer) + "`"
+}
+
+// toNode moves this machine from the companion to the proxy of its node. When
+// that does not work, the companion runs again. Until it is stopped, nothing
+// changes; then no signal ends this halfway.
+func (m machine) toNode(ctx context.Context, state *access.State, n *node, revoke bool, d docker, noDocker error) error {
+	address := m.proxyAt(state)
+	moved := state != nil && state.Node != ""
+	stopped := noDocker == nil && d.stopped(ctx)
+	if !moved {
+		if err := m.mayMove(ctx, n); err != nil {
+			return err
 		}
-		if noDocker != nil {
+		if noDocker != nil && state != nil && state.Image != "" {
 			return noDocker
 		}
-		m.workspaces()
-		// Stopped and not removed: it is the way back.
-		if ran, err := d.try(ctx, dockerLimit, "", stopContainer...); err != nil {
-			return err
-		} else if !ran.OK() && !absent(ran) {
-			return failed(stopContainer, ran)
-		}
 	}
+	if stopped && !moved {
+		m.Println("The companion was stopped already: an earlier `down` was interrupted, or somebody stopped it. Going on from there.")
+	}
+	// Whether the companion is to run again if this fails.
+	restore := !moved && noDocker == nil
 	back := func(why error) error {
-		ctx := context.WithoutCancel(ctx) // also after Ctrl-C
-		var err error
-		if state != nil {
-			err = state.Write(m.dir)
-		} else {
-			err = access.Delete(m.dir)
+		if ctx.Err() != nil {
+			why = failure.Failedf("Interrupted.")
 		}
-		if already {
+		if !restore {
 			return why
 		}
-		if ran, started := d.try(ctx, dockerLimit, "", startContainer...); started != nil {
-			err = started
-		} else if !ran.OK() {
-			err = failed(startContainer, ran)
+		return m.back(context.WithoutCancel(ctx), why, state, n, address)
+	}
+	if restore && !stopped {
+		ran, err := d.try(ctx, dockerLimit, "", stopContainer...)
+		switch {
+		case err != nil:
+			return back(err)
+		case absent(ran):
+			restore = false
+		case !ran.OK():
+			return back(failed(stopContainer, ran))
 		}
-		if err != nil {
-			return failure.Failedf("%v\nThe companion could not be started again either (%v): run `%s`.", why, err, line(startContainer))
-		}
-		if !m.awaitHealthy(ctx, address) {
-			return failure.Failedf("%v\nThe companion is started again, but it is not healthy yet: see `qits network-access status`.", why)
-		}
-		return failure.Failedf("%v\nThe companion runs again, as before.", why)
 	}
 	said, ok := m.awaitNode(ctx, address)
 	if !ok {
 		return back(failure.Failedf("The proxy of the node %s did not serve at %s within %d s. `qits nodes show --node %s` and, on this computer, `sudo nodes-agent status` say why.", n.name, address, int(healthLimit.Seconds()), n.name))
 	}
-	now := access.State{Proxy: address, Node: n.name, Domain: said.Domain}
+	if err := m.tried(ctx, address); err != nil {
+		return back(err)
+	}
+	if ctx.Err() != nil {
+		return back(ctx.Err())
+	}
+	ctx = context.WithoutCancel(ctx) // it works: the rest is only written down
+	now := access.State{Proxy: address, Node: n.name}
+	if access.Trusted(address) {
+		now.Domain = said.Domain
+	}
 	if state != nil { // the device stays known, so that --revoke can end it later
 		now.PeerID, now.Image, now.Version, now.CLI = state.PeerID, state.Image, state.Version, state.CLI
 		if state.Domain != "" {
@@ -143,15 +191,18 @@ func (m machine) toNode(ctx context.Context, state *access.State, n *node, revok
 	if err := now.Write(m.dir); err != nil {
 		return back(failure.Failedf("Cannot write %s: %v", access.Path(m.dir), err))
 	}
-	if err := m.tried(ctx, address); err != nil {
-		return back(err)
-	}
 
 	m.Printf("this computer goes through its node %s at %s\n%s\n", n.name, address, browsers(address))
 	m.gitFollows(ctx, address)
 	m.registryFollows(ctx)
 	m.remind(ctx, &now)
-	if revoke && now.PeerID != "" {
+	if !revoke {
+		if restore {
+			m.Printf("the companion is stopped and stays as the way back, also when the platform does not answer: %s. `qits network-access down --revoke` removes it.\n", wayBack(ctx, address))
+		}
+		return nil
+	}
+	if now.PeerID != "" {
 		if err := m.revoke(ctx, now.PeerID); err != nil {
 			return err
 		}
@@ -163,7 +214,119 @@ func (m machine) toNode(ctx context.Context, state *access.State, n *node, revok
 	if noDocker != nil {
 		return nil
 	}
-	return m.removeContainers(ctx, d, revoke)
+	return m.removeContainers(ctx, d, true)
+}
+
+// mayMove tries the way of the node while the companion still runs.
+func (m machine) mayMove(ctx context.Context, n *node) error {
+	if err := m.way(ctx, n); err != nil {
+		return m.unchanged(ctx, "This computer is the node "+n.name+", but its own way to the platform does not work yet: "+err.Error())
+	}
+	if pid := oldDaemon(m.Platform); pid != 0 {
+		if err := m.refuse(ctx, fmt.Sprintf("A `qits session-daemon` of another version runs (process %d). It would send npm and Maven through the node's proxy, which takes only hosts of the platform. Restart it: `systemctl --user restart qits-session-daemon`, or end it and start it again where you started it.", pid)); err != nil {
+			return err
+		}
+	}
+	// npm, Maven, Docker and the containers have no other way afterwards.
+	if err := m.tried(ctx, ""); err != nil {
+		if ctx.Err() != nil {
+			return m.unchanged(ctx, "Interrupted.")
+		}
+		return m.refuse(ctx, err.Error()+"\nnpm, Maven, Docker and ad-hoc workspaces go this way once the companion is gone. If only the names are missing, the router hides private addresses.")
+	}
+	return nil
+}
+
+// unchanged refuses, and says how things are.
+func (m machine) unchanged(ctx context.Context, why string) error {
+	ctx = context.WithoutCancel(ctx)
+	if d, err := dockerOf(m.Platform.Env); err == nil && d.stopped(ctx) {
+		return failure.Failedf("%s\nNothing was changed. The companion is stopped: an earlier `down` was interrupted, or somebody stopped it. %s starts it again.", why, wayBack(ctx, m.proxyAt(m.quietly())))
+	}
+	return failure.Failedf("%s\nNothing was changed: the companion stays.", why)
+}
+
+func (m machine) quietly() *access.State { state := access.Quietly(m.dir); return &state }
+
+// refuse is unchanged, unless --force goes on.
+func (m machine) refuse(ctx context.Context, why string) error {
+	if m.On("force") {
+		m.Warn("warning: %s\n--force goes on.", why)
+		return nil
+	}
+	err := m.unchanged(ctx, why)
+	return failure.Failedf("%v --force goes on anyway.", err)
+}
+
+// back starts the companion again. The agent takes the port within seconds of
+// the stop, so its proxy may have to be switched off first.
+func (m machine) back(ctx context.Context, why error, state *access.State, n *node, address string) error {
+	var err error
+	if state != nil {
+		err = state.Write(m.dir)
+	} else {
+		err = access.Delete(m.dir)
+	}
+	if err != nil {
+		m.Warn("warning: cannot put %s back: %v", access.Path(m.dir), err)
+	}
+	d, err := dockerOf(m.Platform.Env)
+	if err != nil {
+		return failure.Failedf("%v\n%v", why, err)
+	}
+	start := func() error {
+		_, err := d.must(ctx, "", startContainer...)
+		return err
+	}
+	off := ""
+	if err = start(); err != nil {
+		if _, taken := access.Healthy(ctx, address).Node(); taken {
+			if refused := m.proxyOff(ctx, n); refused != nil {
+				return failure.Failedf("%v\nTHE COMPANION IS STOPPED. The node's proxy has its port, and could not be switched off (%v). This starts it again, without the platform: %s. Then, once the platform answers: `qits nodes proxy --node %s --state off`.", why, refused, wayBack(ctx, address), n.name)
+			}
+			off = fmt.Sprintf(" The node's proxy is off now: `qits nodes proxy --node %s --state on` before the next try.", n.name)
+			for deadline := time.Now().Add(healthLimit); err != nil && time.Now().Before(deadline); {
+				time.Sleep(healthPoll)
+				if _, taken := access.Healthy(ctx, address).Node(); !taken {
+					err = start()
+				}
+			}
+		}
+	}
+	if err != nil {
+		return failure.Failedf("%v\nTHE COMPANION IS STOPPED and could not be started again (%v): %s starts it.%s", why, err, wayBack(ctx, address), off)
+	}
+	if !m.awaitHealthy(ctx, address) {
+		return failure.Failedf("%v\nThe companion is started again, but it is not healthy yet: see `qits network-access status`.%s", why, off)
+	}
+	return failure.Failedf("%v\nThe companion runs again, as before.%s", why, off)
+}
+
+// proxyOff takes the port from the agent.
+func (m machine) proxyOff(ctx context.Context, n *node) (err error) {
+	for _, p := range []*platform.Platform{m.Platform, m.with("off")} {
+		limited, cancel := context.WithTimeout(ctx, nodesLimit)
+		_, err = answer.Call(limited, p, platform.Request{App: platform.Nodes, Method: http.MethodPut, Path: answer.Path("/nodes/api/nodes/{}/proxy", n.id)}, map[string]string{"state": "off"})
+		cancel()
+		if err == nil {
+			break
+		}
+	}
+	return err
+}
+
+// oldDaemon is the process of a session daemon that is not this program, or 0.
+func oldDaemon(p *platform.Platform) int {
+	pid, err := private.Holder(p.Store().DaemonLockPath())
+	if err != nil || pid == 0 {
+		return 0
+	}
+	its, failed := os.Stat(fmt.Sprintf("/proc/%d/exe", pid))
+	mine, err := os.Stat("/proc/self/exe")
+	if failed != nil || err != nil || !os.SameFile(its, mine) {
+		return pid
+	}
+	return 0
 }
 
 // awaitNode waits until the agent has the port.
@@ -180,16 +343,29 @@ func (m machine) awaitNode(ctx context.Context, address string) (access.Node, bo
 	}
 }
 
-// tried makes a call, and a call of Git where qits has set Git up.
+// tried makes a call, and a call of Git where qits has set Git up: through the
+// proxy at the address, or with "" without any.
 func (m machine) tried(ctx context.Context, address string) error {
-	all, err := answer.Get(ctx, m.Platform, "githost", "/githost/api/repository-records")
-	if err != nil {
-		return failure.Failedf("A call through the node failed: %v", err)
+	p, how := m.with("off"), "without a proxy"
+	if address != "" {
+		p, how = m.with(address), "through the node's proxy"
 	}
-	m.Println("a call through the node works")
-	host, err := m.Platform.GitHost()
+	all, err := answer.Get(ctx, p, "githost", "/githost/api/repository-records")
+	if err != nil {
+		return failure.Failedf("A call %s failed: %v", how, err)
+	}
+	host, err := p.GitHost()
 	if err != nil {
 		return err
+	}
+	base, err := p.Base("githost")
+	if err != nil {
+		return err
+	}
+	if at, err := url.Parse(base); address != "" && (err != nil || p.Companion(at.Hostname()) == "") {
+		m.Println("a call works, but not through the node's proxy: the git host is not at the platform's own address")
+	} else {
+		m.Println("a call works " + how)
 	}
 	origin, err := gitconfig.Origin(host)
 	if err != nil {
@@ -203,28 +379,31 @@ func (m machine) tried(ctx context.Context, address string) error {
 		}
 	}
 	if repository == "" || !gitconfig.Helped(ctx, m.Platform.Env, origin) {
-		m.Println("Git was not tried: `qits git-login --configure` has not set it up here, or there is no repository")
+		if address != "" { // once is enough
+			m.Println("Git was not tried: `qits git-login --configure` has not set it up here, or there is no repository")
+		}
 		return nil
 	}
-	env := platform.Env{}
-	for name, value := range m.Platform.Env {
-		env[name] = value
-	}
+	env := maps.Clone(m.Platform.Env)
 	env["GIT_TERMINAL_PROMPT"] = "0"
+	// An empty proxy is none, whatever the files and the environment say.
 	ran, err := program.Run(ctx, program.Command{Args: []string{"git", "-c", "http." + origin + ".proxy=" + address, "ls-remote", "--", repository, "HEAD"}, Env: env, Limit: gitLimit})
 	if err != nil {
-		return failure.Failedf("`git ls-remote` through the node failed: %v", err)
+		return failure.Failedf("`git ls-remote` %s failed: %v", how, err)
 	}
 	if !ran.OK() {
-		return failure.Failedf("`git ls-remote` through the node failed: %s", safetext.Line(ran.Said()))
+		return failure.Failedf("`git ls-remote` %s failed: %s", how, safetext.Line(ran.Said()))
 	}
-	m.Println("git ls-remote through the node works")
+	m.Println("git ls-remote works " + how)
 	return nil
 }
 
-// workspaces warns of ad-hoc workspaces that were told the companion's
-// address: they keep it until they end.
-func (m machine) workspaces() {
+// AdHoc begins the name of each ad-hoc workspace's container.
+const AdHoc = "qits-adhoc-"
+
+// workspaces are the ad-hoc workspaces that run and were told the companion's
+// address. It is their proxy for every host, not only for the platform's.
+func (m machine) workspaces(ctx context.Context, d docker) (names []string) {
 	state := m.Platform.Env["XDG_STATE_HOME"]
 	if !filepath.IsAbs(state) {
 		state = filepath.Join(m.Platform.Env["HOME"], ".local", "state")
@@ -232,10 +411,16 @@ func (m machine) workspaces() {
 	files, _ := filepath.Glob(filepath.Join(state, "qits", "adhoc", "workspaces", "*.json"))
 	for _, file := range files {
 		var kept struct{ Companion, Ended string }
-		if raw, err := os.ReadFile(file); err == nil && json.Unmarshal(raw, &kept) == nil && kept.Companion != "" && kept.Ended == "" {
-			m.Warn("warning: the ad-hoc workspace %s was set up to use the companion. Without it, it goes direct; if it no longer reaches the platform, start it again.", safetext.Line(strings.TrimSuffix(filepath.Base(file), ".json")))
+		if raw, err := os.ReadFile(file); err != nil || json.Unmarshal(raw, &kept) != nil || kept.Companion == "" || kept.Ended != "" {
+			continue
+		}
+		name := strings.TrimSuffix(filepath.Base(file), ".json")
+		ran, err := d.try(ctx, dockerLimit, "", "inspect", "-f", "{{.State.Running}}", AdHoc+name)
+		if err != nil || ran.OK() && strings.TrimSpace(ran.Out) != "false" || !ran.OK() && !absent(ran) {
+			names = append(names, safetext.Line(name))
 		}
 	}
+	return names
 }
 
 // showNode is `status` on a computer that uses its node.

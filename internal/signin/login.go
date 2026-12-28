@@ -137,7 +137,9 @@ func Idp(p *platform.Platform, sessionFirst bool) (string, error) {
 		return "https://idp.qits." + strings.TrimSpace(domain) + "/idp", nil
 	}
 	// A computer that has just joined as a node: its agent knows the platform.
-	if at := p.Env.Stated("QITS_NETWORK_ACCESS_PROXY"); !strings.EqualFold(at, "off") {
+	// Anybody on this machine could answer at that port, and name an idp of
+	// their own; an address that the person states is theirs to know.
+	if at := p.Env.Stated("QITS_NETWORK_ACCESS_PROXY"); !strings.EqualFold(at, "off") && (at != "" || access.Trusted(access.DefaultProxy)) {
 		if node, ok := access.Healthy(context.Background(), cmp.Or(at, access.DefaultProxy)).Node(); ok && node.Domain != "" {
 			return "https://idp.qits." + node.Domain + "/idp", nil
 		}

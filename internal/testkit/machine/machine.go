@@ -36,10 +36,14 @@ type Machine struct {
 	Env     map[string]string
 	URL     string
 
-	mu       sync.Mutex
-	Answers  map[string]string // "GET /path" to an answer, with a status before it
-	// AfterStop is what /healthz says between a `docker stop` and a `docker start`; "" changes nothing.
+	mu      sync.Mutex
+	Answers map[string]string // "GET /path" to an answer, with a status before it
+	// AfterStop is what the agent of a node says at /healthz once the companion
+	// is stopped; "" is no agent. From its first answer it has the port, so that
+	// `docker start` fails, until its proxy is switched off.
 	AfterStop string
+	// Broken is a path that answers 502 while the agent has the port.
+	Broken   string
 	requests []string
 	idp      int // the good refresh token
 	server   *httptest.Server
@@ -178,10 +182,21 @@ func (m *Machine) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		m.requests = append(m.requests, strings.TrimSpace(r.Method+" "+r.URL.RequestURI()+auth+" "+string(body)))
 	}
 	said, known := m.Answers[r.Method+" "+r.URL.Path]
-	if log := m.Read("state/log"); r.URL.Path == "/healthz" && m.AfterStop != "" && strings.LastIndex(log, "docker|stop|") > strings.LastIndex(log, "docker|start|") {
-		said = m.AfterStop
+	if m.AfterStop != "" {
+		const taken = "state/docker.start"
+		log := m.Read("state/log")
+		if r.URL.Path == "/healthz" && (m.Read(taken) != "" || strings.LastIndex(log, "docker|stop|") > strings.LastIndex(log, "docker|start|")) {
+			said = m.AfterStop
+			m.Write(taken, "1\nBind for 127.0.0.1:47813 failed: port is already allocated\n", 0o644)
+		}
+		if known && r.Method == http.MethodPut && strings.HasSuffix(r.URL.Path, "/proxy") && strings.HasPrefix(said, "200") {
+			m.AfterStop = ""
+			m.Remove(taken)
+		}
 	}
 	switch {
+	case m.Broken == r.URL.Path && m.Read("state/docker.start") != "":
+		said = "502 {}"
 	case known:
 	case r.URL.Path == "/idp/token":
 		said = m.token(string(body))
