@@ -41,7 +41,7 @@ func (w *workspace) address(ctx context.Context) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	if found == nil || !found.State.Running || found.Config.Labels[labelLease] != w.lease.id {
+	if found == nil || !found.State.Running || w.otherContainer(found) || found.Config.Labels[labelLease] != w.lease.id {
 		return "", errGone
 	}
 	for _, port := range found.NetworkSettings.Ports[daemonPort] {

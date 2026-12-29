@@ -30,6 +30,7 @@ const grace = 10 * time.Second
 func Commands() []handwritten.Command {
 	return []handwritten.Command{
 		{Command: forwardText, NoMCP: "it listens on your machine until it is stopped", Behaves: handwritten.Streaming, Run: forward},
+		{Command: secretsSetText, NoMCP: "it reads a secret interactively and must not receive secrets in MCP tool arguments", Behaves: handwritten.Terminal, Run: setSecret},
 	}
 }
 

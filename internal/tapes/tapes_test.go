@@ -110,6 +110,38 @@ func TestAKeyThatEndsIt(t *testing.T) {
 	}
 }
 
+func TestSecretStep(t *testing.T) {
+	// Succeeds when echo is off and the secret is never printed back.
+	got, err := play(t, "$ stty -echo; printf 'Enter (input %s): ' hidden; read x; printf '\\nStored.\\n'\nsee input hidden\nsecret my-secret-value\npress Enter")
+	if err != nil {
+		t.Fatalf("hidden secret should succeed: %v", err)
+	}
+	if err := CheckHiddenOutput(got.Text); err != nil {
+		t.Fatalf("CheckHiddenOutput failed on clean recording: %v", err)
+	}
+	// Fails when echo is still on before typing the secret.
+	if _, err := play(t, "$ printf 'Enter (input %s): ' hidden; read x\nsee input hidden\nsecret my-secret-value\npress Enter"); err == nil || !strings.Contains(err.Error(), "terminal echo is still on") {
+		t.Errorf("expected echo-on failure, got %v", err)
+	}
+	// Fails when the command prints the secret back.
+	if _, err := play(t, "$ stty -echo; printf 'Enter (input %s): ' hidden; read x; printf '\\n%s\\n' \"$x\"\nsee input hidden\nsecret my-secret-value\npress Enter"); err == nil || !strings.Contains(err.Error(), "appeared on screen") {
+		t.Errorf("expected leaked secret failure, got %v", err)
+	}
+	// Fails when even a partial prefix of the secret appears on screen.
+	if _, err := play(t, "$ stty -echo; printf 'Enter (input %s): ' hidden; read x; printf '\\ngot %s-%s\\n' my sec\nsee input hidden\nsecret my-secret-value\npress Enter"); err == nil || !strings.Contains(err.Error(), "prefix") {
+		t.Errorf("expected leaked prefix failure, got %v", err)
+	}
+	// Fails when a tape uses plain `type` right after `see input hidden`.
+	if _, err := parse("$ foo\nsee input hidden\ntype my-secret\npress Enter"); err == nil || !strings.Contains(err.Error(), "use `secret`") {
+		t.Errorf("expected parse error for type after hidden prompt, got %v", err)
+	}
+	// CheckHiddenOutput rejects any echoed text after "(input hidden):".
+	leaked := "==== secret my-hidden-secret, press Enter (exit 0)\n  Enter secret value for API_TOKEN (input hidden): my-hidden-s\n"
+	if err := CheckHiddenOutput(leaked); err == nil {
+		t.Error("expected CheckHiddenOutput to reject echoed hidden prompt")
+	}
+}
+
 // The end of a line can come in a later read than the text a `see` matched.
 // The ^C waits for it instead of landing inside the line (qits-4779). The
 // text is built by printf so that the command line does not hold it.

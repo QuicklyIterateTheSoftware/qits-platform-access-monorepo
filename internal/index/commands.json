@@ -1,6 +1,6 @@
 {
  "format": 4,
- "madeAt": "2026-12-28T21:33:04Z",
+ "madeAt": "2026-12-29T00:57:39Z",
  "services": [
   {
    "service": "certificates",
@@ -19,8 +19,8 @@
   {
    "service": "deployments",
    "specVersion": "2026.1219.215302",
-   "etag": "\"427b5942484419084378291d00e54693d4aa1402880d284cea4b19cbcccfddad\"",
-   "madeAt": "2026-12-28T21:33:04Z",
+   "etag": "\"d51308058584f4b4f9d47674a99751de16b0b11193d134e94c754730d3d54b3e\"",
+   "madeAt": "2026-12-29T02:15:44Z",
    "groups": {
     "deployments": {
      "summary": "The deployer, qits-deployments.",
@@ -33,6 +33,12 @@
     },
     "deployments endpoints": {
      "summary": "The public endpoints of the applications: the paths they declare and the ports they publish. Each is public with the deployment of its release, unless another application has it or a limit is reached."
+    },
+    "deployments homes": {
+     "summary": "Who updates each service of the platform: the deployer with Docker, or nodes-control for it, and the move from one to the other.",
+     "notes": [
+      "`list` shows them, `compare` says what a move to nodes-control would change, and `move` moves one application."
+     ]
     },
     "deployments public-edge": {
      "summary": "What the public ingress, which serves the declared public paths of every project, says it serves right now."
@@ -307,6 +313,177 @@
        "designated",
        "createdAt"
       ]
+     }
+    },
+    {
+     "command": "deployments homes compare",
+     "summary": "Show what would change on an application's service if it moved to nodes-control now: each field, and whether the running tasks would be replaced. It changes nothing.",
+     "notes": [
+      "It has names of fields, never a value.",
+      "`blocked` says why the move is refused, and is empty when it may go ahead. A service whose settings changed since its last deployment is blocked by that: redeploy it first.",
+      "A service that nodes-control has already is compared with its live deployment.",
+      "HTTP 409: nothing live to compare, a deployment is in flight, or this deployer has no nodes-control. HTTP 502: Docker or nodes-control did not answer."
+     ],
+     "examples": [
+      "qits deployments homes compare --application qits-stt-goservice --environment dev"
+     ],
+     "operationId": "compareServiceHome",
+     "method": "GET",
+     "path": "/deployments/api/applications/{applicationId}/home/comparison",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:agent",
+      "qits:desk",
+      "qits:desk-admin"
+     ],
+     "args": [
+      {
+       "key": "applicationId",
+       "in": "path",
+       "name": "applicationId",
+       "options": [
+        "--application"
+       ],
+       "type": "string",
+       "description": "The application's name, qits-ci, together with the environment.",
+       "required": true,
+       "completes": "deployments applications"
+      },
+      {
+       "key": "environment",
+       "in": "query",
+       "name": "environment",
+       "options": [
+        "--environment"
+       ],
+       "type": "string",
+       "description": "The environment's name: dev. An application's id, <environmentId>:<name>, is still taken in place of its name, and names the environment itself.",
+       "completes": "deployments environments"
+      }
+     ],
+     "answerType": "application/json",
+     "output": {
+      "rows": "changes",
+      "columns": [
+       "field",
+       "name",
+       "change",
+       "replacesTasks"
+      ],
+      "text": "blocked"
+     }
+    },
+    {
+     "command": "deployments homes list",
+     "summary": "List every service of the platform with its home: docker, where the deployer updates it itself, or nodes, where nodes-control does so for the deployer.",
+     "notes": [
+      "taking-over, handing-back and removing are moves that have not ended: the deployer goes on with them by itself, and deployments of that application wait.",
+      "problem is what became of the last move when it did not go as planned. nodesId is the service's id at nodes-control: `qits nodes services show` takes it."
+     ],
+     "examples": [
+      "qits deployments homes list",
+      "qits deployments homes list -o json"
+     ],
+     "operationId": "listServiceHomes",
+     "method": "GET",
+     "path": "/deployments/api/service-homes",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:agent",
+      "qits:desk",
+      "qits:desk-admin"
+     ],
+     "answerType": "application/json",
+     "output": {
+      "rows": "services",
+      "columns": [
+       "service",
+       "applicationName",
+       "environmentName",
+       "home",
+       "nodesId",
+       "problem"
+      ]
+     }
+    },
+    {
+     "command": "deployments homes move",
+     "summary": "Move the service of one application to its other home: `nodes`, where nodes-control updates it for the deployer, or `docker`, where the deployer does so itself. The running tasks stay. A move to nodes compares first and is refused when it would replace a task or when that is not known.",
+     "notes": [
+      "Run `qits deployments homes compare` first: it shows what the move would change, and changes nothing.",
+      "The deployer does the work after it answers, so the answer has the home of before. `qits deployments homes list` shows how far it is: taking-over, then nodes, or docker with the problem.",
+      "A move that breaks off is finished or undone by the deployer itself, also after a restart. While nodes-control does not answer it stays taking-over or handing-back, and deployments of this application wait.",
+      "Asked for the home that the service has, nothing happens.",
+      "HTTP 400: neither nodes nor docker, or no --environment. HTTP 404: no such application there. HTTP 409: the comparison forbids it, a deployment is in flight, the service is in another move, or this deployer has no nodes-control. HTTP 502: Docker or nodes-control did not answer. Each is exit 1, and nothing was changed."
+     ],
+     "examples": [
+      "qits deployments homes move --application qits-stt-goservice --environment dev --to nodes",
+      "qits deployments homes move --application qits-stt-goservice --environment dev --to docker"
+     ],
+     "operationId": "moveServiceHome",
+     "method": "PUT",
+     "path": "/deployments/api/applications/{applicationId}/home",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:desk",
+      "qits:desk-admin",
+      "qits:system"
+     ],
+     "args": [
+      {
+       "key": "applicationId",
+       "in": "path",
+       "name": "applicationId",
+       "options": [
+        "--application"
+       ],
+       "type": "string",
+       "description": "The application's name, qits-ci, together with the environment.",
+       "required": true,
+       "completes": "deployments applications"
+      },
+      {
+       "key": "body.home",
+       "in": "body",
+       "name": "home",
+       "options": [
+        "--to"
+       ],
+       "type": "string",
+       "description": "Where to: nodes, or back to docker",
+       "enum": [
+        "nodes",
+        "docker"
+       ],
+       "required": true
+      },
+      {
+       "key": "environment",
+       "in": "query",
+       "name": "environment",
+       "options": [
+        "--environment"
+       ],
+       "type": "string",
+       "description": "The environment's name: dev. An application's id, <environmentId>:<name>, is still taken in place of its name, and names the environment itself.",
+       "completes": "deployments environments"
+      }
+     ],
+     "bodyType": "application/json",
+     "bodyRequired": true,
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "service",
+       "applicationName",
+       "environmentName",
+       "home",
+       "nodesId"
+      ],
+      "text": "problem"
      }
     },
     {
@@ -1308,9 +1485,57 @@
   {
    "service": "egress",
    "specVersion": "0",
-   "etag": "\"52331aa3912aae249deb9ccf06b2c5aa1105207ac5c61c549d52cb352edab9a3\"",
-   "madeAt": "2026-12-28T21:33:04Z",
-   "commands": []
+   "etag": "\"d2c5a2060d9332447586fb93f1714e4b4c606d2307b377b697aa54d7e9d2a62a\"",
+   "madeAt": "2026-12-29T00:57:39Z",
+   "commands": [
+    {
+     "command": "egress secrets list",
+     "summary": "List every egress secret declared in the adopted grant table, its status, expiry, open issue, and replacement command — never a secret value.",
+     "notes": [
+      "Filter to one project with --project <slug>.",
+      "Replace a secret with `qits egress secrets set <SECRET>` (add `--project <slug>` for a project secret)."
+     ],
+     "examples": [
+      "qits egress secrets list",
+      "qits egress secrets list --project qits",
+      "qits egress secrets list -o json"
+     ],
+     "operationId": "listEgressSecrets",
+     "method": "GET",
+     "path": "/egress/api/secrets",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:agent",
+      "qits:desk-admin",
+      "qits:system"
+     ],
+     "args": [
+      {
+       "key": "project",
+       "in": "query",
+       "name": "project",
+       "options": [
+        "--project"
+       ],
+       "type": "string",
+       "description": "Filter to secrets belonging to this project slug."
+      }
+     ],
+     "answerType": "application/json",
+     "output": {
+      "rows": "secrets",
+      "columns": [
+       "name",
+       "status",
+       "configured",
+       "expiresAt",
+       "openIssue",
+       "command"
+      ]
+     }
+    }
+   ]
   },
   {
    "service": "events",

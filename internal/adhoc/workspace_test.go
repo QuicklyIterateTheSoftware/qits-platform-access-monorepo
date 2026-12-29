@@ -34,10 +34,14 @@ func TestTheContainerHasOnlyWhatIsAllowed(t *testing.T) {
 	box := b.docker.box(w.name)
 	host := box.body["HostConfig"].(map[string]any)
 	raw, _ := json.Marshal(host)
-	want := `{"Init":true,"Memory":4294967296,"MemorySwap":5368709120,"Mounts":[{"Source":"qits-adhoc-ws-7-files","Target":"/workspace","Type":"volume"},{"Source":"qits-adhoc-ws-7-home","Target":"/claude-home","Type":"volume"}],` +
+	want := `{"Init":true,"Memory":4294967296,"MemorySwap":5368709120,"Mounts":[{"Source":"` + w.filesVolume() + `","Target":"/workspace","Type":"volume"},{"Source":"` + w.homeVolume() + `","Target":"/claude-home","Type":"volume"}],` +
 		`"NanoCpus":2000000000,"NetworkMode":"bridge","OomScoreAdj":0,"PidsLimit":100,"PortBindings":{"13338/tcp":[{"HostIp":"127.0.0.1","HostPort":""}]},"Privileged":false,"RestartPolicy":{"Name":"no"},"ShmSize":1073741824}`
 	if string(raw) != want {
 		t.Errorf("%s", raw)
+	}
+	labels, _ := box.body["Labels"].(map[string]any)
+	if labels[labelWorkspace] != "ws-7" || labels[labelLease] != "l1" || labels[labelPlatform] != w.platform {
+		t.Errorf("labels: %v", labels)
 	}
 	var env []string
 	for _, one := range box.body["Env"].([]any) {
@@ -51,10 +55,10 @@ func TestTheContainerHasOnlyWhatIsAllowed(t *testing.T) {
 	if box.body["User"] != "1000:0" || has(env, "QITS_NETWORK_ACCESS_PROXY") {
 		t.Error(box.body["User"], env)
 	}
-	if got := b.docker.file("qits-adhoc-ws-7-home", claudeFolder+"/"+loginName); !strings.Contains(got, "access-one") || strings.Contains(got, "mcp-secret") {
+	if got := b.docker.file(w.homeVolume(), claudeFolder+"/"+loginName); !strings.Contains(got, "access-one") || strings.Contains(got, "mcp-secret") {
 		t.Error("only Claude's own login goes in")
 	}
-	if !strings.Contains(b.docker.file("qits-adhoc-ws-7-home", claudeFolder+"/.claude.json"), "hasCompletedOnboarding") {
+	if !strings.Contains(b.docker.file(w.homeVolume(), claudeFolder+"/.claude.json"), "hasCompletedOnboarding") {
 		t.Error("Claude would ask a new user's questions")
 	}
 	// Nothing secret is kept or said.
@@ -251,7 +255,7 @@ func TestTheEndsOfALease(t *testing.T) {
 					t.Error(b.cloud.reports)
 				}
 			})
-			if b.docker.volumes["qits-adhoc-ws-7-files"] == nil {
+			if b.docker.volumes[w.filesVolume()] == nil {
 				t.Error("the files are gone")
 			}
 		})

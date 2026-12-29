@@ -27,11 +27,11 @@
    │   decommissions         List every decommission run of one application in one environment, oldest first:  │
    │   endpoints             The public endpoints of the applications: the paths they declare and the ports th │
    │   environments          List the environments the deployer deploys into: name, network, whether it is the │
+   │   homes                 Who updates each service of the platform: the deployer with Docker, or nodes-cont │
    │   list                  List one environment's deployments: each application's deployments with their ver │
    │   public-edge           What the public ingress, which serves the declared public paths of every project, │
    │   redeploy              Deploy one application in one environment again at the version it is serving, wit │
    │   requests              Deployment requests at qits-deployments: what a release asks to deploy, and the g │
-   │   resolver-drift        Show which private services resolve through other DNS servers than a deployment w │
 .  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                                  │
    └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
    $ qits deployments
@@ -46,7 +46,7 @@
 >  │   delete              ▸ Delete one setting of an application in an environment.                           │
    │   list                  List an application's settings, of every environment or of the one --environment  │
    │   preview               Show what the next deployment of an application in an environment would change in │
-   │   set                   Store one setting of an application in an environment. The value is read on stdin │
+   │   set                   Store one setting of an application in an environment. The value is read from a t │
    │                                                                                                           │
   (5 more rows like this)
 .  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                                  │

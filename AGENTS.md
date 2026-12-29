@@ -212,7 +212,7 @@ Then write the texts, **read them**, and commit both:
 
 - **The steps:** `state` takes one state, or several with ` + ` between them: the first one that has an
   answer gives it. `$` runs a shell line on an empty screen. `open` starts the TUI and goes to a command.
-  `type` types a text, `press` one key: Enter, Escape, Up, Down, PageUp,
+  `type` types a text, `secret` types a secret and fails if echo is on or any character of it appears on screen, `press` one key: Enter, Escape, Up, Down, PageUp,
   PageDown, Backspace, Ctrl+C. `see` waits for a
   text that was not there before the keys; more than one space, and the frames, do not count. Before the
   next `$`, `open` or `state`, and at the end, the player waits until the command has ended.
@@ -306,11 +306,14 @@ package does not build. `QITS_GOLDEN_UPDATE=true go test ./internal/nodes/pact` 
   for the clipboard. The lease's spec gives the image, the environment, the user and the limits; mounts, port
   and network are in `internal/adhoc/workspace.go` alone.
 - **The files of an ad-hoc workspace** (`internal/adhoc/mirror.go`, qits-5400) are hard links to the git mirror of the
-  machine, in `/srv/qits/workspaces/<id>`. The volume `qits-adhoc-<id>-files` only names that directory; one made before
-  is a volume of Docker's own, and keeps working. A container fills and deletes the directory, with `workspacefill` of
-  qits-integrations-golib and with `eraseScript`. qits never opens `/srv` itself: with Docker Desktop it is not on the
-  person's file system. qits deletes the files only when its own removal took the last agent, or when qits-workspaces says that
-  the leader removed the workspace (`removed.go`, qits-5784): never for an ended lease, a missing agent or an error. A directory that is gone is never filled anew without `restore --refill`. No mirror, no workspace.
+  machine, in `/srv/qits/workspaces/<key>` where `<key>` is `<id>-<platform hash>` (older workspaces keep `<id>`). The
+  volume `qits-adhoc-<key>-files` only names that directory; one made before is a volume of Docker's own, and keeps
+  working. A container fills and deletes the directory, with `workspacefill` of qits-integrations-golib and with
+  `eraseScript`. qits never opens `/srv` itself: with Docker Desktop it is not on the person's file system. qits
+  deletes the files only when its own removal took the last agent of this platform's workspace, or when qits-workspaces
+  says that the leader removed the workspace (`removed.go`, qits-5784, qits-5807): never for an ended lease, a missing
+  agent, another platform's workspace or an error. A directory that is gone is never filled anew without
+  `restore --refill`. No mirror, no workspace.
 - **Only Claude Code renews Claude's login.** qits reads `~/.claude/.credentials.json` and never writes it.
   When its end is near, qits runs `claude auth status --text`, which renews in the last five minutes and asks
   no model (tried with 2.1.337 and 2.1.356; Claude's documentation does not say it).

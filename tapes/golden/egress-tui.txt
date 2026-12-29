@@ -24,8 +24,9 @@
    ┌ egress ───────────────────────────────────────────────────────────────────────────────────────────────────┐
 >  │   forward             ▸ Listen on a local address and carry every connection to qits-egress's proxy, at i │
    │   grants                The outbound routes a repository has declared it needs, in its own .config/qits/e │
+   │   secrets               Inspect and replace stored secrets of qits-egress-goservice.                      │
    │                                                                                                           │
-  (7 more rows like this)
+  (6 more rows like this)
 .  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                                  │
    └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
    $ qits egress

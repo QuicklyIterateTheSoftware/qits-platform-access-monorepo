@@ -368,7 +368,7 @@ func TestTheTerminalFollowsTheNewDaemon(t *testing.T) {
 	typing := b.workspace(t, "ws-7", "lease-1").file(".typing")
 	eventually(t, "the replacement", func() bool { ages(typing); return b.replaced() == 1 })
 	eventually(t, "the resumed session", func() bool { return p.sees("ready-resumed-agent-adhoc-one") })
-	if box := b.docker.box("qits-adhoc-ws-7"); box == nil || box.body["Labels"].(map[string]any)[labelLease] != "lease-2" {
+	if box := b.docker.box(b.boxName("ws-7")); box == nil || box.body["Labels"].(map[string]any)[labelLease] != "lease-2" {
 		t.Fatal("the new container")
 	}
 	p.types("more")

@@ -39,9 +39,8 @@ func tokenHint(all *answer.Value, slug string) []string {
 		}.Encode()
 	}
 	return []string{"",
-		"The project's GitHub backup token is missing or was rejected. Create a fine-grained token, select All repositories, store it and redeploy qits-egress-goservice:",
+		"The project's GitHub backup token is missing or was rejected. Create a fine-grained token, choose All repositories, then test and store it:",
 		"  " + form,
-		"  qits deployments settings set --application qits-egress-goservice --environment dev --key QITS_EGRESS_SECRET_PROJECT_" +
-			strings.ToUpper(strings.ReplaceAll(clean(slug), "-", "_")) + "_GITHUB_BACKUP --secret",
+		"  qits egress secrets set GITHUB_BACKUP --project " + clean(slug),
 	}
 }

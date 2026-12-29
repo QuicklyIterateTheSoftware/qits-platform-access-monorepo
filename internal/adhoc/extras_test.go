@@ -14,7 +14,7 @@ func TestDockerOnlyWhenAskedFor(t *testing.T) {
 		t.Fatal(err)
 	}
 	body := func() string { raw, _ := json.Marshal(b.docker.box(w.name).body); return string(raw) }
-	note := func() string { return b.docker.file("qits-adhoc-ws-7-home", claudeFolder+"/CLAUDE.md") }
+	note := func() string { return b.docker.file(w.homeVolume(), claudeFolder+"/CLAUDE.md") }
 	if strings.Contains(body(), socket) || strings.Contains(body(), "GroupAdd") || strings.Contains(body(), "Devices") || note() != "" {
 		t.Error("Docker is there without --docker:", body())
 	}
@@ -40,10 +40,10 @@ func TestDockerOnlyWhenAskedFor(t *testing.T) {
 	if !strings.Contains(note(), "`chmod -R` on it as root changes the mirror's own files too") {
 		t.Error("nobody warns of the linked files", note())
 	}
-	if !strings.Contains(note(), "-v qits-adhoc-ws-7-files:/workspace") {
+	if !strings.Contains(note(), "-v "+w.filesVolume()+":/workspace") {
 		t.Errorf("the note is %q", note())
 	}
-	if script := b.docker.file("qits-adhoc-ws-7-home", claudeFolder+"/"+emulatorName); !strings.HasPrefix(script, "#!/bin/bash") || !strings.Contains(note(), emulatorName) {
+	if script := b.docker.file(w.homeVolume(), claudeFolder+"/"+emulatorName); !strings.HasPrefix(script, "#!/bin/bash") || !strings.Contains(note(), emulatorName) {
 		t.Error("nothing says how to start an emulator")
 	}
 	if !strings.Contains(b.errs.String(), "can use this machine's Docker") {
@@ -92,8 +92,8 @@ func TestAnotherNoteStays(t *testing.T) {
 	}
 	w.has.Kvm = true
 	name := claudeFolder + "/" + noteName
-	b.docker.do(func() { b.docker.volumes["qits-adhoc-ws-7-home"][name] = []byte("mine") })
-	if err := w.tellOfExtras(t.Context()); err != nil || b.docker.file("qits-adhoc-ws-7-home", name) != "mine" {
-		t.Error(err, b.docker.file("qits-adhoc-ws-7-home", name))
+	b.docker.do(func() { b.docker.volumes[w.homeVolume()][name] = []byte("mine") })
+	if err := w.tellOfExtras(t.Context()); err != nil || b.docker.file(w.homeVolume(), name) != "mine" {
+		t.Error(err, b.docker.file(w.homeVolume(), name))
 	}
 }

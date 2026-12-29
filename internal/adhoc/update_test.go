@@ -173,7 +173,7 @@ func (b *bench) stopsOnceSeen(p *person) {
 
 func (b *bench) runsAnew(t *testing.T) {
 	t.Helper()
-	box := b.docker.box("qits-adhoc-ws-7")
+	box := b.docker.box(b.boxName("ws-7"))
 	if box == nil || !box.running || box.body["Labels"].(map[string]any)[labelLease] != "lease-2" {
 		t.Errorf("the container: %+v", box)
 	}
@@ -185,7 +185,7 @@ func (b *bench) runsAnew(t *testing.T) {
 	n := 0
 	b.docker.do(func() {
 		for _, call := range b.docker.asked {
-			if call == "POST /containers/qits-adhoc-ws-7/start" {
+			if call == "POST /containers/"+b.boxName("ws-7")+"/start" {
 				n++
 			}
 		}
@@ -202,7 +202,7 @@ func TestAnUpdateWhileTheAgentsWork(t *testing.T) {
 	p.types("\r")
 	eventually(t, "the question", func() bool { return p.sees("Working now:") && p.sees("adhoc-one") && p.sees("Esc keep it") })
 	p.shuts(t, "Esc keep it")
-	if n := b.asked(); n != 0 || b.docker.box("qits-adhoc-ws-7") == nil {
+	if n := b.asked(); n != 0 || b.docker.box(b.boxName("ws-7")) == nil {
 		t.Fatal("Esc updates")
 	}
 	b.stopsOnceSeen(p)
@@ -251,7 +251,7 @@ func TestAnUpdateThatDoesNotBegin(t *testing.T) {
 			w := b.workspace(t, "ws-7", "lease-1")
 			eventually(t, "the mark goes", func() bool { return !w.updating() })
 			b.some(t, 5)
-			if box := b.docker.box("qits-adhoc-ws-7"); box == nil || !box.running || b.cloud.state("lease-1") != stateRunning || w.about().Ended != "" {
+			if box := b.docker.box(b.boxName("ws-7")); box == nil || !box.running || b.cloud.state("lease-1") != stateRunning || w.about().Ended != "" {
 				t.Errorf("%+v %s %+v", box, b.cloud.state("lease-1"), w.about())
 			}
 			p.types("\x1d")

@@ -140,9 +140,9 @@ func (a *agent) reply(ctx context.Context, t token) {
 		if stop {
 			out.again, out.err = c.l.all.stop(ctx, q.of.ID, q.of.Command)
 		} else if out.last, out.err = c.l.all.remove(ctx, q.of.ID, q.lost); out.err == nil && out.last {
-			c.reaches(e, clearing) // Docker may not answer the next question
-			c.clears(e, q.w.byHand(ctx))
-			out.err = q.w.clear(ctx)
+			c.clears(e, q.w.name, q.w.dir(), "") // Docker may not answer the next question
+			c.clears(e, q.w.name, q.w.dir(), q.w.byHand(ctx))
+			_, out.err = q.w.clearOwned(ctx)
 		}
 		if !stop && out.err == nil && q.last && !out.last {
 			c.reaches(e, looking)

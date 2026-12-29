@@ -159,7 +159,7 @@ func TestALateStopDoesNotEndTheNextRun(t *testing.T) {
 					b.lacks(t, nil, "fail", "not known")
 					if !nameless {
 						b.lacks(t, nil, "adhoc-two is stopped", "the last agent")
-						if b.docker.box("qits-adhoc-ws-7") == nil {
+						if b.docker.box(b.boxName("ws-7")) == nil {
 							t.Error("the container is stopped")
 						}
 					}
@@ -366,7 +366,7 @@ func TestTheWindowClosesRightAfterTheEnd(t *testing.T) {
 			if err := result(t, over); gone != (err != nil && strings.Contains(err.Error(), "Cannot give this terminal back")) {
 				t.Error(err)
 			}
-			if _, runs := b.there("agent-two"); runs || b.docker.box("qits-adhoc-ws-7") != nil {
+			if _, runs := b.there("agent-two"); runs || b.docker.box(b.boxName("ws-7")) != nil {
 				t.Error("it is not stopped:", runs)
 			}
 		})
@@ -395,7 +395,7 @@ func TestALockThatIsHeldWhenQitsCloses(t *testing.T) {
 		p.types("Q")
 		err := result(t, done)
 		b.contains(t, err, "adhoc-two is stopped, but maybe not the container of workspace ws-7")
-		if err == nil || b.docker.box("qits-adhoc-ws-7") == nil {
+		if err == nil || b.docker.box(b.boxName("ws-7")) == nil {
 			t.Error("the container is stopped", err)
 		}
 	})
@@ -425,11 +425,11 @@ func TestALockThatIsHeldWhenQitsCloses(t *testing.T) {
 		if err := result(t, done); err != nil {
 			t.Error(err)
 		}
-		want := "still has something of its workspace: the container qits-adhoc-ws-7, the volumes qits-adhoc-ws-7-files and qits-adhoc-ws-7-home, and the directory /srv/qits/workspaces/ws-7. When the container is gone, this deletes the directory: docker run --rm "
+		want := "still has something of its workspace: the container " + c.w.name + ", the volumes " + c.w.filesVolume() + " and " + c.w.homeVolume() + ", and the directory " + c.w.dir() + ". When the container is gone, this deletes the directory: docker run --rm "
 		if said := strings.Join(p.bad, "\n"); !strings.Contains(said, want) {
 			t.Errorf("%q is not in: %s", want, said)
 		}
-		if b.docker.box("qits-adhoc-ws-7") == nil {
+		if b.docker.box(b.boxName("ws-7")) == nil {
 			t.Error("the container is stopped")
 		}
 	})
@@ -453,7 +453,8 @@ func TestTheLastAgentWasDeletedElsewhere(t *testing.T) {
 	if err := result(t, done); err != nil { // nobody is left to show
 		t.Error(err)
 	}
-	b.contains(t, nil, "this machine still has its files. This deletes them: docker volume rm qits-adhoc-ws-7-files qits-adhoc-ws-7-home && docker run --rm ")
+	name := b.boxName("ws-7")
+	b.contains(t, nil, "this machine still has its files. This deletes them: docker volume rm "+name+"-files "+name+"-home && docker run --rm ")
 }
 
 // Docker does not answer while qits looks whether the harness goes on. That is
@@ -512,7 +513,7 @@ func TestAStopWhileTheWorkspaceStartsAnew(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	b.docker.do(func() { delete(b.docker.boxes, "qits-adhoc-ws-7") })
+	b.docker.do(func() { delete(b.docker.boxes, b.boxName("ws-7")) })
 	b.inside.mu.Lock()
 	for _, s := range b.inside.open {
 		_ = s.CloseNow()

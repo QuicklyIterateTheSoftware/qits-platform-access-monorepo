@@ -4,13 +4,14 @@ import "qits.wohlben.eu/qits-platform-access-monorepo/internal/index"
 
 var settingsSetText = index.Command{
 	Command: "deployments settings set",
-	Summary: "Store one setting of an application in an environment. The value is read on stdin, never from a flag, so it stays out of the shell's history; one trailing line break is taken off.",
+	Summary: "Store one setting of an application in an environment. The value is read from a terminal prompt or piped stdin, never from a flag, so it stays out of the shell's history; one trailing line break is taken off.",
 	Notes: []string{
 		"--secret stores it as a secret: no answer sends its value back again. It prints the stored row with the value shown as ********, whether secret or not: the command never repeats what it was given.",
-		"A terminal on stdin, or nothing on it, is refused with exit 2 and nothing is sent.",
+		"When stdin is a terminal, qits prompts for the value on stderr — without echoing keystrokes when --secret is set. Pipe stdin to supply a value without a prompt. Empty input exits 2 and sends nothing.",
 		"The new value reaches the application on its next deployment: `qits deployments settings preview` shows what that would change.",
 	},
 	Examples: []string{
+		"qits deployments settings set --application qits-ci --environment dev --key API_TOKEN --secret",
 		"echo 'https://hooks.example.org' | qits deployments settings set --application qits-ci --environment dev --key WEBHOOK_URL",
 		"qits deployments settings set --application qits-ci --environment dev --key API_TOKEN --secret < token.txt",
 	},

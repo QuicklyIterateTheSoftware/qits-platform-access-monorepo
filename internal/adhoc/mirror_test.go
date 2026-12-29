@@ -75,7 +75,7 @@ func TestANewWorkspaceIsLinkedFromTheMirror(t *testing.T) {
 	if err := w.up(t.Context(), b.call, 0); err != nil {
 		t.Fatal(err)
 	}
-	const files = "/srv/qits/workspaces/ws-7"
+	files := w.dir()
 	if inode(t, b.host(files+"/base/qits/.git/objects/pack/*.pack")) != inode(t, b.host("/srv/qits/mirror/githost/p1/qits-qits.git/objects/pack/*.pack")) {
 		t.Error("the pack is a copy")
 	}
@@ -84,8 +84,11 @@ func TestANewWorkspaceIsLinkedFromTheMirror(t *testing.T) {
 	}
 	// It has its own directory of the machine, and nothing beside it.
 	raw, _ := json.Marshal(b.docker.box(w.name).body["HostConfig"].(map[string]any)["Mounts"])
-	if string(raw) != `[{"Source":"qits-adhoc-ws-7-files","Target":"/workspace","Type":"volume"},{"Source":"qits-adhoc-ws-7-home","Target":"/claude-home","Type":"volume"}]` || b.docker.named[w.filesVolume()] != files {
+	if string(raw) != `[{"Source":"`+w.filesVolume()+`","Target":"/workspace","Type":"volume"},{"Source":"`+w.homeVolume()+`","Target":"/claude-home","Type":"volume"}]` || b.docker.named[w.filesVolume()] != files {
 		t.Error(string(raw), b.docker.named)
+	}
+	if b.docker.volLabels[w.filesVolume()][labelPlatform] != w.platform || b.docker.volLabels[w.filesVolume()][labelWorkspace] != "ws-7" {
+		t.Error("volume labels:", b.docker.volLabels[w.filesVolume()])
 	}
 
 	// A new start needs no mirror, and keeps the work.
@@ -111,8 +114,8 @@ func TestANewWorkspaceIsLinkedFromTheMirror(t *testing.T) {
 	if here, err := again.here(t.Context()); !here || err != nil {
 		t.Error(here, err)
 	}
-	if err := again.clear(t.Context()); err != nil {
-		t.Fatal(err)
+	if cleared, err := again.clearOwned(t.Context()); !cleared || err != nil {
+		t.Fatal(cleared, err)
 	}
 	if b.has(files) || len(b.docker.volumes) != 0 || !b.has("/srv/qits/workspaces/ws-70") || !b.has("/srv/qits/mirror/githost/p1/a.git/HEAD") {
 		t.Error("only the files of the workspace go, and all of them")
@@ -126,23 +129,24 @@ func TestOnlyTheDirectoryOfTheWorkspaceGoes(t *testing.T) {
 	if err := w.up(t.Context(), b.call, 0); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.Symlink(b.host("/srv/qits/mirror"), b.host("/srv/qits/workspaces/ws-7/base/way-out")); err != nil {
+	files := w.dir()
+	if err := os.Symlink(b.host("/srv/qits/mirror"), b.host(files+"/base/way-out")); err != nil {
 		t.Fatal(err)
 	}
 	b.docker.do(func() { b.docker.refuse["DELETE /volumes/"] = "volume is in use" })
-	if err := w.clear(t.Context()); err == nil || !b.has("/srv/qits/workspaces/ws-7/base") {
+	if _, err := w.clearOwned(t.Context()); err == nil || !b.has(files+"/base") {
 		t.Error("another container still uses the files", err)
 	}
 	b.docker.do(func() { clear(b.docker.refuse) })
-	b.docker.do(func() { b.docker.refuse["POST /containers/qits-adhoc-ws-7-erase/wait"] = "no" })
-	if err := w.clear(t.Context()); err == nil || !strings.Contains(err.Error(), "Cannot delete /srv/qits/workspaces/ws-7,") || w.about().Filler == "" {
+	b.docker.do(func() { b.docker.refuse["POST /containers/"+w.name+"-erase/wait"] = "no" })
+	if _, err := w.clearOwned(t.Context()); err == nil || !strings.Contains(err.Error(), "Cannot delete "+files+",") || w.about().Filler == "" {
 		t.Error(err)
 	}
 	b.docker.do(func() { clear(b.docker.refuse) })
-	if err := w.clear(t.Context()); err != nil {
+	if _, err := w.clearOwned(t.Context()); err != nil {
 		t.Error("a second try after half of it:", err)
 	}
-	if !b.has("/srv/qits/mirror/githost/p1/qits-qits.git/HEAD") || b.has("/srv/qits/workspaces/ws-7") {
+	if !b.has("/srv/qits/mirror/githost/p1/qits-qits.git/HEAD") || b.has(files) {
 		t.Error("a link led out of the workspace")
 	}
 	// Whatever name it gets, it only takes away the one that is empty.
@@ -169,14 +173,14 @@ func TestRemovingAsksForAWorkspaceInADirectoryToo(t *testing.T) {
 		t.Fatal(err)
 	}
 	b.line(map[string]any{"agent": "one"})
-	if err := removeAgent(t.Context(), b.call); err == nil || !strings.Contains(err.Error(), "2 commits are not pushed") || !b.has("/srv/qits/workspaces/ws-7/base") {
+	if err := removeAgent(t.Context(), b.call); err == nil || !strings.Contains(err.Error(), "2 commits are not pushed") || !b.has(w.dir()+"/base") {
 		t.Fatal(err)
 	}
 	// Neither the image nor the mirror is on the machine any more.
 	w.away(t.Context())
 	b.docker.do(func() { delete(b.docker.boxes, mirrorBox); clear(b.docker.images) })
 	b.line(map[string]any{"agent": "one", "force": true})
-	if err := removeAgent(t.Context(), b.call); err != nil || b.has("/srv/qits/workspaces/ws-7") || len(b.docker.pulls) != 1 {
+	if err := removeAgent(t.Context(), b.call); err != nil || b.has(w.dir()) || len(b.docker.pulls) != 1 {
 		t.Error(err, b.docker.pulls)
 	}
 }
@@ -203,7 +207,7 @@ func TestNoMirrorNoWorkspace(t *testing.T) {
 			if err := start(t.Context(), b.call); err == nil || !strings.Contains(err.Error(), c.want) || !strings.Contains(err.Error(), "`qits agents open`") {
 				t.Error(err)
 			}
-			if has(b.cloud.calls, "POST") || len(b.docker.volumes) != 0 || b.has("/srv/qits/workspaces/ws-7") {
+			if has(b.cloud.calls, "POST") || len(b.docker.volumes) != 0 || b.has("/srv/qits/workspaces/"+b.wsKey("ws-7")) {
 				t.Error("something was made:", b.cloud.calls, b.docker.volumes)
 			}
 			// The same for a workspace that the platform has and that never ran.
@@ -234,7 +238,7 @@ func TestAWorkspaceOfBeforeKeepsItsVolume(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if err := w.clear(t.Context()); err != nil || len(b.docker.volumes) != 0 || len(b.docker.helped) != 0 || b.has("/srv/qits/workspaces/ws-7") {
+	if _, err := w.clearOwned(t.Context()); err != nil || len(b.docker.volumes) != 0 || len(b.docker.helped) != 0 || b.has(w.dir()) {
 		t.Error(err, b.docker.volumes, b.docker.helped)
 	}
 }
@@ -248,19 +252,19 @@ func TestAFillingWhoseQitsWasKilled(t *testing.T) {
 	if err := w.keepFiller(testImage, false); err != nil {
 		t.Fatal(err)
 	}
-	for _, name := range []string{"ws-7", ".ws-7.part", ".ws-8.part"} {
+	for _, name := range []string{w.key, "." + w.key + ".part", ".ws-8.part"} {
 		if err := os.MkdirAll(b.host("/srv/qits/workspaces/"+name+"/base"), 0o700); err != nil {
 			t.Fatal(err)
 		}
 	}
 	b.docker.do(func() { b.docker.boxes[w.name+"-fill"] = &box{running: true, body: map[string]any{}} })
-	if err := w.clear(t.Context()); err != nil {
+	if _, err := w.clearOwned(t.Context()); err != nil {
 		t.Fatal(err)
 	}
 	if b.docker.box(w.name+"-fill") != nil {
 		t.Error("the filling goes on")
 	}
-	if b.has("/srv/qits/workspaces/ws-7") || b.has("/srv/qits/workspaces/.ws-7.part") || !b.has("/srv/qits/workspaces/.ws-8.part") {
+	if b.has(w.dir()) || b.has("/srv/qits/workspaces/."+w.key+".part") || !b.has("/srv/qits/workspaces/.ws-8.part") {
 		t.Error("its own files go, and no other")
 	}
 }
@@ -268,20 +272,20 @@ func TestAFillingWhoseQitsWasKilled(t *testing.T) {
 // A directory that is there for a new workspace is nobody's that qits knows. It
 // is not taken over, and not deleted with the workspace that did not start.
 func TestADirectoryThatQitsDoesNotKnow(t *testing.T) {
-	const work = "/srv/qits/workspaces/ws-7/base/qits/work"
 	b := newBench(t, nobody)
 	b.moved(t)
+	w := b.workspace(t, "ws-7", "l1")
+	work := w.dir() + "/base/qits/work"
 	if err := os.MkdirAll(b.host(work), 0o700); err != nil {
 		t.Fatal(err)
 	}
-	w := b.workspace(t, "ws-7", "l1")
 	for _, lease := range []string{"l1", "l2"} {
 		err := b.workspace(t, "ws-7", lease).up(t.Context(), b.call, 0)
-		if err == nil || !strings.Contains(err.Error(), "/srv/qits/workspaces/ws-7 is there already") || !strings.Contains(err.Error(), testImage+" -rf /w/ws-7 ") {
+		if err == nil || !strings.Contains(err.Error(), w.dir()+" is there already") || !strings.Contains(err.Error(), testImage+" -rf /w/"+w.key+" ") {
 			t.Error(err)
 		}
 	}
-	if err := w.clear(t.Context()); err != nil || !b.has(work) || b.docker.box(w.name) != nil || len(b.docker.volumes) != 0 {
+	if _, err := w.clearOwned(t.Context()); err != nil || !b.has(work) || b.docker.box(w.name) != nil || len(b.docker.volumes) != 0 {
 		t.Error("it is not qits' to delete", err)
 	}
 }
@@ -294,10 +298,10 @@ func TestAnInterruptedFillingIsDoneAgain(t *testing.T) {
 	if err := w.keepFiller(testImage, false); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.MkdirAll(b.host("/srv/qits/workspaces/.ws-7.part/base/qits"), 0o700); err != nil {
+	if err := os.MkdirAll(b.host("/srv/qits/workspaces/."+w.key+".part/base/qits"), 0o700); err != nil {
 		t.Fatal(err)
 	}
-	if err := w.up(t.Context(), b.call, 0); err != nil || !b.has("/srv/qits/workspaces/ws-7/base/qits/.git") || b.has("/srv/qits/workspaces/.ws-7.part") {
+	if err := w.up(t.Context(), b.call, 0); err != nil || !b.has(w.dir()+"/base/qits/.git") || b.has("/srv/qits/workspaces/."+w.key+".part") {
 		t.Error(err)
 	}
 }
@@ -318,7 +322,8 @@ func TestTwoWorkspacesAtOnce(t *testing.T) {
 		}
 	}
 	for _, id := range []string{"ws-7", "ws-8"} {
-		if !b.has("/srv/qits/workspaces/"+id+"/base/qits/components/a/.git") || b.docker.named["qits-adhoc-"+id+"-files"] != "/srv/qits/workspaces/"+id {
+		key := b.wsKey(id)
+		if !b.has("/srv/qits/workspaces/"+key+"/base/qits/components/a/.git") || b.docker.named["qits-adhoc-"+key+"-files"] != "/srv/qits/workspaces/"+key {
 			t.Error(id, "is not whole")
 		}
 	}
@@ -335,8 +340,8 @@ func TestADirectoryLeftBehind(t *testing.T) {
 	}
 	l := &local{call: b.call, engine: w.engine, all: service{b.call.Platform}}
 	err := l.leftBehind(t.Context(), w)
-	if err == nil || !strings.Contains(err.Error(), "docker volume rm qits-adhoc-ws-7-files qits-adhoc-ws-7-home && docker run --rm --user 0 ") ||
-		!strings.Contains(err.Error(), "volume-opt=device=/srv/qits/workspaces "+testImage+" -rf /w/ws-7 /w/.ws-7.part") {
+	if err == nil || !strings.Contains(err.Error(), "docker volume rm "+w.filesVolume()+" "+w.homeVolume()+" && docker run --rm --user 0 ") ||
+		!strings.Contains(err.Error(), "volume-opt=device=/srv/qits/workspaces "+testImage+" -rf /w/"+w.key+" /w/."+w.key+".part") {
 		t.Error(err)
 	}
 }
@@ -377,12 +382,12 @@ func TestASubmoduleThatTheMirrorLacks(t *testing.T) {
 
 // The directory went, for example with the virtual machine of Docker Desktop.
 func TestFilesThatAreGone(t *testing.T) {
-	const files = "/srv/qits/workspaces/ws-7"
 	for name, volumeToo := range map[string]bool{"the directory": false, "its volume too": true} {
 		t.Run(name, func(t *testing.T) {
 			b := newBench(t, nobody)
 			b.moved(t)
 			w := b.workspace(t, "ws-7", "l1")
+			files := w.dir()
 			if err := w.up(t.Context(), b.call, 0); err != nil {
 				t.Fatal(err)
 			}
@@ -421,7 +426,7 @@ func TestFilesThatAreGone(t *testing.T) {
 			if err := os.RemoveAll(b.host(files)); err != nil {
 				t.Fatal(err)
 			}
-			if err := last.clear(t.Context()); err != nil || len(b.docker.volumes) != 0 {
+			if _, err := last.clearOwned(t.Context()); err != nil || len(b.docker.volumes) != 0 {
 				t.Error("it cannot be removed", err)
 			}
 		})
@@ -442,7 +447,7 @@ func TestOnlyTheVolumeIsGone(t *testing.T) {
 		delete(b.docker.named, w.filesVolume())
 		delete(b.docker.boxes, mirrorBox)
 	})
-	if err := b.workspace(t, "ws-7", "l2").up(t.Context(), b.call, 0); err != nil || b.docker.named[w.filesVolume()] != "/srv/qits/workspaces/ws-7" {
+	if err := b.workspace(t, "ws-7", "l2").up(t.Context(), b.call, 0); err != nil || b.docker.named[w.filesVolume()] != w.dir() {
 		t.Error(err, b.docker.named)
 	}
 }
@@ -463,7 +468,7 @@ func TestRestoreWithNewFiles(t *testing.T) {
 	if err := w.keep(kept{Filled: true}); err != nil {
 		t.Fatal(err)
 	}
-	if _, _, err := l.place(t.Context(), placed{ID: "a", Workspace: "ws-7", Lease: "l1"}); err != nil || !b.has("/srv/qits/workspaces/ws-7/base") {
+	if _, _, err := l.place(t.Context(), placed{ID: "a", Workspace: "ws-7", Lease: "l1"}, false); err != nil || !b.has(w.dir()+"/base") {
 		t.Error(err)
 	}
 }
