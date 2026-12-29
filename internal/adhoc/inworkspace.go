@@ -157,6 +157,9 @@ func (l *local) known(ctx context.Context, id string) (string, error) {
 	if err != nil {
 		return "", failure.Usagef("'%s' is no workspace: it looks like ws-18.", safetext.Line(id))
 	}
+	if err := w.checkLegacyAmbiguous(ctx, ""); err != nil {
+		return "", err
+	}
 	if here, err := w.here(ctx); err != nil {
 		return "", err
 	} else if !here {
@@ -204,6 +207,9 @@ func (l *local) restore(ctx context.Context, at placed) error {
 	}
 	w, err := l.workspace(at)
 	if err != nil {
+		return err
+	}
+	if err := w.checkLegacyAmbiguous(ctx, ""); err != nil {
 		return err
 	}
 	here, err := w.here(ctx)

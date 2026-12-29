@@ -199,6 +199,9 @@ func (w *workspace) prepareFiles(ctx context.Context, call *handwritten.Call, s 
 	failed := func(what any) error {
 		return failure.Failedf("Cannot prepare the files of workspace %s: %v", w.id, what)
 	}
+	if err := w.checkLegacyAmbiguous(ctx, s.image); err != nil {
+		return err
+	}
 	refill := w.refill
 	w.refill = false // a later start asks again
 	there, path, labels, err := w.engine.volume(ctx, w.filesVolume())

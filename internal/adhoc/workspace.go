@@ -58,14 +58,15 @@ var (
 
 // workspace is an ad-hoc workspace of this machine.
 type workspace struct {
-	engine   *engine
-	lease    lease
-	env      platform.Env
-	folder   string // of the files about all workspaces
-	id       string // the platform's label, such as ws-7
-	key      string // the local key: <id>-<platform hash>, or <id> for older workspaces
-	platform string // canonical workspaces base URL of the owning platform
-	name     string // of the container
+	engine          *engine
+	lease           lease
+	env             platform.Env
+	folder          string // of the files about all workspaces
+	id              string // the platform's label, such as ws-7
+	key             string // the local key: <id>-<platform hash>, or <id> for older workspaces
+	platform        string // canonical workspaces base URL of the owning platform
+	name            string // of the container
+	legacyAmbiguous bool   // <id>.json exists without platform or matching registry filler
 
 	uid, gid int
 	daemon   daemon
@@ -143,27 +144,52 @@ func registryHost(p *platform.Platform) string {
 	return strings.ToLower(at.Host)
 }
 
-func fromRegistry(image, regHost string) bool {
-	if image == "" || regHost == "" {
-		return false
+func imageHost(image string) string {
+	host, rest, ok := strings.Cut(image, "/")
+	if !ok || rest == "" {
+		return ""
 	}
-	host, _, _ := strings.Cut(image, "/")
-	return strings.EqualFold(host, regHost)
+	return strings.ToLower(host)
 }
 
-// legacyMatches says whether an existing <id>.json record belongs to this
-// platform and should be used under its legacy key rather than a scoped one.
-func legacyMatches(leg kept, plat, regHost, leaseID string) bool {
+func fromRegistry(image, regHost string) bool {
+	host := imageHost(image)
+	return host != "" && regHost != "" && host == regHost
+}
+
+type legacyOwner int
+
+const (
+	legacyOther legacyOwner = iota
+	legacyOurs
+	legacyUnknown
+)
+
+// legacyOwnership classifies an existing <id>.json record that predates
+// platform-scoped keys:
+//   - legacyOurs: belongs to this platform (matching Platform, matching
+//     registry Filler regardless of Lease/Ended, or matching active Lease).
+//   - legacyOther: belongs to another platform (different Platform, or Filler
+//     from a different registry).
+//   - legacyUnknown: no Platform, Filler does not identify a registry (or this
+//     platform has no registry URL), and Lease does not match leaseID.
+func legacyOwnership(leg kept, plat, regHost, leaseID string) legacyOwner {
 	if leg.Platform != "" {
-		return leg.Platform == plat
+		if leg.Platform == plat {
+			return legacyOurs
+		}
+		return legacyOther
 	}
-	if leg.Filler != "" && regHost != "" && !fromRegistry(leg.Filler, regHost) {
-		return false
+	if host := imageHost(leg.Filler); host != "" && regHost != "" {
+		if host == regHost {
+			return legacyOurs
+		}
+		return legacyOther
 	}
 	if leaseID != "" && leg.Lease == leaseID {
-		return true
+		return legacyOurs
 	}
-	return leaseID == "" || leg.Ended != ""
+	return legacyUnknown
 }
 
 func workspaceOf(p *platform.Platform, e *engine, s store, id, leaseID string) (*workspace, error) {
@@ -176,15 +202,27 @@ func workspaceOf(p *platform.Platform, e *engine, s store, id, leaseID string) (
 	}
 	folder := filepath.Join(string(s), "workspaces")
 	key := scopedKey(id, plat)
+	ambiguous := false
 	if _, err := os.Stat(filepath.Join(folder, key+".json")); err != nil {
 		if raw, err := os.ReadFile(filepath.Join(folder, id+".json")); err == nil {
 			var leg kept
-			if json.Unmarshal(raw, &leg) == nil && legacyMatches(leg, plat, registryHost(p), leaseID) {
-				key = id
+			if json.Unmarshal(raw, &leg) == nil {
+				switch legacyOwnership(leg, plat, registryHost(p), leaseID) {
+				case legacyOurs:
+					key = id
+				case legacyUnknown:
+					ambiguous = true
+				}
+			} else {
+				ambiguous = true
 			}
 		}
 	}
-	return newWorkspace(p, e, s, id, leaseID, key, plat)
+	w, err := newWorkspace(p, e, s, id, leaseID, key, plat)
+	if err == nil {
+		w.legacyAmbiguous = ambiguous
+	}
+	return w, err
 }
 
 // workspaceScoped always uses the platform-scoped local key, for a brand-new
@@ -259,6 +297,19 @@ func (w *workspace) about() (a kept) {
 	raw, _ := os.ReadFile(w.file(".json"))
 	_ = json.Unmarshal(raw, &a)
 	return a
+}
+
+// readAbout reads and parses the workspace's local record. ok is false when the
+// file is missing, unreadable, or damaged JSON.
+func (w *workspace) readAbout() (a kept, exists, ok bool) {
+	raw, err := os.ReadFile(w.file(".json"))
+	if err != nil {
+		return kept{}, !errors.Is(err, fs.ErrNotExist), false
+	}
+	if json.Unmarshal(raw, &a) != nil {
+		return kept{}, true, false
+	}
+	return a, true, true
 }
 
 func (w *workspace) keep(a kept) error {
@@ -358,12 +409,78 @@ func (w *workspace) here(ctx context.Context) (bool, error) {
 	return there, nil
 }
 
+// checkLegacyAmbiguous refuses to silently proceed with a new scoped workspace
+// when an older <id>.json record exists whose owning platform cannot be told
+// and old files are still on this machine.
+func (w *workspace) checkLegacyAmbiguous(ctx context.Context, image string) error {
+	if !w.legacyAmbiguous {
+		return nil
+	}
+	if found, err := w.engine.inspect(ctx, prefix+w.id); err == nil && w.otherContainer(found) {
+		return nil
+	}
+	legacyState := filepath.Join(w.folder, w.id+".json")
+	legacyVol := prefix + w.id + "-files"
+	there, path, labels, err := w.engine.volume(ctx, legacyVol)
+	if err != nil {
+		return failure.Failedf("Cannot look for the files of workspace %s: %v", w.id, err)
+	}
+	if there && w.otherVolume(labels) {
+		return nil
+	}
+	if there {
+		if path != "" {
+			return failure.Failedf("Workspace %s has an older record (%s) and files in %s, and qits cannot tell which platform they belong to. Nothing was started, so nothing is filled in its place.", w.id, legacyState, path)
+		}
+		return failure.Failedf("Workspace %s has an older record (%s) and a Docker volume %s, and qits cannot tell which platform they belong to. Nothing was started, so nothing is filled in its place.", w.id, legacyState, legacyVol)
+	}
+	var leg kept
+	if raw, err := os.ReadFile(legacyState); err == nil {
+		_ = json.Unmarshal(raw, &leg)
+	}
+	legacyDir := workspacefill.Directory(w.id)
+	probeImage := image
+	if probeImage == "" && leg.Filler != "" {
+		if has, err := w.engine.hasImage(ctx, leg.Filler); err == nil && has {
+			probeImage = leg.Filler
+		}
+	}
+	if probeImage == "" {
+		if mirror, err := w.engine.mirrorImage(ctx); err == nil && mirror != "" {
+			probeImage = mirror
+		}
+	}
+	if probeImage != "" {
+		_, _, err := w.engine.asRoot(ctx, helperLimit, w.name+"-look", probeImage, []any{directory("", legacyDir, "/files", true)}, "true")
+		switch {
+		case err == nil:
+			return failure.Failedf("Workspace %s has an older record (%s) and files in %s, and qits cannot tell which platform they belong to. Nothing was started, so nothing is filled in its place.", w.id, legacyState, legacyDir)
+		case !errors.Is(err, errNoDirectory):
+			return failure.Failedf("Cannot look for the files of workspace %s: %v", w.id, err)
+		default:
+			return nil
+		}
+	}
+	if leg.Filled {
+		return failure.Failedf("Workspace %s has an older record (%s) and files in %s, and qits cannot tell which platform they belong to. Nothing was started, so nothing is filled in its place.", w.id, legacyState, legacyDir)
+	}
+	return nil
+}
+
 // clearOwned removes all that this machine has of a workspace that this
 // platform just deleted, when this machine's copy belongs to this platform.
 // It says whether this machine had anything of it to clear.
 func (w *workspace) clearOwned(ctx context.Context) (bool, error) {
 	if w.key != w.id {
-		return w.clearScoped(ctx)
+		cleared, err := w.clearScoped(ctx)
+		if cleared || err != nil || !w.legacyAmbiguous {
+			return cleared, err
+		}
+		leg := *w
+		leg.key = w.id
+		leg.name = prefix + w.id
+		leg.legacyAmbiguous = false
+		return leg.clearLegacy(ctx)
 	}
 	return w.clearLegacy(ctx)
 }
@@ -374,23 +491,32 @@ func (w *workspace) clearScoped(ctx context.Context) (bool, error) {
 		return false, failure.Failedf("Cannot lock workspace %s: %v", w.id, err)
 	}
 	defer lock.Release()
-	_, statErr := os.Stat(w.file(".json"))
-	hasRecord := statErr == nil
-	a := w.about()
-	if hasRecord && a.Platform != "" && a.Platform != w.platform {
-		return false, nil
+	a, exists, ok := w.readAbout()
+	if exists {
+		if !ok {
+			return false, nil
+		}
+		switch {
+		case a.Platform != "":
+			if a.Platform != w.platform || (a.Lease == "" && a.Filler == "") {
+				return false, nil
+			}
+		default:
+			if a.Lease == "" || w.lease.id == "" || a.Lease != w.lease.id {
+				return false, nil
+			}
+		}
+		return w.clearLocked(ctx)
 	}
 	there, _, labels, err := w.engine.volume(ctx, w.filesVolume())
 	if err != nil {
 		return false, failure.Failedf("Cannot look for the files of workspace %s: %v", w.id, err)
 	}
-	if there && w.otherVolume(labels) {
-		there = false
-	}
-	if !hasRecord && !there {
+	// Without a record, only delete a volume explicitly labeled for this platform.
+	if !there || labels[labelPlatform] != w.platform {
 		return false, nil
 	}
-	return true, w.clearLocked(ctx)
+	return w.clearLocked(ctx)
 }
 
 func (w *workspace) clearLegacy(ctx context.Context) (bool, error) {
@@ -398,24 +524,28 @@ func (w *workspace) clearLegacy(ctx context.Context) (bool, error) {
 	if err != nil {
 		return false, failure.Failedf("Cannot lock workspace %s: %v", w.id, err)
 	}
-	a := w.about()
+	a, exists, ok := w.readAbout()
+	if !exists || !ok || a.Lease == "" {
+		lock.Release()
+		return false, nil
+	}
 	switch {
 	case a.Platform != "":
 		if a.Platform != w.platform {
 			lock.Release()
 			return false, nil
 		}
-		err = w.clearLocked(ctx)
+		cleared, err := w.clearLocked(ctx)
 		lock.Release()
-		return true, err
+		return cleared, err
 	case w.lease.id != "" && a.Lease == w.lease.id:
-		err = w.clearLocked(ctx)
+		cleared, err := w.clearLocked(ctx)
 		lock.Release()
-		return true, err
+		return cleared, err
 	}
 	lease := a.Lease
 	lock.Release()
-	if lease == "" || removedOf(ctx, w.lease.p, w.lease.claimant, []string{lease})[lease] != w.id {
+	if removedOf(ctx, w.lease.p, w.lease.claimant, []string{lease})[lease] != w.id {
 		return false, nil
 	}
 	return w.clearOf(ctx, lease, 0)
@@ -440,48 +570,52 @@ func (w *workspace) clearOf(ctx context.Context, lease string, patience time.Dur
 		return false, failure.Failedf("Cannot lock workspace %s: %v", w.id, err)
 	}
 	defer lock.Release()
-	a := w.about()
-	if a.Lease != lease || a.Platform != "" && a.Platform != w.platform {
+	a, exists, ok := w.readAbout()
+	if !exists || !ok || a.Lease != lease || a.Platform != "" && a.Platform != w.platform {
 		return false, nil
 	}
-	return true, w.clearLocked(ctx)
+	return w.clearLocked(ctx)
 }
 
-func (w *workspace) clearLocked(ctx context.Context) error {
-	if found, err := w.engine.inspect(ctx, w.name); err == nil && w.otherContainer(found) {
-		return nil
+func (w *workspace) clearLocked(ctx context.Context) (bool, error) {
+	found, err := w.engine.inspect(ctx, w.name)
+	if err != nil {
+		return false, failure.Failedf("Cannot look for the container of workspace %s: %v", w.id, err)
+	}
+	if w.otherContainer(found) {
+		return false, nil
 	}
 	filler := w.about().Filler
 	_, path, filesLabels, err := w.engine.volume(ctx, w.filesVolume())
 	if err != nil {
-		return failure.Failedf("Cannot look for the files of workspace %s: %v", w.id, err)
+		return false, failure.Failedf("Cannot look for the files of workspace %s: %v", w.id, err)
 	}
 	if w.otherVolume(filesLabels) {
-		return nil
+		return false, nil
 	}
 	_, _, homeLabels, err := w.engine.volume(ctx, w.homeVolume())
 	if err != nil {
-		return failure.Failedf("Cannot look for the files of workspace %s: %v", w.id, err)
+		return false, failure.Failedf("Cannot look for the files of workspace %s: %v", w.id, err)
 	}
 	if w.otherVolume(homeLabels) {
-		return nil
+		return false, nil
 	}
 	w.away(ctx)
 	// The volumes first: Docker keeps one that another container still uses.
 	for _, volume := range []string{w.filesVolume(), w.homeVolume()} {
 		if err := w.engine.call(ctx, http.MethodDelete, "/volumes/"+volume, nil, nil); err != nil && !missing(err) {
-			return failure.Failedf("Cannot remove the volume %s: %v", volume, err)
+			return false, failure.Failedf("Cannot remove the volume %s: %v", volume, err)
 		}
 	}
 	if filler != "" || path != "" {
 		if err := w.erase(ctx, filler); err != nil {
-			return err
+			return false, err
 		}
 	}
 	if err := os.Remove(w.file(".json")); err != nil && !errors.Is(err, fs.ErrNotExist) {
-		return failure.Failedf("Cannot remove what is kept of workspace %s: %v", w.id, err)
+		return false, failure.Failedf("Cannot remove what is kept of workspace %s: %v", w.id, err)
 	}
-	return nil
+	return true, nil
 }
 
 // errAgain: the lease is over or ends. qits-workspaces gives a new one.
@@ -531,6 +665,9 @@ func (w *workspace) upLocked(ctx context.Context, call *handwritten.Call, memory
 		w.syncIfRunning(ctx)
 		return w.resize(ctx, call, memory, &spec{memory: found.HostConfig.Memory, swap: found.HostConfig.MemorySwap})
 	}
+	if err := w.checkLegacyAmbiguous(ctx, ""); err != nil {
+		return err
+	}
 	s, err := w.lease.claim(ctx)
 	switch codeOf(err) {
 	case codeEnding:
@@ -574,6 +711,9 @@ func (w *workspace) upLocked(ctx context.Context, call *handwritten.Call, memory
 	}
 	if err := w.launch(ctx, call, s); err != nil {
 		w.away(context.WithoutCancel(ctx))
+		if w.legacyAmbiguous && before.Lease == "" && !w.about().Filled && w.about().Filler == "" {
+			_ = os.Remove(w.file(".json"))
+		}
 		return w.failed(context.WithoutCancel(ctx), err)
 	}
 	return nil

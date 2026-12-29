@@ -108,7 +108,7 @@ func clearRemoved(ctx context.Context, call *handwritten.Call) {
 		if a.Platform != "" && a.Platform != plat {
 			continue
 		}
-		if a.Platform == "" && a.Filler != "" && regHost != "" && !fromRegistry(a.Filler, regHost) {
+		if a.Platform == "" && imageHost(a.Filler) != "" && regHost != "" && !fromRegistry(a.Filler, regHost) {
 			continue
 		}
 		id := cmp.Or(a.Workspace, stem)

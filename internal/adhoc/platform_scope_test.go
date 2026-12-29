@@ -581,9 +581,10 @@ func TestFailedCreationAndGuardsNeverDeleteOtherPlatform(t *testing.T) {
 		if box := a.docker.box(prefix + "ws-7"); box == nil || !box.running {
 			t.Fatal("away touched platform A's container")
 		}
-		// clearLocked does not stop/remove platform A's container, volumes or directory.
-		if err := wb.clearLocked(t.Context()); err != nil {
-			t.Fatal(err)
+		// clearLocked does not stop/remove platform A's container, volumes or directory,
+		// and reports cleared=false so callers do not claim local files were deleted.
+		if cleared, err := wb.clearLocked(t.Context()); err != nil || cleared {
+			t.Fatalf("clearLocked with foreign container: cleared=%v err=%v", cleared, err)
 		}
 		if box := a.docker.box(prefix + "ws-7"); box == nil || !box.running {
 			t.Fatal("clearLocked touched platform A's container")
@@ -606,8 +607,8 @@ func TestFailedCreationAndGuardsNeverDeleteOtherPlatform(t *testing.T) {
 
 		// Volume labeled for platform A is protected when container is absent.
 		a.docker.do(func() { delete(a.docker.boxes, prefix+"ws-7") })
-		if err := wb.clearLocked(t.Context()); err != nil {
-			t.Fatal(err)
+		if cleared, err := wb.clearLocked(t.Context()); err != nil || cleared {
+			t.Fatalf("clearLocked with foreign volume: cleared=%v err=%v", cleared, err)
 		}
 		a.docker.do(func() {
 			if a.docker.volumes[prefix+"ws-7-files"] == nil {
@@ -666,4 +667,476 @@ func TestFarewellClearOwnedLeavesOtherPlatformUntouched(t *testing.T) {
 	if a.docker.box(wa.name) == nil || !a.has(wa.dir()+"/base/qits") {
 		t.Fatal("wa touched")
 	}
+}
+
+// End-to-end restore tests for legacy records without Platform and with empty
+// Ended (reboot and errAgain): when Filler is from this platform's registry,
+// restore reuses the legacy ws-7 directory and fills nothing.
+func TestLegacyRestoreAfterRebootAndErrAgain(t *testing.T) {
+	t.Run("reboot with empty ended reuses legacy directory without filling", func(t *testing.T) {
+		a := newBench(t, echo)
+		a.moved(t)
+		statePath, dirPath := seedLegacy(t, a, "ws-7", "l1", testImage, "", false)
+		// Remove the git mirror so any accidental attempt to fill a new directory fails loudly.
+		a.docker.do(func() { delete(a.docker.boxes, mirrorBox) })
+
+		a.cloud.do(func() {
+			a.cloud.leases["l1"] = stateEnded
+			a.cloud.agents["id-1"] = &placed{ID: "id-1", Name: "one", Project: "qits", Workspace: "ws-7", Lease: "", Running: false, Session: "old-session"}
+		})
+
+		p := newPerson(t, a)
+		a.line(map[string]any{"agent": "one"})
+		done := make(chan error, 1)
+		go func() { done <- restore(t.Context(), a.call) }()
+		eventually(t, "restored legacy agent", func() bool { return p.sees("ready-command-id-1") })
+		a.docker.do(func() {
+			if box := a.docker.boxes[prefix+"ws-7"]; box == nil || !box.running {
+				t.Fatalf("expected running legacy container qits-adhoc-ws-7, got: %+v", box)
+			}
+			if box := a.docker.boxes[a.boxName("ws-7")]; box != nil {
+				t.Fatalf("unexpected scoped container created: %+v", box)
+			}
+		})
+		p.types("Q")
+		if err := result(t, done); err != nil {
+			t.Fatal(err)
+		}
+
+		// Legacy directory and work were reused; no scoped directory or fill container ran.
+		if !a.has(dirPath + "/base/qits/work") {
+			t.Fatal("legacy work missing after reboot restore")
+		}
+		if a.has("/srv/qits/workspaces/" + a.wsKey("ws-7")) {
+			t.Fatal("unexpected scoped directory created during legacy reboot restore")
+		}
+		a.docker.do(func() {
+			for _, h := range a.docker.helped {
+				if strings.HasSuffix(h, "-fill") {
+					t.Fatalf("unexpected fill container ran: %v", a.docker.helped)
+				}
+			}
+		})
+		raw, err := os.ReadFile(statePath)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var rec kept
+		if err := json.Unmarshal(raw, &rec); err != nil {
+			t.Fatal(err)
+		}
+		plat, _ := platformID(a.call.Platform)
+		if rec.Platform != plat || rec.Workspace != "ws-7" || rec.Lease == "" || rec.Lease == "l1" {
+			t.Fatalf("legacy record not upgraded to new lease: %+v", rec)
+		}
+		if _, err := os.Stat(filepath.Join(filepath.Dir(statePath), a.wsKey("ws-7")+".json")); !os.IsNotExist(err) {
+			t.Fatalf("unexpected scoped state file created: %v", err)
+		}
+	})
+
+	t.Run("errAgain with empty ended reuses legacy directory without filling", func(t *testing.T) {
+		a := newBench(t, echo)
+		a.moved(t)
+		statePath, dirPath := seedLegacy(t, a, "ws-7", "l1", testImage, "", false)
+		// Remove the git mirror so any accidental attempt to fill a new directory fails loudly.
+		a.docker.do(func() { delete(a.docker.boxes, mirrorBox) })
+
+		var l1Claims, starts int
+		a.cloud.do(func() {
+			a.cloud.leases["l1"] = stateRunning
+			a.cloud.agents["id-1"] = &placed{ID: "id-1", Name: "one", Project: "qits", Workspace: "ws-7", Lease: "l1", Running: true, Session: "old-session"}
+			a.cloud.first = func(w http.ResponseWriter, r *http.Request) bool {
+				a.cloud.mu.Lock()
+				defer a.cloud.mu.Unlock()
+				if r.Method == http.MethodPost && r.URL.Path == adhocPath+"/id-1/start" {
+					starts++
+				}
+				if r.Method == http.MethodPost && r.URL.Path == "/workspaces/api/adhoc/leases/l1/claim" {
+					l1Claims++
+					a.cloud.leases["l1"] = stateEnded
+					w.WriteHeader(410)
+					_ = json.NewEncoder(w).Encode(map[string]string{"code": codeEnded, "message": "ended"})
+					return true
+				}
+				return false
+			}
+		})
+
+		p := newPerson(t, a)
+		a.line(map[string]any{"agent": "one"})
+		done := make(chan error, 1)
+		go func() { done <- restore(t.Context(), a.call) }()
+		eventually(t, "restored legacy agent after errAgain", func() bool { return p.sees("ready-command-id-1") })
+		a.docker.do(func() {
+			if box := a.docker.boxes[prefix+"ws-7"]; box == nil || !box.running {
+				t.Fatalf("expected running legacy container qits-adhoc-ws-7, got: %+v", box)
+			}
+			if box := a.docker.boxes[a.boxName("ws-7")]; box != nil {
+				t.Fatalf("unexpected scoped container created: %+v", box)
+			}
+		})
+		p.types("Q")
+		if err := result(t, done); err != nil {
+			t.Fatal(err)
+		}
+
+		a.cloud.do(func() {
+			if l1Claims != 1 || starts < 2 {
+				t.Fatalf("expected errAgain retry path (l1Claims=%d starts=%d)", l1Claims, starts)
+			}
+		})
+		if !a.has(dirPath + "/base/qits/work") {
+			t.Fatal("legacy work missing after errAgain restore")
+		}
+		if a.has("/srv/qits/workspaces/" + a.wsKey("ws-7")) {
+			t.Fatal("unexpected scoped directory created during errAgain restore")
+		}
+		a.docker.do(func() {
+			for _, h := range a.docker.helped {
+				if strings.HasSuffix(h, "-fill") {
+					t.Fatalf("unexpected fill container ran: %v", a.docker.helped)
+				}
+			}
+		})
+		raw, err := os.ReadFile(statePath)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var rec kept
+		if err := json.Unmarshal(raw, &rec); err != nil {
+			t.Fatal(err)
+		}
+		plat, _ := platformID(a.call.Platform)
+		if rec.Platform != plat || rec.Workspace != "ws-7" || rec.Lease == "" || rec.Lease == "l1" {
+			t.Fatalf("legacy record not upgraded to new lease: %+v", rec)
+		}
+		if _, err := os.Stat(filepath.Join(filepath.Dir(statePath), a.wsKey("ws-7")+".json")); !os.IsNotExist(err) {
+			t.Fatalf("unexpected scoped state file created: %v", err)
+		}
+	})
+}
+
+// Where qits cannot tell whose old record it is and old files exist, restore
+// refuses with an error naming the directory (or Docker volume) instead of
+// filling a new scoped directory in silence. Fresh workspaces and foreign
+// registry legacy records still proceed cleanly under scoped keys.
+func TestUnknownLegacyRecordRefusesRestoreAndAllowsFresh(t *testing.T) {
+	t.Run("unknown owner with legacy directory and volume refuses restore", func(t *testing.T) {
+		for _, withVolume := range []bool{true, false} {
+			name := "dir-only"
+			if withVolume {
+				name = "dir-and-volume"
+			}
+			t.Run(name, func(t *testing.T) {
+				a := newBench(t, echo)
+				a.moved(t)
+				statePath, dirPath := seedLegacy(t, a, "ws-7", "l1", "", "", false)
+				// Place old files in /srv/qits/workspaces/ws-7 without Filler in ws-7.json.
+				if err := os.MkdirAll(a.host(dirPath+"/base/qits"), 0o700); err != nil {
+					t.Fatal(err)
+				}
+				if err := os.WriteFile(a.host(dirPath+"/base/qits/work"), []byte("unpushed-work"), 0o600); err != nil {
+					t.Fatal(err)
+				}
+				a.docker.do(func() {
+					if withVolume {
+						a.docker.named[prefix+"ws-7-files"] = dirPath
+					} else {
+						delete(a.docker.volumes, prefix+"ws-7-files")
+						delete(a.docker.named, prefix+"ws-7-files")
+					}
+				})
+				a.cloud.do(func() {
+					a.cloud.leases["l1"] = stateEnded
+					a.cloud.agents["id-1"] = &placed{ID: "id-1", Name: "one", Project: "qits", Workspace: "ws-7", Lease: "", Running: false, Session: "old-session"}
+				})
+
+				newPerson(t, a)
+				a.line(map[string]any{"agent": "one"})
+				err := restore(t.Context(), a.call)
+				if err == nil || !strings.Contains(err.Error(), dirPath) {
+					t.Fatalf("expected error naming %s, got: %v", dirPath, err)
+				}
+				if a.has("/srv/qits/workspaces/" + a.wsKey("ws-7")) {
+					t.Fatal("scoped directory should not have been created")
+				}
+				if _, statErr := os.Stat(filepath.Join(filepath.Dir(statePath), a.wsKey("ws-7")+".json")); !os.IsNotExist(statErr) {
+					t.Fatalf("scoped state file should not exist: %v", statErr)
+				}
+				a.docker.do(func() {
+					for _, h := range a.docker.helped {
+						if strings.HasSuffix(h, "-fill") {
+							t.Fatalf("unexpected fill container ran: %v", a.docker.helped)
+						}
+					}
+				})
+				if !a.has(dirPath + "/base/qits/work") {
+					t.Fatal("legacy work was touched")
+				}
+			})
+		}
+	})
+
+	t.Run("unknown owner with Docker volume refuses after start returns new lease", func(t *testing.T) {
+		a := newBench(t, echo)
+		a.moved(t)
+		statePath, _ := seedLegacy(t, a, "ws-7", "l1", "", "", false)
+		a.cloud.do(func() {
+			a.cloud.leases["l1"] = stateEnded
+			// Initially agent still carries l1 (matching ws-7.json in restore's first lookup),
+			// then start returns lease-2, making ws-7.json ambiguous in place/up.
+			a.cloud.agents["id-1"] = &placed{ID: "id-1", Name: "one", Project: "qits", Workspace: "ws-7", Lease: "l1", Running: true, Session: "old-session"}
+		})
+
+		newPerson(t, a)
+		a.line(map[string]any{"agent": "one"})
+		err := restore(t.Context(), a.call)
+		if err == nil || !strings.Contains(err.Error(), prefix+"ws-7-files") {
+			t.Fatalf("expected error naming %s, got: %v", prefix+"ws-7-files", err)
+		}
+		if a.has("/srv/qits/workspaces/" + a.wsKey("ws-7")) {
+			t.Fatal("scoped directory should not have been created")
+		}
+		if _, statErr := os.Stat(filepath.Join(filepath.Dir(statePath), a.wsKey("ws-7")+".json")); !os.IsNotExist(statErr) {
+			t.Fatalf("scoped state file should not be left behind: %v", statErr)
+		}
+		a.docker.do(func() {
+			for _, h := range a.docker.helped {
+				if strings.HasSuffix(h, "-fill") {
+					t.Fatalf("unexpected fill container ran: %v", a.docker.helped)
+				}
+			}
+		})
+	})
+
+	t.Run("foreign registry legacy record allows other platform to restore under scoped key", func(t *testing.T) {
+		a := newBench(t, echo)
+		a.moved(t)
+		_, dirPathA := seedLegacy(t, a, "ws-7", "l-a", testImage, "", false)
+		b := secondPlatform(t, a, true)
+		b.inside = newInside(t, b.cloud, func(command string, s *websocket.Conn) { echo(b, command, s) })
+		// Platform B has a ws-7 whose session never ran locally yet; Filler in ws-7.json is from registry.test (A),
+		// clearly not registry-b.test (B), so B uses its own scoped key without touching A's legacy ws-7.
+		b.cloud.do(func() {
+			b.cloud.agents["id-b"] = &placed{ID: "id-b", Name: "agent-b", Project: "qits", Workspace: "ws-7", Lease: "", Running: false}
+		})
+		a.docker.do(func() { a.docker.port = b.inside.port() })
+
+		p := newPerson(t, b)
+		b.line(map[string]any{"agent": "agent-b"})
+		done := make(chan error, 1)
+		go func() { done <- restore(t.Context(), b.call) }()
+		eventually(t, "platform B agent restored on scoped key", func() bool { return p.sees("ready-command-id-b") })
+		p.types("Q")
+		if err := result(t, done); err != nil {
+			t.Fatal(err)
+		}
+
+		if !b.has("/srv/qits/workspaces/" + b.wsKey("ws-7") + "/base/qits") {
+			t.Fatal("expected platform B scoped directory to be created")
+		}
+		if !a.has(dirPathA + "/base/qits/work") {
+			t.Fatal("platform A legacy directory was touched")
+		}
+	})
+
+	t.Run("fresh workspace succeeds beside unknown legacy record without adopting it", func(t *testing.T) {
+		a := newBench(t, echo)
+		a.moved(t)
+		legState, legDir := seedLegacy(t, a, "ws-7", "l-a", "", "", false)
+		if err := os.MkdirAll(a.host(legDir+"/base/qits"), 0o700); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(a.host(legDir+"/base/qits/work"), []byte("legacy-work"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		a.docker.do(func() { a.docker.named[prefix+"ws-7-files"] = legDir })
+
+		b := secondPlatform(t, a, true)
+		b.inside = newInside(t, b.cloud, func(command string, s *websocket.Conn) { echo(b, command, s) })
+		a.docker.do(func() { a.docker.port = b.inside.port() })
+
+		p := newPerson(t, b)
+		b.line(map[string]any{"name": "adhoc-b", "project": "qits"})
+		done := make(chan error, 1)
+		go func() { done <- start(t.Context(), b.call) }()
+		eventually(t, "fresh scoped agent", func() bool { return p.sees("ready-command-agent-adhoc-b") })
+		p.types("Q")
+		if err := result(t, done); err != nil {
+			t.Fatal(err)
+		}
+
+		if !b.has("/srv/qits/workspaces/" + b.wsKey("ws-7") + "/base/qits") {
+			t.Fatal("fresh scoped directory was not created")
+		}
+		if _, err := os.Stat(legState); err != nil {
+			t.Fatalf("legacy state file was touched: %v", err)
+		}
+		if !a.has(legDir + "/base/qits/work") {
+			t.Fatal("legacy work was touched")
+		}
+	})
+}
+
+// When clearLocked skips deleting a container or volume because it belongs to
+// another platform, removeAgent and clearAll must not report that local files
+// were deleted.
+func TestClearSkippedCrossPlatformDoesNotClaimDeleted(t *testing.T) {
+	for _, kind := range []string{"container", "files-volume", "home-volume"} {
+		t.Run("removeAgent/"+kind, func(t *testing.T) {
+			a := newBench(t, nobody)
+			a.moved(t)
+			b := secondPlatform(t, a, true)
+
+			// Seed legacy ws-7 whose record belongs to platform B (matching lease),
+			// while the container or one of the volumes belongs to platform A.
+			platA, _ := platformID(a.call.Platform)
+			seedLegacy(t, b, "ws-7", "lease-b", "registry-b.test/qits/workspace:1", "", kind == "container")
+			a.docker.do(func() {
+				switch kind {
+				case "container":
+					a.docker.boxes[prefix+"ws-7"].body["Labels"].(map[string]any)[labelPlatform] = platA
+				case "files-volume":
+					a.docker.volLabels[prefix+"ws-7-files"] = map[string]string{labelWorkspace: "ws-7", labelPlatform: platA}
+				case "home-volume":
+					a.docker.volLabels[prefix+"ws-7-home"] = map[string]string{labelWorkspace: "ws-7", labelPlatform: platA}
+				}
+			})
+
+			b.cloud.do(func() {
+				b.cloud.agents["id-b"] = &placed{ID: "id-b", Name: "agent-b", Project: "qits", Workspace: "ws-7", Lease: "lease-b", Running: true}
+			})
+			b.line(map[string]any{"agent": "agent-b", "force": true})
+			if err := removeAgent(t.Context(), b.call); err != nil {
+				t.Fatal(err)
+			}
+			if strings.Contains(b.errs.String(), "with the container and its files on this machine") {
+				t.Errorf("removeAgent falsely claimed local deletion: %s", b.errs.String())
+			}
+			if !strings.Contains(b.errs.String(), "agent-b was the last agent of workspace ws-7: both are removed.") {
+				t.Errorf("unexpected output: %s", b.errs.String())
+			}
+			if !a.has("/srv/qits/workspaces/ws-7/base/qits/work") {
+				t.Fatal("other platform's files were deleted")
+			}
+			if kind == "container" && a.docker.box(prefix+"ws-7") == nil {
+				t.Fatal("other platform's container was deleted")
+			}
+		})
+	}
+
+	t.Run("clearAll does not claim deleted when container belongs to another platform", func(t *testing.T) {
+		a := newBench(t, nobody)
+		a.moved(t)
+		b := secondPlatform(t, a, true)
+
+		platA, _ := platformID(a.call.Platform)
+		seedLegacy(t, b, "ws-7", "lease-b", "registry-b.test/qits/workspace:1", "", true)
+		a.docker.do(func() {
+			a.docker.boxes[prefix+"ws-7"].body["Labels"].(map[string]any)[labelPlatform] = platA
+		})
+		sB, err := storeOf(b.call.Platform.Env)
+		if err != nil {
+			t.Fatal(err)
+		}
+		claimant, err := claimantOf(string(sB))
+		if err != nil {
+			t.Fatal(err)
+		}
+		b.cloud.do(func() {
+			b.cloud.claimant = claimant
+			b.cloud.removed = map[string]string{"lease-b": "ws-7"}
+		})
+
+		b.line(nil)
+		if err := listAgents(t.Context(), b.call); err != nil {
+			t.Fatal(err)
+		}
+		if strings.Contains(b.errs.String(), "its container and its files on this machine are deleted") {
+			t.Errorf("clearAll falsely claimed local deletion: %s", b.errs.String())
+		}
+		if a.docker.box(prefix+"ws-7") == nil || !a.has("/srv/qits/workspaces/ws-7/base/qits/work") {
+			t.Fatal("other platform's container or files were deleted")
+		}
+	})
+}
+
+// In doubt, nothing is deleted: a record without a lease, a damaged/unparseable
+// record JSON, unlabeled volumes without a record, or a lease that a
+// replacement has changed.
+func TestClearInDoubtDeletesNothing(t *testing.T) {
+	t.Run("record without a lease", func(t *testing.T) {
+		a := newBench(t, nobody)
+		a.moved(t)
+		w := a.workspace(t, "ws-7", "l1")
+		if err := w.up(t.Context(), a.call, 0); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(w.file(".json"), []byte(`{"platform":"`+w.platform+`","workspace":"ws-7"}`), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		if cleared, err := w.clearOwned(t.Context()); err != nil || cleared {
+			t.Fatalf("clearOwned should leave record without lease: cleared=%v err=%v", cleared, err)
+		}
+		if a.docker.box(w.name) == nil || !a.has(w.dir()+"/base/qits") {
+			t.Fatal("files or container deleted when record had no lease")
+		}
+	})
+
+	t.Run("damaged record JSON", func(t *testing.T) {
+		a := newBench(t, nobody)
+		a.moved(t)
+		w := a.workspace(t, "ws-7", "l1")
+		if err := w.up(t.Context(), a.call, 0); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(w.file(".json"), []byte(`{damaged`), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		if cleared, err := w.clearOwned(t.Context()); err != nil || cleared {
+			t.Fatalf("clearOwned should leave damaged record: cleared=%v err=%v", cleared, err)
+		}
+		if cleared, err := w.clearOf(t.Context(), "l1", 0); err != nil || cleared {
+			t.Fatalf("clearOf should leave damaged record: cleared=%v err=%v", cleared, err)
+		}
+		if a.docker.box(w.name) == nil || !a.has(w.dir()+"/base/qits") {
+			t.Fatal("files or container deleted when record was damaged")
+		}
+	})
+
+	t.Run("unlabeled volumes without a record", func(t *testing.T) {
+		a := newBench(t, nobody)
+		a.moved(t)
+		w := a.workspace(t, "ws-7", "l1")
+		a.docker.do(func() {
+			a.docker.volumes[w.filesVolume()] = map[string][]byte{"/workspace/work": []byte("keep")}
+			a.docker.volumes[w.homeVolume()] = map[string][]byte{}
+		})
+		if cleared, err := w.clearOwned(t.Context()); err != nil || cleared {
+			t.Fatalf("clearOwned should leave unlabeled volumes without record: cleared=%v err=%v", cleared, err)
+		}
+		if a.docker.file(w.filesVolume(), "/workspace/work") != "keep" {
+			t.Fatal("unlabeled volume without record was deleted")
+		}
+	})
+
+	t.Run("lease changed by replacement", func(t *testing.T) {
+		a := newBench(t, nobody)
+		a.moved(t)
+		w := a.workspace(t, "ws-7", "l1")
+		if err := w.up(t.Context(), a.call, 0); err != nil {
+			t.Fatal(err)
+		}
+		rec := w.about()
+		rec.Lease = "l2"
+		if err := w.keep(rec); err != nil {
+			t.Fatal(err)
+		}
+		if cleared, err := w.clearOf(t.Context(), "l1", 0); err != nil || cleared {
+			t.Fatalf("clearOf with stale lease l1 should delete nothing: cleared=%v err=%v", cleared, err)
+		}
+		if a.docker.box(w.name) == nil || !a.has(w.dir()+"/base/qits") {
+			t.Fatal("files or container deleted after lease changed")
+		}
+	})
 }
