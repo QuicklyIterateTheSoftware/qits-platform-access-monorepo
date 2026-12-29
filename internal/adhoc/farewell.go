@@ -10,7 +10,6 @@ import (
 
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/answer"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/failure"
-	"qits.wohlben.eu/qits-platform-access-monorepo/internal/platform"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/resolve"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/safetext"
 )
@@ -38,7 +37,7 @@ type parted struct {
 	again   bool      // or not: it was started again since
 	last    bool
 	err     error
-	items   error // some are still assigned, or files are still on this machine
+	left    error // files are still on this machine
 }
 
 // part asks whether the agent of a line in the list is to go.
@@ -77,7 +76,7 @@ func (a *agent) part(ctx context.Context, line int) {
 }
 
 // unverified are the items of the agent that somebody still has to finish,
-// each with its status.
+// each with its status. The platform unassigns them after the removal (qits-5784).
 func (s source) unverified(ctx context.Context, agent string) (out []string, err error) {
 	said, err := resolve.Held(ctx, s.p, answer.Query("assigneeId", agent))
 	for _, item := range said.Items("entities") {
@@ -103,32 +102,6 @@ func (c *crew) past(e *errand) bool {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	return e.past
-}
-
-// unassign frees the items of an agent that is gone, so that another one can
-// take them.
-func (s source) unassign(ctx context.Context, of placed) error {
-	name := of.called()
-	open, err := s.unverified(ctx, of.ID)
-	if err != nil {
-		return failure.Failedf("%s is removed, but its work items are still assigned to it: %v", name, err)
-	}
-	var kept []string
-	for _, one := range open {
-		id, _, _ := strings.Cut(one, " ")
-		if _, failed := answer.Call(ctx, s.p, platform.Request{App: "projects", Method: http.MethodPatch, Path: answer.Path("/projects/api/work/{}", id),
-			Header: http.Header{"Content-Type": {"application/merge-patch+json"}}}, map[string]any{"assignee": nil, "expectedAssigneeId": of.ID}); failed != nil {
-			var refused *failure.Error
-			if errors.As(failed, &refused) && refused.Status == http.StatusConflict {
-				continue // somebody else has it by now
-			}
-			kept, err = append(kept, id), failed
-		}
-	}
-	if err != nil {
-		return failure.Failedf("%s is removed, but still the assignee of %s: %v", name, strings.Join(kept, ", "), err)
-	}
-	return nil
 }
 
 // reply takes a key while the question is open.
@@ -171,14 +144,11 @@ func (a *agent) reply(ctx context.Context, t token) {
 			c.clears(e, q.w.name, q.w.dir(), q.w.byHand(ctx))
 			_, out.err = q.w.clearOwned(ctx)
 		}
-		if !stop && out.err == nil {
-			c.reaches(e, freeing)
-			out.items = q.from.unassign(ctx, q.of)
-			if q.last && !out.last {
-				out.items = errors.Join(out.items, c.l.leftBehind(ctx, q.w))
-			}
+		if !stop && out.err == nil && q.last && !out.last {
+			c.reaches(e, looking)
+			out.left = c.l.leftBehind(ctx, q.w)
 		}
-		if err := cmp.Or(out.err, out.items); err != nil && ctx.Err() != nil { // the wait ended, so nothing is known
+		if err := cmp.Or(out.err, out.left); err != nil && ctx.Err() != nil { // the wait ended, so nothing is known
 			return err
 		}
 		var refused *failure.Error
@@ -273,10 +243,10 @@ func (a *agent) parted(ctx context.Context, p parted) (over bool) {
 	}
 	a.gather(c.all, false)
 	a.head.news = p.of.called() + " is removed "
-	if p.items != nil {
-		a.head.news = safetext.Line(p.items.Error()) + " "
+	if p.left != nil {
+		a.head.news = safetext.Line(p.left.Error()) + " "
 		if len(c.places) == 0 { // qits closes
-			c.l.call.Warn("%v", p.items)
+			c.l.call.Warn("%v", p.left)
 		}
 	}
 	if !shown {

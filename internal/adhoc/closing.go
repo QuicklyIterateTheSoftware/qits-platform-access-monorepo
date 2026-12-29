@@ -37,7 +37,7 @@ const (
 	stopping
 	deleting
 	clearing // the platform has deleted the agent, this machine has not
-	freeing  // its work items, the last step of a deletion
+	looking  // for files of a workspace that was removed elsewhere
 )
 
 // waits is what qits waits for.
@@ -49,8 +49,8 @@ func (e errand) waits() string {
 		return "the removal of " + e.of.called()
 	case clearing:
 		return "the removal of workspace " + e.of.Workspace + " from this machine"
-	case freeing:
-		return "the unassigning of the work items of " + e.of.called()
+	case looking:
+		return "a look for files of workspace " + e.of.Workspace + " on this machine"
 	}
 	return "the new background process of workspace " + e.of.Workspace
 }
@@ -76,7 +76,7 @@ func (e errand) bad() string {
 		}
 		return name + " is removed. It is not known whether this machine still has something of its workspace: the container " + box + ", the volumes " + box + "-files and " + box + "-home" + directory
 	}
-	return name + " is removed, but work items may still be assigned to it."
+	return name + " is removed. It is not known whether this machine still has files of workspace " + e.of.Workspace + "."
 }
 
 func stopIt(name string) string {
@@ -281,8 +281,8 @@ func (p *closer) parted(one parted) {
 		p.gone(one.of)
 	case one.err != nil:
 		p.bad = append(p.bad, "The removal of "+name+" failed: "+one.err.Error())
-	case one.items != nil:
-		p.bad = append(p.bad, one.items.Error())
+	case one.left != nil:
+		p.bad = append(p.bad, one.left.Error())
 		p.gone(one.of)
 	default:
 		p.call.Warn("%s is removed.", name)

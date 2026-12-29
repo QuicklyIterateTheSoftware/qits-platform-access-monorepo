@@ -369,7 +369,7 @@ func (l *local) forget(ctx context.Context, at placed, force, fresh bool) {
 		w, err = l.workspace(at)
 	}
 	if err == nil {
-		if _, err := w.clearOf(ctx, at.Lease); err != nil {
+		if _, err := w.clearOf(ctx, at.Lease, 0); err != nil {
 			l.call.Warn("%v", err)
 		}
 	}

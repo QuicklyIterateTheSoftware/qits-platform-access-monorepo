@@ -245,12 +245,60 @@ func TestAClearThatFailsStopsNoCommand(t *testing.T) {
 	if err := listAgents(t.Context(), b.call); err != nil {
 		t.Error(err)
 	}
-	if got := b.errs.String(); !strings.Contains(got, "Workspace ws-7 was removed, but this machine still has something of it.") {
+	if got := b.errs.String(); !strings.Contains(got, "This machine still has something of removed workspaces: ws-7. The next `qits agents adhoc` command tries again. Cannot remove the volume") {
 		t.Error(got)
 	}
 	b.docker.do(func() { clear(b.docker.refuse) })
 	if err := listAgents(t.Context(), b.call); err != nil || !b.nothingOf(w) {
 		t.Error("the next one does not do it:", err)
+	}
+}
+
+// Another process has two of them, or Docker says nothing: the command goes on
+// soon, says what it waited for, and the next one deletes the files.
+func TestAClearDoesNotHoldACommandUp(t *testing.T) {
+	for name, silent := range map[string]bool{"other processes have them": false, "Docker is silent": true} {
+		t.Run(name, func(t *testing.T) {
+			b := newBench(t, nobody)
+			w, other := filled(t, b, "ws-7", "l1"), filled(t, b, "ws-8", "l2")
+			b.cloud.do(func() {
+				b.cloud.leases["l1"], b.cloud.leases["l2"] = stateEnded, stateEnded
+				b.cloud.removed = map[string]string{"l1": "ws-7", "l2": "ws-8"}
+			})
+			limit, late, lock := clearLimit, lateClear, lateLock
+			clearLimit, lateClear, lateLock = 400*time.Millisecond, 50*time.Millisecond, 100*time.Millisecond
+			defer func() { clearLimit, lateClear, lateLock = limit, late, lock }()
+			var free func()
+			why := "another process has had it all the time"
+			if silent {
+				b.docker.mu.Lock()
+				free, why = b.docker.mu.Unlock, "Docker does not answer"
+			} else {
+				one, _ := private.TryAcquire(w.file(".start.lock"))
+				two, _ := private.TryAcquire(other.file(".start.lock"))
+				free = func() { one.Release(); two.Release() }
+			}
+			b.line(nil)
+			since := time.Now()
+			if err := listAgents(t.Context(), b.call); err != nil {
+				t.Error(err)
+			}
+			if took := time.Since(since); took > 10*time.Second { // without the limits it is a minute for each
+				t.Error("it took", took)
+			}
+			free()
+			b.keeps(t, w)
+			b.keeps(t, other)
+			got := b.errs.String()
+			if strings.Count(got, "Deleting what this machine still has of removed workspaces: ws-7, ws-8.\n") != 1 ||
+				!strings.Contains(got, "This machine still has something of removed workspaces: ") || !strings.Contains(got, why) || strings.Contains(got, "are deleted") {
+				t.Error(got)
+			}
+			clearLimit = limit
+			if err := listAgents(t.Context(), b.call); err != nil || !b.nothingOf(w) || !b.nothingOf(other) {
+				t.Error("the next one does not do it:", err, b.errs)
+			}
+		})
 	}
 }
 

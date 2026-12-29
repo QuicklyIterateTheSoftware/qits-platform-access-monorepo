@@ -165,8 +165,8 @@ func (h *head) render(width, height int) []string {
 	} else {
 		room := max(20, width-92) // the tiles keep theirs
 		line.put(bar+strong, " "+clipped(h.title, room)+" ")
-		if beside := "· " + h.name + " "; cells(h.title)+cells(beside) < room {
-			line.put(bar+faint, beside)
+		if name := besideTitle(h.title, h.name); name != "" && cells(h.title)+cells("· "+name+" ") < room {
+			line.put(bar+faint, "· "+name+" ")
 		}
 	}
 	if h.admin {

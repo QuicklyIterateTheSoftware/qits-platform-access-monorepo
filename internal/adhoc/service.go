@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"regexp"
 	"slices"
 	"strings"
 	"time"
@@ -86,22 +87,37 @@ func (one placed) full() string {
 }
 
 // beside is the name that commands take, where the title is another; else "".
-func (one placed) beside() string {
-	if one.title() == one.Name {
+func (one placed) beside() string { return besideTitle(one.title(), one.Name) }
+
+// counter is how much of its work an agent has done, in front of its title: `1/3 `.
+var counter = regexp.MustCompile(`^\d+/\d+ `)
+
+// besideTitle is name, unless the title behind its counter is just that: `1/3 fox` needs no second fox. The title
+// of a work item with that word in it does not name the agent. The landing app has the same rule (nameBesideTitle).
+func besideTitle(title, name string) string {
+	if title[len(counter.FindString(title)):] == name {
 		return ""
 	}
-	return one.Name
+	return name
 }
 
 // titleCells is how much of a title a list shows: it may hold that of a work item.
 const titleCells = 32
 
+// short is the title as a list has room for it, whole where only it has the name.
+func (one placed) short() string {
+	if one.beside() == "" {
+		return one.title()
+	}
+	return clipped(one.title(), titleCells)
+}
+
 // label is the title in a list.
 func (one placed) label() string {
 	if one.Admin {
-		return clipped(one.title(), titleCells) + " (admin)"
+		return one.short() + " (admin)"
 	}
-	return clipped(one.title(), titleCells)
+	return one.short()
 }
 
 // workspaces are the calls. An agent is its id or its name.

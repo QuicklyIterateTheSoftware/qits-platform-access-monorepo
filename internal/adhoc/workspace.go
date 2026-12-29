@@ -418,17 +418,24 @@ func (w *workspace) clearLegacy(ctx context.Context) (bool, error) {
 	if lease == "" || removedOf(ctx, w.lease.p, w.lease.claimant, []string{lease})[lease] != w.id {
 		return false, nil
 	}
-	return w.clearOf(ctx, lease)
+	return w.clearOf(ctx, lease, 0)
 }
 
 // clearOf removes all that this machine has of the workspace, but only while
 // the workspace has that lease and belongs to this platform. It says whether
-// there was something to clear: another process may have done it.
-func (w *workspace) clearOf(ctx context.Context, lease string) (bool, error) {
+// there was something to clear: another process may have done it. It waits so
+// long for a process that has the workspace; 0 is as long as ctx.
+func (w *workspace) clearOf(ctx context.Context, lease string, patience time.Duration) (bool, error) {
 	if lease == "" {
 		return false, nil
 	}
-	lock, err := w.startLock(ctx)
+	locking := ctx
+	if patience > 0 {
+		var end func()
+		locking, end = context.WithTimeout(ctx, patience)
+		defer end()
+	}
+	lock, err := w.startLock(locking)
 	if err != nil {
 		return false, failure.Failedf("Cannot lock workspace %s: %v", w.id, err)
 	}

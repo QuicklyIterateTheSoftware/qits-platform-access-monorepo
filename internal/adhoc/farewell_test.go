@@ -86,17 +86,15 @@ func TestDeleteInTheList(t *testing.T) {
 	}
 	b.cloud.do(func() {
 		if len(b.cloud.patched) > 0 {
-			t.Error("unassigned, but the agent is still there:", b.cloud.patched)
+			t.Error("the platform unassigns the items, not qits:", b.cloud.patched)
 		}
 	})
 	p.types("f")
 	eventually(t, "that it is gone", func() bool { there, _ := b.there("agent-adhoc-one"); return !there && p.sees("Ad hoc 1 is removed") })
 	b.cloud.do(func() {
-		slices.Sort(b.cloud.patched)
-		if !slices.Equal(b.cloud.patched, []string{`qits-1 {"assignee":null,"expectedAssigneeId":"agent-adhoc-one"}`, `qits-4 {"assignee":null,"expectedAssigneeId":"agent-adhoc-one"}`}) {
-			t.Error(b.cloud.patched)
+		if len(b.cloud.patched) > 0 {
+			t.Error("the platform unassigns the items, not qits:", b.cloud.patched)
 		}
-		b.cloud.items["qits-8"] = "REFINED" // cannot be unassigned
 	})
 	p.shuts(t, "Delete removes it")
 	p.types("still here")
@@ -107,7 +105,7 @@ func TestDeleteInTheList(t *testing.T) {
 	ask(0)
 	eventually(t, "the last question", func() bool { return p.sees("and workspace ws-7") })
 	p.types("\r")
-	if err := <-done; err != nil || !strings.Contains(b.errs.String(), "No agent runs any more") || !strings.Contains(b.errs.String(), "still the assignee of qits-8") {
+	if err := <-done; err != nil || !strings.Contains(b.errs.String(), "No agent runs any more") {
 		t.Error(err, b.errs)
 	}
 	if b.docker.box(b.boxName("ws-7")) != nil {
@@ -117,7 +115,6 @@ func TestDeleteInTheList(t *testing.T) {
 
 func TestDeleteTheOneThatIsShown(t *testing.T) {
 	b, p, done := parting(t)
-	b.cloud.do(func() { b.cloud.items = map[string]string{"qits-6": "REFINED", "qits-8": "REFINED"} }) // cannot be unassigned
 	before := b.dials()
 	p.forget()
 	p.types("\x1bOR")
@@ -134,7 +131,7 @@ func TestDeleteTheOneThatIsShown(t *testing.T) {
 	p.forget()
 	_ = resizePty(p.ours, 130, 30) // draws all of it again
 	_ = syscall.Kill(os.Getpid(), syscall.SIGWINCH)
-	eventually(t, "what happened", func() bool { return p.sees("adhoc-one") && p.sees("still the assignee of qits-8:") })
+	eventually(t, "what happened", func() bool { return p.sees("adhoc-one") && p.sees("made-up is removed") })
 	p.types("\x1d")
 	if err := <-done; err != nil || !strings.Contains(b.errs.String(), "adhoc-one keeps running") {
 		t.Error(err, b.errs)
@@ -240,7 +237,7 @@ func TestDeleteHitsItsOwnWorkspace(t *testing.T) {
 	c.w, c.at, a.source = other, placed{ID: "z", Workspace: "ws-8"}, source{}
 	a.parted(t.Context(), <-c.partings)
 	a.reply(t.Context(), token{raw: []byte("\r"), key: "enter"})
-	if out := <-c.partings; out.err != nil || out.items != nil || !out.last {
+	if out := <-c.partings; out.err != nil || out.left != nil || !out.last {
 		t.Fatalf("%+v", out)
 	}
 	if b.docker.box(own.name) != nil {

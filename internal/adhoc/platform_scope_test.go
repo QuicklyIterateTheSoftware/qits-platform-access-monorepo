@@ -477,7 +477,7 @@ func TestFailedCreationAndGuardsNeverDeleteOtherPlatform(t *testing.T) {
 	t.Run("clearOf rejects empty lease wildcard", func(t *testing.T) {
 		a := newBench(t, nobody)
 		wa := filled(t, a, "ws-7", "l1")
-		if cleared, err := wa.clearOf(t.Context(), ""); err != nil || cleared {
+		if cleared, err := wa.clearOf(t.Context(), "", 0); err != nil || cleared {
 			t.Fatalf("clearOf empty lease should be a no-op: cleared=%v err=%v", cleared, err)
 		}
 		a.keeps(t, wa)
