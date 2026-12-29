@@ -1,0 +1,38 @@
+==== $ qits release-request placement-nodes set workstation (exit 0)
+  # no node listed for release containers at nodes-control
+  $ qits release-request placement-nodes set workstation
+  POSITION  NAME         ADDED AT                 ADDED BY
+  1         workstation  2026-01-01 00:00:00 UTC  a-person
+
+==== $ qits release-request placement-nodes show (exit 0)
+  # a node listed for release containers at nodes-control
+  $ qits release-request placement-nodes show
+  POSITION  NAME         ADDED AT                 ADDED BY
+  1         workstation  2026-01-01 00:00:00 UTC  a-person
+
+==== $ qits release-request placement-nodes clear (exit 0)
+  $ qits release-request placement-nodes clear
+  Nothing to show.
+
+==== $ qits release-request image-builders set workstation (exit 0)
+  # no node with a shared image builder
+  $ qits release-request image-builders set workstation
+  NODE         ON   USABLE  STATE  MEMORY MB  BUILDS  CLEANED AT  DETAIL
+  workstation  yes  no      -      6144       0       -           -
+
+==== $ qits release-request image-builders list (exit 0)
+  # a node with a shared image builder
+  $ qits release-request image-builders list
+  NODE         ON   USABLE  STATE    MEMORY MB  BUILDS  CLEANED AT               DETAIL
+  workstation  yes  yes     running  6144       0       2026-01-01 00:00:00 UTC  -
+
+==== $ qits release-request image-builders set workstation --memory-mb 8192 (exit 0)
+  $ qits release-request image-builders set workstation --memory-mb 8192
+  NODE         ON   USABLE  STATE    MEMORY MB  BUILDS  CLEANED AT               DETAIL
+  workstation  yes  yes     running  8192       0       2026-01-01 00:00:00 UTC  -
+
+==== $ qits release-request image-builders off workstation (exit 0)
+  $ qits release-request image-builders off workstation
+  NODE         ON  USABLE  STATE    MEMORY MB  BUILDS  CLEANED AT               DETAIL
+  workstation  no  no      running  6144       0       2026-01-01 00:00:00 UTC  -
+
