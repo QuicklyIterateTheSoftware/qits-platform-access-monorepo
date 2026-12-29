@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"net/http"
 	"os/signal"
 	"path/filepath"
 	"slices"
@@ -12,10 +11,8 @@ import (
 	"syscall"
 	"time"
 
-	"qits.wohlben.eu/qits-platform-access-monorepo/internal/answer"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/failure"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/handwritten"
-	"qits.wohlben.eu/qits-platform-access-monorepo/internal/platform"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/private"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/safetext"
 )
@@ -63,17 +60,9 @@ func (l *local) new(ctx context.Context, name string) error {
 		return err
 	}
 	item := l.call.Text("work")
-	mine := false // the item is free
-	if item != "" {
-		found, err := answer.Get(ctx, l.call.Platform, "projects", answer.Path("/projects/api/work/{}", item))
-		if err != nil {
-			return err
-		}
-		if other := found.Text("assignee"); other != "" { // also one of this name: the agent is new, so it is another
-			l.call.Warn("%s stays assigned to %s.", item, safetext.Line(other))
-		} else {
-			mine = true
-		}
+	mine, err := free(ctx, l.call, item)
+	if err != nil {
+		return err
 	}
 	where := l.call.Text("workspace")
 	switch where {
@@ -113,11 +102,8 @@ func (l *local) new(ctx context.Context, name string) error {
 		return errNoAdmin
 	}
 	from.name = at.Name
-	if mine { // the tile and the notices follow the assignee
-		if _, err := answer.Call(ctx, l.call.Platform, platform.Request{App: "projects", Method: http.MethodPatch, Path: answer.Path("/projects/api/work/{}", item),
-			Header: http.Header{"Content-Type": {"application/merge-patch+json"}}}, map[string]any{"assigneeType": "AGENT", "assigneeId": at.ID, "expectedAssigneeId": nil}); err != nil {
-			l.call.Warn("%s is not assigned to %s: %v", item, at.called(), err)
-		}
+	if mine {
+		assign(ctx, l.call, item, at)
 	}
 	return l.open(ctx, at, from, true, fresh)
 }
@@ -387,6 +373,9 @@ func (l *local) forget(ctx context.Context, at placed, force, fresh bool) {
 
 // stopAgent is `qits agents adhoc stop`.
 func stopAgent(ctx context.Context, call *handwritten.Call) error {
+	if byAgent(call) {
+		return stopByAgent(ctx, call)
+	}
 	l, at, err := localAgent(ctx, call)
 	if err != nil {
 		return err
@@ -404,13 +393,16 @@ func stopAgent(ctx context.Context, call *handwritten.Call) error {
 
 // removeAgent is `qits agents adhoc remove`.
 func removeAgent(ctx context.Context, call *handwritten.Call) error {
+	if byAgent(call) {
+		return removeByAgent(ctx, call)
+	}
 	l, at, err := localAgent(ctx, call)
 	if err != nil {
 		return err
 	}
 	last, err := l.all.remove(ctx, at.ID, call.On("force"))
 	if codeOf(err) == codeLeftoverWork {
-		return failure.Failedf("%s has work that is nowhere else, or its workspace cannot be asked: %v\nRestore it and push the work, or add --force to lose it.", at.full(), err)
+		return workLeft(at, err)
 	}
 	if err != nil {
 		return err

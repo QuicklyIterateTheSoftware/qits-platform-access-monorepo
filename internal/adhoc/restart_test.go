@@ -49,8 +49,6 @@ func TestTheRealProgramUpdatesItself(t *testing.T) {
 		b.cloud.leases["lease-1"] = "QUEUED"
 	})
 	env := b.call.Platform.Env
-	delete(env, "QITS_TOKEN") // a workstation has a session
-	env["XDG_CONFIG_HOME"] = testkit.SignIn(t, b.cloud.URL+"/idp", time.Hour, 2*time.Hour)
 	env["QITS_ARTIFACTS_URL"], env["TMPDIR"] = registry.URL, t.TempDir()
 	w := b.workspace(t, "ws-7", "lease-1")
 	background := w.file(".background.lock")

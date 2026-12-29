@@ -31,6 +31,7 @@ import (
 
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/handwritten"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/platform"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/testkit"
 )
 
 // box is a container of the fake Docker.
@@ -390,6 +391,7 @@ const (
 // with one lease after the other.
 type cloud struct {
 	*httptest.Server
+	config        string // the person's session of this platform: XDG_CONFIG_HOME
 	mu            sync.Mutex
 	leases        map[string]string // id to state
 	lacks         int               // qits-workspaces refuses each call for a lease with this status and no code
@@ -446,11 +448,13 @@ func newCloud(t *testing.T) *cloud {
 				"QITS_WORKSPACE_DAEMON_API_TOKEN": "local-token", "QITS_WORKSPACE_DAEMON_API_BASE_PATH": "/workspaces/container/7/"}}}
 	c.Server = httptest.NewServer(c)
 	t.Cleanup(c.Close)
+	c.config = testkit.SignIn(t, c.URL+"/idp", time.Hour, 2*time.Hour)
 	return c
 }
 
+// env is that of a person's machine: a session, and no token of an agent.
 func (c *cloud) env(home string) platform.Env {
-	env := platform.Env{"QITS_TOKEN": "made-up", "HOME": home, "XDG_STATE_HOME": filepath.Join(home, "state"), "QITS_ARTIFACTS_URL": "https://registry.test", "QITS_LANDING_URL": "https://qits.test"}
+	env := platform.Env{"XDG_CONFIG_HOME": c.config, "HOME": home, "XDG_STATE_HOME": filepath.Join(home, "state"), "QITS_ARTIFACTS_URL": "https://registry.test", "QITS_LANDING_URL": "https://qits.test"}
 	for _, app := range []string{"PROJECTS", "RELEASE", "SYSTEM", "WORKSPACES", "EVENTS", "GITHOST", "EGRESS"} {
 		env["QITS_"+app+"_URL"] = c.URL
 	}
