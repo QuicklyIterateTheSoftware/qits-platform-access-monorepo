@@ -2258,6 +2258,455 @@
         "references": {
           "qits-call": {
             "app": "qits-workspaces-goservice",
+            "operationId": "resolveAdhocRemoval"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits agents adhoc remove",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits agents adhoc remove: resolveAdhocRemoval (the agent resolves its work)",
+      "key": "b273584a",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a running adhoc agent",
+          "params": {
+            "agentId": "00000000-0000-4000-8000-0000000000a1"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "path": "/workspaces/api/adhoc/agents/00000000-0000-4000-8000-0000000000a1/removal",
+        "generators": {
+          "path": {
+            "dataType": "RAW",
+            "expression": "/workspaces/api/adhoc/agents/${agentId}/removal",
+            "type": "ProviderState"
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "content": {
+            "agent": {
+              "agentId": "00000000-0000-4000-8000-0000000000a1",
+              "removal": {
+                "askedAt": "2026-01-01T00:00:00Z"
+              }
+            }
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.agent.agentId": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                }
+              ]
+            },
+            "$.agent.removal.askedAt": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        }
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-workspaces-goservice",
+            "operationId": "resolveAdhocRemoval"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits agents adhoc remove",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits agents adhoc remove: resolveAdhocRemoval (nothing is left)",
+      "key": "dccf1c72",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "an adhoc agent whose lease waits for its claim",
+          "params": {
+            "agentId": "00000000-0000-4000-8000-0000000000a1"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "path": "/workspaces/api/adhoc/agents/00000000-0000-4000-8000-0000000000a1/removal",
+        "generators": {
+          "path": {
+            "dataType": "RAW",
+            "expression": "/workspaces/api/adhoc/agents/${agentId}/removal",
+            "type": "ProviderState"
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "content": {
+            "removed": {
+              "agentId": "00000000-0000-4000-8000-0000000000a1",
+              "workspaceId": "ws-contract",
+              "workspaceRemoved": true
+            }
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.removed.agentId": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                }
+              ]
+            },
+            "$.removed.workspaceId": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.removed.workspaceRemoved": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        }
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-workspaces-goservice",
+            "operationId": "keepAdhocAgent"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits agents adhoc new",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits agents adhoc new: keepAdhocAgent",
+      "key": "83601881",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "an adhoc agent that resolves its work before its removal",
+          "params": {
+            "agentId": "00000000-0000-4000-8000-0000000000a1"
+          }
+        }
+      ],
+      "request": {
+        "method": "DELETE",
+        "path": "/workspaces/api/adhoc/agents/00000000-0000-4000-8000-0000000000a1/removal",
+        "generators": {
+          "path": {
+            "dataType": "RAW",
+            "expression": "/workspaces/api/adhoc/agents/${agentId}/removal",
+            "type": "ProviderState"
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "content": {
+            "agentId": "00000000-0000-4000-8000-0000000000a1"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.agentId": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        }
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-workspaces-goservice",
+            "operationId": "getAdhocAgent"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits agents adhoc new",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits agents adhoc new: getAdhocAgent (its removal goes on)",
+      "key": "efe07cfe",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "an adhoc agent that resolves its work before its removal",
+          "params": {
+            "agentId": "00000000-0000-4000-8000-0000000000a1"
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "path": "/workspaces/api/adhoc/agents/00000000-0000-4000-8000-0000000000a1",
+        "generators": {
+          "path": {
+            "dataType": "RAW",
+            "expression": "/workspaces/api/adhoc/agents/${agentId}",
+            "type": "ProviderState"
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "content": {
+            "agentId": "00000000-0000-4000-8000-0000000000a1",
+            "removal": {
+              "askedAt": "2026-01-01T00:00:00Z"
+            }
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.agentId": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                }
+              ]
+            },
+            "$.removal.askedAt": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        }
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-workspaces-goservice",
+            "operationId": "getAdhocAgent"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits agents adhoc new",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits agents adhoc new: getAdhocAgent (it stayed after all)",
+      "key": "1d151cdc",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "an adhoc agent that stayed with its leftover work",
+          "params": {
+            "agentId": "00000000-0000-4000-8000-0000000000a1"
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "path": "/workspaces/api/adhoc/agents/00000000-0000-4000-8000-0000000000a1",
+        "generators": {
+          "path": {
+            "dataType": "RAW",
+            "expression": "/workspaces/api/adhoc/agents/${agentId}",
+            "type": "ProviderState"
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "content": {
+            "agentId": "00000000-0000-4000-8000-0000000000a1",
+            "removal": {
+              "askedAt": "2026-01-01T00:00:00Z",
+              "keptBecause": "it still has work"
+            }
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.agentId": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                }
+              ]
+            },
+            "$.removal.askedAt": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.removal.keptBecause": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        }
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-workspaces-goservice",
             "operationId": "listAdhocAgents"
           },
           "qits-trigger": {
