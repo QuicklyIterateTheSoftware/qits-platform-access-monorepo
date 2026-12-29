@@ -8454,8 +8454,7 @@
   {
    "service": "projects",
    "specVersion": "0",
-   "etag": "\"985a7515d10a16f8a51271f7e241b0082f8db5dba5aee39684ee5c5509e70058\"",
-   "madeAt": "2026-12-28T21:33:04Z",
+   "madeAt": "2026-12-29T10:55:31Z",
    "groups": {
     "agent-mcp": {
      "summary": "The catalog of MCP servers the platform gives its agents, in qits-projects.",
@@ -9966,22 +9965,32 @@
        "nextDueAt",
        "request.askedAt",
        "request.askedBy",
-       "request.waitsForText"
+       "request.forced",
+       "request.waitsForText",
+       "harness",
+       "state",
+       "startRefusal",
+       "nextHarness",
+       "nextHarnessRefusal"
       ]
      }
     },
     {
      "command": "projects desk conversation new",
-     "summary": "Have the platform's front desk start a new, empty conversation, as soon as nothing is interrupted.",
+     "summary": "Have the platform's front desk start a new, empty conversation, as soon as nothing is interrupted, or at once with --force.",
      "notes": [
       "It waits until the desk runs no turn and no background work, has no open dialog, no half-typed prompt and no unheard message, and was quiet for some minutes. `qits projects desk conversation show` says what it waits for.",
       "The new conversation begins with the message that `qits projects desk opening` shows. The desk keeps its waits, its memory and its token, and `qits agents sessions` still lists the old conversation.",
-      "When one is asked for already, the answer is that request, unchanged.",
+      "--force ends the present one at once, whatever the desk does: a running turn, its subagents and background commands, a half-typed prompt and an open dialog are lost. Messages that the desk has not heard go to the new one. It also starts a desk anew whose harness never began.",
+      "The new conversation is empty and runs the harness of `qits projects desk harness`.",
+      "When one is asked for already, the answer is that request, unchanged; --force makes it a forced one.",
+      "HTTP 409 NO_HARNESS_USABLE: the chosen harness is not signed in.",
       "Takes qits:admin, qits:admin-agent or qits:desk-admin; an agent with qits:agent alone is refused (HTTP 403).",
       "There is one front desk for all projects: every --project shows and changes the same one."
      ],
      "examples": [
-      "qits projects desk conversation new"
+      "qits projects desk conversation new",
+      "qits projects desk conversation new --force"
      ],
      "operationId": "requestNewFrontDeskConversation",
      "method": "POST",
@@ -9992,6 +10001,16 @@
       "qits:desk-admin"
      ],
      "args": [
+      {
+       "key": "body.force",
+       "in": "body",
+       "name": "force",
+       "options": [
+        "--force"
+       ],
+       "type": "boolean",
+       "description": "Begin the new conversation at once, whatever the desk does: a running turn, its subagents and background commands, a half-typed prompt and an open dialog are lost"
+      },
       {
        "key": "projectId",
        "in": "path",
@@ -10005,6 +10024,7 @@
        "completes": "projects list"
       }
      ],
+     "bodyType": "application/json",
      "answerType": "application/json",
      "output": {
       "columns": [
@@ -10014,7 +10034,9 @@
        "nextDueAt",
        "request.askedAt",
        "request.askedBy",
-       "request.waitsForText"
+       "request.forced",
+       "request.waitsForText",
+       "nextHarness"
       ]
      }
     },
@@ -10063,6 +10085,76 @@
        "nextDueAt",
        "request.askedAt",
        "request.askedBy",
+       "request.forced",
+       "request.waitsForText",
+       "harness",
+       "state",
+       "startRefusal",
+       "nextHarness",
+       "nextHarnessRefusal"
+      ]
+     }
+    },
+    {
+     "command": "projects desk harness",
+     "summary": "Show or choose the harness of the front desk's next conversation: Claude Code (CLAUDE) or Antigravity (AGY).",
+     "notes": [
+      "Without a value it changes nothing and shows the harness that the desk runs and the next one.",
+      "The choice holds from the next new desk on, the daily one included, until another one is chosen. It does not end the conversation that runs: `qits projects desk conversation new` asks for a new one.",
+      "Every new conversation is empty, whichever harness runs before and after.",
+      "HTTP 409 NO_HARNESS_USABLE: the harness is not signed in.",
+      "Takes qits:admin, qits:admin-agent or qits:desk-admin, also without a value; an agent with qits:agent alone is refused (HTTP 403) and reads the same with `qits projects desk conversation show`.",
+      "There is one front desk for all projects: every --project shows and changes the same one."
+     ],
+     "examples": [
+      "qits projects desk harness",
+      "qits projects desk harness AGY"
+     ],
+     "operationId": "chooseFrontDeskHarness",
+     "method": "PUT",
+     "path": "/projects/api/projects/{projectId}/front-desk/harness",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:desk-admin"
+     ],
+     "args": [
+      {
+       "key": "body.harness",
+       "in": "body",
+       "name": "harness",
+       "position": 1,
+       "type": "string",
+       "description": "The harness of the desk's next new conversation. Left out, nothing is changed",
+       "enum": [
+        "CLAUDE",
+        "AGY"
+       ]
+      },
+      {
+       "key": "projectId",
+       "in": "path",
+       "name": "projectId",
+       "options": [
+        "--project"
+       ],
+       "type": "string",
+       "description": "The project: its slug, its name or its id.",
+       "default": "qits",
+       "completes": "projects list"
+      }
+     ],
+     "bodyType": "application/json",
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "harness",
+       "state",
+       "startRefusal",
+       "nextHarness",
+       "nextHarnessChosen",
+       "nextHarnessRefusal",
+       "nextDueAt",
        "request.waitsForText"
       ]
      }

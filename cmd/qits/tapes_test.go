@@ -19,6 +19,8 @@ const tapeFolder = "../../tapes"
 var unrecorded = map[string]string{
 	"mcp": "a service: it shows no screen",
 
+	"projects desk harness": "the golden masters of qits-projects from before qits-5859 have no answer: its tape comes with their next version",
+
 	"agents adhoc new":     "runs a container and Claude Code",
 	"agents open":          "shows a live terminal of an agent",
 	"agents adhoc list":    "it lists what is on this machine too: internal/adhoc tests it",
