@@ -1,26 +1,26 @@
 {
  "format": 4,
- "madeAt": "2026-12-29T19:52:49Z",
+ "madeAt": "2026-12-29T20:43:21Z",
  "services": [
   {
    "service": "certificates",
    "specVersion": "0",
    "etag": "\"1ae7efa21f440f169bf824034c1af382525b0a9833a9c4664f76d91bc884da71\"",
-   "madeAt": "2026-12-28T21:33:04Z",
+   "madeAt": "2026-12-29T20:43:21Z",
    "commands": []
   },
   {
    "service": "database",
    "specVersion": "1",
    "etag": "\"9ffeae3b22b4ca6e4d2c18fe2c43d0760e02676461f4ce8a742f8ee9de9cfd34\"",
-   "madeAt": "2026-12-28T21:33:04Z",
+   "madeAt": "2026-12-29T20:43:21Z",
    "commands": []
   },
   {
    "service": "deployments",
    "specVersion": "2026.1219.215302",
-   "etag": "\"d51308058584f4b4f9d47674a99751de16b0b11193d134e94c754730d3d54b3e\"",
-   "madeAt": "2026-12-29T02:15:44Z",
+   "etag": "\"fa7bccee0737e302dd1b162f0a84613a761624ff0ce12d10ffa3834041711b5a\"",
+   "madeAt": "2026-12-29T20:43:21Z",
    "groups": {
     "deployments": {
      "summary": "The deployer, qits-deployments.",
@@ -322,6 +322,7 @@
       "It has names of fields, never a value.",
       "`blocked` says why the move is refused, and is empty when it may go ahead. A service whose settings changed since its last deployment is blocked by that: redeploy it first.",
       "A service that nodes-control has already is compared with its live deployment.",
+      "A service that was started by hand has nothing to compare before its first deployment.",
       "HTTP 409: nothing live to compare, a deployment is in flight, or this deployer has no nodes-control. HTTP 502: Docker or nodes-control did not answer."
      ],
      "examples": [
@@ -416,7 +417,8 @@
       "The deployer does the work after it answers, so the answer has the home of before. `qits deployments homes list` shows how far it is: taking-over, then nodes, or docker with the problem.",
       "A move that breaks off is finished or undone by the deployer itself, also after a restart. While nodes-control does not answer it stays taking-over or handing-back, and deployments of this application wait.",
       "Asked for the home that the service has, nothing happens.",
-      "HTTP 400: neither nodes nor docker, or no --environment. HTTP 404: no such application there. HTTP 409: the comparison forbids it, a deployment is in flight, the service is in another move, or this deployer has no nodes-control. HTTP 502: Docker or nodes-control did not answer. Each is exit 1, and nothing was changed."
+      "A service that was started by hand, before its first deployment, moves too. There is nothing to compare: it only gets labels, and its first deployment brings its definition. It has to have the label qits.platform.deployments.application with <environment>:<application>.",
+      "HTTP 400: neither nodes nor docker, or no --environment. HTTP 404: no such application there. HTTP 409: the comparison forbids it, a deployment is in flight, the service is in another move, it was started by hand and its label is missing or on two services, nodes-control still has the service of before, or this deployer has no nodes-control. HTTP 502: Docker or nodes-control did not answer. Each is exit 1, and nothing was changed."
      ],
      "examples": [
       "qits deployments homes move --application qits-stt-goservice --environment dev --to nodes",
@@ -1421,7 +1423,7 @@
    "service": "dns",
    "specVersion": "1",
    "etag": "\"5e92df90e0cce7f3dd03fdbfb1f959cceb3685c9cb57a9365b35daa9f69590e1\"",
-   "madeAt": "2026-12-28T21:33:04Z",
+   "madeAt": "2026-12-29T20:43:21Z",
    "groups": {
     "dns": {
      "summary": "The platform's DNS records in qits-dns: every name with what it answers in the public zone and in its two views, and the shadow report of what it would change.",
@@ -1486,7 +1488,7 @@
    "service": "egress",
    "specVersion": "0",
    "etag": "\"d2c5a2060d9332447586fb93f1714e4b4c606d2307b377b697aa54d7e9d2a62a\"",
-   "madeAt": "2026-12-29T00:57:39Z",
+   "madeAt": "2026-12-29T20:43:21Z",
    "commands": [
     {
      "command": "egress secrets list",
@@ -1540,8 +1542,8 @@
   {
    "service": "events",
    "specVersion": "2026.1208.151428",
-   "etag": "\"3cda90c1e750e1b380679132a2aa6748d476e5b0f6880dfe6258008d111f926c\"",
-   "madeAt": "2026-12-28T21:33:04Z",
+   "etag": "\"4fff06ea599e21814cca237d227e174872628120ff0dee2f30ae79df5db35b06\"",
+   "madeAt": "2026-12-29T20:43:21Z",
    "commands": [
     {
      "command": "events names",
@@ -1611,7 +1613,7 @@
    "service": "githost",
    "specVersion": "2026.1026.181411",
    "etag": "\"ad87336de793e57f13a6206ae254119cf2cd0d01394e1ac030a0227c0ecff4eb\"",
-   "madeAt": "2026-12-28T21:33:04Z",
+   "madeAt": "2026-12-29T20:43:21Z",
    "groups": {
     "repositories": {
      "summary": "The repositories of one project: list shows them, create stands a new one up, archive retires one, delete removes an archived one (or one with no history) for good, reconcile brings the rows in line with the wrapper.",
@@ -2756,8 +2758,8 @@
   {
    "service": "idp",
    "specVersion": "2026.1209.162656",
-   "etag": "\"623d6fe8e566b84652007469011e1d2dd16595d9cf1800059e8ce468d5cc1248\"",
-   "madeAt": "2026-12-28T21:33:04Z",
+   "etag": "\"8af7fdf8b23d58f7d47c84536fa9aa57838263234bc821d3308bd5aa0196adf3\"",
+   "madeAt": "2026-12-29T20:43:21Z",
    "groups": {
     "remembered-devices": {
      "summary": "Your remembered browsers at the idp: the browsers that sign back in without a password. list shows them, and revoke forgets one and ends every session it opened.",
@@ -3034,7 +3036,7 @@
    "service": "maintenance",
    "specVersion": "2026.1216.170033",
    "etag": "\"8e209d7db455d81067ad6e8ee2b2be52a43452766cd073cfd6f47fca9bde756e\"",
-   "madeAt": "2026-12-28T21:33:04Z",
+   "madeAt": "2026-12-29T20:43:21Z",
    "groups": {
     "maintenance": {
      "summary": "Jobs of qits-maintenance.",
@@ -3736,7 +3738,7 @@
    "service": "network-access",
    "specVersion": "0",
    "etag": "\"48bccbae07624bf95b0915a41a888115177b303679432d84460a2db1eac35edd\"",
-   "madeAt": "2026-12-28T21:33:04Z",
+   "madeAt": "2026-12-29T20:43:21Z",
    "groups": {
     "network-access": {
      "summary": "Reach the platform's private apps from this workstation: `up` runs the network-access companion in Docker, a WireGuard tunnel to the platform's WireGuard gateway (qits-gateway) with a proxy on 127.0.0.1:47813, and from then on every qits command, and a browser too, dials the platform's hosts through it.",
@@ -4010,7 +4012,8 @@
   {
    "service": "nodes",
    "specVersion": "0",
-   "madeAt": "2026-12-28T21:33:04Z",
+   "etag": "\"c91e0791329b94695762a25f2b3e4b07d80b6f712223aa6dd6fa7947cea31305\"",
+   "madeAt": "2026-12-29T20:43:21Z",
    "groups": {
     "devices": {
      "summary": "Phones and WireGuard clients in the network of the project nodes: add, list and remove them. Not used yet: they connect once an admin opens the entrance.",
@@ -4058,10 +4061,22 @@
     "nodes direct": {
      "summary": "Direct connections: two nodes that reach each other without a gateway."
     },
+    "nodes maintenance": {
+     "summary": "The maintenance windows of a node: while one holds, the node gets no new container and starts no stopped one.",
+     "notes": [
+      "The containers that run keep running, or a window stops them when it starts and starts them again when the maintenance ends: that is chosen for each window.",
+      "Swarm services are not touched. Drain the machine in its swarm for them, `docker node update --availability drain <machine>`.",
+      "Reading is open to qits:agent and qits:desk. Everything else needs qits:admin, qits:admin-agent or qits:desk-admin.",
+      "`qits targets maintenance` is about the targets of qits-system: other windows, which nothing here heeds."
+     ]
+    },
+    "nodes maintenance schedule": {
+     "summary": "The recurring maintenance windows of a node: on some days of the week, from a start to an end in a time zone. They begin and end by themselves."
+    },
     "nodes mirrors": {
      "summary": "The mirror of each node, from which releases and image builds there read git, packages and images: who runs it, how it does, and to switch or empty it.",
      "notes": [
-      "Reading is open to qits:agent and qits:desk. switch and reset need qits:admin, qits:admin-agent or qits:desk-admin.",
+      "Reading is open to qits:agent and qits:desk. switch, reset and cancel-reset need qits:admin, qits:admin-agent or qits:desk-admin.",
       "The runner of qits-system runs the mirror of a node until switch gives it to the agent of nodes-control. While the runner has it, `qits targets mirror-image` and `qits targets reset-mirror` are for it, and else the commands here."
      ]
     },
@@ -4090,7 +4105,7 @@
      "summary": "The Docker swarms that the nodes are in, with the services in them that nobody has taken over."
     },
     "nodes update": {
-     "summary": "The update of the agents to the newest release, which the runners on the nodes do one after the other."
+     "summary": "The update of the agents to the newest release, which the nodes do one after the other."
     }
    },
    "commands": [
@@ -4485,6 +4500,8 @@
        "memoryLimitMb",
        "usableMemoryMb",
        "allotmentsApply",
+       "maintenance.since",
+       "maintenance.until",
        "report.agentVersion",
        "joinTokenExpiresAt",
        "id"
@@ -4535,7 +4552,7 @@
      "command": "nodes allotments list",
      "summary": "List how much memory of each node each service may use, what it uses, and what it can get now.",
      "notes": [
-      "All memory is in MiB, and counts the memory limits of the containers, not what they use.",
+      "All memory is in MiB, and counts the memory limits of the containers and of the tasks of swarm services, not what they use. servicesMb is the part of the swarm services.",
       "newPermanentMb is the largest permanent container that the service can get there now, and newJobMb the largest job.",
       "While applies is false, the percentage decides nothing: compare allottedMb and usedMb to see what it would do."
      ],
@@ -4587,7 +4604,8 @@
        "newPermanentMb",
        "newJobMb",
        "waits",
-       "applies"
+       "applies",
+       "servicesMb"
       ]
      }
     },
@@ -4661,7 +4679,8 @@
        "newPermanentMb",
        "newJobMb",
        "waits",
-       "applies"
+       "applies",
+       "servicesMb"
       ]
      }
     },
@@ -4729,6 +4748,8 @@
        "memoryLimitMb",
        "usableMemoryMb",
        "allotmentsApply",
+       "maintenance.since",
+       "maintenance.until",
        "report.agentVersion",
        "joinTokenExpiresAt",
        "id"
@@ -4816,6 +4837,47 @@
        "sizeBytes",
        "unusedForSeconds",
        "id"
+      ]
+     }
+    },
+    {
+     "command": "nodes configs",
+     "summary": "List the platform Swarm configs on a node.",
+     "examples": [
+      "qits nodes configs --node buildbox"
+     ],
+     "operationId": "listNodeConfigs",
+     "method": "GET",
+     "path": "/nodes/api/nodes/{node}/configs",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:agent",
+      "qits:desk",
+      "qits:desk-admin"
+     ],
+     "args": [
+      {
+       "key": "node",
+       "in": "path",
+       "name": "node",
+       "options": [
+        "--node"
+       ],
+       "type": "string",
+       "description": "The node's target, by its name in qits-system or its id.",
+       "required": true,
+       "completes": "nodes list"
+      }
+     ],
+     "answerType": "application/json",
+     "output": {
+      "rows": "configs",
+      "columns": [
+       "name",
+       "id",
+       "createdAt",
+       "updatedAt"
       ]
      }
     },
@@ -5319,6 +5381,48 @@
      }
     },
     {
+     "command": "nodes images",
+     "summary": "List the platform images on a node.",
+     "examples": [
+      "qits nodes images --node buildbox"
+     ],
+     "operationId": "listNodeImages",
+     "method": "GET",
+     "path": "/nodes/api/nodes/{node}/images",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:agent",
+      "qits:desk",
+      "qits:desk-admin"
+     ],
+     "args": [
+      {
+       "key": "node",
+       "in": "path",
+       "name": "node",
+       "options": [
+        "--node"
+       ],
+       "type": "string",
+       "description": "The node's target, by its name in qits-system or its id.",
+       "required": true,
+       "completes": "nodes list"
+      }
+     ],
+     "answerType": "application/json",
+     "output": {
+      "rows": "images",
+      "columns": [
+       "repository",
+       "tag",
+       "sizeBytes",
+       "containers",
+       "id"
+      ]
+     }
+    },
+    {
      "command": "nodes list",
      "summary": "List the nodes of the network by their target's name, those that have not joined too: address, last contact, number of public addresses and open ports, and the agent's version.",
      "notes": [
@@ -5349,6 +5453,435 @@
        "report.agentVersion",
        "nameProblem",
        "id"
+      ]
+     }
+    },
+    {
+     "command": "nodes maintenance end",
+     "summary": "End the maintenance window by hand of a node, also before it has started. What it has stopped starts again.",
+     "notes": [
+      "A recurring window goes on: `qits nodes maintenance schedule remove` removes one.",
+      "Without a window by hand it changes nothing and answers the same."
+     ],
+     "examples": [
+      "qits nodes maintenance end --node buildbox"
+     ],
+     "operationId": "endNodeMaintenance",
+     "method": "DELETE",
+     "path": "/nodes/api/nodes/{node}/maintenance",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:desk-admin"
+     ],
+     "args": [
+      {
+       "key": "node",
+       "in": "path",
+       "name": "node",
+       "options": [
+        "--node"
+       ],
+       "type": "string",
+       "description": "The node's target, by its name in qits-system or its id.",
+       "required": true,
+       "completes": "nodes list"
+      }
+     ],
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "node.target",
+       "holds",
+       "maintenance.since",
+       "maintenance.until",
+       "maintenance.reason",
+       "maintenance.containers",
+       "nextStartsAt",
+       "window.startsAt",
+       "window.until",
+       "window.setBy",
+       "schedules",
+       "running",
+       "stopped"
+      ]
+     }
+    },
+    {
+     "command": "nodes maintenance schedule add",
+     "summary": "Add a recurring maintenance window to a node: on --days, or every day, from --start to --end in --zone. It begins and ends by itself.",
+     "notes": [
+      "An --end at or before --start is on the next day, so 22:00 to 06:00 goes over midnight. Equal is a whole day.",
+      "--days takes MON to SUN or the whole names, in any case.",
+      "With --containers stop every container there is stopped at each start, the desk and the workspaces too, and starts again at its end."
+     ],
+     "examples": [
+      "qits nodes maintenance schedule add --node buildbox --days SAT,SUN --start 22:00 --end 06:00 --zone Europe/Berlin --reason \"backups\"",
+      "qits nodes maintenance schedule add --node buildbox --start 03:00 --end 04:00 --zone UTC"
+     ],
+     "operationId": "addMaintenanceSchedule",
+     "method": "POST",
+     "path": "/nodes/api/nodes/{node}/maintenance/schedules",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:desk-admin"
+     ],
+     "args": [
+      {
+       "key": "body.containers",
+       "in": "body",
+       "name": "containers",
+       "options": [
+        "--containers"
+       ],
+       "type": "string",
+       "description": "What becomes of the containers that run when it starts. Left out, it is keep.",
+       "enum": [
+        "keep",
+        "stop"
+       ]
+      },
+      {
+       "key": "body.days",
+       "in": "body",
+       "name": "days",
+       "options": [
+        "--days"
+       ],
+       "type": "array",
+       "items": "string",
+       "description": "The days on which it starts, in any case, also by their first three letters. Left out or empty: every day.",
+       "enum": [
+        "MON",
+        "TUE",
+        "WED",
+        "THU",
+        "FRI",
+        "SAT",
+        "SUN",
+        "MONDAY",
+        "TUESDAY",
+        "WEDNESDAY",
+        "THURSDAY",
+        "FRIDAY",
+        "SATURDAY",
+        "SUNDAY"
+       ]
+      },
+      {
+       "key": "body.end",
+       "in": "body",
+       "name": "end",
+       "options": [
+        "--end"
+       ],
+       "type": "string",
+       "description": "When it ends, likewise. At or before start it ends on the next day, so 22:00 to 06:00 goes over midnight; equal is a whole day.",
+       "required": true
+      },
+      {
+       "key": "body.reason",
+       "in": "body",
+       "name": "reason",
+       "options": [
+        "--reason"
+       ],
+       "type": "string",
+       "description": "Why, for people."
+      },
+      {
+       "key": "body.start",
+       "in": "body",
+       "name": "start",
+       "options": [
+        "--start"
+       ],
+       "type": "string",
+       "description": "When it starts, HH:MM in the local time of the zone.",
+       "required": true
+      },
+      {
+       "key": "body.zone",
+       "in": "body",
+       "name": "zone",
+       "options": [
+        "--zone"
+       ],
+       "type": "string",
+       "description": "The time zone by its name in the IANA database, such as Europe/Berlin.",
+       "required": true
+      },
+      {
+       "key": "node",
+       "in": "path",
+       "name": "node",
+       "options": [
+        "--node"
+       ],
+       "type": "string",
+       "description": "The node's target, by its name in qits-system or its id.",
+       "required": true,
+       "completes": "nodes list"
+      }
+     ],
+     "bodyType": "application/json",
+     "bodyRequired": true,
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "id",
+       "days",
+       "start",
+       "end",
+       "zone",
+       "containers",
+       "reason",
+       "holds",
+       "nextStartsAt",
+       "createdBy"
+      ]
+     }
+    },
+    {
+     "command": "nodes maintenance schedule list",
+     "summary": "List the recurring maintenance windows of a node, the oldest first, with when each starts next.",
+     "examples": [
+      "qits nodes maintenance schedule list --node buildbox"
+     ],
+     "operationId": "listMaintenanceSchedules",
+     "method": "GET",
+     "path": "/nodes/api/nodes/{node}/maintenance/schedules",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:agent",
+      "qits:desk",
+      "qits:desk-admin"
+     ],
+     "args": [
+      {
+       "key": "node",
+       "in": "path",
+       "name": "node",
+       "options": [
+        "--node"
+       ],
+       "type": "string",
+       "description": "The node's target, by its name in qits-system or its id.",
+       "required": true,
+       "completes": "nodes list"
+      }
+     ],
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "id",
+       "days",
+       "start",
+       "end",
+       "zone",
+       "containers",
+       "reason",
+       "holds",
+       "nextStartsAt",
+       "createdBy"
+      ]
+     }
+    },
+    {
+     "command": "nodes maintenance schedule remove",
+     "summary": "Remove a recurring maintenance window of a node. When it holds now, it ends.",
+     "examples": [
+      "qits nodes maintenance schedule remove --node buildbox --schedule 3f2a9c1e-0000-4000-8000-000000000003"
+     ],
+     "operationId": "removeMaintenanceSchedule",
+     "method": "DELETE",
+     "path": "/nodes/api/nodes/{node}/maintenance/schedules/{schedule}",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:desk-admin"
+     ],
+     "args": [
+      {
+       "key": "node",
+       "in": "path",
+       "name": "node",
+       "options": [
+        "--node"
+       ],
+       "type": "string",
+       "description": "The node's target, by its name in qits-system or its id.",
+       "required": true,
+       "completes": "nodes list"
+      },
+      {
+       "key": "schedule",
+       "in": "path",
+       "name": "schedule",
+       "options": [
+        "--schedule"
+       ],
+       "type": "string",
+       "description": "The id of the recurring window.",
+       "required": true,
+       "completes": "nodes maintenance schedule list"
+      }
+     ]
+    },
+    {
+     "command": "nodes maintenance show",
+     "summary": "Show the maintenance windows of a node, whether one holds and until when, and the containers that one would stop.",
+     "notes": [
+      "running are the containers that `qits nodes maintenance start --containers stop` would stop now. The desk and the workspaces can be among them.",
+      "`qits nodes list` has maintenance.since and maintenance.until of every node."
+     ],
+     "examples": [
+      "qits nodes maintenance show --node buildbox",
+      "qits nodes maintenance show --node buildbox -o json"
+     ],
+     "operationId": "getNodeMaintenance",
+     "method": "GET",
+     "path": "/nodes/api/nodes/{node}/maintenance",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:agent",
+      "qits:desk",
+      "qits:desk-admin"
+     ],
+     "args": [
+      {
+       "key": "node",
+       "in": "path",
+       "name": "node",
+       "options": [
+        "--node"
+       ],
+       "type": "string",
+       "description": "The node's target, by its name in qits-system or its id.",
+       "required": true,
+       "completes": "nodes list"
+      }
+     ],
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "node.target",
+       "holds",
+       "maintenance.since",
+       "maintenance.until",
+       "maintenance.reason",
+       "maintenance.containers",
+       "nextStartsAt",
+       "window.startsAt",
+       "window.until",
+       "window.setBy",
+       "schedules",
+       "running",
+       "stopped"
+      ]
+     }
+    },
+    {
+     "command": "nodes maintenance start",
+     "summary": "Put a node in maintenance, now or from --starts-at, until --until or until `qits nodes maintenance end`: it gets no new container and starts no stopped one.",
+     "notes": [
+      "**With --containers stop every container there is stopped, the desk and the workspaces too.** `qits nodes maintenance show --node <node>` has them before: running. They start again when the maintenance ends.",
+      "Without it they run on. A release that runs there can go on and get more memory, but no new container.",
+      "--starts-at and --until take a time (2026-12-31T22:00:00Z, or with an offset) or a duration (2h, 90m, 1d, 1h30m, PT2H). A duration in --until counts from --starts-at, or from now when the window has started.",
+      "A node has one window by hand. Starting another one replaces it, all of it: give the reason and --containers again to make it longer.",
+      "Swarm services stay where they are: `docker node update --availability drain <machine>` moves them."
+     ],
+     "examples": [
+      "qits nodes maintenance start --node buildbox --until 2h --reason \"kernel upgrade\"",
+      "qits nodes maintenance start --node buildbox --starts-at 2026-12-31T22:00:00Z --until 4h --containers stop"
+     ],
+     "operationId": "putNodeMaintenance",
+     "method": "PUT",
+     "path": "/nodes/api/nodes/{node}/maintenance",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:desk-admin"
+     ],
+     "args": [
+      {
+       "key": "body.containers",
+       "in": "body",
+       "name": "containers",
+       "options": [
+        "--containers"
+       ],
+       "type": "string",
+       "description": "What becomes of the containers that run when it starts. Left out, it is keep.",
+       "enum": [
+        "keep",
+        "stop"
+       ]
+      },
+      {
+       "key": "body.reason",
+       "in": "body",
+       "name": "reason",
+       "options": [
+        "--reason"
+       ],
+       "type": "string",
+       "description": "Why, for people. Whoever is refused because of the window reads it."
+      },
+      {
+       "key": "body.startsAt",
+       "in": "body",
+       "name": "startsAt",
+       "options": [
+        "--starts-at"
+       ],
+       "type": "string",
+       "description": "When it starts: a time such as 2026-12-31T22:00:00Z, or a duration from now such as 30m, 2h, 1d or PT2H. Left out: now, or, when the window that it replaces holds already, when that one started."
+      },
+      {
+       "key": "body.until",
+       "in": "body",
+       "name": "until",
+       "options": [
+        "--until"
+       ],
+       "type": "string",
+       "description": "When it ends by itself: a time after its start and after now, or a duration, which counts from its start, or from now when it has started already. Left out: when somebody ends it."
+      },
+      {
+       "key": "node",
+       "in": "path",
+       "name": "node",
+       "options": [
+        "--node"
+       ],
+       "type": "string",
+       "description": "The node's target, by its name in qits-system or its id.",
+       "required": true,
+       "completes": "nodes list"
+      }
+     ],
+     "bodyType": "application/json",
+     "bodyRequired": true,
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "node.target",
+       "holds",
+       "maintenance.since",
+       "maintenance.until",
+       "maintenance.reason",
+       "maintenance.containers",
+       "nextStartsAt",
+       "window.startsAt",
+       "window.until",
+       "window.setBy",
+       "schedules",
+       "running",
+       "stopped"
       ]
      }
     },
@@ -5409,9 +5942,77 @@
        "memoryLimitMb",
        "usableMemoryMb",
        "allotmentsApply",
+       "maintenance.since",
+       "maintenance.until",
        "report.agentVersion",
        "joinTokenExpiresAt",
        "id"
+      ]
+     }
+    },
+    {
+     "command": "nodes mirrors cancel-reset",
+     "summary": "Take back a reset of a part of the mirror of a node that waits or failed: the part stays as it is.",
+     "notes": [
+      "Without a reset that is open it changes nothing. One that empties the part at this moment goes to its end."
+     ],
+     "examples": [
+      "qits nodes mirrors cancel-reset --node buildbox --part git"
+     ],
+     "operationId": "deleteMirrorReset",
+     "method": "DELETE",
+     "path": "/nodes/api/nodes/{node}/mirror/resets/{part}",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:desk-admin"
+     ],
+     "args": [
+      {
+       "key": "node",
+       "in": "path",
+       "name": "node",
+       "options": [
+        "--node"
+       ],
+       "type": "string",
+       "description": "The node's target, by its name in qits-system or its id.",
+       "required": true,
+       "completes": "nodes list"
+      },
+      {
+       "key": "part",
+       "in": "path",
+       "name": "part",
+       "options": [
+        "--part"
+       ],
+       "type": "string",
+       "description": "The part that is not to be emptied: git, packages or images.",
+       "enum": [
+        "git",
+        "packages",
+        "images"
+       ],
+       "required": true
+      }
+     ],
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "node.target",
+       "manager",
+       "serves",
+       "reported.manager",
+       "reported.state",
+       "reported.image",
+       "switchedAt",
+       "reported.replacement.waits",
+       "reported.resetWaits",
+       "reported.problem",
+       "reported.addresses.git",
+       "reported.addresses.packages",
+       "reported.addresses.images"
       ]
      }
     },
@@ -5446,6 +6047,7 @@
        "reported.image",
        "switchedAt",
        "reported.replacement.waits",
+       "reported.resetWaits",
        "reported.problem"
       ]
      }
@@ -5455,7 +6057,8 @@
      "summary": "Empty a part of the mirror of a node, which fills it again from the platform. The releases there are slower for a while.",
      "notes": [
       "Only for a mirror that the agent runs. While the runner of qits-system has it, use `qits targets reset-mirror`.",
-      "It waits an hour at most until no release step runs there, then it interrupts what still runs after 10 more minutes, which runs again by itself. `qits nodes mirrors show` says what it waits for in reported.resetWaits."
+      "It waits an hour at most until no release step runs there, then it interrupts what still runs after 10 more minutes, which runs again by itself. `qits nodes mirrors show` says what it waits for in reported.resetWaits.",
+      "`qits nodes mirrors cancel-reset` takes one back that waits or failed."
      ],
      "examples": [
       "qits nodes mirrors reset --node buildbox --part git"
@@ -5512,6 +6115,7 @@
        "reported.image",
        "switchedAt",
        "reported.replacement.waits",
+       "reported.resetWaits",
        "reported.problem",
        "reported.addresses.git",
        "reported.addresses.packages",
@@ -5561,6 +6165,7 @@
        "reported.image",
        "switchedAt",
        "reported.replacement.waits",
+       "reported.resetWaits",
        "reported.problem",
        "reported.addresses.git",
        "reported.addresses.packages",
@@ -5639,6 +6244,7 @@
        "reported.image",
        "switchedAt",
        "reported.replacement.waits",
+       "reported.resetWaits",
        "reported.problem",
        "reported.addresses.git",
        "reported.addresses.packages",
@@ -5885,6 +6491,8 @@
        "memoryLimitMb",
        "usableMemoryMb",
        "allotmentsApply",
+       "maintenance.since",
+       "maintenance.until",
        "report.agentVersion",
        "joinTokenExpiresAt",
        "id"
@@ -5950,6 +6558,8 @@
        "memoryLimitMb",
        "usableMemoryMb",
        "allotmentsApply",
+       "maintenance.since",
+       "maintenance.until",
        "report.agentVersion",
        "joinTokenExpiresAt",
        "id"
@@ -6002,6 +6612,8 @@
        "memoryLimitMb",
        "usableMemoryMb",
        "allotmentsApply",
+       "maintenance.since",
+       "maintenance.until",
        "report.agentVersion",
        "joinTokenExpiresAt",
        "id"
@@ -6053,9 +6665,49 @@
        "memoryLimitMb",
        "usableMemoryMb",
        "allotmentsApply",
+       "maintenance.since",
+       "maintenance.until",
        "report.agentVersion",
        "joinTokenExpiresAt",
        "id"
+      ]
+     }
+    },
+    {
+     "command": "nodes secrets",
+     "summary": "List the names of the platform secrets on a node.",
+     "examples": [
+      "qits nodes secrets --node buildbox"
+     ],
+     "operationId": "listNodeSecrets",
+     "method": "GET",
+     "path": "/nodes/api/nodes/{node}/secrets",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:agent",
+      "qits:desk",
+      "qits:desk-admin"
+     ],
+     "args": [
+      {
+       "key": "node",
+       "in": "path",
+       "name": "node",
+       "options": [
+        "--node"
+       ],
+       "type": "string",
+       "description": "The node's target, by its name in qits-system or its id.",
+       "required": true,
+       "completes": "nodes list"
+      }
+     ],
+     "answerType": "application/json",
+     "output": {
+      "rows": "secrets",
+      "columns": [
+       "name"
       ]
      }
     },
@@ -7019,6 +7671,7 @@
        "memoryLimitMb",
        "usableMemoryMb",
        "allotmentsApply",
+       "maintenance.until",
        "report.agentVersion",
        "report.port",
        "report.wsl2Nat",
@@ -7410,7 +8063,7 @@
      "summary": "Let the node that has stopped the update of the agents try again, or go on without it.",
      "notes": [
       "Without --skip the others wait until it has succeeded. `qits nodes update show` names the node.",
-      "With --skip the others update now. The skipped node comes last, and by itself: as soon as its runner asks and nobody else is updating."
+      "With --skip the others update now. The skipped node comes last, and by itself: as soon as its updater asks and nobody else is updating."
      ],
      "examples": [
       "qits nodes update retry",
@@ -7439,22 +8092,24 @@
      "bodyType": "application/json",
      "answerType": "application/json",
      "output": {
+      "rows": "nodes",
       "columns": [
+       "node.target",
        "state",
-       "version",
-       "stoppedBy.node.target",
-       "stoppedBy.since",
-       "stoppedBy.reason",
-       "nodes",
-       "build"
-      ]
+       "agentVersion",
+       "updatedBy",
+       "askedAt",
+       "updaterAskedAt"
+      ],
+      "text": "summary"
      }
     },
     {
      "command": "nodes update show",
      "summary": "Show how far the update of the agents is: the release that nodes-control offers, and the node that has stopped it, with the reason.",
      "notes": [
-      "The table counts the nodes. -o json lists them, in the order in which they update.",
+      "The nodes are in the order in which they update.",
+      "UPDATED BY: runner is the runner of qits-system, and agent the agent's own updater. UPDATER ASKED AT is when that updater last asked, also while the runner updates the node. It asks every 5 minutes, so an older time says that it does not run, or that an update is going on.",
       "The release is the one with the agent that was built with the running nodes-control. So while a deployment is held, its agent is not offered.",
       "unavailable: nodes-control has not found that release in the store, just after its start or because it is gone. Its log says which build it looks for."
      ],
@@ -7474,15 +8129,16 @@
      ],
      "answerType": "application/json",
      "output": {
+      "rows": "nodes",
       "columns": [
+       "node.target",
        "state",
-       "version",
-       "stoppedBy.node.target",
-       "stoppedBy.since",
-       "stoppedBy.reason",
-       "nodes",
-       "build"
-      ]
+       "agentVersion",
+       "updatedBy",
+       "askedAt",
+       "updaterAskedAt"
+      ],
+      "text": "summary"
      }
     },
     {
@@ -7527,6 +8183,8 @@
        "memoryLimitMb",
        "usableMemoryMb",
        "allotmentsApply",
+       "maintenance.since",
+       "maintenance.until",
        "report.agentVersion",
        "joinTokenExpiresAt",
        "id"
@@ -7597,9 +8255,53 @@
        "memoryLimitMb",
        "usableMemoryMb",
        "allotmentsApply",
+       "maintenance.since",
+       "maintenance.until",
        "report.agentVersion",
        "joinTokenExpiresAt",
        "id"
+      ]
+     }
+    },
+    {
+     "command": "nodes volumes",
+     "summary": "List the platform volumes on a node.",
+     "examples": [
+      "qits nodes volumes --node buildbox"
+     ],
+     "operationId": "listNodeVolumes",
+     "method": "GET",
+     "path": "/nodes/api/nodes/{node}/volumes",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:agent",
+      "qits:desk",
+      "qits:desk-admin"
+     ],
+     "args": [
+      {
+       "key": "node",
+       "in": "path",
+       "name": "node",
+       "options": [
+        "--node"
+       ],
+       "type": "string",
+       "description": "The node's target, by its name in qits-system or its id.",
+       "required": true,
+       "completes": "nodes list"
+      }
+     ],
+     "answerType": "application/json",
+     "output": {
+      "rows": "volumes",
+      "columns": [
+       "name",
+       "kind",
+       "driver",
+       "sizeBytes",
+       "unused"
       ]
      }
     }
@@ -7609,7 +8311,7 @@
    "service": "observability",
    "specVersion": "2026.1210.140655",
    "etag": "\"418dae3146aff190639cc25d19b3e47adebf96d898af3a392706b0eff783e9e6\"",
-   "madeAt": "2026-12-28T21:33:04Z",
+   "madeAt": "2026-12-29T20:43:21Z",
    "groups": {
     "observe issues": {
      "summary": "Stored error issues: every ERROR log of a platform service, folded by its fingerprint into one issue with a count, hourly counts, versions and a sample stack trace.",
@@ -8246,7 +8948,7 @@
    "service": "orchestrator",
    "specVersion": "2026.1121.75621",
    "etag": "\"26fe0039705265ab7831edc8ac9fe3fa983c9dc85118507ce8958729ef9e50fe\"",
-   "madeAt": "2026-12-28T21:33:04Z",
+   "madeAt": "2026-12-29T20:43:21Z",
    "commands": [
     {
      "command": "orchestrator processes",
@@ -8454,8 +9156,8 @@
   {
    "service": "projects",
    "specVersion": "0",
-   "etag": "\"ac431fabdf9f02210a202a1be840fe702d60a3fe4995000a0eb2516a56e7fd65\"",
-   "madeAt": "2026-12-29T19:52:49Z",
+   "etag": "\"a0ae1a1549343fc9a1f561773f9396f11a998125777051d1bf8357e0ab1bdccd\"",
+   "madeAt": "2026-12-29T20:43:21Z",
    "groups": {
     "agent-mcp": {
      "summary": "The catalog of MCP servers the platform gives its agents, in qits-projects.",
@@ -8769,7 +9471,7 @@
         "type": "string"
        },
        "enabledBy": {
-        "description": "The one idea of the same project enabling this one, by its id or its logical id (<project slug>-i-<n>); it must not itself be enabled by another.",
+        "description": "The one idea of the same project enabling this one, by its id or its logical id (\u003cproject slug\u003e-i-\u003cn\u003e); it must not itself be enabled by another.",
         "type": "string"
        },
        "project": {
@@ -9094,7 +9796,7 @@
         ]
        },
        "enabledBy": {
-        "description": "The enabling idea, by its id or its logical id (<project slug>-i-<n>); null clears it.",
+        "description": "The enabling idea, by its id or its logical id (\u003cproject slug\u003e-i-\u003cn\u003e); null clears it.",
         "type": [
          "string",
          "null"
@@ -12416,7 +13118,7 @@
         "type": "string"
        },
        "assignee": {
-        "description": "Who holds an epic or a ticket: the name of a user or of a live agent, of the item's project first and else of any; user:<name> or agent:<name> where both have the name. The present holder restated is never refused.",
+        "description": "Who holds an epic or a ticket: the name of a user or of a live agent, of the item's project first and else of any; user:\u003cname\u003e or agent:\u003cname\u003e where both have the name. The present holder restated is never refused.",
         "type": "string"
        },
        "assigneeId": {
@@ -12436,7 +13138,7 @@
         "type": "string"
        },
        "expectedAssignee": {
-        "description": "Who holds the item now, by name, as you know it; user:<name> and agent:<name> say which of the two. For a holder without an id; else state expectedAssigneeId. Null is nobody. Ignored when the write does not change the assignee. When both are stated, both must fit.",
+        "description": "Who holds the item now, by name, as you know it; user:\u003cname\u003e and agent:\u003cname\u003e say which of the two. For a holder without an id; else state expectedAssigneeId. Null is nobody. Ignored when the write does not change the assignee. When both are stated, both must fit.",
         "type": [
          "string",
          "null"
@@ -12706,7 +13408,7 @@
      "bodyType": "application/merge-patch+json",
      "bodyRequired": true,
      "bodySchema": {
-      "description": "A JSON merge patch (RFC 7396) of one work item. The fields differ for each type: `qits work details --entity <id>` shows the item's type, and `qits work schema --archetype <type> --for update` its fields. An absent property is left as it is; an explicit null clears it. At least one property must be named. status, archetype, membership, supersededBy and blocked are refused with the API that moves them; slug and createdBy are server-owned; any other property is refused as unknown. A property the entity's archetype has no slot for is refused (impetus on an epic).",
+      "description": "A JSON merge patch (RFC 7396) of one work item. The fields differ for each type: `qits work details --entity \u003cid\u003e` shows the item's type, and `qits work schema --archetype \u003ctype\u003e --for update` its fields. An absent property is left as it is; an explicit null clears it. At least one property must be named. status, archetype, membership, supersededBy and blocked are refused with the API that moves them; slug and createdBy are server-owned; any other property is refused as unknown. A property the entity's archetype has no slot for is refused (impetus on an epic).",
       "properties": {
        "acceptanceCriteria": {
         "description": "An epic's or ticket's acceptance criteria, the whole list in order; null or an empty list clears them. Each item is one line of Markdown: not blank, no line break, at most one '.', and fewer than 20 whitespace characters. Editable at REFINED (outside an epic's scope freeze); from READY_FOR_DEV on a changed list is a 409, and restating the same list passes.",
@@ -12719,7 +13421,7 @@
         ]
        },
        "assignee": {
-        "description": "Who holds an epic or a ticket: the name of a user or of a live agent, of the item's project first and else of any; user:<name> or agent:<name> where both have the name. Null or blank clears the assignee. The present holder restated is never refused.",
+        "description": "Who holds an epic or a ticket: the name of a user or of a live agent, of the item's project first and else of any; user:\u003cname\u003e or agent:\u003cname\u003e where both have the name. Null or blank clears the assignee. The present holder restated is never refused.",
         "type": [
          "string",
          "null"
@@ -12761,7 +13463,7 @@
         ]
        },
        "expectedAssignee": {
-        "description": "Who holds the item now, by name, as you know it; user:<name> and agent:<name> say which of the two. For a holder without an id; else state expectedAssigneeId. Null is nobody. Ignored when the write does not change the assignee. When both are stated, both must fit.",
+        "description": "Who holds the item now, by name, as you know it; user:\u003cname\u003e and agent:\u003cname\u003e say which of the two. For a holder without an id; else state expectedAssigneeId. Null is nobody. Ignored when the write does not change the assignee. When both are stated, both must fit.",
         "type": [
          "string",
          "null"
@@ -12801,7 +13503,7 @@
         "x-qits-raw": true
        },
        "inspiredBy": {
-        "description": "The work's inspiration, on every archetype: the id or the logical id (<project slug>-i-<n>) of an idea of the same project; null clears it. Editable at every status. Setting, changing or clearing it re-derives the ideas' status.",
+        "description": "The work's inspiration, on every archetype: the id or the logical id (\u003cproject slug\u003e-i-\u003cn\u003e) of an idea of the same project; null clears it. Editable at every status. Setting, changing or clearing it re-derives the ideas' status.",
         "type": [
          "string",
          "null"
@@ -13038,7 +13740,7 @@
    "service": "registry",
    "specVersion": "2026.1207.43722",
    "etag": "\"55615e0efdfcfdff226f42b58df87e85ddd3a7e42f3bf0b913e02b2687e74273\"",
-   "madeAt": "2026-12-28T21:33:04Z",
+   "madeAt": "2026-12-29T20:43:21Z",
    "groups": {
     "artifacts": {
      "summary": "The platform's artifacts store, qits-artifacts."
@@ -13565,8 +14267,8 @@
   {
    "service": "release",
    "specVersion": "planned",
-   "etag": "\"84c014a0e109365ca93eb80b5332a9bd6d4af80b51208d8cae8679fe883cf686\"",
-   "madeAt": "2026-12-28T21:33:04Z",
+   "etag": "\"2eeb9c87585d19fc45b879502c6b0d08942398ec0157f8b170714fc9399fa678\"",
+   "madeAt": "2026-12-29T20:43:21Z",
    "groups": {
     "parity": {
      "summary": "CLI/landing feature parity: the operations one of the two mirrored apps (qits-platform-access-monorepo and qits-landing-app) makes and the other does not.",
@@ -13581,7 +14283,7 @@
       "A request folds main and its branches into one commit, and the builds of that commit are its gate. States: PENDING (waiting for its builds), READY, RELEASED (the tag is cut, waiting on its remaining gates), FINALIZED (the tag is merged into main, done), REJECTED (a gating build was red), FAILED (the release itself failed), CONFLICTED (the branches do not merge), WITHDRAWN, OBSOLETE (a later request for the repository superseded this one before it finished).",
       "--request takes the id `list` shows (qits-ci-service-rr-12) in any case, the uuid or its start.",
       "A REJECTED or CONFLICTED request comes back by itself when one of its branches gets a new push. Fix the branch and push; do not open a new request.",
-      "When a red step was the platform's fault and not the code's (a flaked container, a registry that was down), run it again with `rerun-step <step id>`: it builds the same commit again. `steps --request <id> --state FAILED` finds the request's red steps, and `step <step id>` shows why one failed. Do not open a new request, and do not withdraw this one. A FAILED request that has not released tries the release again at the same fold with `rerun --phase PUBLISH`; the platform also retries it by itself.",
+      "When a red step was the platform's fault and not the code's (a flaked container, a registry that was down), run it again with `rerun-step <step id>`: it builds the same commit again. `steps --request <id> --state FAILED` finds the request's red steps, and `step <step id>` shows why one failed. Do not open a new request, and do not withdraw this one. A FAILED or READY request whose release failed before its tag tries the release again at the same fold with `rerun --phase PUBLISH`; the platform also retries retryable pre-tag failures by itself.",
       "When one branch alone holds a shared request back (it conflicts, its check is red, it is not ready), move it with `move`: do not force-push it back to main, and do not hold the others. An agent whose own branch blocks a shared request moves it itself.",
       "`withdraw` is only for a request that must not ship: the change is wrong, or nobody wants it any more. WITHDRAWN is final.",
       "decline is not withdraw. A declined request goes REJECTED and comes back with the next push to one of its branches.",
@@ -16233,7 +16935,7 @@
       "QA builds the fold again, and PUBLISH runs the publish phase again. DEPLOY has qits-deployments deploy the released version again after its deployment failed or was rolled back by its health check.",
       "DEPLOY starts one new deployment, or none when one of this version is queued, under way, held for a manual start or live already: then that one decides. A release with a held deploy is held in qits-deployments again, unless an earlier deployment of the version was approved. While the deployment has no verdict yet, also when it was declined there, nothing changes (HTTP 200). With `-o json`, `request.release.deployDetail` says what the release waits for.",
       "DEPLOY is refused (HTTP 409) when the repository released a later version since; when the request is finalized, withdrawn or superseded (to put an earlier version back, use `qits deployments rollback`); and when the image of the failed deployment is still missing in the registry: run `--phase PUBLISH` then, which publishes it and deploys again.",
-      "PUBLISH on a FAILED request that has not released (its release commit or tag failed, for example after a platform fault) tries the release again at the same fold: no new request, and no withdraw. Running `rerun-step` on its failed `checkout/release commit` step does the same. The request goes back to READY; no version is stamped twice. The platform also retries such a request by itself.",
+      "PUBLISH on a FAILED or READY request that has not released (its release failed or was superseded before its tag, for example after a platform fault or refusal) tries the release again at the same fold: no new request, and no withdraw. Running `rerun-step` on its failed `checkout/release commit` step does the same. The request stands READY; no version is stamped twice. The platform also retries retryable pre-tag failures by itself.",
       "PUBLISH on a release whose artifacts are missing in the registry (its deployment failed with IMAGE_MISSING, for example) publishes them again from its tag, at the same version, and then deploys it again. HTTP 409 when nothing is missing, or when the repository released a later version since; 503 when qits-artifacts does not say what it holds.",
       "This command only asks for the rerun and prints the request as it stands now; the result arrives later. A FAILED request whose publish or deploy phase runs again is RELEASED again meanwhile.",
       "--phase is QA, PUBLISH or DEPLOY, in any case; the platform refuses anything else (HTTP 400).",
@@ -16933,14 +17635,14 @@
    "service": "stt",
    "specVersion": "2026.812.171728",
    "etag": "\"d17e53562e4bf9c5e7c62b2af27190308da8814b0a9f40df50674b904e67f6c6\"",
-   "madeAt": "2026-12-28T21:33:04Z",
+   "madeAt": "2026-12-29T20:43:21Z",
    "commands": []
   },
   {
    "service": "system",
    "specVersion": "2026.1217.114945",
    "etag": "\"633852e29352ba8478ea83e92ea68ea3ebc43df8bc3d7c6c060e1832d1924d60\"",
-   "madeAt": "2026-12-28T21:33:04Z",
+   "madeAt": "2026-12-29T20:43:21Z",
    "groups": {
     "swarm": {
      "summary": "The platform's own docker swarm, read by qits-system: its nodes, services, configs and secrets, and the containers, images, networks and volumes of one node.",
@@ -20081,7 +20783,7 @@
    "service": "toggles",
    "specVersion": "0",
    "etag": "\"98908c80c722c66f3423dd6639a8c66e946ac7758f8dda710daccaacb6200cae\"",
-   "madeAt": "2026-12-28T21:33:04Z",
+   "madeAt": "2026-12-29T20:43:21Z",
    "groups": {
     "toggles": {
      "summary": "The platform's feature toggles in qits-toggles: list them, show one with its ordered rules, and replace a toggle's rules.",
@@ -20264,8 +20966,8 @@
   {
    "service": "workspaces",
    "specVersion": "0",
-   "etag": "\"d49ecfcda91cdc69289414d9e1a8b0f928f51f44983d5da06085067d9af479d0\"",
-   "madeAt": "2026-12-28T21:33:04Z",
+   "etag": "\"d27c2fb8588b841cdc48296612c347123e999ff67c82892804df6b731fca78b1\"",
+   "madeAt": "2026-12-29T20:43:21Z",
    "groups": {
     "agents": {
      "summary": "The platform's agents: list them, show one, prompt, interrupt, stop or restart it, read its sessions, its chat and its worktree, attach to its terminal, keep its prompt draft, and discard it.",
@@ -20303,6 +21005,51 @@
     }
    },
    "commands": [
+    {
+     "command": "agents cancel-renew-token",
+     "summary": "Take back a token renewal that waits until the agent is at rest. The agent keeps its token. When none is noted, nothing changes.",
+     "notes": [
+      "It needs qits:admin, qits:admin-agent, qits:desk-admin or qits:desk (a desk, within its own project; the platform's delivery desk in every one). qits:agent and qits:system are refused (HTTP 403) by design."
+     ],
+     "examples": [
+      "qits agents cancel-renew-token --work qits-123"
+     ],
+     "operationId": "cancelAgentTokenRenewal",
+     "method": "DELETE",
+     "path": "/workspaces/api/agents/{id}/renew-token",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:desk",
+      "qits:desk-admin"
+     ],
+     "args": [
+      {
+       "key": "id",
+       "in": "path",
+       "name": "id",
+       "options": [
+        "--work"
+       ],
+       "position": 1,
+       "type": "string",
+       "description": "The agent: a work item (qits-123), or the agent's own id, as `qits agents list` shows it. A work item means the one ACTIVE agent that was dispatched on it, else the one it is assigned to; none is HTTP 404.",
+       "required": true,
+       "label": "agent",
+       "completes": "agents list"
+      }
+     ],
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "agentId",
+       "entityId",
+       "state",
+       "runState",
+       "tokenRenewal.requestedAt"
+      ]
+     }
+    },
     {
      "command": "agents discard",
      "summary": "Remove an agent: its worktrees, credential and draft go.",
@@ -20686,6 +21433,7 @@
        "workspaceRowId",
        "entityId",
        "name",
+       "sessionName",
        "runState",
        "phase",
        "waitingOn",
@@ -20701,7 +21449,7 @@
       "With --work the text is the only word.",
       "It needs qits:admin, qits:admin-agent, qits:desk-admin or qits:desk (a desk, within its own project; the platform's delivery desk in every one), or qits:system. qits:agent alone is refused (HTTP 403) by design.",
       "A removed agent is HTTP 409 AGENT_REMOVED.",
-      "An ad-hoc agent hears only its leader and the platform: anyone else is HTTP 403 ADHOC_NOT_LEADER. The leader of an admin agent needs qits:admin, else HTTP 403 ADHOC_ADMIN_ONLY."
+      "An ad-hoc agent hears only its leader, an admin agent of its own workspace, and the platform: anyone else is HTTP 403 ADHOC_NOT_LEADER. The leader of an admin agent needs qits:admin, else HTTP 403 ADHOC_ADMIN_ONLY."
      ],
      "examples": [
       "qits agents prompt 00000000-0000-4000-8000-0000000000a1 'Check the rounding first.'",
@@ -20768,12 +21516,13 @@
     },
     {
      "command": "agents renew-token",
-     "summary": "Renew the agent's qits-idp token without ending it: a new token with the same claims and Git refs is stored, the old one is revoked, and a RUNNING agent's harness is started again on its session with the new one. A QUEUED or STOPPED agent is not started; its next start carries it.",
+     "summary": "Renew the agent's qits-idp token without ending it: a new token with the same claims and Git refs is stored, the old one is revoked, and a RUNNING agent's harness is started again on its session with the new one. While the agent works, that is noted and done once it is at rest. A QUEUED or STOPPED agent is not started; its next start carries it.",
      "notes": [
       "An ad-hoc agent stops: open it again with `qits agents adhoc restore`.",
       "It needs qits:admin, qits:admin-agent, qits:desk-admin or qits:desk (a desk, within its own project; the platform's delivery desk in every one). qits:agent and qits:system are refused (HTTP 403) by design. No token value is answered or printed.",
-      "HTTP 409 AGENT_BUSY while a turn is running (--force stops it and renews anyway), AGENT_REMOVED, AGENT_NO_TOKEN (the agent holds none: it gets one on its next start), AGENT_TOKEN_CHANGED (renew again) or ADHOC_LEADER_GONE (the ad-hoc agent's leader was deleted); HTTP 502 AGENT_TOKEN_UNAVAILABLE when qits-idp did not mint the new token, nothing changed; HTTP 503 AGENT_DAEMON_UNREACHABLE when a running agent's daemon does not answer: the new token is stored and the old one revoked all the same, so restart the agent once its daemon is back.",
-      "A standing agent's old token is refused the moment the new one is minted. For any other agent, oldTokenDeleted false in the answer means the old token is still valid at qits-idp until the commission reconcile deletes it."
+      "renewed false in the answer: the renewal is noted, and done once the agent has no turn, no background work, no open dialog and no half-typed prompt, however long that takes. Until then `qits agents show` says what it waits for, `qits agents cancel-renew-token` takes it back, and --force renews at once and cuts the turn off. Asked again, the first request stays.",
+      "HTTP 409 AGENT_BUSY while an ad-hoc agent works, since its renewal stops it (--force does so anyway), AGENT_REMOVED, AGENT_NO_TOKEN (the agent holds none: it gets one on its next start), AGENT_TOKEN_CHANGED (renew again) or ADHOC_LEADER_GONE (the ad-hoc agent's leader was deleted); HTTP 502 AGENT_TOKEN_UNAVAILABLE when qits-idp did not mint the new token, nothing changed (a noted renewal is tried again by itself); HTTP 503 AGENT_DAEMON_UNREACHABLE with --force, when a running agent's daemon does not answer: the new token is stored and the old one revoked all the same, so restart the agent once its daemon is back.",
+      "A standing agent's old token is refused the moment the new one is minted. For any other agent, oldTokenDeleted false with renewed true means the old token is still valid at qits-idp until the commission reconcile deletes it."
      ],
      "examples": [
       "qits agents renew-token --work qits-123",
@@ -20811,7 +21560,7 @@
         "--force"
        ],
        "type": "boolean",
-       "description": "Renew even while a turn is running; the restart stops it.",
+       "description": "Renew at once, even while a turn is running; the restart stops it.",
        "default": false
       }
      ],
@@ -20823,6 +21572,8 @@
        "entityId",
        "state",
        "runState",
+       "renewed",
+       "tokenRenewal.waitsFor",
        "oldTokenDeleted"
       ]
      }
@@ -20967,6 +21718,8 @@
        "agentId",
        "entityId",
        "name",
+       "displayName",
+       "sessionName",
        "entityTitle",
        "entityStatus",
        "state",
@@ -20985,7 +21738,11 @@
        "waitingOn",
        "messageHeldReason",
        "goalDueSince",
+       "tokenRenewal.requestedAt",
+       "tokenRenewal.waitsFor",
+       "tokenRenewal.error",
        "attention.reason",
+       "startedBy",
        "createdAt",
        "lastActivityAt"
       ]
@@ -22151,7 +22908,8 @@
       "`qits workspaces log <process id>` follows the start.",
       "It needs qits:admin, qits:admin-agent or qits:desk-admin (the delivery desk, within its own project), which a person's token or the desk's carries. qits:agent alone is refused (HTTP 403) by design.",
       "Refused (HTTP 400) unless the service can prove the working tree clean: commit or discard the changes, and have the daemon connected, first. It is also refused while an agent there is in a turn or has background work running. A target that is not available is HTTP 409.",
-      "An agent of a project's workspace that may call this (the delivery desk) and asks for its own workspace is not refused for a turn or background work: the request is recorded, `workspace.recreateRequestedAt` says when, and `technicalProcessId` is null. End your turn: the container is replaced once every agent there rests, also on the same image, and the agents go on with their sessions. The files of the workspace stay. Asking again changes nothing. Any other caller, an agent of another kind of workspace too, gets the recreate or the refusal at once."
+      "An agent of a project's workspace that may call this (the delivery desk) and asks for its own workspace is not refused for a turn or background work: the request is recorded, `workspace.recreateRequestedAt` says when, and `technicalProcessId` is null. End your turn: the container is replaced once every agent there rests, also on the same image, and the agents go on with their sessions. The files of the workspace stay. Asking again changes nothing. Any other caller, an agent of another kind of workspace too, gets the recreate or the refusal at once.",
+      "The old container runs until the node of the new one has its image. When that takes longer than 10 seconds, the answer comes before: the workspace is still RUNNING, and the process tells the rest. When the image cannot be pulled, or the node of the old container cannot be asked, that container stays (WORKSPACE_IMAGE_NOT_PULLED, HTTP 409, or the process fails). It can still be stopped."
      ],
      "examples": [
       "qits workspaces recreate 1"

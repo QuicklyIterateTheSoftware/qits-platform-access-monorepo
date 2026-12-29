@@ -30,6 +30,7 @@ func (p *Platform) Socket(ctx context.Context, r Request) (*websocket.Conn, erro
 	}
 	text, _ := io.ReadAll(response.Body) // the library keeps the first bytes
 	refused := refusal(r.Method, request.URL, response, text)
+	refused.Message += needed(response.StatusCode, r.Roles)
 	if said := p.explain(response.StatusCode, r.Roles); said != "" {
 		refused.Message = said + "\n" + refused.Message
 	}

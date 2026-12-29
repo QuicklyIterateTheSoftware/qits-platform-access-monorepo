@@ -34,4 +34,5 @@
   operation getMemoryReport --made-by contract-suite-app --reason "no memory report yet"
   Your roles do not allow this (HTTP 403): POST https://release.qits.example.test/release/api/projects/00000000-
   0000-4000-8000-000000000001/parity/ignores
+  It takes one of the roles qits:admin, qits:admin-agent.
 

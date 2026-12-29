@@ -9,3 +9,5 @@ $ qits nodes mirrors switch --node laptop --manager agent
 # Not every node can have one.
 state nodes, asked by an admin
 $ qits nodes mirrors switch --node laptop --manager agent
+state a node whose mirror its agent has, asked by an admin
+$ qits nodes mirrors cancel-reset --node laptop --part git

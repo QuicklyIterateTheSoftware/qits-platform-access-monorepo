@@ -21,13 +21,6 @@ var unrecorded = map[string]string{
 
 	"projects desk harness": "the golden masters of qits-projects from before qits-5859 have no answer: its tape comes with their next version",
 
-	"release-request placement-nodes show":  noReleaseMasters,
-	"release-request placement-nodes set":   noReleaseMasters,
-	"release-request placement-nodes clear": noReleaseMasters,
-	"release-request image-builders list":   noReleaseMasters,
-	"release-request image-builders set":    noReleaseMasters,
-	"release-request image-builders off":    noReleaseMasters,
-
 	"agents adhoc new":     "runs a container and Claude Code",
 	"agents open":          "shows a live terminal of an agent",
 	"agents adhoc list":    "it lists what is on this machine too: internal/adhoc tests it",
@@ -59,8 +52,6 @@ var unrecorded = map[string]string{
 
 	"users register": "it calls without a token, which a tape's platform refuses; internal/users tests it",
 }
-
-const noReleaseMasters = "the golden masters of qits-release from before qits-5342 have no answer: its tape comes with their next version"
 
 const onTheMachine = "it needs a browser, git, Docker or keys of its own: machine_test.go, git_scenes_test.go and internal/certificate test it"
 

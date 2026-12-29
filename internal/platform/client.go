@@ -143,6 +143,7 @@ func (p *Platform) Do(ctx context.Context, r Request) (*http.Response, error) {
 	defer response.Body.Close()
 	text, _ := io.ReadAll(io.LimitReader(response.Body, refusalLimit))
 	refused := refusal(r.Method, response.Request.URL, response, text)
+	refused.Message += needed(response.StatusCode, r.Roles)
 	if said := p.explain(response.StatusCode, r.Roles); said != "" {
 		refused.Message = said + "\n" + refused.Message
 	}
@@ -267,6 +268,18 @@ func refusal(method string, address *url.URL, response *http.Response, body []by
 		message += " (a redirect to " + to + ")"
 	}
 	return &failure.Error{Message: message, Exit: failure.Failed, Status: status, Code: code}
+}
+
+// needed names the roles that a refused call takes, so that whoever reads a
+// 403 knows whom to ask. It is "" when the spec does not name them.
+func needed(status int, roles []string) string {
+	switch {
+	case status != http.StatusForbidden || len(roles) == 0:
+		return ""
+	case len(roles) == 1:
+		return "\nIt takes the role " + roles[0] + "."
+	}
+	return "\nIt takes one of the roles " + strings.Join(roles, ", ") + "."
 }
 
 // The projects service's words for a write that would take an item from its

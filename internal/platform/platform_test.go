@@ -183,6 +183,18 @@ func TestRefusals(t *testing.T) {
 			t.Errorf("%d: %q", c.status, f.Message)
 		}
 	}
+	// Whoever is refused reads which role is missing (qits-5349).
+	status, body, header = 403, "", nil
+	for want, roles := range map[string][]string{
+		"\nIt takes one of the roles qits:admin, qits:desk-admin.": {"qits:admin", "qits:desk-admin"},
+		"\nIt takes the role qits:admin.":                          {"qits:admin"},
+		"/p":                                                       nil,
+	} {
+		_, err := (&Platform{Env: env}).Do(context.Background(), Request{App: "parts", Method: "PUT", Path: "/p", Roles: roles})
+		if err == nil || !strings.HasPrefix(err.Error(), agentIsReadOnly) || !strings.HasSuffix(err.Error(), want) {
+			t.Errorf("%v: %v", roles, err)
+		}
+	}
 	// An operation agents may call: their role is not why it refused.
 	status, body, header = 403, `{"message":"Not this kind."}`, nil
 	_, err := (&Platform{Env: env}).Do(context.Background(), Request{App: "parts", Method: "GET", Path: "/p", Roles: []string{"qits:agent"}})
