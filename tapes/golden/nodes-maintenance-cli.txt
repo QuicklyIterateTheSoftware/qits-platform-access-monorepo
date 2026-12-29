@@ -1,0 +1,123 @@
+==== $ qits nodes maintenance show --node laptop (exit 0)
+  # a node in maintenance, asked by an admin
+  $ qits nodes maintenance show --node laptop
+  node.target             laptop
+  holds                   yes
+  maintenance.since       2026-01-01 00:00:00 UTC
+  maintenance.until       2026-01-01 00:00:00 UTC
+  maintenance.reason      kernel upgrade
+  maintenance.containers  stop
+  nextStartsAt            2026-01-01 00:00:00 UTC
+  window.startsAt         2026-01-01 00:00:00 UTC
+  window.until            2026-01-01 00:00:00 UTC
+  window.setBy            00000000-0000-4000-8000-000000000005
+  schedules               1
+  running                 -
+  stopped                 1
+
+==== $ qits nodes maintenance show --node laptop -o json | tail -n 12 (exit 0)
+  $ qits nodes maintenance show --node laptop -o json | tail -n 12
+      "createdAt" : "2026-01-01T00:00:00Z",
+      "holds" : false,
+      "nextStartsAt" : "2026-01-01T00:00:00Z"
+    } ],
+    "running" : [ ],
+    "stopped" : [ {
+      "id" : "00000000-0000-4000-8000-000000000001",
+      "consumer" : "qits-workspaces",
+      "reference" : "workspace 17",
+      "memoryMb" : 2048
+    } ]
+  }
+
+==== $ qits nodes maintenance start --node laptop --until 2h --reason "kernel upgrade" --containers stop (exit 0)
+  $ qits nodes maintenance start --node laptop --until 2h --reason "kernel upgrade" --containers stop
+  node.target             laptop
+  holds                   yes
+  maintenance.since       2026-01-01 00:00:00 UTC
+  maintenance.until       2026-01-01 00:00:00 UTC
+  maintenance.reason      kernel upgrade
+  maintenance.containers  stop
+  nextStartsAt            2026-01-01 00:00:00 UTC
+  window.startsAt         2026-01-01 00:00:00 UTC
+  window.until            2026-01-01 00:00:00 UTC
+  window.setBy            00000000-0000-4000-8000-000000000005
+  schedules               1
+  running                 -
+  stopped                 1
+
+==== $ qits nodes maintenance end --node laptop (exit 0)
+  $ qits nodes maintenance end --node laptop
+  node.target             laptop
+  holds                   no
+  maintenance.since       -
+  maintenance.until       -
+  maintenance.reason      -
+  maintenance.containers  -
+  nextStartsAt            2026-01-01 00:00:00 UTC
+  window.startsAt         -
+  window.until            -
+  window.setBy            -
+  schedules               1
+  running                 1
+  stopped                 -
+
+==== $ qits nodes maintenance schedule list --node laptop (exit 0)
+  $ qits nodes maintenance schedule list --node laptop
+  ID                                    DAYS    START  END    ZONE        CONTAINERS  REASON   HOLDS  NEXT START
+  00000000-0000-4000-8000-000000000003  sunday  03:00  05:00  Europe/Be…  keep        backups  no     2026-01-01
+  Not shown, for the terminal is too narrow: CREATED BY.
+
+==== $ qits nodes maintenance schedule add --node laptop --days SAT,SUN --start 22:00 --end 06:00 --zone Europe/Berlin --reason backups (exit 0)
+  $ qits nodes maintenance schedule add --node laptop --days SAT,SUN --start 22:00 --end 06:00 --zone Europe/Ber
+  lin --reason backups
+  id            00000000-0000-4000-8000-000000000004
+  days          saturday, sunday
+  start         22:00
+  end           06:00
+  zone          Europe/Berlin
+  containers    keep
+  reason        backups
+  holds         no
+  nextStartsAt  2026-01-01 00:00:00 UTC
+  createdBy     00000000-0000-4000-8000-000000000005
+
+==== $ qits nodes maintenance schedule remove --node laptop --schedule 00000000-0000-4000-8000-000000000003 (exit 0)
+  $ qits nodes maintenance schedule remove --node laptop --schedule 00000000-0000-4000-8000-000000000003
+  Done.
+
+==== $ qits nodes maintenance start --node laptop --until tomorrow (exit 1)
+  # nodes, asked by an admin with wrong values
+  $ qits nodes maintenance start --node laptop --until tomorrow
+  PUT https://nodes.example.test/nodes/api/nodes/laptop/maintenance answered HTTP 400: until is a time such as 2
+  026-01-01T00:00:00Z, or a duration such as 30m, 2h, 1d, 1h30m or PT2H, and not "tomorrow"
+
+==== $ qits nodes maintenance show --node nowhere (exit 1)
+  # no such target, asked by an admin
+  $ qits nodes maintenance show --node nowhere
+  GET https://nodes.example.test/nodes/api/nodes/nowhere/maintenance answered HTTP 404: no such node: its target
+   is not known
+
+==== $ qits nodes maintenance start --node laptop --until 2h (exit 1)
+  # nodes, asked by an agent of the platform
+  $ qits nodes maintenance start --node laptop --until 2h
+  Your roles do not allow this (HTTP 403): PUT https://nodes.example.test/nodes/api/nodes/laptop/maintenance
+  It takes one of the roles qits:admin, qits:admin-agent, qits:desk-admin.
+
+==== $ qits nodes maintenance end --node laptop (exit 1)
+  $ qits nodes maintenance end --node laptop
+  Your roles do not allow this (HTTP 403): DELETE https://nodes.example.test/nodes/api/nodes/laptop/maintenance
+  It takes one of the roles qits:admin, qits:admin-agent, qits:desk-admin.
+
+==== $ qits nodes maintenance schedule add --node laptop --start 03:00 --end 04:00 --zone UTC (exit 1)
+  $ qits nodes maintenance schedule add --node laptop --start 03:00 --end 04:00 --zone UTC
+  Your roles do not allow this (HTTP 403): POST https://nodes.example.test/nodes/api/nodes/laptop/maintenance/sc
+  hedules
+  It takes one of the roles qits:admin, qits:admin-agent, qits:desk-admin.
+
+==== $ qits nodes maintenance schedule remove --node laptop --schedule 00000000-0000-4000-8000-0000000000ff (exit 1)
+  $ qits nodes maintenance schedule remove --node laptop --schedule 00000000-0000-4000-8000-0000000000ff
+  Your roles do not allow this (HTTP 403): DELETE https://nodes.example.test/nodes/api/nodes/laptop/maintenance/
+  schedules/00000000-0000-4000-8000-0000000000ff
+  It takes one of the roles qits:admin, qits:admin-agent, qits:desk-admin.
+

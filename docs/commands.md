@@ -10,13 +10,13 @@ A test holds the verdicts and their numbers to the commands `qits` has.
 
 | Verdict | Meaning | Commands |
 |---|---|---|
-| generated | One operation. Its options are parameters or body fields, and the JSON passes through. | 351 |
+| generated | One operation. Its options are parameters or body fields, and the JSON passes through. | 363 |
 | hand-written | Needs logic, a local file, a program, a terminal, a secret on stdout, or more than a plain stream. | 90 |
 | hand-written, "until ..." | Generated once the service has the named change. S: a parameter, a name beside an id, or a returned field (0). M: one new combined operation (2). L: more (2). Or its spec only lacks the command (2). | 6 |
 | change S, M, L | Not there yet: generated once the service has the named change. | 10 |
 | planned | Not there yet: will be hand-written. | 2 |
 
-`qits` has 447 commands, 12 more are planned, and 17 [left it](#commands-that-leave-qits).
+`qits` has 459 commands, 12 more are planned, and 17 [left it](#commands-that-leave-qits).
 
 The verdict judges `-o json`. Tables may get plainer. "Table only" marks a change that just keeps a fact in the table.
 
@@ -503,10 +503,17 @@ The service answers at nodes.<domain>, not below qits.<domain>.
 | `nodes allotments set` | `PUT /nodes/api/nodes/{node}/allotments/{service}` | - | none | no | - | write | generated | - |
 | `nodes allotments clear` | `DELETE /nodes/api/nodes/{node}/allotments/{service}` | - | none | 204, no json form | - | write | generated | - |
 | `nodes allotments switch` | `PUT /nodes/api/nodes/{node}/allotments` | - | none | no | - | write | generated | - |
+| `nodes maintenance show` | `GET /nodes/api/nodes/{node}/maintenance` | - | none | no | - | read | generated | - |
+| `nodes maintenance start` | `PUT /nodes/api/nodes/{node}/maintenance` | - | none | no | - | write | generated | - |
+| `nodes maintenance end` | `DELETE /nodes/api/nodes/{node}/maintenance` | - | none | no | - | write | generated | - |
+| `nodes maintenance schedule list` | `GET /nodes/api/nodes/{node}/maintenance/schedules` | - | none | no | - | read | generated | - |
+| `nodes maintenance schedule add` | `POST /nodes/api/nodes/{node}/maintenance/schedules` | - | none | no | - | write | generated | - |
+| `nodes maintenance schedule remove` | `DELETE /nodes/api/nodes/{node}/maintenance/schedules/{schedule}` | - | none | 204, no json form | - | write | generated | - |
 | `nodes mirrors list` | `GET /nodes/api/mirrors` | - | none | no | - | read | generated | - |
 | `nodes mirrors show` | `GET /nodes/api/nodes/{node}/mirror` | - | none | no | - | read | generated | - |
 | `nodes mirrors switch` | `PUT /nodes/api/nodes/{node}/mirror` | - | none | no | - | write | generated | - |
 | `nodes mirrors reset` | `POST /nodes/api/nodes/{node}/mirror/resets` | - | none | no | - | write | generated | - |
+| `nodes mirrors cancel-reset` | `DELETE /nodes/api/nodes/{node}/mirror/resets/{part}` | - | none | no | - | write | generated | - |
 | `nodes direct list` | `GET /nodes/api/direct-connections` | - | none | no | - | read | generated | - |
 | `nodes direct set` | `PUT /nodes/api/direct-connections/{caller}/{callee}` | - | none | no | - | write | generated | - |
 | `nodes direct delete` | `DELETE /nodes/api/direct-connections/{caller}/{callee}` | - | none | 204, no json form | - | write | generated | - |
@@ -525,6 +532,10 @@ The service answers at nodes.<domain>, not below qits.<domain>.
 | `nodes containers stop` | `POST /nodes/api/containers/{container}/stop` | - | none | no | - | write | generated | - |
 | `nodes orphans list` | `GET /nodes/api/orphans` | - | none | no | - | read | generated | - |
 | `nodes orphans remove` | `DELETE /nodes/api/orphans/{node}/{kind}/{id}` | - | none | no | - | write | generated | - |
+| `nodes images` | `GET /nodes/api/nodes/{node}/images` | - | none | no | - | read | generated | - |
+| `nodes volumes` | `GET /nodes/api/nodes/{node}/volumes` | - | none | no | - | read | generated | - |
+| `nodes configs` | `GET /nodes/api/nodes/{node}/configs` | - | none | no | - | read | generated | - |
+| `nodes secrets` | `GET /nodes/api/nodes/{node}/secrets` | - | none | no | - | read | generated | - |
 | `nodes services hand-back` | `POST /nodes/api/services/{service}/handback` | - | none | no; nothing at a 204 | - | write | generated | - |
 | `nodes services list` | `GET /nodes/api/services` | - | none | no | - | read | generated | - |
 | `nodes services remove` | `DELETE /nodes/api/services/{service}` | - | none | no; nothing at a 204 | - | write | generated | - |
@@ -618,6 +629,7 @@ An agent is named by its id or by a work item, as the first word or with `--work
 | `agents stop` | `POST /workspaces/api/agents/{id}/stop` | - | none | no | - | write | generated | `{id}` also takes a work item |
 | `agents restart` | `POST /workspaces/api/agents/{id}/restart` | - | none | no | - | write | generated | `{id}` also takes a work item |
 | `agents renew-token` | `POST /workspaces/api/agents/{id}/renew-token` | - | none | no | - | write | generated | `{id}` also takes a work item |
+| `agents cancel-renew-token` | `DELETE /workspaces/api/agents/{id}/renew-token` | - | none | no | - | write | generated | `{id}` also takes a work item |
 | `agents sessions` | `GET /workspaces/api/agents/{id}/sessions` | - | none | no | the table counts subagents | read | generated | `{id}` also takes a work item |
 | `agents transcript` | `GET /workspaces/api/agents/{id}/sessions/{sessionId}/transcript?limit=` | `--work` shifts the positionals | none | no; the text form parses each line into turns, stderr names the part before | - | read | hand-written | the text form parses the harness's lines into turns. The service takes the work item |
 | `agents chat` | `GET /workspaces/agent/{agentId}/log?channel=TRANSCRIPT` | channel is a constant | none | no; the text form sorts and parses the lines into turns | - | read | hand-written | the text form parses the harness's lines into turns. The service takes the work item |

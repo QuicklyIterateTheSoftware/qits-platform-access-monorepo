@@ -2,7 +2,7 @@
   # a node with unused images, asked by an admin
   $ qits nodes cleanups list
   NODE TARGET  LOOKED AT         DUE COUNT  DUE BYTES  REMOVED  FREED BYTES  FAILED  LAST REMOVED AT
-  laptop       2026-01-01 00:00  1          209715200  2        209715200    1       2026-01-01 00:00:00 UTC
+  laptop       2026-01-01 00:00  1          209715200  3        209715200    1       2026-01-01 00:00:00 UTC
   platform     -                 0          0          0        0            0       -
   spare        -                 0          0          0        0            0       -
 
@@ -14,6 +14,7 @@
   newest    image      registry.qits.example…  -          104857600   90000               sha256:2f434346648f6b…
   previous  image      registry.qits.example…  209715200  734003200   604800              sha256:3f434346648f6b…
   waiting   container  nodes-00000000-0000-4…  4096       4096        1200                4f434346648f6b96df89d…
+  in-use    network    example-net             -          -           0                   n5tw0rk9m3c7r5b8n4d6f…
 
 ==== $ qits nodes cleanups show --node laptop -o json | head -n 28 (exit 0)
   $ qits nodes cleanups show --node laptop -o json | head -n 28
@@ -38,7 +39,7 @@
         "sizeBytes" : 536870912
       }
     },
-    "removed" : 2,
+    "removed" : 3,
     "freedBytes" : 209715200,
     "failed" : 1,
     "lastRemovedAt" : "2026-01-01T00:00:00Z",

@@ -39,4 +39,5 @@
   $ qits users subjects
   Your roles do not allow this (HTTP 403): GET https://idp.qits.example.test/idp/api/user-subjects: access_denie
   d: the bearer lacks every role of [qits:admin, qits:desk-admin, qits:system]
+  It takes one of the roles qits:admin, qits:admin-agent, qits:desk-admin, qits:system.
 
