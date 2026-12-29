@@ -10,7 +10,7 @@
   TOKEN --secret
   Enter secret value for API_TOKEN (input hidden):
 
-==== type my-hidden-secret, press Enter (exit 0)
+==== secret my-hidden-secret, press Enter (exit 0)
   $ qits deployments settings set --application contract-app-00000001 --environment contract-00000001 --key API_
   TOKEN --secret
   Enter secret value for API_TOKEN (input hidden):

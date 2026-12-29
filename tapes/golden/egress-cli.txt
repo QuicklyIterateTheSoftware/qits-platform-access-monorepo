@@ -35,7 +35,7 @@
   Create a token: https://console.hetzner.cloud/
   Enter value for HETZNER_DNS (input hidden):
 
-==== type example-secret-token, press Enter (exit 0)
+==== secret example-secret-token, press Enter (exit 0)
   # egress secrets are tracked + an application with settings in an environment
   $ qits egress secrets set HETZNER_DNS
   DNS records and ACME TLS certificates via Hetzner Cloud API

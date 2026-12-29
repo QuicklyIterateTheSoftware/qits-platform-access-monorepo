@@ -28,6 +28,16 @@ func Commands() []handwritten.Command {
 // value nor what the service says of it is printed: the output lands in
 // transcripts.
 func setSetting(ctx context.Context, call *handwritten.Call) error {
+	secret := call.On("secret")
+	// Disable terminal echo before validation or prompt so a secret typed or
+	// pasted right after starting the command never appears on screen.
+	if call.Terminal && secret {
+		restore, err := secretinput.SuppressEcho(call.In)
+		if err != nil {
+			return failure.Usagef("Cannot hide input on the terminal: %v", err)
+		}
+		defer restore()
+	}
 	if call.Line.Missing != nil {
 		return call.Line.Missing
 	}
@@ -37,7 +47,6 @@ func setSetting(ctx context.Context, call *handwritten.Call) error {
 			return failure.Usagef("%s cannot be '%s'.", pair[0], pair[1])
 		}
 	}
-	secret := call.On("secret")
 	prompt := fmt.Sprintf("Enter value for %s: ", key)
 	if secret {
 		prompt = fmt.Sprintf("Enter secret value for %s (input hidden): ", key)

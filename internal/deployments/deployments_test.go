@@ -2,8 +2,11 @@ package deployments
 
 import (
 	"context"
+	"io"
 	"strings"
 	"testing"
+
+	"golang.org/x/sys/unix"
 
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/cli"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/index"
@@ -111,6 +114,99 @@ func TestSettingTerminalPrompt(t *testing.T) {
 	}
 	if exit := app.Run(context.Background(), strings.Fields(line+" --secret")); exit != 2 || len(s.Asked()) != 0 || !strings.Contains(errs.String(), "Nothing was entered") {
 		t.Errorf("empty terminal: exit=%d asked=%v err=%q", exit, s.Asked(), errs.String())
+	}
+}
+
+func TestSettingSecretRealPTYNoEchoAndRestoresEcho(t *testing.T) {
+	const line = "deployments settings set --application a --environment dev --key API_TOKEN --secret"
+	const put = "PUT " + settings + "/a/dev/API_TOKEN"
+
+	for _, tc := range []struct {
+		name     string
+		resp     string
+		wantExit int
+		secret   string
+	}{
+		{"stored", `{"application":"a","environment":"dev","key":"API_TOKEN","value":"ignored","secret":true,"updatedBy":"jordan"}`, 0, "zxq-hidden-secret-123"},
+		{"api-error", `400 {"error":"bad"}`, 1, "zxq-error-secret-456"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			s := testkit.NewServices(t, put, tc.resp)
+			person, program, err := testkit.PseudoTerminal(100, 30)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer person.Close()
+			defer program.Close()
+
+			before, err := unix.IoctlGetTermios(int(program.Fd()), unix.TCGETS)
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			p := &platform.Platform{Env: s.Env(), Err: program}
+			app := &cli.App{
+				In:          program,
+				Terminal:    true,
+				Out:         program,
+				Err:         program,
+				Platform:    p,
+				HandWritten: Commands(),
+				Store:       &index.Store{Platform: p},
+			}
+
+			exitCh := make(chan int, 1)
+			go func() {
+				exitCh <- app.Run(context.Background(), strings.Fields(line))
+			}()
+
+			buf := make([]byte, 256)
+			var seen strings.Builder
+			for !strings.Contains(seen.String(), "(input hidden): ") {
+				n, err := person.Read(buf)
+				if err != nil {
+					t.Fatal(err)
+				}
+				seen.Write(buf[:n])
+			}
+			if _, err := io.WriteString(person, tc.secret+"\r"); err != nil {
+				t.Fatal(err)
+			}
+
+			if exit := <-exitCh; exit != tc.wantExit {
+				t.Errorf("exit=%d want %d", exit, tc.wantExit)
+			}
+
+			after, err := unix.IoctlGetTermios(int(program.Fd()), unix.TCGETS)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if *after != *before {
+				t.Errorf("terminal mode not restored: got %+v want %+v", *after, *before)
+			}
+
+			_ = program.Close()
+			for {
+				n, err := person.Read(buf)
+				if n > 0 {
+					seen.Write(buf[:n])
+				}
+				if err != nil {
+					break
+				}
+			}
+			output := seen.String()
+			for n := 3; n <= len(tc.secret); n++ {
+				if strings.Contains(output, tc.secret[:n]) {
+					t.Fatalf("secret prefix %q leaked in PTY output: %q", tc.secret[:n], output)
+				}
+			}
+			for _, l := range strings.Split(strings.ReplaceAll(output, "\r\n", "\n"), "\n") {
+				if _, afterPrompt, ok := strings.Cut(l, "(input hidden):"); ok && strings.TrimSpace(afterPrompt) != "" {
+					t.Fatalf("text echoed after hidden prompt: %q", l)
+				}
+			}
+		})
 	}
 }
 

@@ -62,6 +62,16 @@ func resolveSecretName(rawSecret, rawProject string) (fullName, settingKey strin
 }
 
 func setSecret(ctx context.Context, call *handwritten.Call) error {
+	// Disable terminal echo before any platform query or prompt so a token
+	// typed or pasted early never appears on screen.
+	if call.Terminal {
+		restore, err := secretinput.SuppressEcho(call.In)
+		if err != nil {
+			return failure.Usagef("Cannot hide input on the terminal: %v", err)
+		}
+		defer restore()
+	}
+
 	rawSecret := call.Text("secret")
 	project := call.Text("project")
 	env := call.Text("environment")
