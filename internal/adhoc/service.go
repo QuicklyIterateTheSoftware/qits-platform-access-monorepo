@@ -37,6 +37,9 @@ type placed struct {
 	Problem   string    // why its harness or its workspace did not start
 	Activity  string    // of its harness: IDLE, BUSY, WAITING or ENDED
 	Unheard   bool      // a message for it was not heard yet, though the person did not block them
+	HeldBy    string    // why its daemon holds that message, such as DIALOG
+	Asked     bool      // the person asked for its removal, for which it resolves its work (resolve.go)
+	Kept      string    // why it stayed after all
 	Daemon    string    // the version of its workspace's daemon, "" when none is connected
 	Image     string    // the version that a new lease of its workspace gets now
 	Outdated  bool      // the daemon is connected, and older than that
@@ -138,6 +141,10 @@ type workspaces interface {
 	// remove deletes the agent and its worktree. last says that the workspace
 	// went with it. Without force it is refused when work would be lost.
 	remove(ctx context.Context, agent string, force bool) (last bool, err error)
+	// resolve is remove, but an agent that has work to lose is told to resolve
+	// that, and the platform removes it then. keep calls that off.
+	resolve(ctx context.Context, agent string) (gone, last bool, err error)
+	keep(ctx context.Context, agent string) error
 	// replace ends the lease of the agent's workspace and begins one on the
 	// current image. Every agent of it goes on with its session. The answer
 	// has the new lease. Without force it is refused while an agent works.
@@ -181,6 +188,7 @@ func placedOf(v *answer.Value, err error) (placed, error) {
 		}
 	}
 	at.Unheard, at.Admin = v.Text("messageUnheard") == "true" && v.Text("messageHeldReason") != "NOTIFICATIONS_BLOCKED", v.True("admin")
+	at.HeldBy, at.Asked, at.Kept = line("messageHeldReason"), v.Text("removal.askedAt") != "", line("removal.keptBecause")
 	at.Daemon, at.Image, at.Outdated = line("workspace.daemonVersion"), line("workspace.imageVersion"), v.True("workspace.daemonOutdated")
 	at.Waiting, _ = time.Parse(time.RFC3339, v.Text("waitingSince"))
 	for _, item := range v.Items("workItems") {
@@ -199,7 +207,7 @@ func (s service) create(ctx context.Context, new wanted) (placed, error) {
 func (s service) list(ctx context.Context) ([]placed, error) {
 	said, err := s.call(ctx, http.MethodGet, adhocPath, nil)
 	var refused *failure.Error
-	if errors.As(err, &refused) && (refused.Status == http.StatusNotFound || refused.Status == http.StatusMethodNotAllowed) {
+	if isMissing(err) && errors.As(err, &refused) {
 		return nil, failure.Failedf("This platform has no ad-hoc workspaces yet (%s).", refused.Message)
 	}
 	if err != nil {
@@ -235,6 +243,12 @@ func (s service) stop(ctx context.Context, agent, command string) (again bool, e
 func isGone(err error) bool {
 	var refused *failure.Error
 	return errors.As(err, &refused) && refused.Status == http.StatusNotFound && strings.Contains(refused.Message, "Ad-hoc agent not found")
+}
+
+// isMissing: the service does not know the call.
+func isMissing(err error) bool {
+	var refused *failure.Error
+	return errors.As(err, &refused) && (refused.Status == http.StatusNotFound || refused.Status == http.StatusMethodNotAllowed)
 }
 
 func (s service) replace(ctx context.Context, agent string, force bool) (placed, error) {

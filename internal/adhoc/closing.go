@@ -38,6 +38,8 @@ const (
 	deleting
 	clearing // the platform has deleted the agent, this machine has not
 	looking  // for files of a workspace that was removed elsewhere
+	telling  // the platform that the agent is to resolve its work before its removal
+	keeping  // the agent, whose removal is called off
 )
 
 // waits is what qits waits for.
@@ -49,6 +51,8 @@ func (e errand) waits() string {
 		return "the removal of " + e.of.called()
 	case clearing:
 		return "the removal of workspace " + e.of.Workspace + " from this machine"
+	case telling, keeping:
+		return "the word to the platform about the removal of " + e.of.called()
 	case looking:
 		return "a look for files of workspace " + e.of.Workspace + " on this machine"
 	}
@@ -69,6 +73,8 @@ func (e errand) bad() string {
 		return "It is not known whether " + name + " is stopped. " + stopIt(e.of.Name)
 	case deleting:
 		return "It is not known whether " + name + " is removed. `qits agents adhoc list` shows it if not."
+	case telling, keeping:
+		return "It is not known whether " + name + " is removed once it has resolved its work. `qits agents adhoc list` shows it as long as it is there."
 	case clearing:
 		box, directory := cmp.Or(e.box, prefix+e.of.Workspace), "."
 		if e.hand != "" {
@@ -267,8 +273,14 @@ func (p *closer) parted(one parted) {
 	c, name := p.a.crew, one.of.called()
 	switch {
 	case one.ask != nil && one.ask.lost:
-		p.bad = append(p.bad, one.ask.text+"\nRemove it anyway, and lose that work, with: qits agents adhoc remove "+one.of.Name+" --force")
+		p.bad = append(p.bad, one.ask.text+one.ask.hint())
 	case one.ask != nil: // the person did not answer
+	case one.err != nil && (one.tells || one.keeps):
+		p.bad = append(p.bad, one.err.Error())
+	case one.tells:
+		p.call.Warn("%s resolves what is not pushed, and is removed then, also while qits is closed.", name)
+	case one.keeps:
+		p.call.Warn("%s stays: its removal is called off.", name)
 	case one.stopped && one.err != nil, one.again && c.at.ID == one.of.ID: // failures and closed say it
 	case one.again:
 		p.call.Warn("%s was started again, and goes on.", name)
@@ -309,7 +321,7 @@ func (p *closer) failures() {
 		if text := e.bad(); text != "" && !p.a.crew.gone[e.of.ID] {
 			p.bad = append(p.bad, text)
 		}
-		if e.step >= clearing && !e.over {
+		if (e.step == clearing || e.step == looking) && !e.over {
 			p.gone(e.of)
 		}
 	}

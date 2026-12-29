@@ -408,9 +408,26 @@ func removeAgent(ctx context.Context, call *handwritten.Call) error {
 	if err != nil {
 		return err
 	}
-	last, err := l.all.remove(ctx, at.ID, call.On("force"))
-	if codeOf(err) == codeLeftoverWork {
-		return failure.Failedf("%s has work that is nowhere else, or its workspace cannot be asked: %v\nRestore it and push the work, or add --force to lose it.", at.full(), err)
+	if call.On("force") && call.On("resolve") {
+		return failure.Usagef("--resolve keeps the work and --force loses it: take one of them.")
+	}
+	var last bool
+	if call.On("resolve") {
+		var gone bool
+		if gone, last, err = l.all.resolve(ctx, at.ID); err == nil && !gone {
+			call.Warn("%s was told what is not pushed. It pushes or discards that, and the platform removes it once it is idle and nothing is left. "+
+				"If something is left, it stays, and `qits agents adhoc list` says why. A message to it calls the removal off.", at.full())
+			return nil
+		}
+	} else {
+		last, err = l.all.remove(ctx, at.ID, call.On("force"))
+	}
+	if code := codeOf(err); code == codeLeftoverWork || resolvable(at, code) {
+		what := "Restore it and push the work"
+		if resolvable(at, code) {
+			what = "Add --resolve to have the agent push or discard it, and be removed then"
+		}
+		return failure.Failedf("%s has work that is nowhere else, or its workspace cannot be asked: %v\n%s, or add --force to lose it.", at.full(), err, what)
 	}
 	if err != nil {
 		return err

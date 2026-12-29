@@ -25,6 +25,8 @@ type question struct {
 	from   source     // of its work items
 	last   bool       // the workspace goes with it
 	lost   bool       // the platform refused, for something would be lost
+	solves bool       // and the agent can resolve it
+	leaves bool       // it does so already: the removal can be called off
 	text   string
 }
 
@@ -37,6 +39,9 @@ type parted struct {
 	again   bool      // or not: it was started again since
 	last    bool
 	err     error
+	tells   bool       // it resolves its work, and is removed then
+	keeps   bool       // that is called off
+	why     string     // it was
 	left    error      // it is removed, but files are still on this machine
 	w       *workspace // whose files those are
 }
@@ -73,6 +78,12 @@ func (a *agent) part(ctx context.Context, line int) {
 		return
 	}
 	last := len(c.agents) == 1
+	if one.leaving() {
+		c.parting = one.ID
+		a.asks(&question{of: one, w: c.w, from: a.source, last: last, lost: true, leaves: true,
+			text: one.full() + " resolves what is not pushed, and is removed once nothing is left."})
+		return
+	}
 	c.parting, a.head.news = one.ID, "checking … "
 	go func(w *workspace, from source) {
 		q := &question{of: one, w: w, from: from, last: last, text: "Remove " + one.full() + " with its checkout and conversation"}
@@ -125,13 +136,19 @@ func (a *agent) reply(ctx context.Context, t token) {
 		a.replyUpdate(ctx, t)
 		return
 	}
-	stop, remove := false, false
+	stop, remove, resolve := false, false, false
 	switch {
 	case t.key == "escape" || isKey(t.raw, 'n'):
 		c.parting = ""
+	case q.leaves && t.key == "enter":
+		c.parting, c.asks, a.head.question = "", nil, ""
+		a.keeps(ctx, q.of, "")
+		return
+	case q.solves && t.key == "enter":
+		remove, resolve = true, true
 	case !q.lost && (t.key == "enter" || isKey(t.raw, 'y')), q.lost && isKey(t.raw, 'f'):
 		remove = true
-	case isKey(t.raw, 's') && q.of.Running:
+	case isKey(t.raw, 's') && q.of.Running && !q.leaves:
 		stop = true
 	default:
 		return
@@ -146,8 +163,12 @@ func (a *agent) reply(ctx context.Context, t token) {
 	}
 	c.deletes = remove
 	at := deleting
-	if stop {
+	switch {
+	case stop:
 		at = stopping
+	case resolve:
+		at = telling
+		a.head.news = "telling " + q.of.called() + " … "
 	}
 	c.goesOn(ctx, q.of, at, func(ctx context.Context, e *errand) error {
 		out := parted{of: q.of, errand: e, stopped: stop, w: q.w}
@@ -160,7 +181,7 @@ func (a *agent) reply(ctx context.Context, t token) {
 		}
 		if stop {
 			out.again, out.err = c.l.all.stop(ctx, q.of.ID, q.of.Command)
-		} else if out.last, out.err = c.l.all.remove(ctx, q.of.ID, q.lost); out.err == nil && out.last {
+		} else if out.last, out.err = c.removes(ctx, q, resolve, &out); out.err == nil && out.last {
 			c.clears(e, q.w.name, q.w.dir(), "") // Docker may not answer the next question
 			_, left = q.w.clearSoon(ctx, func(ctx context.Context) (bool, error) {
 				asking, end := context.WithTimeout(ctx, askLimit)
@@ -169,7 +190,7 @@ func (a *agent) reply(ctx context.Context, t token) {
 				return q.w.clearOwned(ctx)
 			}, late)
 		}
-		if !stop && out.err == nil && q.last && !out.last {
+		if !stop && !out.tells && out.err == nil && q.last && !out.last {
 			c.reaches(e, looking)
 			left = c.l.leftBehind(ctx, q.w, late)
 		}
@@ -182,13 +203,17 @@ func (a *agent) reply(ctx context.Context, t token) {
 		var refused *failure.Error
 		if errors.As(out.err, &refused) && refused.Status == http.StatusConflict && !stop && !q.lost {
 			why := "it has work that is not pushed, or cannot be asked about it."
-			switch codeOf(out.err) {
+			code := codeOf(out.err)
+			switch code {
 			case codeLeftoverWork:
 				why = "it has work that is not pushed."
 			case codeBusy:
 				why = "something of it still runs in the background."
 			}
-			out.ask, out.err = &question{of: q.of, w: q.w, from: q.from, last: q.last, lost: true, text: q.of.full() + " is not removed: " + why}, nil
+			out.ask, out.err = &question{of: q.of, w: q.w, from: q.from, last: q.last, lost: true, solves: resolvable(q.of, code), text: q.of.full() + " is not removed: " + why}, nil
+		}
+		if resolve && out.err != nil && ctx.Err() == nil { // the other choices are still there
+			out.ask, out.err = &question{of: q.of, w: q.w, from: q.from, last: q.last, lost: true, text: q.of.full() + " is not removed: " + safetext.Line(out.err.Error())}, nil
 		}
 		if !stop {
 			c.partings <- out
@@ -202,6 +227,26 @@ func (a *agent) reply(ctx context.Context, t token) {
 	})
 }
 
+// removes asks the platform to remove the agent, or to have it resolve its work
+// before that.
+func (c *crew) removes(ctx context.Context, q *question, resolve bool, out *parted) (last bool, err error) {
+	if !resolve {
+		return c.l.all.remove(ctx, q.of.ID, q.lost)
+	}
+	gone, last, err := c.l.all.resolve(ctx, q.of.ID)
+	out.tells = err == nil && !gone
+	return last, err
+}
+
+// hint is what does the same without the list.
+func (q *question) hint() string {
+	out := ""
+	if q.solves {
+		out = "\nHave it resolve that, and be removed then, with: qits agents adhoc remove " + q.of.Name + " --resolve"
+	}
+	return out + "\nRemove it anyway, and lose that work, with: qits agents adhoc remove " + q.of.Name + " --force"
+}
+
 func (a *agent) asks(q *question) { a.crew.asks, a.head.question = q, q.text+"  "+q.keys() }
 
 // keys says which ones answer the question.
@@ -210,7 +255,12 @@ func (q *question) keys() string {
 		return "Enter update · Esc keep it"
 	}
 	out := "Enter remove"
-	if q.lost {
+	switch {
+	case q.leaves:
+		return "Enter keep it, the removal is called off · f remove it now, work that is not pushed is lost · Esc go on"
+	case q.solves:
+		out = "Enter the agent resolves it, then it is removed · f remove anyway, that work is lost"
+	case q.lost:
 		out = "f remove anyway, that work is lost"
 	}
 	if q.of.Running {
@@ -227,7 +277,30 @@ func (a *agent) parted(ctx context.Context, p parted) (over bool) {
 		a.asks(p.ask)
 		return false
 	}
+	if p.keeps {
+		switch {
+		case isGone(p.err):
+			c.look(ctx)
+			return false
+		case p.err != nil:
+			a.head.news = "the removal goes on: " + safetext.Line(p.err.Error()) + " "
+		default:
+			a.head.news = p.why + p.of.called() + " stays: its removal is called off "
+		}
+		c.look(ctx)
+		return false
+	}
 	c.parting, c.deletes = "", false
+	if p.tells && p.err == nil {
+		c.marks(p.of.ID, true)
+		a.gather(c.all, false)
+		if c.at.ID != p.of.ID {
+			a.head.news = p.of.called() + " resolves what is not pushed, and is removed then "
+		}
+		a.head.open = noTile // the person can watch it
+		c.look(ctx)
+		return false
+	}
 	if p.stopped && c.past(p.errand) { // the agent was started again since
 		return false
 	}

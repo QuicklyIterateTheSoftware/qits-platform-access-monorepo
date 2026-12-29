@@ -414,6 +414,7 @@ type cloud struct {
 	silent        bool         // agents get no harness
 	stopping      int          // so often the last container still stops
 	leftover      bool         // removing an agent would lose work
+	resolves      bool         // the platform can have an agent resolve that (qits-5852)
 	assignee      any
 	patched       []string
 	requests      []any
@@ -468,7 +469,11 @@ func (c *cloud) view(at *placed) map[string]any {
 	if at.Running {
 		state, status = "RUNNING", "QUEUED"
 	}
-	return map[string]any{"agentId": at.ID, "name": at.Name, "displayName": text(at.Shown), "sessionName": text(at.Title), "projectSlug": at.Project, "harness": text(at.Harness), "sessionId": text(at.Session), "admin": at.Admin, "runState": state, "createdAt": at.Created.Format(time.RFC3339Nano), "lastActivityAt": nil,
+	var removal any
+	if at.Asked {
+		removal = map[string]any{"askedAt": "2026-12-29T10:00:00Z", "keptBecause": at.Kept}
+	}
+	return map[string]any{"removal": removal, "messageHeldReason": text(at.HeldBy), "agentId": at.ID, "name": at.Name, "displayName": text(at.Shown), "sessionName": text(at.Title), "projectSlug": at.Project, "harness": text(at.Harness), "sessionId": text(at.Session), "admin": at.Admin, "runState": state, "createdAt": at.Created.Format(time.RFC3339Nano), "lastActivityAt": nil,
 		"commandId": text(c.commands[at.ID]), "activity": text(at.Activity), "phase": "PROVISIONING", "startRefusal": text(c.problem), "workItems": []any{},
 		"workspace": map[string]any{"id": 7, "workspaceId": at.Workspace, "leaseId": text(at.Lease), "runtimeStatus": status, "runtimeError": nil, "host": text(at.Host), "daemonConnected": c.daemon != "",
 			"daemonVersion": text(c.daemon), "imageVersion": c.image, "daemonOutdated": c.daemon != "" && c.daemon != c.image}}
@@ -656,6 +661,17 @@ func (c *cloud) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		switch verb := parts[len(parts)-1]; {
+		case verb == "removal" && !c.resolves:
+			answer(404, map[string]string{"message": "404 page not found"})
+		case verb == "removal" && r.Method == http.MethodDelete:
+			at.Asked, at.Kept = false, ""
+			answer(200, c.view(at))
+		case verb == "removal" && c.leftover:
+			at.Asked, at.Kept = true, ""
+			answer(200, map[string]any{"agent": c.view(at)})
+		case verb == "removal":
+			delete(c.agents, at.ID)
+			answer(200, map[string]any{"removed": map[string]any{"agentId": at.ID, "workspaceId": at.Workspace, "workspaceRemoved": len(c.agents) == 0}})
 		case verb == "replace":
 			if c.refusal != 0 {
 				c.replaced++

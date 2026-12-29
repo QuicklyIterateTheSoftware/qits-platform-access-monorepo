@@ -47,6 +47,7 @@ type agent struct {
 	held       bool      // the person blocked the platform's messages, whatever is in the prompt
 	heldKnown  bool      // the daemon can do that
 	typedAt    time.Time // when the person's last key went to the harness
+	letters    int       // that the person typed since their last Enter
 
 	width, height int
 	detached      bool
@@ -153,6 +154,7 @@ func (a *agent) show(ctx context.Context) error {
 // renew begins an empty screen for the harness.
 func (a *agent) renew() {
 	a.block, a.blockKnown = "", false // of the terminal before
+	a.letters = 0
 	a.held, a.heldKnown = false, false
 	a.dialog, a.dialogKnown = false, false
 	a.layBlock()
@@ -283,6 +285,9 @@ func (a *agent) loop(ctx context.Context) {
 					a.crew.at.Command = piece.command
 				}
 				a.head.note = ""
+				if a.crew != nil {
+					a.head.note = a.crew.removal
+				}
 				a.block, a.blockKnown, a.dialog, a.dialogKnown = "", false, false, false // the daemon tells it anew
 				a.held, a.heldKnown = false, false
 				a.layBlock()

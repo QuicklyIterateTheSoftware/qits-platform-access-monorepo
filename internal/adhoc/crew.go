@@ -62,6 +62,7 @@ type crew struct {
 	left     []leftover      // of the removals that are over
 	farewell string          // is said over the next agent
 	gone     map[string]bool // deleted here: a look that is under way still has them
+	removal  string          // what the heading notes of the removal of the one that is shown
 
 	harnesses      []harnessOption      // alphabetically-sorted harnesses from the backend
 	harnessesCh    chan []harnessOption // receives loaded harnesses
@@ -458,6 +459,11 @@ func (one placed) unheard() bool {
 func (a *agent) gather(all []placed, now bool) {
 	c := a.crew
 	all = slices.DeleteFunc(slices.Clone(all), func(one placed) bool { return c.gone[one.ID] })
+	for _, one := range c.all {
+		if now && one.leaving() && !c.gone[one.ID] && !slices.ContainsFunc(all, func(o placed) bool { return o.ID == one.ID }) {
+			a.head.news = one.called() + " has resolved its work and is removed "
+		}
+	}
 	c.all = all
 	a.arrange()
 	all = slices.DeleteFunc(slices.Clone(all), func(one placed) bool { return one.Workspace != c.at.Workspace })
@@ -489,9 +495,16 @@ func (a *agent) gather(all []placed, now bool) {
 		if one.unheard() && one.Problem == "" {
 			e.status, e.alarm = "a message waits", true
 		}
+		switch {
+		case one.leaving():
+			e.text = joined("is removed once nothing is left to push", e.text)
+		case one.Kept != "":
+			e.text = joined("stays: "+one.Kept, e.text)
+		}
 		if one.ID == c.at.ID {
 			a.head.number, a.head.unheard = i+1, one.unheard()
 			a.head.title = one.Title
+			a.layRemoval(one)
 			a.head.old, a.head.brief, a.head.stuck = "", "", false
 			a.layWaits(one)
 			a.laySystem(one)
