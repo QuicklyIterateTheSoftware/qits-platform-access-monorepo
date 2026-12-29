@@ -235,9 +235,14 @@ func (h *head) render(width, height int) []string {
 		line.fill(bar, 0)
 		out = append(out, line.end())
 		line = &strip{width: width}
-		line.put(bar+strong, " "+cmp.Or(h.title, h.name)+" ")
-		if name := besideTitle(h.title, h.name); h.title != "" && name != "" && line.used+cells("· "+name+" ") <= width {
-			line.put(bar+faint, "· "+name+" ")
+		name, room := "", width-2
+		if h.title != "" && besideTitle(h.title, h.name) != "" {
+			name = "· " + h.name + " "
+			room = max(20, room-cells(name)) // a long title gives way to the name
+		}
+		line.put(bar+strong, " "+clipped(cmp.Or(h.title, h.name), room)+" ")
+		if name != "" && line.used+cells(name) <= width {
+			line.put(bar+faint, name)
 		}
 	}
 	right, tone := "", faint

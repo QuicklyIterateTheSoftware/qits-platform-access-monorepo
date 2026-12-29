@@ -85,3 +85,20 @@ func TestMissedEventsComeInOrder(t *testing.T) {
 		t.Error(err, got)
 	}
 }
+
+// VERIFIED is done in F1 (qits-5853): green and not counted. A blocked one does not get DONE, so it stays an alarm.
+func TestVerifiedWorkIsDone(t *testing.T) {
+	b := newBench(t, nobody)
+	b.cloud.do(func() { b.cloud.items = map[string]string{"qits-2": "VERIFIED", "qits-3": "VERIFIED blocked"} })
+	got := source{p: b.call.Platform, name: "adhoc-one", slug: "qits", landing: "https://qits.x.eu"}.read(t.Context(), nil, nil)
+	if got.err != nil || strings.Join(ids(got.work), " ") != "qits-3 qits-1 qits-2" {
+		t.Fatal(got.err, ids(got.work))
+	}
+	if blocked, verified := got.work[0], got.work[2]; !blocked.alarm || blocked.ended || verified.alarm || !verified.ended {
+		t.Errorf("%+v, %+v", blocked, verified)
+	}
+	h := head{name: "adhoc-one", lists: got, loaded: true, open: workTile}
+	if text := strings.Join(h.render(80, 30), "\n"); !strings.Contains(text, "F1 2 work") || !strings.Contains(text, green+"VERIFIED") {
+		t.Errorf("%q", text)
+	}
+}

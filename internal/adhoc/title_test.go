@@ -65,6 +65,9 @@ func TestTheHeadingAndItsListsShowTheTitle(t *testing.T) {
 	if got := shows(100); !strings.HasPrefix(got, " "+one.Title+" · adhoc-pearl-otter ") {
 		t.Errorf("%q", got)
 	}
+	if got := shows(60); !strings.HasPrefix(got, " 1/2 qits-12 Fix the") || !strings.HasSuffix(strings.TrimRight(got, " "), "… · adhoc-pearl-otter") {
+		t.Errorf("%q", got)
+	}
 	// The tiles stay where they are, whatever it is called (qits-5853).
 	for admin, want := range map[bool]string{false: " F1 … work ", true: " admin   F1 … work "} {
 		a.head.admin = admin

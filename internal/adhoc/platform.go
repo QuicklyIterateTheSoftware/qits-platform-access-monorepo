@@ -107,8 +107,10 @@ func (s source) read(ctx context.Context, known []string, shown []entry) (out li
 	}
 	for _, item := range found {
 		status, id := item.Text("status"), item.Text("qualifiedId")
-		one := entry{id: id, status: status, text: item.Text("title"), ended: slices.Contains(endedWork, status),
-			page: s.landing + "/projects/" + url.PathEscape(cmp.Or(item.Text("projectSlug"), s.slug)) + "/work/detail/" + url.PathEscape(id)}
+		one := entry{id: id, status: status, text: item.Text("title"),
+			// A VERIFIED one that is blocked does not become DONE: somebody has to look.
+			ended: slices.Contains(endedWork, status) && !(status == "VERIFIED" && item.True("blocked")),
+			page:  s.landing + "/projects/" + url.PathEscape(cmp.Or(item.Text("projectSlug"), s.slug)) + "/work/detail/" + url.PathEscape(id)}
 		if item.True("blocked") && !one.ended {
 			one.alarm, one.text = true, "blocked · "+one.text
 		}
