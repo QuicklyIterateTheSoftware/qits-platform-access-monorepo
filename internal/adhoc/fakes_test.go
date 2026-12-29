@@ -570,6 +570,9 @@ func (c *cloud) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			}
 			refuse(c.status, code)
 			return
+		case state == "":
+			refuse(404, codeNoLease)
+			return
 		case state == stateEnded:
 			refuse(410, codeEnded)
 			return

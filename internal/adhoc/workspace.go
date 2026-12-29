@@ -409,6 +409,115 @@ func (w *workspace) here(ctx context.Context) (bool, error) {
 	return there, nil
 }
 
+// resolveLegacy tries to determine whether an ambiguous older <id>.json record
+// (one without Platform or a registry-identifying Filler) belongs to this
+// platform or another. It checks any existing legacy container/volume labels
+// and, if still unknown, asks this platform whether the record's old lease was
+// its own. When proven to be this platform's, w adopts the legacy key so its
+// existing files and plain Docker volumes are reused; when proven to be
+// another platform's, legacyAmbiguous is cleared so w uses its scoped key.
+// Otherwise legacyAmbiguous stays true and checkLegacyAmbiguous refuses.
+func (w *workspace) resolveLegacy(ctx context.Context) {
+	if !w.legacyAmbiguous {
+		return
+	}
+	legacyState := filepath.Join(w.folder, w.id+".json")
+	raw, err := os.ReadFile(legacyState)
+	if err != nil {
+		if errors.Is(err, fs.ErrNotExist) {
+			w.legacyAmbiguous = false
+		}
+		return
+	}
+	var leg kept
+	if json.Unmarshal(raw, &leg) != nil {
+		return
+	}
+	regHost := registryHost(w.lease.p)
+	switch legacyOwnership(leg, w.platform, regHost, w.lease.id) {
+	case legacyOurs:
+		w.adoptLegacy()
+		return
+	case legacyOther:
+		w.legacyAmbiguous = false
+		return
+	}
+	if w.engine != nil {
+		if found, err := w.engine.inspect(ctx, prefix+w.id); err == nil && found != nil {
+			if p := found.Config.Labels[labelPlatform]; p != "" {
+				if p == w.platform {
+					w.adoptLegacy()
+				} else {
+					w.legacyAmbiguous = false
+				}
+				return
+			}
+			if regHost != "" && found.Config.Image != "" {
+				if fromRegistry(found.Config.Image, regHost) {
+					w.adoptLegacy()
+				} else {
+					w.legacyAmbiguous = false
+				}
+				return
+			}
+		}
+		if there, _, labels, err := w.engine.volume(ctx, prefix+w.id+"-files"); err == nil && there {
+			if p := labels[labelPlatform]; p != "" {
+				if p == w.platform {
+					w.adoptLegacy()
+				} else {
+					w.legacyAmbiguous = false
+				}
+				return
+			}
+		}
+	}
+	if leg.Lease != "" && w.lease.p != nil && w.lease.claimant != "" {
+		if w.leaseBelongsToPlatform(ctx, leg.Lease) {
+			w.adoptLegacy()
+		}
+	}
+}
+
+func (w *workspace) adoptLegacy() {
+	w.key = w.id
+	w.name = prefix + w.id
+	w.legacyAmbiguous = false
+}
+
+// leaseBelongsToPlatform asks this platform whether oldLease was issued by it
+// to this leader (and to this installation while still live). For an ended
+// lease (such as after a reboot or stop), qits-workspaces answers 410
+// LEASE_ENDED without mutating state; another platform answers 404
+// NO_SUCH_LEASE.
+func (w *workspace) leaseBelongsToPlatform(ctx context.Context, oldLease string) bool {
+	probeCtx, end := context.WithTimeout(ctx, askLimit)
+	defer end()
+	probe := lease{p: w.lease.p, id: oldLease, claimant: w.lease.claimant, host: w.lease.host}
+	s, err := probe.claim(probeCtx)
+	switch codeOf(err) {
+	case codeEnded, codeEnding, codeNotRunning:
+		return true
+	}
+	return err == nil && s != nil && w.allowed(s) == nil
+}
+
+func (w *workspace) legacyAmbiguousError(legacyState, where string, isVolume bool) error {
+	legacyVol := prefix + w.id + "-files"
+	legacyHome := prefix + w.id + "-home"
+	what := "files in " + where
+	remove := fmt.Sprintf("remove %s, any Docker volumes (%s, %s), and %s", legacyState, legacyVol, legacyHome, where)
+	if isVolume {
+		what = "a Docker volume " + where
+		remove = fmt.Sprintf("remove %s and run `docker volume rm %s %s`", legacyState, legacyVol, legacyHome)
+	}
+	return failure.Failedf("Workspace %s has an older record (%s) and %s, and qits cannot tell which platform they belong to. Nothing was started, so nothing is filled in its place. You can go on in these ways:\n"+
+		"  - If they belong to another platform, restore workspace %s there first so qits records its platform.\n"+
+		"  - If they belong to this platform, add `\"platform\": %q` to %s and try again.\n"+
+		"  - If you no longer need them (inspect or back up the files first), %s.",
+		w.id, legacyState, what, w.id, w.platform, legacyState, remove)
+}
+
 // checkLegacyAmbiguous refuses to silently proceed with a new scoped workspace
 // when an older <id>.json record exists whose owning platform cannot be told
 // and old files are still on this machine.
@@ -430,9 +539,9 @@ func (w *workspace) checkLegacyAmbiguous(ctx context.Context, image string) erro
 	}
 	if there {
 		if path != "" {
-			return failure.Failedf("Workspace %s has an older record (%s) and files in %s, and qits cannot tell which platform they belong to. Nothing was started, so nothing is filled in its place.", w.id, legacyState, path)
+			return w.legacyAmbiguousError(legacyState, path, false)
 		}
-		return failure.Failedf("Workspace %s has an older record (%s) and a Docker volume %s, and qits cannot tell which platform they belong to. Nothing was started, so nothing is filled in its place.", w.id, legacyState, legacyVol)
+		return w.legacyAmbiguousError(legacyState, legacyVol, true)
 	}
 	var leg kept
 	if raw, err := os.ReadFile(legacyState); err == nil {
@@ -454,7 +563,7 @@ func (w *workspace) checkLegacyAmbiguous(ctx context.Context, image string) erro
 		_, _, err := w.engine.asRoot(ctx, helperLimit, w.name+"-look", probeImage, []any{directory("", legacyDir, "/files", true)}, "true")
 		switch {
 		case err == nil:
-			return failure.Failedf("Workspace %s has an older record (%s) and files in %s, and qits cannot tell which platform they belong to. Nothing was started, so nothing is filled in its place.", w.id, legacyState, legacyDir)
+			return w.legacyAmbiguousError(legacyState, legacyDir, false)
 		case !errors.Is(err, errNoDirectory):
 			return failure.Failedf("Cannot look for the files of workspace %s: %v", w.id, err)
 		default:
@@ -462,7 +571,7 @@ func (w *workspace) checkLegacyAmbiguous(ctx context.Context, image string) erro
 		}
 	}
 	if leg.Filled {
-		return failure.Failedf("Workspace %s has an older record (%s) and files in %s, and qits cannot tell which platform they belong to. Nothing was started, so nothing is filled in its place.", w.id, legacyState, legacyDir)
+		return w.legacyAmbiguousError(legacyState, legacyDir, false)
 	}
 	return nil
 }
@@ -640,6 +749,7 @@ func (w *workspace) runs(found *inspected) bool {
 // up makes sure that the workspace's container runs for the lease. One that
 // runs already is not claimed again: what qits needs of it is in Docker.
 func (w *workspace) up(ctx context.Context, call *handwritten.Call, memory int64) error {
+	w.resolveLegacy(ctx)
 	lock, err := w.startLockSaying(ctx, func() {
 		call.Warn("Another qits process starts or stops the container of workspace %s. Waiting for it. Ctrl-C ends the wait.", w.id)
 	})

@@ -816,12 +816,170 @@ func TestLegacyRestoreAfterRebootAndErrAgain(t *testing.T) {
 	})
 }
 
+// Pre-filler legacy workspaces (2026-12-22 to 2026-12-26) have neither
+// Platform nor Filler in ws-7.json and store their files in a plain Docker
+// volume (path == ""). After a reboot (new lease), asking this platform about
+// the old lease identifies ownership so the workspace restores cleanly on a
+// single-platform machine with its existing plain volume and files, while
+// another platform that does not know the old lease refuses without touching
+// the files.
+func TestPreFillerPlainVolumeLegacyRestoreAfterReboot(t *testing.T) {
+	t.Run("one platform restores plain Docker volume after reboot without refilling", func(t *testing.T) {
+		a := newBench(t, echo)
+		a.moved(t)
+		statePath, _ := seedLegacy(t, a, "ws-7", "l1", "", "", false)
+		// Remove the git mirror so any accidental attempt to fill a new directory fails loudly.
+		a.docker.do(func() { delete(a.docker.boxes, mirrorBox) })
+
+		a.cloud.do(func() {
+			a.cloud.leases["l1"] = stateEnded
+			a.cloud.agents["id-1"] = &placed{ID: "id-1", Name: "one", Project: "qits", Workspace: "ws-7", Lease: "", Running: false, Session: "old-session"}
+		})
+
+		p := newPerson(t, a)
+		a.line(map[string]any{"agent": "one"})
+		done := make(chan error, 1)
+		go func() { done <- restore(t.Context(), a.call) }()
+		eventually(t, "restored pre-filler plain-volume legacy agent", func() bool { return p.sees("ready-command-id-1") })
+		a.docker.do(func() {
+			box := a.docker.boxes[prefix+"ws-7"]
+			if box == nil || !box.running {
+				t.Fatalf("expected running legacy container qits-adhoc-ws-7, got: %+v", box)
+			}
+			if scoped := a.docker.boxes[a.boxName("ws-7")]; scoped != nil {
+				t.Fatalf("unexpected scoped container created: %+v", scoped)
+			}
+			if a.docker.named[prefix+"ws-7-files"] != "" {
+				t.Fatalf("expected plain Docker volume (path == \"\"), got bound path %q", a.docker.named[prefix+"ws-7-files"])
+			}
+		})
+		p.types("Q")
+		if err := result(t, done); err != nil {
+			t.Fatal(err)
+		}
+
+		// Existing plain Docker volume and files were kept; nothing was filled.
+		if got := a.docker.file(prefix+"ws-7-files", "/workspace/work"); got != "legacy-work" {
+			t.Fatalf("plain volume files lost: got %q", got)
+		}
+		if a.has("/srv/qits/workspaces/" + a.wsKey("ws-7")) {
+			t.Fatal("unexpected scoped directory created during plain-volume restore")
+		}
+		a.docker.do(func() {
+			for _, h := range a.docker.helped {
+				if strings.HasSuffix(h, "-fill") {
+					t.Fatalf("unexpected fill container ran: %v", a.docker.helped)
+				}
+			}
+		})
+		raw, err := os.ReadFile(statePath)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var rec kept
+		if err := json.Unmarshal(raw, &rec); err != nil {
+			t.Fatal(err)
+		}
+		plat, _ := platformID(a.call.Platform)
+		if rec.Platform != plat || rec.Workspace != "ws-7" || rec.Lease == "" || rec.Lease == "l1" || rec.Filler != "" {
+			t.Fatalf("legacy record not upgraded cleanly: %+v", rec)
+		}
+		if _, err := os.Stat(filepath.Join(filepath.Dir(statePath), a.wsKey("ws-7")+".json")); !os.IsNotExist(err) {
+			t.Fatalf("unexpected scoped state file created: %v", err)
+		}
+	})
+
+	t.Run("known accepts stopped pre-filler plain Docker volume via platform lease check", func(t *testing.T) {
+		a := newBench(t, nobody)
+		a.moved(t)
+		seedLegacy(t, a, "ws-7", "l1", "", "", false)
+		a.cloud.do(func() { a.cloud.leases["l1"] = stateEnded })
+		s, err := storeOf(a.call.Platform.Env)
+		if err != nil {
+			t.Fatal(err)
+		}
+		e, err := engineOf(t.Context(), a.call.Platform.Env)
+		if err != nil {
+			t.Fatal(err)
+		}
+		l := &local{call: a.call, store: s, engine: e, all: service{a.call.Platform}}
+		got, err := l.known(t.Context(), "ws-7")
+		if err != nil || got != "ws-7" {
+			t.Fatalf("known(ws-7) = %q, %v", got, err)
+		}
+	})
+
+	t.Run("other platform refuses unknown pre-filler plain volume, then succeeds once owner restores and stamps platform", func(t *testing.T) {
+		a := newBench(t, echo)
+		a.moved(t)
+		statePath, _ := seedLegacy(t, a, "ws-7", "l-a", "", "", false)
+		a.cloud.do(func() {
+			a.cloud.leases["l-a"] = stateEnded
+			a.cloud.agents["id-a"] = &placed{ID: "id-a", Name: "agent-a", Project: "qits", Workspace: "ws-7", Lease: "", Running: false, Session: "old-a"}
+		})
+
+		b := secondPlatform(t, a, true)
+		b.inside = newInside(t, b.cloud, func(command string, s *websocket.Conn) { echo(b, command, s) })
+		b.cloud.do(func() {
+			// Platform B does NOT have "l-a" in b.cloud.leases -> 404 NO_SUCH_LEASE.
+			b.cloud.agents["id-b"] = &placed{ID: "id-b", Name: "agent-b", Project: "qits", Workspace: "ws-7", Lease: "", Running: false}
+		})
+
+		// Platform B refuses with actionable guidance and does not touch A's plain volume.
+		newPerson(t, b)
+		b.line(map[string]any{"agent": "agent-b"})
+		err := restore(t.Context(), b.call)
+		platB, _ := platformID(b.call.Platform)
+		if err == nil || !strings.Contains(err.Error(), prefix+"ws-7-files") || !strings.Contains(err.Error(), statePath) ||
+			!strings.Contains(err.Error(), platB) || !strings.Contains(err.Error(), "docker volume rm") {
+			t.Fatalf("expected actionable refusal from platform B, got: %v", err)
+		}
+		if a.docker.file(prefix+"ws-7-files", "/workspace/work") != "legacy-work" {
+			t.Fatal("platform A plain volume was touched")
+		}
+
+		// Platform A restores its ws-7 cleanly via l-a (410 LEASE_ENDED) and stamps Platform.
+		a.docker.do(func() { a.docker.port = a.inside.port() })
+		pa := newPerson(t, a)
+		a.line(map[string]any{"agent": "agent-a"})
+		doneA := make(chan error, 1)
+		go func() { doneA <- restore(t.Context(), a.call) }()
+		eventually(t, "platform A restored plain volume", func() bool { return pa.sees("ready-command-id-a") })
+		pa.types("Q")
+		if err := result(t, doneA); err != nil {
+			t.Fatal(err)
+		}
+		if a.docker.file(prefix+"ws-7-files", "/workspace/work") != "legacy-work" {
+			t.Fatal("platform A plain volume files lost")
+		}
+
+		// Now that ws-7.json carries Platform A, Platform B restores its own ws-7 on its scoped key.
+		a.docker.do(func() { a.docker.port = b.inside.port() })
+		pb := newPerson(t, b)
+		b.line(map[string]any{"agent": "agent-b"})
+		doneB := make(chan error, 1)
+		go func() { doneB <- restore(t.Context(), b.call) }()
+		eventually(t, "platform B restored scoped workspace", func() bool { return pb.sees("ready-command-id-b") })
+		pb.types("Q")
+		if err := result(t, doneB); err != nil {
+			t.Fatal(err)
+		}
+		if !b.has("/srv/qits/workspaces/" + b.wsKey("ws-7") + "/base/qits") {
+			t.Fatal("expected platform B scoped directory")
+		}
+		if a.docker.file(prefix+"ws-7-files", "/workspace/work") != "legacy-work" {
+			t.Fatal("platform A plain volume touched by platform B")
+		}
+	})
+}
+
 // Where qits cannot tell whose old record it is and old files exist, restore
-// refuses with an error naming the directory (or Docker volume) instead of
-// filling a new scoped directory in silence. Fresh workspaces and foreign
-// registry legacy records still proceed cleanly under scoped keys.
+// refuses with an actionable error naming the record, directory (or Docker
+// volume), and next steps instead of filling a new scoped directory in silence.
+// Fresh workspaces and foreign registry legacy records still proceed cleanly
+// under scoped keys.
 func TestUnknownLegacyRecordRefusesRestoreAndAllowsFresh(t *testing.T) {
-	t.Run("unknown owner with legacy directory and volume refuses restore", func(t *testing.T) {
+	t.Run("unknown owner with legacy directory and volume refuses restore with next steps", func(t *testing.T) {
 		for _, withVolume := range []bool{true, false} {
 			name := "dir-only"
 			if withVolume {
@@ -830,7 +988,8 @@ func TestUnknownLegacyRecordRefusesRestoreAndAllowsFresh(t *testing.T) {
 			t.Run(name, func(t *testing.T) {
 				a := newBench(t, echo)
 				a.moved(t)
-				statePath, dirPath := seedLegacy(t, a, "ws-7", "l1", "", "", false)
+				// l-unknown is not in a.cloud.leases -> 404 NO_SUCH_LEASE (e.g. another platform or pre-qits-5350 lease).
+				statePath, dirPath := seedLegacy(t, a, "ws-7", "l-unknown", "", "", false)
 				// Place old files in /srv/qits/workspaces/ws-7 without Filler in ws-7.json.
 				if err := os.MkdirAll(a.host(dirPath+"/base/qits"), 0o700); err != nil {
 					t.Fatal(err)
@@ -847,15 +1006,16 @@ func TestUnknownLegacyRecordRefusesRestoreAndAllowsFresh(t *testing.T) {
 					}
 				})
 				a.cloud.do(func() {
-					a.cloud.leases["l1"] = stateEnded
 					a.cloud.agents["id-1"] = &placed{ID: "id-1", Name: "one", Project: "qits", Workspace: "ws-7", Lease: "", Running: false, Session: "old-session"}
 				})
 
 				newPerson(t, a)
 				a.line(map[string]any{"agent": "one"})
 				err := restore(t.Context(), a.call)
-				if err == nil || !strings.Contains(err.Error(), dirPath) {
-					t.Fatalf("expected error naming %s, got: %v", dirPath, err)
+				platA, _ := platformID(a.call.Platform)
+				if err == nil || !strings.Contains(err.Error(), dirPath) || !strings.Contains(err.Error(), statePath) ||
+					!strings.Contains(err.Error(), platA) || !strings.Contains(err.Error(), "inspect or back up") {
+					t.Fatalf("expected actionable error naming %s and %s, got: %v", dirPath, statePath, err)
 				}
 				if a.has("/srv/qits/workspaces/" + a.wsKey("ws-7")) {
 					t.Fatal("scoped directory should not have been created")
@@ -877,22 +1037,22 @@ func TestUnknownLegacyRecordRefusesRestoreAndAllowsFresh(t *testing.T) {
 		}
 	})
 
-	t.Run("unknown owner with Docker volume refuses after start returns new lease", func(t *testing.T) {
+	t.Run("unknown owner with plain Docker volume refuses with actionable next steps", func(t *testing.T) {
 		a := newBench(t, echo)
 		a.moved(t)
-		statePath, _ := seedLegacy(t, a, "ws-7", "l1", "", "", false)
+		// l-unknown is not in a.cloud.leases -> 404 NO_SUCH_LEASE.
+		statePath, _ := seedLegacy(t, a, "ws-7", "l-unknown", "", "", false)
 		a.cloud.do(func() {
-			a.cloud.leases["l1"] = stateEnded
-			// Initially agent still carries l1 (matching ws-7.json in restore's first lookup),
-			// then start returns lease-2, making ws-7.json ambiguous in place/up.
-			a.cloud.agents["id-1"] = &placed{ID: "id-1", Name: "one", Project: "qits", Workspace: "ws-7", Lease: "l1", Running: true, Session: "old-session"}
+			a.cloud.agents["id-1"] = &placed{ID: "id-1", Name: "one", Project: "qits", Workspace: "ws-7", Lease: "", Running: false, Session: "old-session"}
 		})
 
 		newPerson(t, a)
 		a.line(map[string]any{"agent": "one"})
 		err := restore(t.Context(), a.call)
-		if err == nil || !strings.Contains(err.Error(), prefix+"ws-7-files") {
-			t.Fatalf("expected error naming %s, got: %v", prefix+"ws-7-files", err)
+		platA, _ := platformID(a.call.Platform)
+		if err == nil || !strings.Contains(err.Error(), prefix+"ws-7-files") || !strings.Contains(err.Error(), statePath) ||
+			!strings.Contains(err.Error(), platA) || !strings.Contains(err.Error(), "docker volume rm "+prefix+"ws-7-files "+prefix+"ws-7-home") {
+			t.Fatalf("expected actionable error naming %s and %s, got: %v", prefix+"ws-7-files", statePath, err)
 		}
 		if a.has("/srv/qits/workspaces/" + a.wsKey("ws-7")) {
 			t.Fatal("scoped directory should not have been created")

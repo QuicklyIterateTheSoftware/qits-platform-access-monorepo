@@ -98,6 +98,7 @@ func (l *local) new(ctx context.Context, name string) error {
 		}
 	} else {
 		if w, err := workspaceOf(l.call.Platform, l.engine, l.store, where, ""); err == nil {
+			w.resolveLegacy(ctx)
 			w.syncIfRunning(ctx)
 		}
 	}
@@ -157,6 +158,7 @@ func (l *local) known(ctx context.Context, id string) (string, error) {
 	if err != nil {
 		return "", failure.Usagef("'%s' is no workspace: it looks like ws-18.", safetext.Line(id))
 	}
+	w.resolveLegacy(ctx)
 	if err := w.checkLegacyAmbiguous(ctx, ""); err != nil {
 		return "", err
 	}
@@ -209,6 +211,7 @@ func (l *local) restore(ctx context.Context, at placed) error {
 	if err != nil {
 		return err
 	}
+	w.resolveLegacy(ctx)
 	if err := w.checkLegacyAmbiguous(ctx, ""); err != nil {
 		return err
 	}
@@ -553,6 +556,7 @@ func holdLease(ctx context.Context, call *handwritten.Call) error {
 	if err != nil {
 		return err
 	}
+	w.resolveLegacy(ctx)
 	var lock *private.Lock
 	for range 3 { // one that is about to end may hold it still
 		if lock, err = private.TryAcquire(w.file(".background.lock")); err != nil {
