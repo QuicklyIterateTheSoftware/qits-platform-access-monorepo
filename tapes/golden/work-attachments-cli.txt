@@ -1,0 +1,35 @@
+==== $ echo iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg== | base64 -d > shot.png; qits work attachments add --entity qits-100 --file shot.png (exit 0)
+  $ echo iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg== | base
+  64 -d > shot.png; qits work attachments add --entity qits-100 --file shot.png
+  id        att-1
+  filename  shot.png
+  type      image/png
+  size      68 B
+  large     no
+  sha256    abcd
+  url       https://projects.qits.example.test/projects/api/work/qits-100/attachments/att-1/content
+
+==== $ qits work attachments list --entity qits-100 (exit 0)
+  $ qits work attachments list --entity qits-100
+  ID     FILENAME  MIME TYPE  SIZE  LARGE  CREATED AT
+  att-1  shot.png  image/png  68    no     2026-12-29 12:00:00 UTC
+
+==== $ qits work attachments show --entity qits-100 --attachment att-1 (exit 0)
+  $ qits work attachments show --entity qits-100 --attachment att-1
+  id        att-1
+  filename  shot.png
+  mimeType  image/png
+  size      68
+  large     no
+  url       https://projects.qits.example.test/projects/api/work/qits-100/attachments/att-1/content
+
+==== $ qits work attachments download --entity qits-100 --attachment att-1 --output downloaded.png; ls downloaded.png (exit 0)
+  $ qits work attachments download --entity qits-100 --attachment att-1 --output downloaded.png; ls downloaded.p
+  ng
+  downloaded.png
+  downloaded.png
+
+==== $ qits work attachments delete --entity qits-100 --attachment att-1 (exit 0)
+  $ qits work attachments delete --entity qits-100 --attachment att-1
+  null
+
