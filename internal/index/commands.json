@@ -13437,6 +13437,12 @@
     "release-request comments": {
      "summary": "A release request's review threads and their comments."
     },
+    "release-request image-builders": {
+     "summary": "The shared image builder of a node: one BuildKit in which the image builds of all release requests there run."
+    },
+    "release-request placement-nodes": {
+     "summary": "The nodes whose new release requests get their containers from nodes-control."
+    },
     "signing-keys": {
      "summary": "The platform's Android signing key.",
      "notes": [
@@ -15118,6 +15124,147 @@
      }
     },
     {
+     "command": "release-request image-builders list",
+     "summary": "List the nodes with a shared image builder, how each is, and what its last clean-up did.",
+     "notes": [
+      "A node that is not listed builds images as before: in the builder of qits-system's runner, or in the release request's own container.",
+      "on and not usable: builds go where they went before, until detail is empty and it runs."
+     ],
+     "examples": [
+      "qits release-request image-builders list"
+     ],
+     "operationId": "listImageBuilders",
+     "method": "GET",
+     "path": "/release/api/image-builders",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:agent",
+      "qits:desk",
+      "qits:desk-admin",
+      "qits:system"
+     ],
+     "answerType": "application/json",
+     "output": {
+      "rows": "builders",
+      "columns": [
+       "node",
+       "on",
+       "usable",
+       "state",
+       "memoryMb",
+       "builds",
+       "cleanedAt",
+       "detail"
+      ]
+     }
+    },
+    {
+     "command": "release-request image-builders off",
+     "summary": "Switch a node off: new image builds there go where they went before, and its shared builder ends after the last build in it.",
+     "notes": [
+      "It needs qits:admin, qits:admin-agent or qits:desk-admin (the platform's delivery desk)."
+     ],
+     "examples": [
+      "qits release-request image-builders off ws-proof"
+     ],
+     "operationId": "deleteImageBuilder",
+     "method": "DELETE",
+     "path": "/release/api/image-builders/{node}",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:desk-admin"
+     ],
+     "args": [
+      {
+       "key": "node",
+       "in": "path",
+       "name": "node",
+       "position": 1,
+       "type": "string",
+       "description": "The node's name, or its id.",
+       "required": true,
+       "completes": "nodes list"
+      }
+     ],
+     "answerType": "application/json",
+     "output": {
+      "rows": "builders",
+      "columns": [
+       "node",
+       "on",
+       "usable",
+       "state",
+       "memoryMb",
+       "builds",
+       "cleanedAt",
+       "detail"
+      ]
+     }
+    },
+    {
+     "command": "release-request image-builders set",
+     "summary": "Switch a node on for a shared image builder, or change the memory of the one it has.",
+     "notes": [
+      "Its memory counts for qits-release on the node for as long as it is on, whether something builds or not.",
+      "It needs qits:admin, qits:admin-agent or qits:desk-admin (the platform's delivery desk).",
+      "`qits release-request image-builders off` is the way back."
+     ],
+     "examples": [
+      "qits release-request image-builders set ws-proof",
+      "qits release-request image-builders set ws-proof --memory-mb 8192"
+     ],
+     "operationId": "putImageBuilder",
+     "method": "PUT",
+     "path": "/release/api/image-builders/{node}",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:desk-admin"
+     ],
+     "args": [
+      {
+       "key": "node",
+       "in": "path",
+       "name": "node",
+       "position": 1,
+       "type": "string",
+       "description": "The node's name, or its id.",
+       "required": true,
+       "completes": "nodes list"
+      },
+      {
+       "key": "body.memoryMb",
+       "in": "body",
+       "name": "memoryMb",
+       "options": [
+        "--memory-mb"
+       ],
+       "type": "integer",
+       "description": "The builder's memory in MiB. Left out: as it is, and 6144 for a node that is switched on for the first time.",
+       "minimum": 1024,
+       "maximum": 1048576
+      }
+     ],
+     "bodyType": "application/json",
+     "bodyRequired": true,
+     "answerType": "application/json",
+     "output": {
+      "rows": "builders",
+      "columns": [
+       "node",
+       "on",
+       "usable",
+       "state",
+       "memoryMb",
+       "builds",
+       "cleanedAt",
+       "detail"
+      ]
+     }
+    },
+    {
      "command": "release-request join",
      "summary": "Add a branch to an open release request.",
      "notes": [
@@ -15598,6 +15745,115 @@
        "lackedBy",
        "introduction.shortSha",
        "reason"
+      ]
+     }
+    },
+    {
+     "command": "release-request placement-nodes clear",
+     "summary": "Empty the list: every new release request gets leases of qits-system again. Those at nodes-control end where they are.",
+     "notes": [
+      "It needs qits:admin, qits:admin-agent or qits:desk-admin (the platform's delivery desk)."
+     ],
+     "examples": [
+      "qits release-request placement-nodes clear"
+     ],
+     "operationId": "putPlacementNodes",
+     "method": "PUT",
+     "path": "/release/api/placement-nodes",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:desk-admin"
+     ],
+     "bodyType": "application/json",
+     "bodyRequired": true,
+     "answerType": "application/json",
+     "output": {
+      "rows": "nodes",
+      "columns": [
+       "position",
+       "name",
+       "addedAt",
+       "addedBy"
+      ]
+     }
+    },
+    {
+     "command": "release-request placement-nodes set",
+     "summary": "Set the nodes where new release requests get their containers from nodes-control.",
+     "notes": [
+      "The whole list, by the names of `qits nodes list`. A name that nodes-control does not have is refused (HTTP 400), and nothing changes.",
+      "`qits release-request placement-nodes clear` is the way back to leases.",
+      "It needs qits:admin, qits:admin-agent or qits:desk-admin (the platform's delivery desk)."
+     ],
+     "examples": [
+      "qits release-request placement-nodes set ws-proof",
+      "qits release-request placement-nodes set ws-proof,workstation"
+     ],
+     "operationId": "putPlacementNodes",
+     "method": "PUT",
+     "path": "/release/api/placement-nodes",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:desk-admin"
+     ],
+     "args": [
+      {
+       "key": "body.nodes",
+       "in": "body",
+       "name": "nodes",
+       "position": 1,
+       "type": "array",
+       "items": "string",
+       "description": "The nodes, by their names at nodes-control. Empty or left out: every new release request gets leases of qits-system.",
+       "required": true,
+       "label": "nodes",
+       "completes": "nodes list"
+      }
+     ],
+     "bodyType": "application/json",
+     "bodyRequired": true,
+     "answerType": "application/json",
+     "output": {
+      "rows": "nodes",
+      "columns": [
+       "position",
+       "name",
+       "addedAt",
+       "addedBy"
+      ]
+     }
+    },
+    {
+     "command": "release-request placement-nodes show",
+     "summary": "Show the nodes where new release requests get their containers from nodes-control. Every other node gives them leases of qits-system.",
+     "notes": [
+      "Requests that already have a place on a node end where they began, whatever the list says now.",
+      "`qits release-request nodes` shows of every node which of the two it has, and how many requests fit."
+     ],
+     "examples": [
+      "qits release-request placement-nodes show"
+     ],
+     "operationId": "listPlacementNodes",
+     "method": "GET",
+     "path": "/release/api/placement-nodes",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:agent",
+      "qits:desk",
+      "qits:desk-admin",
+      "qits:system"
+     ],
+     "answerType": "application/json",
+     "output": {
+      "rows": "nodes",
+      "columns": [
+       "position",
+       "name",
+       "addedAt",
+       "addedBy"
       ]
      }
     },
