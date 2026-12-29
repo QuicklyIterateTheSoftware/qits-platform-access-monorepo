@@ -179,12 +179,8 @@ func workItems(ctx context.Context, call *handwritten.Call) error {
 		if len(ids) == 0 {
 			return ""
 		}
-		names := make([]string, len(ids))
-		for i, id := range ids {
-			names[i] = id
-		}
 		known := readStates(call.Platform.Env)
-		if old := known.claim(names); len(old) > 0 {
+		if old := known.claim(ids); len(old) > 0 {
 			spawn(call, "agents", "claude", "statusline", "work-items", "--refresh="+strings.Join(old, ","))
 		}
 		var shown []string
