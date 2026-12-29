@@ -275,6 +275,8 @@ func (p *closer) parted(one parted) {
 	case one.ask != nil && one.ask.lost:
 		p.bad = append(p.bad, one.ask.text+one.ask.hint())
 	case one.ask != nil: // the person did not answer
+	case one.keeps && isGone(one.err):
+		p.call.Warn("%s is already removed.", name)
 	case one.err != nil && (one.tells || one.keeps):
 		p.bad = append(p.bad, one.err.Error())
 	case one.tells:
@@ -327,6 +329,27 @@ func (p *closer) failures() {
 	}
 }
 
+// removed says whether the platform has removed the agent that is shown, once it
+// had resolved its work. Its terminal may have ended before a look told so.
+func (p *closer) removed() bool {
+	c := p.a.crew
+	if c.removed == c.at.ID || !c.over || !slices.ContainsFunc(c.all, func(one placed) bool { return one.ID == c.at.ID && one.leaving() }) {
+		return c.removed == c.at.ID
+	}
+	ctx, end := lasting(c.ctx, closing)
+	defer end()
+	gone := make(chan bool, 1)
+	if p.step("whether "+c.at.called()+" is removed", func() {
+		_, err := c.l.all.get(ctx, c.at.ID)
+		gone <- isGone(err)
+	}) && <-gone {
+		c.removed = c.at.ID
+		c.agents = slices.DeleteFunc(slices.Clone(c.agents), func(one placed) bool { return one.ID == c.at.ID })
+		return true
+	}
+	return false
+}
+
 // closed says how it goes on. left: the person closed qits, and the agent did
 // not end.
 func (p *closer) closed(ctx context.Context, left bool) error {
@@ -341,9 +364,10 @@ func (p *closer) closed(ctx context.Context, left bool) error {
 	}
 	// Of an agent by way of the platform, qits knows no more than its terminal.
 	here := func() bool { return c.at.ID != "" && a.wait == nil && w != nil }
+	removed := here() && p.removed()
 	for range 2 { // the second time is for an agent that has ended, and whose deletion failed
 		told := slices.ContainsFunc(c.under(), func(e errand) bool { return e.of.ID == c.at.ID && !e.past })
-		if a.restart == nil && here() && c.over && !told {
+		if a.restart == nil && here() && c.over && !told && !removed {
 			c.tellEnd(c.ctx, c.at)
 		}
 		p.settle()
@@ -371,7 +395,7 @@ func (p *closer) closed(ctx context.Context, left bool) error {
 	case undone >= 0 && p.rest[undone].step == deleting:
 		return nil
 	}
-	if !left || c.over { // the person may have removed it in the app
+	if !left || c.over || removed { // the person may have removed it in the app
 		var cleared bool
 		var failed error
 		ending, end := context.WithTimeout(context.WithoutCancel(ctx), closing)
@@ -385,6 +409,14 @@ func (p *closer) closed(ctx context.Context, left bool) error {
 			p.call.Warn("Workspace %s was removed, so its container and its files on this machine are deleted.", w.id)
 			return nil
 		}
+	}
+	if removed {
+		if len(c.agents) > 0 {
+			p.call.Warn("%s is removed. Workspace %s stays for its other agents.", at.called(), w.id)
+		} else {
+			p.call.Warn("%s is removed.", at.called())
+		}
+		return nil
 	}
 	defer p.call.Warn("Restore this agent with: qits agents adhoc restore %s", at.Name)
 	switch {

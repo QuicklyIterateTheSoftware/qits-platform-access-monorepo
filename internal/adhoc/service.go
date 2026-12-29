@@ -39,6 +39,7 @@ type placed struct {
 	Unheard   bool      // a message for it was not heard yet, though the person did not block them
 	HeldBy    string    // why its daemon holds that message, such as DIALOG
 	Asked     bool      // the person asked for its removal, for which it resolves its work (resolve.go)
+	AskedAt   time.Time // when; the platform's clock
 	Kept      string    // why it stayed after all
 	Daemon    string    // the version of its workspace's daemon, "" when none is connected
 	Image     string    // the version that a new lease of its workspace gets now
@@ -189,6 +190,7 @@ func placedOf(v *answer.Value, err error) (placed, error) {
 	}
 	at.Unheard, at.Admin = v.Text("messageUnheard") == "true" && v.Text("messageHeldReason") != "NOTIFICATIONS_BLOCKED", v.True("admin")
 	at.HeldBy, at.Asked, at.Kept = line("messageHeldReason"), v.Text("removal.askedAt") != "", line("removal.keptBecause")
+	at.AskedAt, _ = time.Parse(time.RFC3339, v.Text("removal.askedAt"))
 	at.Daemon, at.Image, at.Outdated = line("workspace.daemonVersion"), line("workspace.imageVersion"), v.True("workspace.daemonOutdated")
 	at.Waiting, _ = time.Parse(time.RFC3339, v.Text("waitingSince"))
 	for _, item := range v.Items("workItems") {

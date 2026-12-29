@@ -75,6 +75,7 @@ var Commands = []handwritten.Command{
 				"Ctrl-] detaches and leaves the harness running; Ctrl-C and every other key go to it. The window's size goes along. A dropped connection attaches again after 0.5, 1, 2, 4 and 4 s. With stdin not a terminal it only streams what the harness prints.",
 				"WS /workspaces/agent/{id}/terminal: the agent's running command on the daemon of the slot it is placed in now. It goes through qits-workspaces' agent proxy to the daemon of the slot the agent is placed in now. qits:system, qits:admin and qits:admin-agent reach every agent; qits:agent only its own; qits:desk and qits:desk-admin read every agent's and open no terminal.",
 				"An agent that is not RUNNING is refused (HTTP 409): it has no terminal.",
+				"What you type here does not call off the removal of an ad-hoc agent that resolves its work first. `qits agents prompt` does.",
 				"Not an MCP tool: it needs a terminal and runs until the harness ends.",
 			},
 			Examples: []string{"qits agents attach 00000000-0000-4000-8000-0000000000a1", "qits agents attach --work qits-123"},

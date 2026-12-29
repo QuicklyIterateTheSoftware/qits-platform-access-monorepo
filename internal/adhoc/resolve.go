@@ -1,9 +1,13 @@
 package adhoc
 
 import (
+	"bytes"
 	"context"
 	"net/http"
-	"unicode/utf8"
+	"slices"
+	"strconv"
+	"strings"
+	"time"
 
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/answer"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/failure"
@@ -63,45 +67,79 @@ func removalNote(one placed) string {
 	case "DIALOG":
 		why = "has not heard of it: answer its question first · "
 	case "DRAFT", "LINE_BUSY":
-		why = "has not heard of it: its prompt has text that is not sent · "
+		why = "has not heard of it: clear its prompt, which has text that is not sent · "
 	case "MENU":
 		why = "has not heard of it: a menu is open · "
 	}
-	return why + "is removed once nothing is left to push · F3 and Delete, or a message, calls it off "
+	return why + "is removed once nothing is left to push · typing calls it off "
 }
 
-// layRemoval puts it into the heading, unless something else is noted there.
-func (a *agent) layRemoval(one placed) {
-	c, note := a.crew, removalNote(one)
-	if a.head.note == "" || a.head.note == c.removal {
-		a.head.note = note
+// keypad are the codes of the number pad in the kitty protocol that write: its
+// digits, its signs and Enter.
+const keypadFrom, keypadTo = 57399, 57416
+
+// writes says whether raw is a text or an Enter of the person, in any form that a
+// terminal gives it. Arrows, F keys, commands with Ctrl and what the terminal
+// says by itself are none.
+func writes(raw []byte) bool {
+	switch {
+	case len(raw) == 0 || automatic.Match(raw):
+		return false
+	case raw[0] != 0x1b:
+		return raw[0] >= ' ' && raw[0] != 0x7f || raw[0] == '\r' || raw[0] == '\n'
+	case bytes.Equal(raw, pasteStart), string(raw) == "\x1b\r", string(raw) == "\x1b\n": // Alt and Enter is a new line
+		return true
+	case len(raw) == 3 && raw[1] == 'O': // the number pad
+		return raw[2] == 'M' || raw[2] == 'X' || raw[2] >= 'j' && raw[2] <= 'y'
+	case len(raw) < 4 || raw[1] != '[':
+		return false
 	}
-	c.removal = note
-}
-
-// sent says whether raw sends a message of the person: Enter behind a text. A
-// single key before it is an answer in a dialog.
-func (a *agent) sent(raw []byte) bool {
-	switch text := string(raw); {
-	case keyOf(raw) == "enter":
-		n := a.letters
-		a.letters = 0
-		return n > 1
-	case text == "\x03":
-		a.letters = 0
-	case raw[0] >= ' ' && raw[0] != 0x7f: // also of a paste
-		a.letters += utf8.RuneCount(raw)
+	parts := strings.Split(string(raw[2:len(raw)-1]), ";")
+	code, modifier := parts[0], ""
+	if len(parts) > 1 {
+		modifier = parts[1]
 	}
-	return false
+	switch last := raw[len(raw)-1]; {
+	case last == '~' && code == "27" && len(parts) == 3: // as xterm tells a key with Shift
+		code = parts[2]
+	case last != 'u':
+		return false
+	}
+	modifier, event, _ := strings.Cut(modifier, ":")
+	key, _ := strconv.Atoi(strings.Split(code, ":")[0])
+	bits, _ := strconv.Atoi(modifier)
+	if command := max(bits-1, 0) & 0b111110; event == "3" || command != 0 && key != '\r' {
+		return false
+	}
+	return key == '\r' || key >= ' ' && key != 0x7f && (key < 0xe000 || key > 0xf8ff) || key >= keypadFrom && key <= keypadTo
 }
 
-// callsOff keeps the agent that is shown: the person has written to it. The
-// platform cannot tell their words in the terminal from its own.
-func (a *agent) callsOff(ctx context.Context) {
+// wrote calls off the removal of the agent that is shown when the person writes
+// to it: the platform cannot tell their words in the terminal from its own. What
+// answers a dialog is no word to the agent.
+func (a *agent) wrote(raw []byte) {
 	c := a.crew
-	for i := range c.all {
-		if one := &c.all[i]; one.ID == c.at.ID && one.Asked {
-			a.keeps(ctx, *one, "you wrote to it, so ")
+	if c == nil || c.at.ID == "" || c.over || a.dialog || !writes(raw) {
+		return
+	}
+	if c.wroteAt == nil {
+		c.wroteAt = map[string]time.Time{}
+	}
+	c.wroteAt[c.at.ID] = time.Now()
+	for _, one := range c.all {
+		if one.ID == c.at.ID && one.Asked {
+			a.keeps(c.ctx, one, "you typed, so ")
+		}
+	}
+}
+
+// calledOffSince is wrote for a removal that was asked for elsewhere, of which
+// this terminal has learned only now.
+func (a *agent) calledOffSince() {
+	c := a.crew
+	for _, one := range slices.Clone(c.all) {
+		if at, ok := c.wroteAt[one.ID]; ok && one.leaving() && !one.AskedAt.IsZero() && at.After(one.AskedAt) {
+			a.keeps(c.ctx, one, "you typed since, so ")
 		}
 	}
 }
@@ -124,6 +162,9 @@ func (a *agent) keeps(ctx context.Context, of placed, why string) {
 
 // marks has the list say it before the next look does.
 func (c *crew) marks(agent string, asked bool) {
+	if asked {
+		delete(c.wroteAt, agent) // it was before
+	}
 	for _, list := range [][]placed{c.all, c.agents} {
 		for i := range list {
 			if list[i].ID == agent {
@@ -141,9 +182,13 @@ func asksRemoval(ctx context.Context, call *handwritten.Call, all workspaces, at
 	}
 	if call.On("resolve") {
 		var gone bool
+		off := "Your message to it calls the removal off, and so does typing in its `qits agents adhoc` terminal."
+		if byAgent(call) { // whose message does not
+			off = "A message of the person who leads it calls the removal off."
+		}
 		if gone, last, err = all.resolve(ctx, at.ID); err == nil && !gone {
 			call.Warn("%s was told what is not pushed. It pushes or discards that, and the platform removes it once it is idle and nothing is left. "+
-				"If something is left, it stays, and `qits agents adhoc list` says why. A message of its person to it calls the removal off.", at.full())
+				"If something is left, it stays, and `qits agents adhoc list` says why. %s", at.full(), off)
 			return false, true, nil
 		}
 	} else {
@@ -160,5 +205,9 @@ func asksRemoval(ctx context.Context, call *handwritten.Call, all workspaces, at
 }
 
 func workLeft(at placed, err error, what string) error {
-	return failure.Failedf("%s has work that is nowhere else, or its workspace cannot be asked: %v\n%s, or add --force to lose it.", at.full(), err, what)
+	why := "has work that is nowhere else, or its workspace cannot be asked"
+	if codeOf(err) == codeBusy {
+		why = "is busy"
+	}
+	return failure.Failedf("%s %s: %v\n%s, or add --force to lose what it has.", at.full(), why, err, what)
 }

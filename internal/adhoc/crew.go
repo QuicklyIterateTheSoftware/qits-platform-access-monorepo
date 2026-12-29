@@ -58,11 +58,12 @@ type crew struct {
 	deletes  bool                  // and not only stops
 	asks     *question             // before it does
 	partings chan parted
-	waits    chan waited     // of the removal that is under way
-	left     []leftover      // of the removals that are over
-	farewell string          // is said over the next agent
-	gone     map[string]bool // deleted here: a look that is under way still has them
-	removal  string          // what the heading notes of the removal of the one that is shown
+	waits    chan waited          // of the removal that is under way
+	left     []leftover           // of the removals that are over
+	farewell string               // is said over the next agent
+	gone     map[string]bool      // deleted here: a look that is under way still has them
+	removed  string               // the agent that was shown and has resolved its work: the platform has removed it
+	wroteAt  map[string]time.Time // when the person last wrote to each agent, outside a dialog
 
 	harnesses      []harnessOption      // alphabetically-sorted harnesses from the backend
 	harnessesCh    chan []harnessOption // receives loaded harnesses
@@ -435,11 +436,14 @@ func (a *agent) ended(ctx context.Context) {
 	if c.parting == c.at.ID { // the person has ended it in the list
 		return
 	}
-	if c.w != nil {
+	if c.w != nil && c.removed != c.at.ID {
 		c.tellEnd(ctx, c.at)
 	}
 	a.head.news = c.at.called() + " has ended "
-	if c.term.failure != nil {
+	if c.removed == c.at.ID {
+		a.head.news = ""
+	}
+	if c.term.failure != nil && c.removed != c.at.ID {
 		a.head.news = safetext.Line(c.term.failure.Error()) + " "
 	}
 	a.head.open = placeTile
@@ -462,6 +466,9 @@ func (a *agent) gather(all []placed, now bool) {
 	for _, one := range c.all {
 		if now && one.leaving() && !c.gone[one.ID] && !slices.ContainsFunc(all, func(o placed) bool { return o.ID == one.ID }) {
 			a.head.news = one.called() + " has resolved its work and is removed "
+			if one.ID == c.at.ID {
+				c.removed = one.ID
+			}
 		}
 	}
 	c.all = all
@@ -476,6 +483,9 @@ func (a *agent) gather(all []placed, now bool) {
 	}
 	a.head.crew, a.head.calls, a.head.agents = nil, false, len(all)
 	a.head.waits, a.head.heard, a.head.system = nil, false, nil
+	if a.head.removal = ""; c.at.ID != "" && c.removed == c.at.ID {
+		a.head.removal = c.at.called() + " is removed "
+	}
 	for i, one := range all {
 		e := entry{id: numbered(i) + " " + one.label(), status: "starting", text: strings.Join(one.Work, " · ")}
 		switch {
@@ -504,7 +514,7 @@ func (a *agent) gather(all []placed, now bool) {
 		if one.ID == c.at.ID {
 			a.head.number, a.head.unheard = i+1, one.unheard()
 			a.head.title = one.Title
-			a.layRemoval(one)
+			a.head.removal = removalNote(one)
 			a.head.old, a.head.brief, a.head.stuck = "", "", false
 			a.layWaits(one)
 			a.laySystem(one)
@@ -534,6 +544,9 @@ func (a *agent) gather(all []placed, now bool) {
 		a.head.crew = append(a.head.crew,
 			entry{id: numbered(n) + " new agent" + more, text: "starts one with a checkout of its own"},
 			entry{id: numbered(n+1) + " new agent (admin)" + more, text: "starts one that may also do admin work, such as creating a project"})
+	}
+	if now {
+		a.calledOffSince()
 	}
 }
 

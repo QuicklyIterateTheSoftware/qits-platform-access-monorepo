@@ -475,7 +475,7 @@ func (c *cloud) view(at *placed) map[string]any {
 	}
 	var removal any
 	if at.Asked {
-		removal = map[string]any{"askedAt": "2026-12-29T10:00:00Z", "keptBecause": at.Kept}
+		removal = map[string]any{"askedAt": at.AskedAt.Format(time.RFC3339Nano), "keptBecause": at.Kept}
 	}
 	return map[string]any{"removal": removal, "messageHeldReason": text(at.HeldBy), "agentId": at.ID, "name": at.Name, "displayName": text(at.Shown), "sessionName": text(at.Title), "projectSlug": at.Project, "harness": text(at.Harness), "sessionId": text(at.Session), "admin": at.Admin, "runState": state, "createdAt": at.Created.Format(time.RFC3339Nano), "lastActivityAt": nil,
 		"commandId": text(c.commands[at.ID]), "activity": text(at.Activity), "phase": "PROVISIONING", "startRefusal": text(c.problem), "workItems": []any{},
@@ -671,7 +671,7 @@ func (c *cloud) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			at.Asked, at.Kept = false, ""
 			answer(200, c.view(at))
 		case verb == "removal" && c.leftover:
-			at.Asked, at.Kept = true, ""
+			at.Asked, at.Kept, at.AskedAt = true, "", time.Now()
 			answer(200, map[string]any{"agent": c.view(at)})
 		case verb == "removal":
 			delete(c.agents, at.ID)

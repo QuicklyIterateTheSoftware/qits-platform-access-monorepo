@@ -286,9 +286,7 @@ func (a *agent) put(raw []byte) {
 	}
 	a.draft(raw)
 	a.send(raw)
-	if len(raw) > 0 && a.sent(raw) && a.crew != nil {
-		a.callsOff(a.crew.ctx)
-	}
+	a.wrote(raw)
 }
 
 // keyed takes a token that is for the harness.

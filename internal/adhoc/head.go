@@ -31,6 +31,7 @@ type head struct {
 	loaded     bool
 	offline    bool
 	note       string  // in place of all other news
+	removal    string  // how the removal of the agent stands; it hides no news
 	login      string  // what is wrong with Claude's login
 	unheard    bool    // a message waits until the person sends their prompt
 	blocked    bool    // the next message would wait, for what the person did at the prompt
@@ -75,6 +76,9 @@ type spot struct {
 	tile, entry   int
 	sub           bool // true for rows inside the `new agent` harness submenu
 }
+
+// mostReason is how many lines the removal of the agent may take.
+const mostReason = 4
 
 // noAgent is the name while no agent is shown.
 const noAgent = "qits"
@@ -267,6 +271,10 @@ func (h *head) render(width, height int) []string {
 	if note := cmp.Or(h.news, h.note, h.login); note != "" {
 		right, tone = note, faint
 	}
+	stands := h.removal
+	if right == "" && safetext.Cells(stands) <= width-line.used {
+		right, stands = stands, ""
+	}
 	below := "" // what does not fit beside the names gets a line of its own
 	if need := safetext.Cells(right); need > width-line.used {
 		right, below = "", right
@@ -279,6 +287,18 @@ func (h *head) render(width, height int) []string {
 		line.put(bar+tone, " "+below)
 		line.fill(bar, 0)
 		out = append(out, line.end())
+	}
+	if stands != "" {
+		texts := wrapped(stands, width-2)
+		if len(texts) > mostReason {
+			texts = append(texts[:mostReason-1:mostReason-1], "… `qits agents adhoc list` has all of it")
+		}
+		for _, text := range texts {
+			line := &strip{width: width}
+			line.put(bar+faint, " "+text)
+			line.fill(bar, 0)
+			out = append(out, line.end())
+		}
 	}
 	if h.question != "" {
 		for _, text := range wrapped(h.question, width-2) {

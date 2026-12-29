@@ -280,8 +280,7 @@ func (a *agent) parted(ctx context.Context, p parted) (over bool) {
 	if p.keeps {
 		switch {
 		case isGone(p.err):
-			c.look(ctx)
-			return false
+			a.head.news = p.of.called() + " is already removed "
 		case p.err != nil:
 			a.head.news = "the removal goes on: " + safetext.Line(p.err.Error()) + " "
 		default:
