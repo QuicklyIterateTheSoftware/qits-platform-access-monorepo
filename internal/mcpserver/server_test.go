@@ -221,6 +221,45 @@ func TestTheWorkersAreTools(t *testing.T) {
 	}
 }
 
+// The windows of a node can be read by a read-only connection, and only read. Who may not set one reads
+// which role may (qits-5349).
+func TestTheMaintenanceOfNodesIsATool(t *testing.T) {
+	shipped, err := index.Shipped()
+	if err != nil {
+		t.Fatal(err)
+	}
+	nodes := shipped.Services[slices.IndexFunc(shipped.Services, func(p index.Part) bool { return p.Service == "nodes" })]
+	w := newWorldOf(t, []index.Part{nodes})
+	alice := w.alice()
+	reader := " " + names(t, w.connect("/mcp?agentReadOnly=true", w.token("alice", "qits-platform"), "")) + " "
+	const window = "/nodes/api/nodes/laptop/maintenance"
+	for _, c := range []struct {
+		tool, arguments, want string
+		reads                 bool
+	}{
+		{"nodes_maintenance_show", `{"node":"laptop"}`, "GET " + window, true},
+		{"nodes_maintenance_start", `{"node":"laptop","until":"2h","reason":"kernel"}`, "PUT " + window + ` {"reason":"kernel","until":"2h"}`, false},
+		{"nodes_maintenance_end", `{"node":"laptop"}`, "DELETE " + window, false},
+		{"nodes_maintenance_schedule_list", `{"node":"laptop"}`, "GET " + window + "/schedules", true},
+		{"nodes_maintenance_schedule_add", `{"node":"laptop","days":["SAT"],"start":"22:00","end":"06:00","zone":"UTC"}`,
+			"POST " + window + `/schedules {"days":["SAT"],"end":"06:00","start":"22:00","zone":"UTC"}`, false},
+		{"nodes_maintenance_schedule_remove", `{"node":"laptop","schedule":"1"}`, "DELETE " + window + "/schedules/1", false},
+	} {
+		if got := strings.Contains(reader, " "+c.tool+" "); got != c.reads {
+			t.Errorf("%s: a read-only connection has it: %v", c.tool, got)
+		}
+		said, failed := call(t, alice, c.tool, c.arguments)
+		if got := w.seen(); got != "alice "+c.want || failed {
+			t.Errorf("%s %s: sent %q, said %q", c.tool, c.arguments, got, said)
+		}
+	}
+	w.answer = func(rw http.ResponseWriter, _ *http.Request) { rw.WriteHeader(http.StatusForbidden) }
+	said, failed := call(t, alice, "nodes_maintenance_end", `{"node":"laptop"}`)
+	if !failed || !strings.Contains(said, "It takes one of the roles qits:admin, qits:admin-agent, qits:desk-admin.") {
+		t.Errorf("refused: %q", said)
+	}
+}
+
 // A word for null or a boolean, and a blank text, go through a tool as they do
 // on the command line. A property that takes a word is a string.
 func TestWordsForValues(t *testing.T) {
