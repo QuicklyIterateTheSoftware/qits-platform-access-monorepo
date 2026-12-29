@@ -47,6 +47,33 @@ func TestWhatATerminalSaysByItself(t *testing.T) {
 	}
 }
 
+// A cancelled remote connection must not send its delayed redraw resize frame
+// (qits-5857).
+func TestCancelledRemoteSkipsRedraw(t *testing.T) {
+	b := newBench(t, func(b *bench, _ string, s *websocket.Conn) { b.inside.read(s, "") })
+	w, _ := b.up(t)
+	b.cloud.do(func() { b.cloud.commands["a"] = "c1" })
+
+	for range 5 {
+		before := b.dials()
+		ctx, cancel := context.WithCancel(t.Context())
+		r := attachTo(ctx, w, "a", "c1", 80, 20)
+		eventually(t, "initial resize", func() bool { return b.connectedAfter(before) })
+		cancel()
+		for range r.pieces() {
+		}
+	}
+	time.Sleep(20 * time.Millisecond)
+
+	b.inside.mu.Lock()
+	defer b.inside.mu.Unlock()
+	for _, frame := range b.inside.frames {
+		if frame["type"] == "resize" && frame["rows"] == 20.0 {
+			t.Errorf("cancelled remote sent delayed redraw resize frame: %v", frame)
+		}
+	}
+}
+
 // A dropped connection comes back, and a harness that starts again is followed.
 func TestTheTerminalComesBack(t *testing.T) {
 	var mu sync.Mutex
@@ -281,9 +308,9 @@ func TestARunInAWorkspace(t *testing.T) {
 	}
 
 	// The first one again, and it is the last.
-	before, sized := b.dials(), b.sized()
+	before := b.dials()
 	three := opens("adhoc-one")
-	eventually(t, "the first agent again", func() bool { return b.dials() > before && b.sized() > sized })
+	eventually(t, "the first agent again", func() bool { return b.connectedAfter(before) })
 	p.types("Q")
 	if err := result(t, three); err != nil {
 		t.Error(err)

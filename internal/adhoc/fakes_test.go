@@ -848,11 +848,12 @@ type inside struct {
 	frames []map[string]any
 	dials  []string
 	open   []*websocket.Conn
+	sized  map[*websocket.Conn]bool
 	image  func(agent, kind string, image []byte) (status int, body string) // nil is a daemon from before
 }
 
 func newInside(t *testing.T, c *cloud, serve func(command string, s *websocket.Conn)) *inside {
-	i := &inside{c: c, serve: serve}
+	i := &inside{c: c, serve: serve, sized: map[*websocket.Conn]bool{}}
 	i.Server = httptest.NewServer(i)
 	t.Cleanup(i.Close)
 	return i
@@ -910,6 +911,9 @@ func (i *inside) read(s *websocket.Conn, until string) bool {
 		_ = json.Unmarshal(raw, &frame)
 		i.mu.Lock()
 		i.frames = append(i.frames, frame)
+		if frame["type"] == "resize" {
+			i.sized[s] = true
+		}
 		i.mu.Unlock()
 		if until != "" && frame["data"] == until {
 			return true
@@ -940,6 +944,21 @@ type bench struct {
 	home   string
 	call   *handwritten.Call
 	errs   *bytes.Buffer
+}
+
+// connectedAfter says whether a connection dialed at or after before has sent
+// its own resize frame. A client sends one only once it holds its socket, so
+// keys typed afterwards reach that agent rather than being dropped or
+// satisfied by an earlier connection's delayed redraw.
+func (b *bench) connectedAfter(before int) bool {
+	b.inside.mu.Lock()
+	defer b.inside.mu.Unlock()
+	for _, s := range b.inside.open[min(before, len(b.inside.open)):] {
+		if b.inside.sized[s] {
+			return true
+		}
+	}
+	return false
 }
 
 // fast makes the waits short, for all tests and once, before the first of them.

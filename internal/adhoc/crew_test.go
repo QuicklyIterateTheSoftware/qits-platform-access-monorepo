@@ -2,28 +2,19 @@ package adhoc
 
 import (
 	"context"
+	"encoding/json"
+	"net/http"
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/coder/websocket"
 )
 
 func (b *bench) dials() int {
 	b.inside.mu.Lock()
 	defer b.inside.mu.Unlock()
 	return len(b.inside.dials)
-}
-
-// sized counts the sizes that terminals sent. A client sends one only once it
-// holds its socket, so keys typed after a new one reach the agent.
-func (b *bench) sized() (n int) {
-	b.inside.mu.Lock()
-	defer b.inside.mu.Unlock()
-	for _, frame := range b.inside.frames {
-		if frame["type"] == "resize" {
-			n++
-		}
-	}
-	return n
 }
 
 func TestOneTerminalForSeveralAgents(t *testing.T) {
@@ -51,9 +42,9 @@ func TestOneTerminalForSeveralAgents(t *testing.T) {
 	// Back to the first one, which waits.
 	p.types("\x1b[13~")
 	eventually(t, "its state", func() bool { return p.sees("waits for you") })
-	before, sized := b.dials(), b.sized()
+	before := b.dials()
 	p.types("1")
-	eventually(t, "the first agent again", func() bool { return b.dials() > before && b.sized() > sized })
+	eventually(t, "the first agent again", func() bool { return b.connectedAfter(before) })
 	eventually(t, "its heading", func() bool { return p.sees("F3 agent 1 of 2") })
 
 	// One that is stopped starts again.
@@ -65,7 +56,7 @@ func TestOneTerminalForSeveralAgents(t *testing.T) {
 	eventually(t, "the stopped one", func() bool { return p.sees("stopped") })
 	before = b.dials()
 	p.types("\x1b[50u") // 2, as the kitty protocol has it
-	eventually(t, "the second agent again", func() bool { return b.dials() > before })
+	eventually(t, "the second agent again", func() bool { return b.connectedAfter(before) })
 
 	// The one that is shown ends; the other one goes on.
 	p.types("Q")
@@ -81,6 +72,66 @@ func TestOneTerminalForSeveralAgents(t *testing.T) {
 	})
 	if box := b.docker.box(b.boxName("ws-7")); box == nil || !box.running {
 		t.Error("the container is gone")
+	}
+}
+
+// A restarted agent's keys must wait for its own socket to send a resize frame,
+// even when dialing is slow and a prior socket sends an overlapping redraw
+// during that window (qits-5857).
+func TestRestartedAgentWaitsForOwnResize(t *testing.T) {
+	b := newBench(t, echo)
+	p := newPerson(t, b)
+	prior, _, err := websocket.Dial(t.Context(), "ws://127.0.0.1:"+b.inside.port()+"/workspaces/container/7/terminal/commands/prior-redraw", &websocket.DialOptions{
+		HTTPHeader: http.Header{"Authorization": {"Bearer local-token"}},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = prior.CloseNow() })
+	_, _, _ = prior.Read(t.Context()) // drain echo's initial banner
+
+	b.line(map[string]any{"name": "adhoc-one", "project": "qits"})
+	done := make(chan error, 1)
+	go func() { done <- start(t.Context(), b.call) }()
+	eventually(t, "the first agent", func() bool { return p.sees("ready-command-agent-adhoc-one") && p.sees("F3 agent 1 ") })
+
+	p.types("\x1bOR")
+	eventually(t, "the list", func() bool { return p.sees("1 adhoc-one ◂") && p.sees("2 new agent") })
+	p.types("\x1b[50u")
+	eventually(t, "the second agent", func() bool { return p.sees("ready-command-agent-made-up") && p.sees("F3 agent 2 of 2") })
+
+	p.types("\x1b[13~")
+	eventually(t, "the list again", func() bool { return p.sees("1 adhoc-one") })
+	before := b.dials()
+	p.types("1")
+	eventually(t, "the first agent again", func() bool { return b.connectedAfter(before) })
+	eventually(t, "its heading", func() bool { return p.sees("F3 agent 1 of 2") })
+
+	b.cloud.do(func() {
+		b.cloud.agents["agent-made-up"].Running = false
+		delete(b.cloud.commands, "agent-made-up")
+	})
+	prevAfterDial := afterDial
+	afterDial = func() {
+		// An overlapping resize from an earlier socket must not satisfy
+		// connectedAfter while this connection has not stored r.socket yet.
+		raw, _ := json.Marshal(map[string]any{"type": "resize", "cols": 80, "rows": 24, "viewer": "terminal"})
+		_ = prior.Write(t.Context(), websocket.MessageText, raw)
+		time.Sleep(50 * time.Millisecond)
+	}
+	t.Cleanup(func() { afterDial = prevAfterDial })
+
+	p.types("\x1bOR")
+	eventually(t, "the stopped one", func() bool { return p.sees("stopped") })
+	before = b.dials()
+	p.types("\x1b[50u")
+	eventually(t, "the second agent again", func() bool { return b.connectedAfter(before) })
+
+	p.types("Q")
+	eventually(t, "that it has ended", func() bool { return p.sees("made-up has ended") })
+	p.types("q")
+	if err := <-done; err != nil {
+		t.Error(err)
 	}
 }
 
@@ -116,9 +167,9 @@ func TestAnAgentThatCannotBeShown(t *testing.T) {
 	eventually(t, "the reason", func() bool { return p.sees("It did not work") && p.sees("The agent does not start: no room") })
 	p.types("nobody-gets-this")
 	b.cloud.do(func() { b.cloud.silent, b.cloud.problem = false, "" })
-	before, sized := b.dials(), b.sized()
+	before := b.dials()
 	p.types("\x1b[49u") // 1, in a form that does not join the text
-	eventually(t, "the first agent again", func() bool { return b.dials() > before && b.sized() > sized })
+	eventually(t, "the first agent again", func() bool { return b.connectedAfter(before) })
 	eventually(t, "its heading", func() bool { return p.sees("F3 agent 1 of 2") })
 	if strings.Contains(strings.Join(b.inside.data(), ""), "nobody") {
 		t.Error("an agent got the keys of the pending screen")
@@ -154,9 +205,9 @@ func TestThePendingScreen(t *testing.T) {
 	p.types("lost-keys\x1bOP")
 
 	// Back to the first one meanwhile: the new one goes on.
-	before, sized := b.dials(), b.sized()
+	before := b.dials()
 	choose("1")
-	eventually(t, "the first agent again", func() bool { return b.dials() > before && b.sized() > sized })
+	eventually(t, "the first agent again", func() bool { return b.connectedAfter(before) })
 	p.types("for-one")
 	eventually(t, "its keys", func() bool { return strings.Contains(strings.Join(b.inside.data(), ""), "for-one") })
 	if strings.Contains(strings.Join(b.inside.data(), ""), "lost-keys") {

@@ -110,6 +110,8 @@ var (
 	relaunch = 5 * time.Second
 	// patience is the time that Docker and the daemon have to say so.
 	patience = time.Minute
+	// afterDial, when set by a test, runs after dialing and before keeping the socket.
+	afterDial func()
 )
 
 func attachTo(ctx context.Context, at site, agent, command string, width, height int) *remote {
@@ -207,6 +209,9 @@ func (r *remote) connect(ctx context.Context) (ended, connected bool, err error)
 	}
 	defer socket.CloseNow()
 	socket.SetReadLimit(mostFrame)
+	if afterDial != nil {
+		afterDial()
+	}
 	r.mu.Lock()
 	r.socket = socket
 	width, height := r.width, r.height
@@ -222,6 +227,9 @@ func (r *remote) connect(ctx context.Context) (ended, connected bool, err error)
 	r.frame(socket, map[string]any{"type": "watchPrompt"})
 	go func() {
 		pause(ctx, redrawAfter)
+		if ctx.Err() != nil {
+			return
+		}
 		r.mu.Lock()
 		width, height := r.width, r.height
 		r.mu.Unlock()
