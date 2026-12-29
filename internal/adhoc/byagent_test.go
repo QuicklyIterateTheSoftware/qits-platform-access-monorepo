@@ -23,7 +23,7 @@ const (
 // agentCall is a call with the token of an agent, in a container without Docker and with a home that must stay empty.
 func agentCall(t *testing.T, values map[string]any, answers ...string) (call *handwritten.Call, out, errs *bytes.Buffer, asked func() []string) {
 	t.Helper()
-	s := testkit.NewServices(t, append([]string{"GET /projects/api/projects", `{"entities":[{"id":"p-1","slug":"qits","name":"qits"}]}`}, answers...)...)
+	s := testkit.NewServices(t, append([]string{"GET /projects/api/projects", `{"entries":[{"project":{"id":"p-1","slug":"qits","name":"qits"}}]}`}, answers...)...)
 	home := t.TempDir()
 	env := platform.Env{"QITS_TOKEN": "made-up", "QITS_DOMAIN": "example.test", "HOME": home, "PATH": t.TempDir(), "DOCKER_HOST": "unix:///nowhere"}
 	for _, app := range []string{"projects", "workspaces"} {
@@ -49,7 +49,7 @@ func TestAnAgentUsesAdhocAgentsWithoutDockerOrATerminal(t *testing.T) {
 	}{
 		"new": {start, map[string]any{"project": "qits", "name": "adhoc-fox", "admin": true},
 			[]string{"POST /workspaces/api/adhoc/agents", oneAgent},
-			[]string{`POST /workspaces/api/adhoc/agents {"admin":true,"name":"adhoc-fox","projectId":"qits"}`}, "adhoc-fox id-1\n", "qits agents prompt id-1"},
+			[]string{`POST /workspaces/api/adhoc/agents {"projectId":"qits","name":"adhoc-fox","admin":true}`}, "adhoc-fox id-1\n", "qits agents prompt id-1"},
 		"new for an item": {start, map[string]any{"project": "qits", "work": "qits-5"},
 			[]string{"POST /workspaces/api/adhoc/agents", oneAgent, "GET /projects/api/work/qits-5", `{"qualifiedId":"qits-5"}`, "PATCH /projects/api/work/qits-5", `{}`},
 			[]string{"GET /projects/api/work/qits-5", `POST /workspaces/api/adhoc/agents {"projectId":"qits","workId":"qits-5"}`,
