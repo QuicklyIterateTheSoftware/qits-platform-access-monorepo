@@ -208,11 +208,11 @@ func frameOf(r *http.Request, socket *websocket.Conn) (frame map[string]any, err
 }
 
 func TestNewsThatDoesNotFitGetsALine(t *testing.T) {
-	h := head{name: "adhoc-one", number: 1, news: "a message that is much too long for the room beside all the tiles"}
-	if out := h.render(80, 30); len(out) != 2 || h.height != 2 || !strings.Contains(out[1], "beside all the tiles") {
+	h := head{name: "adhoc-one", number: 1, news: "a message that is much too long for the room that is left beside the name"}
+	if out := h.render(80, 30); len(out) != 3 || h.height != 3 || !strings.Contains(out[2], "beside the name") {
 		t.Errorf("%q", out)
 	}
-	if out := h.render(200, 30); len(out) != 1 || !strings.Contains(out[0], "beside all the tiles") {
+	if out := h.render(200, 30); len(out) != 2 || !strings.Contains(out[1], "beside the name") {
 		t.Errorf("%q", out)
 	}
 }

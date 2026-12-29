@@ -146,21 +146,21 @@ func TestTheHead(t *testing.T) {
 		}
 		return strings.Join(lines, "\n")
 	}
-	if got := plain(h.render(50, 30)); got != " adhoc-a   F1 1 work   F2 0 rr" {
+	if got := plain(h.render(50, 30)); got != " F1 1 work   F2 0 rr\n adhoc-a" {
 		t.Errorf("%q", got)
 	}
 	h.toggle(workTile)
-	want := " adhoc-a   F1 1 work   F2 0 rr\n" +
+	want := " F1 1 work   F2 0 rr\n adhoc-a\n" +
 		"▸ qits-1   IMPLEMENTING  a title that is much lon…\n" +
 		"  qits-20  DONE          a title that is much lon…\n" +
 		"── ↑↓ choose · Enter or a click opens it · Space …"
-	if got := plain(h.render(50, 30)); got != want || h.height != 4 {
+	if got := plain(h.render(50, 30)); got != want || h.height != 5 {
 		t.Errorf("%s", got)
 	}
-	if spot, ok := h.at(mouse{column: 4, row: 3}); !ok || spot.entry != 1 {
+	if spot, ok := h.at(mouse{column: 4, row: 4}); !ok || spot.entry != 1 {
 		t.Error(spot, ok)
 	}
-	if spot, ok := h.at(mouse{column: 25, row: 1}); !ok || spot.tile != requestTile {
+	if spot, ok := h.at(mouse{column: 15, row: 1}); !ok || spot.tile != requestTile {
 		t.Error(spot, ok)
 	}
 	h.move(5)
@@ -172,7 +172,7 @@ func TestTheHead(t *testing.T) {
 		t.Error(got)
 	}
 	h.toggle(requestTile)
-	if h.render(50, 30); h.height != 1 {
+	if h.render(50, 30); h.height != 2 {
 		t.Error("the same key closes it")
 	}
 }
@@ -249,9 +249,9 @@ func TestTheHeadDrawsNoControls(t *testing.T) {
 	}
 }
 
-// The tile counts what the platform counts as an agent's work: all that is not closed.
+// The tile counts what somebody still has to work on.
 func TestWhichWorkHasEnded(t *testing.T) {
-	for status, ended := range map[string]bool{"REPORTED": false, "IMPLEMENTING": false, "VERIFIED": false, "OPEN": false,
+	for status, ended := range map[string]bool{"REPORTED": false, "IMPLEMENTING": false, "OPEN": false, "VERIFIED": true,
 		"DONE": true, "DROPPED": true, "RESOLVED": true, "OBSOLETE": true} {
 		if slices.Contains(endedWork, status) != ended {
 			t.Errorf("%s: want ended %v", status, ended)

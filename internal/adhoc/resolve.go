@@ -7,6 +7,7 @@ import (
 
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/answer"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/failure"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/handwritten"
 )
 
 // The removal of an agent that has work which is not pushed: the platform has
@@ -130,4 +131,34 @@ func (c *crew) marks(agent string, asked bool) {
 			}
 		}
 	}
+}
+
+// asksRemoval removes the agent for `qits agents adhoc remove`. stays: it
+// resolves its work first, and the platform removes it then.
+func asksRemoval(ctx context.Context, call *handwritten.Call, all workspaces, at placed) (last, stays bool, err error) {
+	if call.On("force") && call.On("resolve") {
+		return false, false, failure.Usagef("--resolve keeps the work and --force loses it: take one of them.")
+	}
+	if call.On("resolve") {
+		var gone bool
+		if gone, last, err = all.resolve(ctx, at.ID); err == nil && !gone {
+			call.Warn("%s was told what is not pushed. It pushes or discards that, and the platform removes it once it is idle and nothing is left. "+
+				"If something is left, it stays, and `qits agents adhoc list` says why. A message of its person to it calls the removal off.", at.full())
+			return false, true, nil
+		}
+	} else {
+		last, err = all.remove(ctx, at.ID, call.On("force"))
+	}
+	code := codeOf(err)
+	switch {
+	case resolvable(at, code):
+		return false, false, workLeft(at, err, "Add --resolve to have the agent push or discard it, and be removed then")
+	case code == codeLeftoverWork:
+		return false, false, workLeft(at, err, "Restore it and push the work")
+	}
+	return last, false, err
+}
+
+func workLeft(at placed, err error, what string) error {
+	return failure.Failedf("%s has work that is nowhere else, or its workspace cannot be asked: %v\n%s, or add --force to lose it.", at.full(), err, what)
 }

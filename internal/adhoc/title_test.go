@@ -53,17 +53,27 @@ func TestTheHeadingAndItsListsShowTheTitle(t *testing.T) {
 	if e := a.head.places[0]; e.text != "1/3 Ad hoc 1 adhoc-pearl-otter · fox" {
 		t.Errorf("%+v", e)
 	}
-	shows := func(width int) string { return safetext.Line(a.head.render(width, 30)[0]) }
+	shows := func(width int) string { return safetext.Line(a.head.render(width, 30)[1]) }
 	if got := shows(140); !strings.HasPrefix(got, " 1/3 Ad hoc 1 · adhoc-pearl-otter ") {
 		t.Errorf("%q", got)
 	}
-	if got := shows(100); !strings.HasPrefix(got, " 1/3 Ad hoc 1  ") || strings.Contains(got, "adhoc-pearl-otter") || !strings.Contains(got, "F12 system") {
+	if got := shows(30); !strings.HasPrefix(got, " 1/3 Ad hoc 1  ") || strings.Contains(got, "otter") {
 		t.Errorf("%q", got)
 	}
 	one.Title = "1/2 qits-12 Fix the login of the workspace, which is a long title" // it changes while it is shown
 	a.gather([]placed{one, two}, true)
-	if got := shows(100); !strings.HasPrefix(got, " 1/2 qits-12 Fix the…") || !strings.Contains(got, "F12 system") {
+	if got := shows(100); !strings.HasPrefix(got, " "+one.Title+" · adhoc-pearl-otter ") {
 		t.Errorf("%q", got)
+	}
+	if got := shows(60); !strings.HasPrefix(got, " 1/2 qits-12 Fix the") || !strings.HasSuffix(strings.TrimRight(got, " "), "… · adhoc-pearl-otter") {
+		t.Errorf("%q", got)
+	}
+	// The tiles stay where they are, whatever it is called (qits-5853).
+	for admin, want := range map[bool]string{false: " F1 … work ", true: " admin   F1 … work "} {
+		a.head.admin = admin
+		if got := safetext.Line(a.head.render(100, 30)[0]); !strings.HasPrefix(got, want) || !strings.Contains(got, "F12 system") || strings.Contains(got, "qits-12") {
+			t.Errorf("admin %v: %q", admin, got)
+		}
 	}
 }
 
@@ -88,7 +98,7 @@ func TestAChosenNameIsShownOnce(t *testing.T) {
 	if e := a.head.places[0]; e.text != "1/3 fox" {
 		t.Errorf("%+v", e)
 	}
-	if got := safetext.Line(a.head.render(140, 30)[0]); !strings.HasPrefix(got, " 1/3 fox  ") || strings.Count(got, "fox") != 1 {
+	if got := safetext.Line(a.head.render(140, 30)[1]); !strings.HasPrefix(got, " 1/3 fox  ") || strings.Count(got, "fox") != 1 {
 		t.Errorf("%q", got)
 	}
 	p := &picker{all: []session{titled(one)}}
