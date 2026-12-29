@@ -13,9 +13,9 @@
 
 ==== $ qits workers list (exit 0)
   $ qits workers list
-  ID                                    NAME      HARNESS  STATE    RUN STATE  ACTIVITY  NODE  HELD BECAUSE
-  00000000-0000-4000-8000-000000000002  worker-1  CLAUDE   WORKING  RUNNING    WAITING   -     -
-  Not shown, for the terminal is too narrow: CREATED AT.
+  ID                                    NAME      HARNESS  STATE    RUN STATE  ACTIVITY  NODE  MEMORY MB
+  00000000-0000-4000-8000-000000000002  worker-1  CLAUDE   WORKING  RUNNING    WAITING   -     8192
+  Not shown, for the terminal is too narrow: HELD BECAUSE, CREATED AT.
 
 ==== $ qits work queue set --harnesses AGY,CLAUDE -o json | head -n 7 (exit 0)
   $ qits work queue set --harnesses AGY,CLAUDE -o json | head -n 7
