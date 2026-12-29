@@ -118,7 +118,7 @@ func TestAgentsThatDoNotStart(t *testing.T) {
 	before := harnessLimit
 	harnessLimit = 50 * time.Millisecond
 	defer func() { harnessLimit = before }()
-	if err := wait(); err == nil || !strings.Contains(err.Error(), "docker logs qits-adhoc-ws-7") || !slices.Equal(phases, []string{"PROVISIONING"}) {
+	if err := wait(); err == nil || !strings.Contains(err.Error(), "docker logs "+w.name) || !slices.Equal(phases, []string{"PROVISIONING"}) {
 		t.Error(err, phases)
 	}
 	b.docker.do(func() { b.docker.boxes[w.name].running, b.docker.boxes[w.name].exit = false, 7 })
@@ -256,7 +256,7 @@ func TestARunInAWorkspace(t *testing.T) {
 	if err := result(t, one); err != nil {
 		t.Error(err)
 	}
-	box := b.docker.box("qits-adhoc-ws-7")
+	box := b.docker.box(b.boxName("ws-7"))
 	if box == nil || !box.running || !strings.Contains(b.errs.String(), "adhoc-one keeps running") {
 		t.Error("detached is not stopped:", b.errs)
 	}
@@ -267,7 +267,7 @@ func TestARunInAWorkspace(t *testing.T) {
 	// A second one joins the workspace that runs.
 	two := begins("adhoc-two")
 	eventually(t, "the second agent, which knows of the first", func() bool { return p.sees("ready-command-agent-adhoc-two") && p.sees("F3 agent 2 of 2") })
-	if b.docker.box("qits-adhoc-ws-7") != box || b.docker.started != 2 { // the probe and the container
+	if b.docker.box(b.boxName("ws-7")) != box || b.docker.started != 2 { // the probe and the container
 		t.Error("another container")
 	}
 	p.types("Q")
@@ -288,7 +288,7 @@ func TestARunInAWorkspace(t *testing.T) {
 	if err := result(t, three); err != nil {
 		t.Error(err)
 	}
-	if b.docker.box("qits-adhoc-ws-7") != nil || b.cloud.state("lease-1") != stateExited || !strings.Contains(b.errs.String(), "last agent of workspace ws-7") {
+	if b.docker.box(b.boxName("ws-7")) != nil || b.cloud.state("lease-1") != stateExited || !strings.Contains(b.errs.String(), "last agent of workspace ws-7") {
 		t.Error("the container stays:", b.errs)
 	}
 
@@ -333,7 +333,7 @@ func TestALeaseThatIsStillEnding(t *testing.T) {
 		at, _ := l.all.get(t.Context(), "a")
 		from, err := prepare(t.Context(), b.call, "adhoc-a", "qits")
 		if err == nil {
-			err = l.open(t.Context(), at, from, false)
+			err = l.open(t.Context(), at, from, false, false)
 		}
 		done <- err
 	}()

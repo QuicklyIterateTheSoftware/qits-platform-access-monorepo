@@ -169,7 +169,7 @@ func TestTwoClearsAtOnce(t *testing.T) {
 	b.removes(w)
 	done := make(chan error, 2)
 	other := *w
-	go func() { done <- w.clear(t.Context()) }()
+	go func() { _, err := w.clearOwned(t.Context()); done <- err }()
 	go func() { _, err := other.clearRemoved(t.Context()); done <- err }()
 	for range 2 {
 		if err := <-done; err != nil {
@@ -296,7 +296,7 @@ func TestTheTerminalOfARemovedWorkspace(t *testing.T) {
 			p := b.closer(t)
 			b.removes(w)
 			if faster {
-				if err := w.clear(t.Context()); err != nil {
+				if _, err := w.clearOwned(t.Context()); err != nil {
 					t.Fatal(err)
 				}
 			}

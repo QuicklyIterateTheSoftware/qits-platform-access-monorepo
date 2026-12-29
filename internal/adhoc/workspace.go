@@ -2,6 +2,7 @@ package adhoc
 
 import (
 	"context"
+	"crypto/sha256"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -17,6 +18,7 @@ import (
 	"strings"
 	"time"
 
+	"qits.wohlben.eu/qits-integrations-golib/workspacefill"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/access"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/failure"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/handwritten"
@@ -34,6 +36,7 @@ const (
 	workspaceFolder = "/workspace"
 	labelWorkspace  = "eu.wohlben.qits.adhoc.workspace"
 	labelLease      = "eu.wohlben.qits.adhoc.lease"
+	labelPlatform   = "eu.wohlben.qits.adhoc.platform"
 	// companionHost is the companion's name in the container.
 	companionHost = "qits-companion"
 	companionPort = "47813"
@@ -55,12 +58,14 @@ var (
 
 // workspace is an ad-hoc workspace of this machine.
 type workspace struct {
-	engine *engine
-	lease  lease
-	env    platform.Env
-	folder string // of the files about all workspaces
-	id     string
-	name   string // of the container
+	engine   *engine
+	lease    lease
+	env      platform.Env
+	folder   string // of the files about all workspaces
+	id       string // the platform's label, such as ws-7
+	key      string // the local key: <id>-<platform hash>, or <id> for older workspaces
+	platform string // canonical workspaces base URL of the owning platform
+	name     string // of the container
 
 	uid, gid int
 	daemon   daemon
@@ -74,6 +79,8 @@ type workspace struct {
 
 // kept is what this machine keeps of a workspace. There is no secret in it.
 type kept struct {
+	Platform  string `json:"platform,omitempty"`  // canonical workspaces base URL of the owning platform
+	Workspace string `json:"workspace,omitempty"` // the platform's label, such as ws-7
 	Lease     string `json:"lease"`
 	Login     string `json:"login,omitempty"`     // the mark of the Claude login that the container has
 	AgyLogin  string `json:"agyLogin,omitempty"`  // the mark of the Antigravity login that the container has
@@ -97,10 +104,119 @@ type kept struct {
 
 var workspaceForm = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$`)
 
+// platformID is the canonical workspaces service URL that identifies a platform
+// on this machine.
+func platformID(p *platform.Platform) (string, error) {
+	if p == nil {
+		return "", failure.Failedf("No platform is configured.")
+	}
+	base, err := p.Base("workspaces")
+	if err != nil {
+		return "", err
+	}
+	base = strings.TrimSpace(base)
+	at, err := url.Parse(base)
+	if err != nil || at.Scheme == "" || at.Host == "" {
+		return strings.TrimRight(base, "/"), nil
+	}
+	return strings.ToLower(at.Scheme) + "://" + strings.ToLower(at.Host) + strings.TrimRight(at.Path, "/"), nil
+}
+
+// scopedKey is the local key of a workspace on that platform.
+func scopedKey(id, plat string) string {
+	sum := sha256.Sum256([]byte(plat))
+	return fmt.Sprintf("%s-%x", id, sum[:6])
+}
+
+func registryHost(p *platform.Platform) string {
+	if p == nil {
+		return ""
+	}
+	registry, err := p.Base("registry")
+	if err != nil {
+		return ""
+	}
+	at, err := url.Parse(registry)
+	if err != nil {
+		return ""
+	}
+	return strings.ToLower(at.Host)
+}
+
+func fromRegistry(image, regHost string) bool {
+	if image == "" || regHost == "" {
+		return false
+	}
+	host, _, _ := strings.Cut(image, "/")
+	return strings.EqualFold(host, regHost)
+}
+
+// legacyMatches says whether an existing <id>.json record belongs to this
+// platform and should be used under its legacy key rather than a scoped one.
+func legacyMatches(leg kept, plat, regHost, leaseID string) bool {
+	if leg.Platform != "" {
+		return leg.Platform == plat
+	}
+	if leg.Filler != "" && regHost != "" && !fromRegistry(leg.Filler, regHost) {
+		return false
+	}
+	if leaseID != "" && leg.Lease == leaseID {
+		return true
+	}
+	return leaseID == "" || leg.Ended != ""
+}
+
 func workspaceOf(p *platform.Platform, e *engine, s store, id, leaseID string) (*workspace, error) {
 	if !workspaceForm.MatchString(id) {
 		return nil, failure.Failedf("qits-workspaces gave an unusable workspace id.")
 	}
+	plat, err := platformID(p)
+	if err != nil {
+		return nil, err
+	}
+	folder := filepath.Join(string(s), "workspaces")
+	key := scopedKey(id, plat)
+	if _, err := os.Stat(filepath.Join(folder, key+".json")); err != nil {
+		if raw, err := os.ReadFile(filepath.Join(folder, id+".json")); err == nil {
+			var leg kept
+			if json.Unmarshal(raw, &leg) == nil && legacyMatches(leg, plat, registryHost(p), leaseID) {
+				key = id
+			}
+		}
+	}
+	return newWorkspace(p, e, s, id, leaseID, key, plat)
+}
+
+// workspaceScoped always uses the platform-scoped local key, for a brand-new
+// workspace that must never adopt a legacy record or volume.
+func workspaceScoped(p *platform.Platform, e *engine, s store, id, leaseID string) (*workspace, error) {
+	if !workspaceForm.MatchString(id) {
+		return nil, failure.Failedf("qits-workspaces gave an unusable workspace id.")
+	}
+	plat, err := platformID(p)
+	if err != nil {
+		return nil, err
+	}
+	return newWorkspace(p, e, s, id, leaseID, scopedKey(id, plat), plat)
+}
+
+// workspaceWithKey opens the workspace at an exact local record key (either its
+// scoped key or its legacy label).
+func workspaceWithKey(p *platform.Platform, e *engine, s store, id, leaseID, key string) (*workspace, error) {
+	if !workspaceForm.MatchString(id) {
+		return nil, failure.Failedf("qits-workspaces gave an unusable workspace id.")
+	}
+	plat, err := platformID(p)
+	if err != nil {
+		return nil, err
+	}
+	if key != id && key != scopedKey(id, plat) {
+		return nil, failure.Failedf("qits-workspaces gave an unusable workspace id.")
+	}
+	return newWorkspace(p, e, s, id, leaseID, key, plat)
+}
+
+func newWorkspace(p *platform.Platform, e *engine, s store, id, leaseID, key, plat string) (*workspace, error) {
 	folder := filepath.Join(string(s), "workspaces")
 	if err := private.Folder(folder); err != nil {
 		return nil, failure.Failedf("Cannot use %s: %v", folder, err)
@@ -109,10 +225,11 @@ func workspaceOf(p *platform.Platform, e *engine, s store, id, leaseID string) (
 	if err != nil {
 		return nil, err
 	}
-	return &workspace{engine: e, lease: lease{p, leaseID, claimant, hostname()}, env: p.Env, folder: folder, id: id, name: prefix + id}, nil
+	return &workspace{engine: e, lease: lease{p, leaseID, claimant, hostname()}, env: p.Env, folder: folder, id: id, key: key, platform: plat, name: prefix + key}, nil
 }
 
-func (w *workspace) file(kind string) string { return filepath.Join(w.folder, w.id+kind) }
+func (w *workspace) file(kind string) string { return filepath.Join(w.folder, w.key+kind) }
+func (w *workspace) dir() string             { return workspacefill.Directory(w.key) }
 
 // startLock is for whoever starts or ends the container. The wait for another
 // process ends with the context.
@@ -145,6 +262,12 @@ func (w *workspace) about() (a kept) {
 }
 
 func (w *workspace) keep(a kept) error {
+	if a.Platform == "" {
+		a.Platform = w.platform
+	}
+	if a.Workspace == "" {
+		a.Workspace = w.id
+	}
 	raw, err := json.Marshal(a)
 	if err == nil {
 		err = private.Write(w.file(".json"), raw)
@@ -193,53 +316,150 @@ func (w *workspace) body(s *spec, companion string) map[string]any {
 	}
 	return map[string]any{
 		"Image": s.image, "User": fmt.Sprintf("%d:%d", s.uid, s.gid), "Env": list,
-		"Labels":       map[string]string{labelWorkspace: w.id, labelLease: w.lease.id},
+		"Labels":       map[string]string{labelWorkspace: w.id, labelLease: w.lease.id, labelPlatform: w.platform},
 		"ExposedPorts": map[string]any{daemonPort: map[string]any{}},
 		"HostConfig":   host,
 	}
 }
 
+// otherContainer says whether this container belongs to another platform.
+func (w *workspace) otherContainer(found *inspected) bool {
+	if found == nil {
+		return false
+	}
+	if p := found.Config.Labels[labelPlatform]; p != "" {
+		return p != w.platform
+	}
+	if reg := registryHost(w.lease.p); reg != "" && found.Config.Image != "" && !fromRegistry(found.Config.Image, reg) {
+		return true
+	}
+	return false
+}
+
+// otherVolume says whether this volume belongs to another platform.
+func (w *workspace) otherVolume(labels map[string]string) bool {
+	p := labels[labelPlatform]
+	return p != "" && p != w.platform
+}
+
 // here says whether this machine has the workspace's files, or tried to start
 // it.
 func (w *workspace) here(ctx context.Context) (bool, error) {
-	if w.about().Lease != "" {
+	if a := w.about(); a.Lease != "" && (a.Platform == "" || a.Platform == w.platform) {
 		return true, nil
 	}
-	there, _, err := w.engine.volume(ctx, w.filesVolume())
+	there, _, labels, err := w.engine.volume(ctx, w.filesVolume())
 	if err != nil {
 		return false, failure.Failedf("Cannot look for the files of workspace %s: %v", w.id, err)
+	}
+	if there && w.otherVolume(labels) {
+		return false, nil
 	}
 	return there, nil
 }
 
-// clear removes all that this machine has of a workspace that is gone: the
-// container, the volumes, and the directory if its files are in one.
-func (w *workspace) clear(ctx context.Context) error {
-	_, err := w.clearOf(ctx, "")
-	return err
+// clearOwned removes all that this machine has of a workspace that this
+// platform just deleted, when this machine's copy belongs to this platform.
+// It says whether this machine had anything of it to clear.
+func (w *workspace) clearOwned(ctx context.Context) (bool, error) {
+	if w.key != w.id {
+		return w.clearScoped(ctx)
+	}
+	return w.clearLegacy(ctx)
 }
 
-// clearOf is clear, but only while the workspace has that lease; "" is any. It
-// says whether there was something to clear: another process may have done it.
-func (w *workspace) clearOf(ctx context.Context, lease string) (bool, error) {
+func (w *workspace) clearScoped(ctx context.Context) (bool, error) {
 	lock, err := w.startLock(ctx)
 	if err != nil {
 		return false, failure.Failedf("Cannot lock workspace %s: %v", w.id, err)
 	}
 	defer lock.Release()
-	if lease != "" && w.about().Lease != lease {
+	_, statErr := os.Stat(w.file(".json"))
+	hasRecord := statErr == nil
+	a := w.about()
+	if hasRecord && a.Platform != "" && a.Platform != w.platform {
+		return false, nil
+	}
+	there, _, labels, err := w.engine.volume(ctx, w.filesVolume())
+	if err != nil {
+		return false, failure.Failedf("Cannot look for the files of workspace %s: %v", w.id, err)
+	}
+	if there && w.otherVolume(labels) {
+		there = false
+	}
+	if !hasRecord && !there {
+		return false, nil
+	}
+	return true, w.clearLocked(ctx)
+}
+
+func (w *workspace) clearLegacy(ctx context.Context) (bool, error) {
+	lock, err := w.startLock(ctx)
+	if err != nil {
+		return false, failure.Failedf("Cannot lock workspace %s: %v", w.id, err)
+	}
+	a := w.about()
+	switch {
+	case a.Platform != "":
+		if a.Platform != w.platform {
+			lock.Release()
+			return false, nil
+		}
+		err = w.clearLocked(ctx)
+		lock.Release()
+		return true, err
+	case w.lease.id != "" && a.Lease == w.lease.id:
+		err = w.clearLocked(ctx)
+		lock.Release()
+		return true, err
+	}
+	lease := a.Lease
+	lock.Release()
+	if lease == "" || removedOf(ctx, w.lease.p, w.lease.claimant, []string{lease})[lease] != w.id {
+		return false, nil
+	}
+	return w.clearOf(ctx, lease)
+}
+
+// clearOf removes all that this machine has of the workspace, but only while
+// the workspace has that lease and belongs to this platform. It says whether
+// there was something to clear: another process may have done it.
+func (w *workspace) clearOf(ctx context.Context, lease string) (bool, error) {
+	if lease == "" {
+		return false, nil
+	}
+	lock, err := w.startLock(ctx)
+	if err != nil {
+		return false, failure.Failedf("Cannot lock workspace %s: %v", w.id, err)
+	}
+	defer lock.Release()
+	a := w.about()
+	if a.Lease != lease || a.Platform != "" && a.Platform != w.platform {
 		return false, nil
 	}
 	return true, w.clearLocked(ctx)
 }
 
 func (w *workspace) clearLocked(ctx context.Context) error {
-	w.away(ctx)
+	if found, err := w.engine.inspect(ctx, w.name); err == nil && w.otherContainer(found) {
+		return nil
+	}
 	filler := w.about().Filler
-	_, path, err := w.engine.volume(ctx, w.filesVolume())
+	_, path, filesLabels, err := w.engine.volume(ctx, w.filesVolume())
 	if err != nil {
 		return failure.Failedf("Cannot look for the files of workspace %s: %v", w.id, err)
 	}
+	if w.otherVolume(filesLabels) {
+		return nil
+	}
+	_, _, homeLabels, err := w.engine.volume(ctx, w.homeVolume())
+	if err != nil {
+		return failure.Failedf("Cannot look for the files of workspace %s: %v", w.id, err)
+	}
+	if w.otherVolume(homeLabels) {
+		return nil
+	}
+	w.away(ctx)
 	// The volumes first: Docker keeps one that another container still uses.
 	for _, volume := range []string{w.filesVolume(), w.homeVolume()} {
 		if err := w.engine.call(ctx, http.MethodDelete, "/volumes/"+volume, nil, nil); err != nil && !missing(err) {
@@ -264,7 +484,7 @@ var errAgain = errors.New("the lease is over")
 // takes what qits needs of it.
 func (w *workspace) runs(found *inspected) bool {
 	a := w.about()
-	if found == nil || !found.State.Running || found.Config.Labels[labelLease] != w.lease.id || a.Lease != w.lease.id || a.Ended != "" {
+	if found == nil || !found.State.Running || w.otherContainer(found) || found.Config.Labels[labelLease] != w.lease.id || a.Lease != w.lease.id || a.Ended != "" {
 		return false
 	}
 	env := map[string]string{}
@@ -293,6 +513,9 @@ func (w *workspace) upLocked(ctx context.Context, call *handwritten.Call, memory
 	found, err := w.engine.inspect(ctx, w.name)
 	if err != nil {
 		return failure.Failedf("Cannot look for the container of workspace %s: %v", w.id, err)
+	}
+	if w.otherContainer(found) {
+		return failure.Failedf("Container %s belongs to another platform, so qits does not touch it.", w.name)
 	}
 	if w.runs(found) {
 		if !w.about().covers(w.has) {
@@ -475,7 +698,7 @@ func (w *workspace) resize(ctx context.Context, call *handwritten.Call, memory i
 func (w *workspace) away(ctx context.Context) (aside string) {
 	w.sweep(ctx)
 	found, err := w.engine.inspect(ctx, w.name)
-	if err != nil || found == nil {
+	if err != nil || found == nil || w.otherContainer(found) {
 		return ""
 	}
 	if found.State.Running {

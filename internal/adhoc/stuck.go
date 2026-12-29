@@ -30,14 +30,18 @@ func (w *workspace) stuckName(id string) string {
 func (w *workspace) sweep(ctx context.Context) {
 	filters, _ := json.Marshal(map[string][]string{"label": {labelWorkspace + "=" + w.id}})
 	var all []struct {
-		ID    string `json:"Id"`
-		Names []string
-		State string
+		ID     string `json:"Id"`
+		Names  []string
+		State  string
+		Labels map[string]string
 	}
 	if w.engine.call(ctx, http.MethodGet, "/containers/json?all=true&filters="+url.QueryEscape(string(filters)), nil, &all) != nil {
 		return
 	}
 	for _, one := range all {
+		if p := one.Labels[labelPlatform]; p != "" && p != w.platform {
+			continue
+		}
 		if len(one.Names) == 1 && one.Names[0] == "/"+w.stuckName(one.ID) && one.State != "running" {
 			_ = w.engine.remove(ctx, one.ID)
 		}

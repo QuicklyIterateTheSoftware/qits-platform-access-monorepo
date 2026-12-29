@@ -273,7 +273,7 @@ func (c *crew) ready(ctx context.Context, now *workspace, want placed, from sour
 		show.says("The platform registers it")
 		if at, err = c.l.all.create(ctx, wanted{Project: from.slug, Workspace: want.Workspace, Harness: want.Harness, Admin: want.Admin}); err == nil {
 			if want.Admin && !at.Admin { // a service of before qits-5065
-				c.l.forget(context.WithoutCancel(ctx), at, true)
+				c.l.forget(context.WithoutCancel(ctx), at, true, false)
 				return fail(errNoAdmin)
 			}
 			show.made(at)

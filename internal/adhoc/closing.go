@@ -25,6 +25,8 @@ type errand struct {
 	over bool
 	err  error  // of a stop that is over
 	past bool   // a stop of an earlier run, or one that the list has shown
+	box  string // the container name of the workspace
+	dir  string // the directory of the workspace on this machine
 	hand string // the command that deletes the directory of the workspace, if it has one
 }
 
@@ -68,9 +70,9 @@ func (e errand) bad() string {
 	case deleting:
 		return "It is not known whether " + name + " is removed. `qits agents adhoc list` shows it if not."
 	case clearing:
-		box, directory := prefix+e.of.Workspace, "."
+		box, directory := cmp.Or(e.box, prefix+e.of.Workspace), "."
 		if e.hand != "" {
-			directory = ", and the directory " + workspacefill.Directory(e.of.Workspace) + ". When the container is gone, this deletes the directory: " + e.hand
+			directory = ", and the directory " + cmp.Or(e.dir, workspacefill.Directory(e.of.Workspace)) + ". When the container is gone, this deletes the directory: " + e.hand
 		}
 		return name + " is removed. It is not known whether this machine still has something of its workspace: the container " + box + ", the volumes " + box + "-files and " + box + "-home" + directory
 	}
@@ -100,10 +102,10 @@ func (c *crew) reaches(e *errand, at step) {
 }
 
 // clears is the step after the platform has deleted the agent.
-func (c *crew) clears(e *errand, hand string) {
+func (c *crew) clears(e *errand, box, dir, hand string) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	e.step, e.hand = clearing, hand
+	e.step, e.box, e.dir, e.hand = clearing, box, dir, hand
 }
 
 func (c *crew) finishes(e *errand, err error) {

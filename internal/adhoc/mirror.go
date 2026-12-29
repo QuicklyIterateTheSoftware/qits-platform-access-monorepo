@@ -180,14 +180,17 @@ func (e *engine) asRoot(ctx context.Context, limit time.Duration, name, image st
 	return ended.StatusCode, strings.TrimSpace(unframed(raw)), nil
 }
 
-// volume says whether it is there, and the directory that it names, if any.
-func (e *engine) volume(ctx context.Context, name string) (there bool, path string, err error) {
-	var said struct{ Options map[string]string }
+// volume says whether it is there, the directory that it names, and its labels.
+func (e *engine) volume(ctx context.Context, name string) (there bool, path string, labels map[string]string, err error) {
+	var said struct {
+		Options map[string]string
+		Labels  map[string]string
+	}
 	err = e.call(ctx, http.MethodGet, "/volumes/"+name, nil, &said)
 	if missing(err) {
-		return false, "", nil
+		return false, "", nil, nil
 	}
-	return err == nil, said.Options["device"], err
+	return err == nil, said.Options["device"], said.Labels, err
 }
 
 // prepareFiles makes the files of a workspace that has none. One that has some
@@ -198,9 +201,12 @@ func (w *workspace) prepareFiles(ctx context.Context, call *handwritten.Call, s 
 	}
 	refill := w.refill
 	w.refill = false // a later start asks again
-	there, path, err := w.engine.volume(ctx, w.filesVolume())
+	there, path, labels, err := w.engine.volume(ctx, w.filesVolume())
 	if err != nil {
 		return failed(err)
+	}
+	if there && w.otherVolume(labels) {
+		return failure.Failedf("Volume %s belongs to another platform, so qits does not touch it.", w.filesVolume())
 	}
 	if there && path == "" {
 		return nil
@@ -208,18 +214,18 @@ func (w *workspace) prepareFiles(ctx context.Context, call *handwritten.Call, s 
 	a := w.about()
 	known := there || a.Filled   // the volume may be gone, and the directory still there
 	if known || a.Filler == "" { // else a filling of before broke off: what it left is ours
-		_, _, err := w.engine.asRoot(ctx, helperLimit, w.name+"-look", s.image, []any{directory("", workspacefill.Directory(w.id), "/files", true)}, "true")
+		_, _, err := w.engine.asRoot(ctx, helperLimit, w.name+"-look", s.image, []any{directory("", w.dir(), "/files", true)}, "true")
 		switch {
 		case err == nil && known:
 			return w.filled(ctx, s.image, there)
 		case err == nil: // Filler stays empty, so that clear does not delete it either
-			return failure.Failedf("Workspace %s is new on this machine, but %s is there already. qits does not know what is in it, and does not touch it. Nothing was started.\nLook whether somebody still needs it. This deletes it: %s", w.id, workspacefill.Directory(w.id), w.directoryByHand(s.image))
+			return failure.Failedf("Workspace %s is new on this machine, but %s is there already. qits does not know what is in it, and does not touch it. Nothing was started.\nLook whether somebody still needs it. This deletes it: %s", w.id, w.dir(), w.directoryByHand(s.image))
 		case !errors.Is(err, errNoDirectory):
 			return failed(err)
 		case known && !refill:
 			return failure.Failedf("The files of workspace %s are no longer on this machine: %s is gone. Work in it that was not pushed is lost, for all agents of the workspace. Nothing was started. You can go on in two ways:\n"+
 				"  - `qits agents adhoc restore <agent> --refill` starts the workspace with new checkouts.\n"+
-				"  - `qits agents adhoc remove <agent> --force` removes the agent, and the workspace with its last one.", w.id, workspacefill.Directory(w.id))
+				"  - `qits agents adhoc remove <agent> --force` removes the agent, and the workspace with its last one.", w.id, w.dir())
 		}
 		if known {
 			call.Warn("The files of workspace %s are gone from this machine, so it gets new ones. Work that was not pushed is lost.", w.id)
@@ -234,7 +240,7 @@ func (w *workspace) prepareFiles(ctx context.Context, call *handwritten.Call, s 
 			return failed(err)
 		}
 	}
-	command, err := workspacefill.Command(w.id, s.env["QITS_WORKSPACE_DAEMON_GIT_BASE_URL"], projects)
+	command, err := workspacefill.Command(w.key, s.env["QITS_WORKSPACE_DAEMON_GIT_BASE_URL"], projects)
 	if err != nil {
 		return failed(err)
 	}
@@ -279,8 +285,8 @@ func (w *workspace) filled(ctx context.Context, image string, there bool) error 
 	if err := w.keepFiller(image, true); err != nil || there {
 		return err
 	}
-	if err := w.engine.call(ctx, http.MethodPost, "/volumes/create", map[string]any{"Name": w.filesVolume(), "Driver": "local", "DriverOpts": bound(workspacefill.Directory(w.id)),
-		"Labels": map[string]string{labelWorkspace: w.id}}, nil); err != nil {
+	if err := w.engine.call(ctx, http.MethodPost, "/volumes/create", map[string]any{"Name": w.filesVolume(), "Driver": "local", "DriverOpts": bound(w.dir()),
+		"Labels": map[string]string{labelWorkspace: w.id, labelPlatform: w.platform}}, nil); err != nil {
 		return failure.Failedf("Cannot prepare the files of workspace %s: %v", w.id, err)
 	}
 	return nil
@@ -305,7 +311,7 @@ func (w *workspace) directoryByHand(image string) string {
 		image = "alpine"
 	}
 	return "docker run --rm --user 0 --network none --entrypoint rm --mount type=volume,dst=/w,volume-driver=local,volume-opt=type=none,volume-opt=o=bind,volume-opt=device=" +
-		workspacefill.Workspaces + " " + image + " -rf /w/" + w.id + " /w/." + w.id + ".part"
+		workspacefill.Workspaces + " " + image + " -rf /w/" + w.key + " /w/." + w.key + ".part"
 }
 
 // byHand is directoryByHand for a workspace whose files are in a directory, and
@@ -313,7 +319,7 @@ func (w *workspace) directoryByHand(image string) string {
 func (w *workspace) byHand(ctx context.Context) string {
 	filler := w.about().Filler
 	if filler == "" {
-		if _, path, err := w.engine.volume(ctx, w.filesVolume()); err != nil || path == "" {
+		if _, path, labels, err := w.engine.volume(ctx, w.filesVolume()); err != nil || path == "" || w.otherVolume(labels) {
 			return ""
 		}
 	}
@@ -323,7 +329,7 @@ func (w *workspace) byHand(ctx context.Context) string {
 // erase deletes the workspace's directory. The files are root's, and may be on
 // another file system than the person's, so a container does it.
 func (w *workspace) erase(ctx context.Context, image string) error {
-	path := workspacefill.Directory(w.id)
+	path := w.dir()
 	filler := image
 	err := func() error {
 		image, err := w.helperImage(ctx, image)
@@ -335,7 +341,7 @@ func (w *workspace) erase(ctx context.Context, image string) error {
 			return err
 		}
 		// The other one is what a filling that broke off leaves.
-		for _, name := range []string{w.id, "." + w.id + ".part"} {
+		for _, name := range []string{w.key, "." + w.key + ".part"} {
 			exit, said, err := w.engine.asRoot(ctx, helperLimit, w.name+"-erase", image, []any{
 				directory("", workspacefill.Workspaces+"/"+name, "/gone", false), directory("", workspacefill.Workspaces, "/beside", false),
 			}, "/bin/sh", "-c", eraseScript, "erase", name)

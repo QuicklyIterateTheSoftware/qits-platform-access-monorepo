@@ -79,7 +79,7 @@ func TestOneTerminalForSeveralAgents(t *testing.T) {
 			t.Error("the wrong agent is stopped")
 		}
 	})
-	if box := b.docker.box("qits-adhoc-ws-7"); box == nil || !box.running {
+	if box := b.docker.box(b.boxName("ws-7")); box == nil || !box.running {
 		t.Error("the container is gone")
 	}
 }

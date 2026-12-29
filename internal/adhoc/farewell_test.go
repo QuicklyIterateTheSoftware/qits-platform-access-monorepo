@@ -110,7 +110,7 @@ func TestDeleteInTheList(t *testing.T) {
 	if err := <-done; err != nil || !strings.Contains(b.errs.String(), "No agent runs any more") || !strings.Contains(b.errs.String(), "still the assignee of qits-8") {
 		t.Error(err, b.errs)
 	}
-	if b.docker.box("qits-adhoc-ws-7") != nil {
+	if b.docker.box(b.boxName("ws-7")) != nil {
 		t.Error("the container stays")
 	}
 }

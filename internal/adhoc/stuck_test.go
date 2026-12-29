@@ -10,7 +10,7 @@ import (
 	"time"
 )
 
-const stuckID, stuckAside = "0123456789abcdef", "qits-adhoc-ws-7-stuck-0123456789ab"
+const stuckID = "0123456789abcdef"
 
 // stick starts the workspace, whose container Docker can then not end.
 func stick(t *testing.T) (*bench, *workspace) {
@@ -30,6 +30,7 @@ func TestAContainerThatOutlivesSigkillMakesWay(t *testing.T) {
 	if err := next.up(t.Context(), b.call, 0); err != nil {
 		t.Fatal(err)
 	}
+	stuckAside := next.stuckName(stuckID)
 	box, aside := b.docker.box(next.name), b.docker.box(stuckAside)
 	if box == nil || !box.running || box.stuck || aside == nil || !aside.stuck {
 		t.Fatal(box, aside)
