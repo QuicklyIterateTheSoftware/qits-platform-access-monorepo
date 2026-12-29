@@ -42,5 +42,6 @@
   "reportedAt": null,
   "memoryChange": 1,
   "memoryInForce": null,
+  "memoryWaits": null,
   "inspect": null
 }

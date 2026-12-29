@@ -44,5 +44,6 @@
   "memoryInForce": {
     "memoryMb": 2048,
     "change": 1
-  }
+  },
+  "memoryWaits": null
 }

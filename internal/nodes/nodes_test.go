@@ -50,6 +50,8 @@ func TestResources(t *testing.T) {
 	const resources = "GET /nodes/api/resources"
 	const current = `{"nodeId":"1","target":"laptop","state":"current","receivedAt":"2026-01-01T00:00:00Z","ageSeconds":5,` +
 		`"memory":{"totalBytes":8589934592,"availableBytes":5368709120,"usedBytes":3221225472},"containerMemory":{"usableBytes":6442450944,"limitsBytes":1073741824,"othersBytes":0,"freeBytes":5368709120},"cpu":{"cores":4,"busyPercent":12.5},` +
+		`"load":{"seconds":30,"average":{"oneMinute":23.7,"cpus":12,"of":"host"},"busy":{"percent":17.3,"cpus":4,"of":"host"},` +
+		`"waiting":{"cpuPercent":0,"ioPercent":93.4,"allIoPercent":null,"of":"container"}},` +
 		`"fileSystems":[{"mountPoint":"/","sizeBytes":107374182400,"usedBytes":0,"availableBytes":53687091200},` +
 		`{"mountPoint":"/a\u001b[2J","sizeBytes":1048576,"usedBytes":1048576,"availableBytes":0}],"unmeasurableMountPoints":["/home"]}`
 	const old = `{"nodeId":"2","target":"old","state":"out-of-date","receivedAt":"2026-01-01T00:00:00Z","ageSeconds":120,` +
@@ -71,6 +73,9 @@ func TestResources(t *testing.T) {
 		"laptop current 5s 3.0/8.0 GiB 5.0/6.0 GiB 12.5% of 4 /home - - -",
 		"old out-of-date 2m0s 3.0/8.0 GiB - - of 8 / 1.0 GiB 100.0 GiB 50.0 GiB",
 		"spare missing - - - - - - - -",
+		"",
+		"NODE AGE OVER BUSY LOAD CPU WAIT DISK WAIT ALL IN DISK WAIT",
+		"laptop 5s 30s 17.3% (host) 23.7 of 12 (host) 0.0% (container) 93.4% (container) -",
 	}
 	if exit != 0 || errs != "" || !slices.Equal(rows, want) {
 		t.Errorf("exit %d\n%s%s", exit, out, errs)
@@ -82,6 +87,17 @@ func TestResources(t *testing.T) {
 		t.Errorf("%q", out)
 	}
 	w.Want("", "nodes resources", 1, "HTTP 403")
+
+	// One that has just started, and one that is no container. Without a load there is no second table.
+	started := strings.Replace(old, `"fileSystems"`, `"load":{"seconds":null,"average":{"oneMinute":0,"cpus":null,"of":"unknown"},"busy":null,"waiting":null},"fileSystems"`, 1)
+	machine := strings.Replace(old, `"fileSystems"`, `"load":{"seconds":5,"average":null,"busy":{"percent":2,"cpus":8,"of":"machine"},"waiting":null},"fileSystems"`, 1)
+	w = clitest.New(t, Commands, resources, "200 ["+started+","+machine+"]", resources, "200 ["+old+"]")
+	out, _, _ = w.Run("", "nodes resources")
+	_, second, _ := strings.Cut(out, "\n\n")
+	if got := strings.Join(strings.Fields(second), " "); got != "NODE AGE OVER BUSY LOAD CPU WAIT DISK WAIT ALL IN DISK WAIT old 2m0s - - 0.0 of - (unknown) - - - old 2m0s 5s 2.0% - - - -" {
+		t.Error(got)
+	}
+	w.Want("", "nodes resources", 0, "NODE", "!OVER")
 
 	// A read-only MCP connection offers it.
 	if c := Commands[1]; !c.Reads || c.NoMCP != "" || c.NoTUI != "" {

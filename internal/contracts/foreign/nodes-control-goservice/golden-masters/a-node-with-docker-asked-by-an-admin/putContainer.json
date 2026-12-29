@@ -41,5 +41,6 @@
   "memoryUsedBytes": null,
   "reportedAt": null,
   "memoryChange": 1,
-  "memoryInForce": null
+  "memoryInForce": null,
+  "memoryWaits": null
 }

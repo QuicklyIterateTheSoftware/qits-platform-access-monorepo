@@ -3785,7 +3785,6 @@
   {
    "service": "nodes",
    "specVersion": "0",
-   "etag": "\"b4690a3ff26aafa349d80ffdc4230171eb894c33531d0ebbd3f70fbe44d89f30\"",
    "madeAt": "2026-12-28T21:33:04Z",
    "groups": {
     "devices": {
@@ -3833,6 +3832,13 @@
     },
     "nodes direct": {
      "summary": "Direct connections: two nodes that reach each other without a gateway."
+    },
+    "nodes mirrors": {
+     "summary": "The mirror of each node, from which releases and image builds there read git, packages and images: who runs it, how it does, and to switch or empty it.",
+     "notes": [
+      "Reading is open to qits:agent and qits:desk. switch and reset need qits:admin, qits:admin-agent or qits:desk-admin.",
+      "The runner of qits-system runs the mirror of a node until switch gives it to the agent of nodes-control. While the runner has it, `qits targets mirror-image` and `qits targets reset-mirror` are for it, and else the commands here."
+     ]
     },
     "nodes orphans": {
      "summary": "Containers, volumes and swarm services on the nodes that nobody has a place for."
@@ -5185,6 +5191,237 @@
      }
     },
     {
+     "command": "nodes mirrors list",
+     "summary": "List the mirror of each node: who is to run it and who does, and whether it serves.",
+     "notes": [
+      "-o json has the addresses for git, packages and images in reported.addresses, and in reported.serves which part is ready."
+     ],
+     "examples": [
+      "qits nodes mirrors list",
+      "qits nodes mirrors list -o json"
+     ],
+     "operationId": "listMirrors",
+     "method": "GET",
+     "path": "/nodes/api/mirrors",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:agent",
+      "qits:desk",
+      "qits:desk-admin"
+     ],
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "node.target",
+       "manager",
+       "serves",
+       "reported.manager",
+       "reported.state",
+       "reported.image",
+       "switchedAt",
+       "reported.replacement.waits",
+       "reported.problem"
+      ]
+     }
+    },
+    {
+     "command": "nodes mirrors reset",
+     "summary": "Empty a part of the mirror of a node, which fills it again from the platform. The releases there are slower for a while.",
+     "notes": [
+      "Only for a mirror that the agent runs. While the runner of qits-system has it, use `qits targets reset-mirror`.",
+      "It waits an hour at most until no release step runs there, then it interrupts what still runs after 10 more minutes, which runs again by itself. `qits nodes mirrors show` says what it waits for in reported.resetWaits."
+     ],
+     "examples": [
+      "qits nodes mirrors reset --node buildbox --part git"
+     ],
+     "operationId": "resetNodeMirror",
+     "method": "POST",
+     "path": "/nodes/api/nodes/{node}/mirror/resets",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:desk-admin"
+     ],
+     "args": [
+      {
+       "key": "body.part",
+       "in": "body",
+       "name": "part",
+       "options": [
+        "--part"
+       ],
+       "type": "string",
+       "description": "The part to empty: git, packages or images.",
+       "enum": [
+        "git",
+        "packages",
+        "images"
+       ],
+       "required": true
+      },
+      {
+       "key": "node",
+       "in": "path",
+       "name": "node",
+       "options": [
+        "--node"
+       ],
+       "type": "string",
+       "description": "The node's target, by its name in qits-system or its id.",
+       "required": true,
+       "completes": "nodes list"
+      }
+     ],
+     "confirm": "Empty {body.part} of the mirror of {node}? It is read anew from the platform, and releases there are slower until then.",
+     "bodyType": "application/json",
+     "bodyRequired": true,
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "node.target",
+       "manager",
+       "serves",
+       "reported.manager",
+       "reported.state",
+       "reported.image",
+       "switchedAt",
+       "reported.replacement.waits",
+       "reported.problem",
+       "reported.addresses.git",
+       "reported.addresses.packages",
+       "reported.addresses.images"
+      ]
+     }
+    },
+    {
+     "command": "nodes mirrors show",
+     "summary": "Show the mirror of one node: who runs it, its addresses, and what a change of it waits for.",
+     "examples": [
+      "qits nodes mirrors show --node buildbox",
+      "qits nodes mirrors show --node buildbox -o json"
+     ],
+     "operationId": "getNodeMirror",
+     "method": "GET",
+     "path": "/nodes/api/nodes/{node}/mirror",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:agent",
+      "qits:desk",
+      "qits:desk-admin"
+     ],
+     "args": [
+      {
+       "key": "node",
+       "in": "path",
+       "name": "node",
+       "options": [
+        "--node"
+       ],
+       "type": "string",
+       "description": "The node's target, by its name in qits-system or its id.",
+       "required": true,
+       "completes": "nodes list"
+      }
+     ],
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "node.target",
+       "manager",
+       "serves",
+       "reported.manager",
+       "reported.state",
+       "reported.image",
+       "switchedAt",
+       "reported.replacement.waits",
+       "reported.problem",
+       "reported.addresses.git",
+       "reported.addresses.packages",
+       "reported.addresses.images"
+      ]
+     }
+    },
+    {
+     "command": "nodes mirrors switch",
+     "summary": "Give the mirror of a node to its agent, or back to the runner of qits-system.",
+     "notes": [
+      "It is done once no step of a release runs on the node: `qits nodes mirrors show` says what it waits for.",
+      "With --manager agent, --version pins the mirror of this node to a release of qits/qits-mirror-node-go. Without it, it has the version of nodes-control."
+     ],
+     "examples": [
+      "qits nodes mirrors switch --node buildbox --manager agent",
+      "qits nodes mirrors switch --node buildbox --manager runner"
+     ],
+     "operationId": "putNodeMirror",
+     "method": "PUT",
+     "path": "/nodes/api/nodes/{node}/mirror",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:desk-admin"
+     ],
+     "args": [
+      {
+       "key": "body.manager",
+       "in": "body",
+       "name": "manager",
+       "options": [
+        "--manager"
+       ],
+       "type": "string",
+       "description": "Who is to run the mirror. runner: the runner of qits-system, as on every node that was never switched.",
+       "enum": [
+        "agent",
+        "runner"
+       ],
+       "required": true
+      },
+      {
+       "key": "body.version",
+       "in": "body",
+       "name": "version",
+       "options": [
+        "--version"
+       ],
+       "type": "string",
+       "description": "The release of qits/qits-mirror-node-go for this node alone, such as 2026.1228.125425. Null or left out: the one that this service is released with."
+      },
+      {
+       "key": "node",
+       "in": "path",
+       "name": "node",
+       "options": [
+        "--node"
+       ],
+       "type": "string",
+       "description": "The node's target, by its name in qits-system or its id.",
+       "required": true,
+       "completes": "nodes list"
+      }
+     ],
+     "bodyType": "application/json",
+     "bodyRequired": true,
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "node.target",
+       "manager",
+       "serves",
+       "reported.manager",
+       "reported.state",
+       "reported.image",
+       "switchedAt",
+       "reported.replacement.waits",
+       "reported.problem",
+       "reported.addresses.git",
+       "reported.addresses.packages",
+       "reported.addresses.images"
+      ]
+     }
+    },
+    {
      "command": "nodes orphans list",
      "summary": "List the containers, volumes and swarm services with a label of this network that nobody has a place for, by node.",
      "notes": [
@@ -5880,6 +6117,69 @@
        "problem",
        "requestedAt",
        "at"
+      ]
+     }
+    },
+    {
+     "command": "nodes services roll-back",
+     "summary": "Put the version before of a swarm service back: Swarm replaces its tasks one after the other.",
+     "notes": [
+      "`qits nodes services show -o json` says in versionBefore what that is, and `qits nodes services results` what came of it.",
+      "With --deployment the same call again changes nothing.",
+      "The next version that its consumer requests replaces it again."
+     ],
+     "examples": [
+      "qits nodes services roll-back 3f2a9c1e-0000-4000-8000-000000000001"
+     ],
+     "operationId": "rollBackService",
+     "method": "POST",
+     "path": "/nodes/api/services/{service}/rollback",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:desk-admin"
+     ],
+     "args": [
+      {
+       "key": "service",
+       "in": "path",
+       "name": "service",
+       "position": 1,
+       "type": "string",
+       "description": "Its id, a UUID.",
+       "required": true,
+       "label": "service id",
+       "completes": "nodes services list"
+      },
+      {
+       "key": "body.deployment",
+       "in": "body",
+       "name": "deployment",
+       "options": [
+        "--deployment"
+       ],
+       "type": "string",
+       "description": "Your word for this generation: its result has it, and the same call again with it changes nothing. Left out, each call goes back."
+      }
+     ],
+     "bodyType": "application/json",
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "id",
+       "name",
+       "consumer",
+       "state",
+       "running",
+       "replicas",
+       "generation",
+       "result.operation",
+       "result.deployment",
+       "result.outcome",
+       "result.reason",
+       "result.problem",
+       "problem",
+       "image"
       ]
      }
     },

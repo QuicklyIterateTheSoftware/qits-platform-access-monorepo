@@ -68,6 +68,8 @@ func resources(state string) contracts.GoldenRow {
 		RequestHeaders: map[string]string{"Authorization": "{authorization}"},
 		Consumes: []string{"[].target", "[].state", "[].ageSeconds",
 			"[].memory.usedBytes", "[].memory.totalBytes", "[].cpu.busyPercent", "[].cpu.cores",
+			"[].load.seconds", "[].load.average.oneMinute", "[].load.average.cpus", "[].load.average.of", "[].load.busy.percent", "[].load.busy.of",
+			"[].load.waiting.cpuPercent", "[].load.waiting.ioPercent", "[].load.waiting.allIoPercent", "[].load.waiting.of",
 			"[].fileSystems[].mountPoint", "[].fileSystems[].usedBytes", "[].fileSystems[].sizeBytes", "[].fileSystems[].availableBytes",
 			"[].unmeasurableMountPoints[]"},
 		KeepsElements: []string{"$"},

@@ -12,3 +12,8 @@ state a service that was taken over, asked by an admin
 $ qits nodes services hand-back 00000000-0000-4000-8000-000000000001
 state a healthy service, asked by an admin
 $ qits nodes services remove 00000000-0000-4000-8000-000000000001
+state a service that was updated, asked by an admin
+$ qits nodes services roll-back 00000000-0000-4000-8000-000000000001 --deployment rollback-1
+# There is no version before.
+state a healthy service, asked by an admin
+$ qits nodes services roll-back 00000000-0000-4000-8000-000000000001 --deployment rollback-1

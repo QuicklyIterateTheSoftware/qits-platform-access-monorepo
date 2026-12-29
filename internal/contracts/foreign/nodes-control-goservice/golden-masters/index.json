@@ -276,6 +276,25 @@
               "cores": 4,
               "busyPercent": 12.5
             },
+            "load": {
+              "seconds": 30,
+              "average": {
+                "oneMinute": 23.7,
+                "cpus": 12,
+                "of": "host"
+              },
+              "busy": {
+                "percent": 17.3,
+                "cpus": 4,
+                "of": "host"
+              },
+              "waiting": {
+                "cpuPercent": 1.2,
+                "ioPercent": 93.4,
+                "allIoPercent": 71.5,
+                "of": "container"
+              }
+            },
             "fileSystems": [
               {
                 "mountPoint": "/",
@@ -1640,6 +1659,25 @@
             "cpu": {
               "cores": 4,
               "busyPercent": 12.5
+            },
+            "load": {
+              "seconds": 30,
+              "average": {
+                "oneMinute": 23.7,
+                "cpus": 12,
+                "of": "host"
+              },
+              "busy": {
+                "percent": 17.3,
+                "cpus": 4,
+                "of": "host"
+              },
+              "waiting": {
+                "cpuPercent": 1.2,
+                "ioPercent": 93.4,
+                "allIoPercent": 71.5,
+                "of": "container"
+              }
             },
             "fileSystems": [
               {
@@ -4576,6 +4614,25 @@
               "cores": 4,
               "busyPercent": 150
             },
+            "load": {
+              "seconds": 30,
+              "average": {
+                "oneMinute": 23.7,
+                "cpus": 12,
+                "of": "host"
+              },
+              "busy": {
+                "percent": 17.3,
+                "cpus": 4,
+                "of": "host"
+              },
+              "waiting": {
+                "cpuPercent": 1.2,
+                "ioPercent": 93.4,
+                "allIoPercent": 71.5,
+                "of": "container"
+              }
+            },
             "fileSystems": [
               {
                 "mountPoint": "/",
@@ -4679,6 +4736,25 @@
               "cores": 4,
               "busyPercent": 12.5
             },
+            "load": {
+              "seconds": 30,
+              "average": {
+                "oneMinute": 23.7,
+                "cpus": 12,
+                "of": "host"
+              },
+              "busy": {
+                "percent": 17.3,
+                "cpus": 4,
+                "of": "host"
+              },
+              "waiting": {
+                "cpuPercent": 1.2,
+                "ioPercent": 93.4,
+                "allIoPercent": 71.5,
+                "of": "container"
+              }
+            },
             "fileSystems": [
               {
                 "mountPoint": "/",
@@ -4779,6 +4855,25 @@
             "cpu": {
               "cores": 4,
               "busyPercent": 12.5
+            },
+            "load": {
+              "seconds": 30,
+              "average": {
+                "oneMinute": 23.7,
+                "cpus": 12,
+                "of": "host"
+              },
+              "busy": {
+                "percent": 17.3,
+                "cpus": 4,
+                "of": "host"
+              },
+              "waiting": {
+                "cpuPercent": 1.2,
+                "ioPercent": 93.4,
+                "allIoPercent": 71.5,
+                "of": "container"
+              }
             },
             "fileSystems": [
               {
@@ -4884,6 +4979,25 @@
             "cpu": {
               "cores": 4,
               "busyPercent": 12.5
+            },
+            "load": {
+              "seconds": 30,
+              "average": {
+                "oneMinute": 23.7,
+                "cpus": 12,
+                "of": "host"
+              },
+              "busy": {
+                "percent": 17.3,
+                "cpus": 4,
+                "of": "host"
+              },
+              "waiting": {
+                "cpuPercent": 1.2,
+                "ioPercent": 93.4,
+                "allIoPercent": 71.5,
+                "of": "container"
+              }
             },
             "fileSystems": [
               {
@@ -6093,6 +6207,57 @@
       ]
     },
     {
+      "name": "a node whose agent knows the process sandbox, asked by a service of the project qits",
+      "slug": "a-node-whose-agent-knows-the-process-sandbox-asked-by-a-service-of-the-project-qits",
+      "params": {
+        "authorization": "Bearer contract-service-of-qits",
+        "container": "00000000-0000-4000-8000-000000000001"
+      },
+      "dependsOn": [],
+      "operations": [
+        {
+          "operationId": "putContainer",
+          "method": "PUT",
+          "path": "/nodes/api/containers/{container}",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "body": {
+            "consumer": "qits-release",
+            "reference": "image builder",
+            "memoryMb": 4096,
+            "swapMb": 2048,
+            "image": "registry.example.org/tools:1",
+            "user": "1001",
+            "init": true,
+            "dropCapabilities": true,
+            "imageBuilds": true,
+            "processSandbox": true,
+            "tmpfs": [
+              {
+                "path": "/go-tmp",
+                "sizeMb": 2048
+              }
+            ]
+          },
+          "status": 201,
+          "file": "a-node-whose-agent-knows-the-process-sandbox-asked-by-a-service-of-the-project-qits/putContainer.json",
+          "frozen": {
+            "ids": [
+              "$.id",
+              "$.node.id"
+            ],
+            "instants": [
+              "$.requestedAt",
+              "$.stateSince"
+            ],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        }
+      ]
+    },
+    {
       "name": "a node with Docker, asked by a service of the project qits for a directory of another project",
       "slug": "a-node-with-docker-asked-by-a-service-of-the-project-qits-for-a-directory-of-another-project",
       "params": {
@@ -6463,6 +6628,46 @@
             "ids": [],
             "instants": [],
             "strings": [],
+            "listFilteredTo": null
+          }
+        }
+      ]
+    },
+    {
+      "name": "a running container whose lower memory limit waits, asked by an admin",
+      "slug": "a-running-container-whose-lower-memory-limit-waits-asked-by-an-admin",
+      "params": {
+        "authorization": "Bearer contract-qits-admin",
+        "container": "00000000-0000-4000-8000-000000000001"
+      },
+      "dependsOn": [],
+      "operations": [
+        {
+          "operationId": "getContainer",
+          "method": "GET",
+          "path": "/nodes/api/containers/{container}",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "status": 200,
+          "file": "a-running-container-whose-lower-memory-limit-waits-asked-by-an-admin/getContainer.json",
+          "frozen": {
+            "ids": [
+              "$.id",
+              "$.node.id",
+              "$.requestedBy",
+              "$.volumes[*].id"
+            ],
+            "instants": [
+              "$.reportedAt",
+              "$.requestedAt",
+              "$.startedAt",
+              "$.stateSince"
+            ],
+            "strings": [
+              "$.inspect.Name",
+              "$.volumes[*].dockerName"
+            ],
             "listFilteredTo": null
           }
         }
@@ -7481,6 +7686,88 @@
       ]
     },
     {
+      "name": "a node whose requests for containers are too large together, asked by an admin",
+      "slug": "a-node-whose-requests-for-containers-are-too-large-together-asked-by-an-admin",
+      "params": {
+        "authorization": "Bearer contract-qits-admin",
+        "other": "00000000-0000-4000-8000-000000000002"
+      },
+      "dependsOn": [],
+      "operations": [
+        {
+          "operationId": "putContainer",
+          "method": "PUT",
+          "path": "/nodes/api/containers/{other}",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "body": {
+            "consumer": "qits-workspaces",
+            "reference": "workspace 17",
+            "memoryMb": 2048,
+            "image": "registry.example.org/workspace:1",
+            "registryLogin": {
+              "username": "puller",
+              "password": "not-a-real-password"
+            },
+            "entrypoint": [
+              "/usr/bin/run"
+            ],
+            "command": [
+              "serve"
+            ],
+            "workingDirectory": "/workspace",
+            "user": "1000:1000",
+            "groups": [
+              "44"
+            ],
+            "environment": {
+              "LOG_LEVEL": "info"
+            },
+            "secrets": {
+              "TOKEN": "not-a-real-token"
+            },
+            "network": "workspaces",
+            "devices": [
+              "/dev/fuse"
+            ],
+            "restart": {
+              "policy": "on-failure",
+              "maximumRetries": 3
+            },
+            "init": true,
+            "sharedMemoryMb": 256,
+            "stopTimeoutSeconds": 30,
+            "dropCapabilities": true,
+            "noNewPrivileges": true,
+            "volumes": [
+              {
+                "name": "work",
+                "path": "/workspace",
+                "subpath": "tree"
+              }
+            ],
+            "sharedVolumes": [
+              {
+                "name": "maven",
+                "path": "/maven",
+                "readOnly": true,
+                "subpath": "repository"
+              }
+            ]
+          },
+          "status": 409,
+          "file": "a-node-whose-requests-for-containers-are-too-large-together-asked-by-an-admin/putContainer.json",
+          "frozen": {
+            "ids": [],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        }
+      ]
+    },
+    {
       "name": "a running container on a node without free memory, asked by an admin",
       "slug": "a-running-container-on-a-node-without-free-memory-asked-by-an-admin",
       "params": {
@@ -7574,7 +7861,9 @@
           "status": 409,
           "file": "a-running-container-on-a-node-without-free-memory-asked-by-an-admin/putContainerMemory.json",
           "frozen": {
-            "ids": [],
+            "ids": [
+              "$.node"
+            ],
             "instants": [],
             "strings": [],
             "listFilteredTo": null
@@ -7601,7 +7890,9 @@
           "status": 409,
           "file": "a-stopped-container-on-a-node-without-free-memory-asked-by-an-admin/startContainer.json",
           "frozen": {
-            "ids": [],
+            "ids": [
+              "$.node"
+            ],
             "instants": [],
             "strings": [],
             "listFilteredTo": null
@@ -8774,6 +9065,105 @@
           "file": null,
           "frozen": {
             "ids": [],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        }
+      ]
+    },
+    {
+      "name": "a builder of images, asked by the agent of its node",
+      "slug": "a-builder-of-images-asked-by-the-agent-of-its-node",
+      "params": {
+        "agentToken": "contract-agent-of-laptop",
+        "container": "00000000-0000-4000-8000-000000000001",
+        "node": "00000000-0000-4000-8000-000000000002"
+      },
+      "dependsOn": [],
+      "operations": [
+        {
+          "operationId": "getAgentContainers",
+          "method": "GET",
+          "path": "/nodes/api/agent/containers",
+          "headers": {
+            "Nodes-Agent-Token": "{agentToken}"
+          },
+          "status": 200,
+          "responseHeaders": {
+            "ETag": "\"28f17d0ef6f8c2736f75eda369b76a52\""
+          },
+          "file": "a-builder-of-images-asked-by-the-agent-of-its-node/getAgentContainers.json",
+          "frozen": {
+            "ids": [
+              "$.containers[*].id",
+              "$.network.id"
+            ],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        },
+        {
+          "operationId": "putAgentContainers",
+          "method": "PUT",
+          "path": "/nodes/api/agent/containers",
+          "headers": {
+            "Nodes-Agent-Token": "{agentToken}"
+          },
+          "body": {
+            "agentVersion": "2026.1224.93000",
+            "sealingKey": "YSBzZWFsaW5nIGtleSAgICAgICAgICAgICAgICAgICA=",
+            "revision": 1,
+            "docker": {
+              "version": "29.1",
+              "swarm": "worker",
+              "kvm": false,
+              "architecture": "amd64",
+              "swarmNodeId": "l4p7t0p1k9m3c7r5b8n4d6f0g"
+            },
+            "containers": [
+              {
+                "id": "{container}",
+                "generation": 1,
+                "consumer": "qits-release",
+                "state": "running",
+                "health": "none",
+                "startedAt": "2026-01-05T08:00:00Z",
+                "finishedAt": null,
+                "exitCode": null,
+                "outOfMemory": false,
+                "image": "registry.example.org/tools:1",
+                "imageDigest": "registry.example.org/tools@sha256:8f434346648f6b96df89dda901c5176b10a6d83961dd3c1ac88b59b2dc327aa4",
+                "memoryUsedBytes": 536870912,
+                "problem": null,
+                "pull": null,
+                "inspectHash": "8f434346648f6b96df89dda901c5176b10a6d83961dd3c1ac88b59b2dc327aa4",
+                "limitMb": 4096,
+                "limitChange": 1
+              }
+            ],
+            "volumes": [],
+            "directories": true,
+            "volumeNames": [],
+            "taskContainers": [],
+            "swarm": null,
+            "memory": {
+              "usedBytes": 2962407424,
+              "ownBytes": 536870912
+            },
+            "abilities": [
+              "tmpfs",
+              "swap",
+              "process-sandbox"
+            ]
+          },
+          "status": 200,
+          "file": "a-builder-of-images-asked-by-the-agent-of-its-node/putAgentContainers.json",
+          "frozen": {
+            "ids": [
+              "$.inspect[*]"
+            ],
             "instants": [],
             "strings": [],
             "listFilteredTo": null
