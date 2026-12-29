@@ -140,6 +140,41 @@ func TestWhenTheQuotaIsReported(t *testing.T) {
 	}
 }
 
+// A limit of Antigravity that is used up is reported at once, but once: qits-workspaces types nothing for 90 seconds
+// after a stop, and learns only so that it was the limit (qits-5705).
+func TestAUsedUpLimitIsReportedAtOnce(t *testing.T) {
+	h := newHome(t)
+	left := func(share string) string { return strings.Replace(ofAgy, "0.75", share, 1) }
+	reports := func(want bool, stdin string) {
+		t.Helper()
+		if got := h.line(stdin); (got != "") != want {
+			t.Errorf("%q, want a report: %v", got, want)
+		}
+	}
+	reports(true, left("0.03"))
+	reports(false, left("0.02"))
+	reports(true, left("0.01"))
+	if sent := h.quotas("c-1").Sent; sent == nil || sent.Limits[1].UsedPercent != 99 {
+		t.Errorf("%+v", sent)
+	}
+	reports(false, left("0.01")) // it is drawn again
+	reports(false, left("0"))
+	all := readQuotas(h.env) // the report failed
+	entry := all["c-1"]
+	entry.Sent = nil
+	all["c-1"] = entry
+	raw, _ := json.Marshal(all)
+	h.write(quotaFile, string(raw), 0)
+	reports(false, left("0"))
+	h.ago(time.Minute)
+	reports(true, left("0"))
+	reports(false, left("0.5")) // given back, and taken again before that was sent
+	reports(false, left("0"))
+
+	reports(true, ofClaude) // Claude Code says a stop itself
+	reports(false, used(ofClaude, "100"))
+}
+
 // The age of a value counts from when a session first said it, not from when it is sent.
 func TestTheAgeOfAValue(t *testing.T) {
 	h := newHome(t)
