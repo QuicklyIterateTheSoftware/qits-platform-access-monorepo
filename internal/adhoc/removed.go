@@ -3,14 +3,16 @@ package adhoc
 import (
 	"cmp"
 	"context"
+	"fmt"
+	"maps"
 	"net/http"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/answer"
-	"qits.wohlben.eu/qits-platform-access-monorepo/internal/failure"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/handwritten"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/platform"
 )
@@ -23,6 +25,13 @@ import (
 const (
 	askLimit   = 5 * time.Second // the question must not hold up a command
 	mostLeases = 100             // that qits-workspaces takes at once
+)
+
+// All workspaces together: what is left then, the next command or the
+// background process deletes.
+var (
+	clearLimit = 20 * time.Second
+	lateClear  = 2 * time.Second // then the person hears of the wait
 )
 
 // listsForTab is set where TAB runs a list, which nobody reads.
@@ -61,7 +70,7 @@ func (w *workspace) clearRemoved(ctx context.Context) (bool, error) {
 		return false, nil
 	}
 	if lease != "" {
-		if cleared, err := w.clearOf(ctx, lease); cleared || err != nil {
+		if cleared, err := w.clearOf(ctx, lease, 0); cleared || err != nil {
 			return cleared, err
 		}
 	}
@@ -70,7 +79,8 @@ func (w *workspace) clearRemoved(ctx context.Context) (bool, error) {
 }
 
 // clearRemoved does so for every workspace that this machine still has files
-// of. It says what it deleted, and never stops the command that runs it.
+// of. It says what it deleted, never stops the command that runs it, and does not
+// hold it up for long.
 func clearRemoved(ctx context.Context, call *handwritten.Call) {
 	s, err := storeOf(call.Platform.Env)
 	if err != nil {
@@ -91,28 +101,63 @@ func clearRemoved(ctx context.Context, call *handwritten.Call) {
 	if err != nil {
 		return
 	}
-	var e *engine
-	for lease, id := range removedOf(ctx, call.Platform, string(claimant), leases) {
-		if ids[lease] != id || id == "" {
+	gone := removedOf(ctx, call.Platform, string(claimant), leases)
+	maps.DeleteFunc(gone, func(lease, id string) bool { return id == "" || ids[lease] != id })
+	if len(gone) == 0 {
+		return
+	}
+	limited, end := context.WithTimeout(ctx, clearLimit)
+	defer end()
+	news := make(chan string)
+	go func() {
+		defer close(news)
+		clearAll(limited, call.Platform, s, gone, func(text string) { news <- text })
+	}()
+	late := time.After(lateClear)
+	for {
+		select {
+		case text, more := <-news:
+			if !more {
+				return
+			}
+			call.Warn("%s", text)
+		case <-late:
+			call.Warn("Deleting what this machine still has of removed workspaces: %s.", strings.Join(slices.Sorted(maps.Values(gone)), ", "))
+		}
+	}
+}
+
+// clearAll clears the workspaces, by their lease, until the context ends. They
+// come in no order, so that a slow one does not keep the same others waiting
+// each time.
+func clearAll(ctx context.Context, p *platform.Platform, s store, gone map[string]string, say func(string)) {
+	failed := func(ids string, why any) {
+		say(fmt.Sprintf("This machine still has something of removed workspaces: %s. The next `qits agents adhoc` command tries again. %v", ids, why))
+	}
+	e, err := engineOf(ctx, p.Env)
+	if err != nil {
+		failed(strings.Join(slices.Sorted(maps.Values(gone)), ", "), err)
+		return
+	}
+	var left []string
+	for lease, id := range gone {
+		if ctx.Err() != nil {
+			left = append(left, id)
 			continue
 		}
 		cleared := false
-		var err error
-		if e == nil {
-			e, err = engineOf(ctx, call.Platform.Env)
-		}
+		w, err := workspaceOf(p, e, s, id, lease)
 		if err == nil {
-			var w *workspace
-			if w, err = workspaceOf(call.Platform, e, s, id, lease); err == nil {
-				limited, end := context.WithTimeout(ctx, closing)
-				cleared, err = w.clearOf(limited, lease)
-				end()
-			}
+			cleared, err = w.clearOf(ctx, lease, lateLock)
 		}
 		if err != nil {
-			call.Warn("%v", failure.Failedf("Workspace %s was removed, but this machine still has something of it. %v", id, err))
+			failed(id, err)
 		} else if cleared {
-			call.Warn("Workspace %s was removed, so its container and its files on this machine are deleted.", id)
+			say(fmt.Sprintf("Workspace %s was removed, so its container and its files on this machine are deleted.", id))
 		}
+	}
+	if len(left) > 0 {
+		slices.Sort(left)
+		failed(strings.Join(left, ", "), "There was no time for it.")
 	}
 }
