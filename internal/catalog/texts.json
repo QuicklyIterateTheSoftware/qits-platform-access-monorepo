@@ -91,6 +91,16 @@
    "The branches of an epic or a ticket: give-up says that the work of one is never released. The git host deletes the branch and keeps its last commit."
   ]
  },
+ "work attachments": {
+  "description": [
+   "File attachments on any work item (epic, ticket, feature, task or issue): list shows metadata, show inspects one attachment's metadata, add uploads a local file (at most 10 MiB), download saves an attachment's bytes to a file (--output required), and delete removes one."
+  ],
+  "notesTitle": "Notes",
+  "notes": [
+   "- Metadata commands and `work details` never print attachment bytes; files over 64 KiB are flagged large so agents search or read parts instead of reading whole.",
+   "- Per-item quota is 50 MiB total and at most 50 files."
+  ]
+ },
  "work comment": {
   "description": [
    "The comment thread of a work entity: create adds a comment, update edits one, delete removes one.",

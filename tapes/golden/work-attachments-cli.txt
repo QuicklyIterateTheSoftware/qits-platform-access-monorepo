@@ -1,0 +1,38 @@
+==== $ echo iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg== | base64 -d > shot.png; qits work attachments add --entity contract-00000001-1 --file shot.png (exit 0)
+  # a work item with an attachment
+  $ echo iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg== | base
+  64 -d > shot.png; qits work attachments add --entity contract-00000001-1 --file shot.png
+  id        00000000-0000-4000-8000-000000000003
+  filename  capture.html
+  type      text/html
+  size      28 B
+  large     no
+  sha256    95d70659530e385bfae5d6eefe689d95ac463cb0c58235f19eef71bdaa725126
+  url       https://projects.qits.example.test/projects/api/work/contract-00000001-1/attachments/00000000-0000-4
+  000-8000-000000000003/content
+
+==== $ qits work attachments list --entity contract-00000001-1 (exit 0)
+  $ qits work attachments list --entity contract-00000001-1
+  ID                                    FILENAME        MIME TYPE  SIZE  LARGE  CREATED AT
+  00000000-0000-4000-8000-000000000002  screenshot.png  image/png  70    no     2026-01-01 00:00:00 UTC
+
+==== $ qits work attachments show --entity contract-00000001-1 --attachment 00000000-0000-4000-8000-000000000002 (exit 0)
+  $ qits work attachments show --entity contract-00000001-1 --attachment 00000000-0000-4000-8000-000000000002
+  id        00000000-0000-4000-8000-000000000002
+  filename  screenshot.png
+  mimeType  image/png
+  size      70
+  large     no
+  url       https://projects.qits.example.test/projects/api/work/contract-00000001-1/attachments/00000000-0000-4
+  000-8000-000000000002/content
+
+==== $ qits work attachments download --entity contract-00000001-1 --attachment 00000000-0000-4000-8000-000000000002 --output downloaded.png; ls downloaded.png (exit 0)
+  $ qits work attachments download --entity contract-00000001-1 --attachment 00000000-0000-4000-8000-00000000000
+  2 --output downloaded.png; ls downloaded.png
+  downloaded.png
+  downloaded.png
+
+==== $ qits work attachments delete --entity contract-00000001-1 --attachment 00000000-0000-4000-8000-000000000002 (exit 0)
+  $ qits work attachments delete --entity contract-00000001-1 --attachment 00000000-0000-4000-8000-000000000002
+  Done.
+

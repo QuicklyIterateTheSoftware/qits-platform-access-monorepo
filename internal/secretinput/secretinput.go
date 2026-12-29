@@ -102,7 +102,7 @@ func startSignalWatcherLocked() {
 func restoreAllAndReraise(ch chan os.Signal, done chan struct{}, sig os.Signal) {
 	echoMu.Lock()
 	for fd, g := range echoActive {
-		_ = unix.IoctlSetTermios(fd, unix.TCSETS, &g.orig)
+		restoreTermios(fd, &g.orig)
 		delete(echoActive, fd)
 	}
 	if sigCh == ch {
@@ -142,12 +142,25 @@ func releaseEcho(fd int) {
 		return
 	}
 	delete(echoActive, fd)
-	_ = unix.IoctlSetTermios(fd, unix.TCSETS, &g.orig)
+	restoreTermios(fd, &g.orig)
 	if len(echoActive) == 0 && sigCh != nil {
 		signal.Stop(sigCh)
 		close(sigDone)
 		sigCh, sigDone = nil, nil
 	}
+}
+
+// restoreTermios discards unread terminal input before re-enabling ECHO.
+// On Linux PTYs, master writes land in the slave TTY flip buffer and are
+// echoed asynchronously by kworker's flush_to_ldisc -> n_tty_receive_buf2.
+// Calling TCIFLUSH while ECHO is still disabled runs tty_buffer_flush() under
+// tty->port->buf.lock, serializing against flush_to_ldisc and dropping both
+// flip-buffer and line-discipline bytes before TCSETS re-enables ECHO.
+// TCSETSF (TCSAFLUSH) is insufficient on Linux because set_termios() applies
+// tty_set_termios() (re-enabling ECHO) before calling tty_ldisc_flush().
+func restoreTermios(fd int, orig *unix.Termios) {
+	_ = unix.IoctlSetInt(fd, unix.TCFLSH, unix.TCIFLUSH)
+	_ = unix.IoctlSetTermios(fd, unix.TCSETS, orig)
 }
 
 // Read reads one value from in. When terminal is true, it disables echo before

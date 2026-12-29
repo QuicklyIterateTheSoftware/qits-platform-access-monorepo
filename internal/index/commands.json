@@ -1,26 +1,26 @@
 {
  "format": 4,
- "madeAt": "2026-12-29T18:55:23Z",
+ "madeAt": "2026-12-29T20:43:21Z",
  "services": [
   {
    "service": "certificates",
    "specVersion": "0",
    "etag": "\"1ae7efa21f440f169bf824034c1af382525b0a9833a9c4664f76d91bc884da71\"",
-   "madeAt": "2026-12-29T18:55:23Z",
+   "madeAt": "2026-12-29T20:43:21Z",
    "commands": []
   },
   {
    "service": "database",
    "specVersion": "1",
    "etag": "\"9ffeae3b22b4ca6e4d2c18fe2c43d0760e02676461f4ce8a742f8ee9de9cfd34\"",
-   "madeAt": "2026-12-29T18:55:23Z",
+   "madeAt": "2026-12-29T20:43:21Z",
    "commands": []
   },
   {
    "service": "deployments",
    "specVersion": "2026.1219.215302",
    "etag": "\"fa7bccee0737e302dd1b162f0a84613a761624ff0ce12d10ffa3834041711b5a\"",
-   "madeAt": "2026-12-29T18:55:23Z",
+   "madeAt": "2026-12-29T20:43:21Z",
    "groups": {
     "deployments": {
      "summary": "The deployer, qits-deployments.",
@@ -1423,7 +1423,7 @@
    "service": "dns",
    "specVersion": "1",
    "etag": "\"5e92df90e0cce7f3dd03fdbfb1f959cceb3685c9cb57a9365b35daa9f69590e1\"",
-   "madeAt": "2026-12-29T18:55:23Z",
+   "madeAt": "2026-12-29T20:43:21Z",
    "groups": {
     "dns": {
      "summary": "The platform's DNS records in qits-dns: every name with what it answers in the public zone and in its two views, and the shadow report of what it would change.",
@@ -1488,7 +1488,7 @@
    "service": "egress",
    "specVersion": "0",
    "etag": "\"d2c5a2060d9332447586fb93f1714e4b4c606d2307b377b697aa54d7e9d2a62a\"",
-   "madeAt": "2026-12-29T18:55:23Z",
+   "madeAt": "2026-12-29T20:43:21Z",
    "commands": [
     {
      "command": "egress secrets list",
@@ -1543,7 +1543,7 @@
    "service": "events",
    "specVersion": "2026.1208.151428",
    "etag": "\"4fff06ea599e21814cca237d227e174872628120ff0dee2f30ae79df5db35b06\"",
-   "madeAt": "2026-12-29T18:55:23Z",
+   "madeAt": "2026-12-29T20:43:21Z",
    "commands": [
     {
      "command": "events names",
@@ -1613,7 +1613,7 @@
    "service": "githost",
    "specVersion": "2026.1026.181411",
    "etag": "\"ad87336de793e57f13a6206ae254119cf2cd0d01394e1ac030a0227c0ecff4eb\"",
-   "madeAt": "2026-12-29T18:55:23Z",
+   "madeAt": "2026-12-29T20:43:21Z",
    "groups": {
     "repositories": {
      "summary": "The repositories of one project: list shows them, create stands a new one up, archive retires one, delete removes an archived one (or one with no history) for good, reconcile brings the rows in line with the wrapper.",
@@ -2759,7 +2759,7 @@
    "service": "idp",
    "specVersion": "2026.1209.162656",
    "etag": "\"8af7fdf8b23d58f7d47c84536fa9aa57838263234bc821d3308bd5aa0196adf3\"",
-   "madeAt": "2026-12-29T18:55:23Z",
+   "madeAt": "2026-12-29T20:43:21Z",
    "groups": {
     "remembered-devices": {
      "summary": "Your remembered browsers at the idp: the browsers that sign back in without a password. list shows them, and revoke forgets one and ends every session it opened.",
@@ -3036,7 +3036,7 @@
    "service": "maintenance",
    "specVersion": "2026.1216.170033",
    "etag": "\"8e209d7db455d81067ad6e8ee2b2be52a43452766cd073cfd6f47fca9bde756e\"",
-   "madeAt": "2026-12-29T18:55:23Z",
+   "madeAt": "2026-12-29T20:43:21Z",
    "groups": {
     "maintenance": {
      "summary": "Jobs of qits-maintenance.",
@@ -3738,7 +3738,7 @@
    "service": "network-access",
    "specVersion": "0",
    "etag": "\"48bccbae07624bf95b0915a41a888115177b303679432d84460a2db1eac35edd\"",
-   "madeAt": "2026-12-29T18:55:23Z",
+   "madeAt": "2026-12-29T20:43:21Z",
    "groups": {
     "network-access": {
      "summary": "Reach the platform's private apps from this workstation: `up` runs the network-access companion in Docker, a WireGuard tunnel to the platform's WireGuard gateway (qits-gateway) with a proxy on 127.0.0.1:47813, and from then on every qits command, and a browser too, dials the platform's hosts through it.",
@@ -4012,8 +4012,8 @@
   {
    "service": "nodes",
    "specVersion": "0",
-   "etag": "\"40eddbfa49f56877d680d09c1e5c16e7fea414b3f49afac05a2607ae7adf52ac\"",
-   "madeAt": "2026-12-29T18:55:23Z",
+   "etag": "\"c91e0791329b94695762a25f2b3e4b07d80b6f712223aa6dd6fa7947cea31305\"",
+   "madeAt": "2026-12-29T20:43:21Z",
    "groups": {
     "devices": {
      "summary": "Phones and WireGuard clients in the network of the project nodes: add, list and remove them. Not used yet: they connect once an admin opens the entrance.",
@@ -4552,7 +4552,7 @@
      "command": "nodes allotments list",
      "summary": "List how much memory of each node each service may use, what it uses, and what it can get now.",
      "notes": [
-      "All memory is in MiB, and counts the memory limits of the containers, not what they use.",
+      "All memory is in MiB, and counts the memory limits of the containers and of the tasks of swarm services, not what they use. servicesMb is the part of the swarm services.",
       "newPermanentMb is the largest permanent container that the service can get there now, and newJobMb the largest job.",
       "While applies is false, the percentage decides nothing: compare allottedMb and usedMb to see what it would do."
      ],
@@ -4604,7 +4604,8 @@
        "newPermanentMb",
        "newJobMb",
        "waits",
-       "applies"
+       "applies",
+       "servicesMb"
       ]
      }
     },
@@ -4678,7 +4679,8 @@
        "newPermanentMb",
        "newJobMb",
        "waits",
-       "applies"
+       "applies",
+       "servicesMb"
       ]
      }
     },
@@ -8309,7 +8311,7 @@
    "service": "observability",
    "specVersion": "2026.1210.140655",
    "etag": "\"418dae3146aff190639cc25d19b3e47adebf96d898af3a392706b0eff783e9e6\"",
-   "madeAt": "2026-12-29T18:55:23Z",
+   "madeAt": "2026-12-29T20:43:21Z",
    "groups": {
     "observe issues": {
      "summary": "Stored error issues: every ERROR log of a platform service, folded by its fingerprint into one issue with a count, hourly counts, versions and a sample stack trace.",
@@ -8946,7 +8948,7 @@
    "service": "orchestrator",
    "specVersion": "2026.1121.75621",
    "etag": "\"26fe0039705265ab7831edc8ac9fe3fa983c9dc85118507ce8958729ef9e50fe\"",
-   "madeAt": "2026-12-29T18:55:23Z",
+   "madeAt": "2026-12-29T20:43:21Z",
    "commands": [
     {
      "command": "orchestrator processes",
@@ -9154,8 +9156,8 @@
   {
    "service": "projects",
    "specVersion": "0",
-   "etag": "\"2d7a39403837ad249e9ee008ba5d8cfae6a27afcbfca9a937bd72b8a9f379b7f\"",
-   "madeAt": "2026-12-29T18:55:23Z",
+   "etag": "\"a0ae1a1549343fc9a1f561773f9396f11a998125777051d1bf8357e0ab1bdccd\"",
+   "madeAt": "2026-12-29T20:43:21Z",
    "groups": {
     "agent-mcp": {
      "summary": "The catalog of MCP servers the platform gives its agents, in qits-projects.",
@@ -11195,6 +11197,159 @@
        "requestState",
        "approval",
        "version"
+      ]
+     }
+    },
+    {
+     "command": "work attachments delete",
+     "summary": "Delete a file attachment from a work item.",
+     "notes": [
+      "Only the uploader, the item's holder, qits:admin, or qits:admin-agent may delete an attachment.",
+      "Refusals: 403 not permitted, 404 no such work item or attachment."
+     ],
+     "examples": [
+      "qits work attachments delete --entity qits-100 --attachment <attachmentId>"
+     ],
+     "operationId": "deleteWorkAttachment",
+     "method": "DELETE",
+     "path": "/projects/api/work/{qualifiedId}/attachments/{attachmentId}",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:agent",
+      "qits:desk",
+      "qits:desk-admin"
+     ],
+     "args": [
+      {
+       "key": "attachmentId",
+       "in": "path",
+       "name": "attachmentId",
+       "options": [
+        "--attachment"
+       ],
+       "type": "string",
+       "description": "The attachment: its id.",
+       "required": true
+      },
+      {
+       "key": "qualifiedId",
+       "in": "path",
+       "name": "qualifiedId",
+       "options": [
+        "--entity"
+       ],
+       "type": "string",
+       "description": "The work item: its qualified id (qits-100) or its id.",
+       "required": true
+      }
+     ]
+    },
+    {
+     "command": "work attachments list",
+     "summary": "List the file attachments of a work item (metadata only, never bytes).",
+     "notes": [
+      "Files over 64 KiB are flagged large=true: search or read parts rather than reading whole.",
+      "Download bytes to a file with `qits work attachments download --entity <id> --attachment <attachmentId> --output <file>`.",
+      "Refusals: 404 no such work item, or one of another project."
+     ],
+     "examples": [
+      "qits work attachments list --entity qits-100",
+      "qits work attachments list --entity qits-100 -o json"
+     ],
+     "operationId": "listWorkAttachments",
+     "method": "GET",
+     "path": "/projects/api/work/{qualifiedId}/attachments",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:agent",
+      "qits:desk",
+      "qits:desk-admin",
+      "qits:system"
+     ],
+     "args": [
+      {
+       "key": "qualifiedId",
+       "in": "path",
+       "name": "qualifiedId",
+       "options": [
+        "--entity"
+       ],
+       "type": "string",
+       "description": "The work item: its qualified id (qits-100) or its id.",
+       "required": true
+      }
+     ],
+     "answerType": "application/json",
+     "output": {
+      "rows": "attachments",
+      "columns": [
+       "id",
+       "filename",
+       "mimeType",
+       "size",
+       "large",
+       "createdAt"
+      ]
+     }
+    },
+    {
+     "command": "work attachments show",
+     "summary": "Show one work item attachment's metadata and download instructions (never bytes).",
+     "notes": [
+      "Download bytes to a file with `qits work attachments download --entity <id> --attachment <attachmentId> --output <file>`.",
+      "Files over 64 KiB are flagged large=true: search or read parts rather than reading whole.",
+      "Refusals: 404 no such work item or attachment, or one of another project."
+     ],
+     "examples": [
+      "qits work attachments show --entity qits-100 --attachment <attachmentId>",
+      "qits work attachments show --entity qits-100 --attachment <attachmentId> -o json"
+     ],
+     "operationId": "getWorkAttachment",
+     "method": "GET",
+     "path": "/projects/api/work/{qualifiedId}/attachments/{attachmentId}",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:agent",
+      "qits:desk",
+      "qits:desk-admin",
+      "qits:system"
+     ],
+     "args": [
+      {
+       "key": "attachmentId",
+       "in": "path",
+       "name": "attachmentId",
+       "options": [
+        "--attachment"
+       ],
+       "type": "string",
+       "description": "The attachment: its id.",
+       "required": true
+      },
+      {
+       "key": "qualifiedId",
+       "in": "path",
+       "name": "qualifiedId",
+       "options": [
+        "--entity"
+       ],
+       "type": "string",
+       "description": "The work item: its qualified id (qits-100) or its id.",
+       "required": true
+      }
+     ],
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "id",
+       "filename",
+       "mimeType",
+       "size",
+       "large",
+       "url"
       ]
      }
     },
@@ -13585,7 +13740,7 @@
    "service": "registry",
    "specVersion": "2026.1207.43722",
    "etag": "\"55615e0efdfcfdff226f42b58df87e85ddd3a7e42f3bf0b913e02b2687e74273\"",
-   "madeAt": "2026-12-29T18:55:23Z",
+   "madeAt": "2026-12-29T20:43:21Z",
    "groups": {
     "artifacts": {
      "summary": "The platform's artifacts store, qits-artifacts."
@@ -14113,7 +14268,7 @@
    "service": "release",
    "specVersion": "planned",
    "etag": "\"2eeb9c87585d19fc45b879502c6b0d08942398ec0157f8b170714fc9399fa678\"",
-   "madeAt": "2026-12-29T18:55:23Z",
+   "madeAt": "2026-12-29T20:43:21Z",
    "groups": {
     "parity": {
      "summary": "CLI/landing feature parity: the operations one of the two mirrored apps (qits-platform-access-monorepo and qits-landing-app) makes and the other does not.",
@@ -17224,14 +17379,14 @@
    "service": "stt",
    "specVersion": "2026.812.171728",
    "etag": "\"d17e53562e4bf9c5e7c62b2af27190308da8814b0a9f40df50674b904e67f6c6\"",
-   "madeAt": "2026-12-29T18:55:23Z",
+   "madeAt": "2026-12-29T20:43:21Z",
    "commands": []
   },
   {
    "service": "system",
    "specVersion": "2026.1217.114945",
    "etag": "\"633852e29352ba8478ea83e92ea68ea3ebc43df8bc3d7c6c060e1832d1924d60\"",
-   "madeAt": "2026-12-29T18:55:23Z",
+   "madeAt": "2026-12-29T20:43:21Z",
    "groups": {
     "swarm": {
      "summary": "The platform's own docker swarm, read by qits-system: its nodes, services, configs and secrets, and the containers, images, networks and volumes of one node.",
@@ -20372,7 +20527,7 @@
    "service": "toggles",
    "specVersion": "0",
    "etag": "\"98908c80c722c66f3423dd6639a8c66e946ac7758f8dda710daccaacb6200cae\"",
-   "madeAt": "2026-12-29T18:55:23Z",
+   "madeAt": "2026-12-29T20:43:21Z",
    "groups": {
     "toggles": {
      "summary": "The platform's feature toggles in qits-toggles: list them, show one with its ordered rules, and replace a toggle's rules.",
@@ -20555,8 +20710,8 @@
   {
    "service": "workspaces",
    "specVersion": "0",
-   "etag": "\"cee4f10eefacb4fcf02cd0cbf3875c4b44f44c960c8e6b67688563ddd22125bd\"",
-   "madeAt": "2026-12-29T18:55:23Z",
+   "etag": "\"d27c2fb8588b841cdc48296612c347123e999ff67c82892804df6b731fca78b1\"",
+   "madeAt": "2026-12-29T20:43:21Z",
    "groups": {
     "agents": {
      "summary": "The platform's agents: list them, show one, prompt, interrupt, stop or restart it, read its sessions, its chat and its worktree, attach to its terminal, keep its prompt draft, and discard it.",
@@ -22497,7 +22652,8 @@
       "`qits workspaces log <process id>` follows the start.",
       "It needs qits:admin, qits:admin-agent or qits:desk-admin (the delivery desk, within its own project), which a person's token or the desk's carries. qits:agent alone is refused (HTTP 403) by design.",
       "Refused (HTTP 400) unless the service can prove the working tree clean: commit or discard the changes, and have the daemon connected, first. It is also refused while an agent there is in a turn or has background work running. A target that is not available is HTTP 409.",
-      "An agent of a project's workspace that may call this (the delivery desk) and asks for its own workspace is not refused for a turn or background work: the request is recorded, `workspace.recreateRequestedAt` says when, and `technicalProcessId` is null. End your turn: the container is replaced once every agent there rests, also on the same image, and the agents go on with their sessions. The files of the workspace stay. Asking again changes nothing. Any other caller, an agent of another kind of workspace too, gets the recreate or the refusal at once."
+      "An agent of a project's workspace that may call this (the delivery desk) and asks for its own workspace is not refused for a turn or background work: the request is recorded, `workspace.recreateRequestedAt` says when, and `technicalProcessId` is null. End your turn: the container is replaced once every agent there rests, also on the same image, and the agents go on with their sessions. The files of the workspace stay. Asking again changes nothing. Any other caller, an agent of another kind of workspace too, gets the recreate or the refusal at once.",
+      "The old container runs until the node of the new one has its image. When that takes longer than 10 seconds, the answer comes before: the workspace is still RUNNING, and the process tells the rest. When the image cannot be pulled, or the node of the old container cannot be asked, that container stays (WORKSPACE_IMAGE_NOT_PULLED, HTTP 409, or the process fails). It can still be stopped."
      ],
      "examples": [
       "qits workspaces recreate 1"
