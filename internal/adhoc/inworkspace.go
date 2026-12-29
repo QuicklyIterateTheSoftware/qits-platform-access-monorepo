@@ -378,7 +378,8 @@ func (l *local) forget(ctx context.Context, at placed, force, fresh bool) {
 		w, err = l.workspace(at)
 	}
 	if err == nil {
-		if _, err := w.clearOf(ctx, at.Lease, 0); err != nil {
+		clear := func(ctx context.Context) (bool, error) { return w.clearOf(ctx, at.Lease, 0) }
+		if _, err := w.clearSoon(ctx, clear, func(what string) { l.call.Warn("%s never ran and is removed. %s", at.called(), what) }); err != nil {
 			l.call.Warn("%v", err)
 		}
 	}
@@ -422,7 +423,7 @@ func removeAgent(ctx context.Context, call *handwritten.Call) error {
 		call.Warn("%s is removed. Workspace %s stays for its other agents.", at.full(), at.Workspace)
 		return nil
 	}
-	cleared, err := w.clearOwned(ctx)
+	cleared, err := w.clearSoon(ctx, w.clearOwned, func(what string) { call.Warn("%s is removed. %s", at.full(), what) })
 	if err != nil {
 		return failure.Failedf("%s is removed, but this machine still has something of it. %v", at.full(), err)
 	}
@@ -446,7 +447,9 @@ func localAgent(ctx context.Context, call *handwritten.Call) (*local, placed, er
 	if err != nil {
 		return nil, at, err
 	}
-	l.engine, err = engineOf(ctx, call.Platform.Env)
+	asking, end := context.WithTimeout(ctx, clearLimit)
+	defer end()
+	waiting(func() { l.engine, err = engineOf(asking, call.Platform.Env) }, func() { call.Warn("Waiting for Docker.") })
 	return l, at, err
 }
 
@@ -457,7 +460,10 @@ func (l *local) stopped(ctx context.Context, w *workspace, at placed) error {
 	if _, err := l.all.stop(ctx, at.ID, at.Command); err != nil { // empties says when it runs again
 		return failure.Failedf("The agent ended, but qits-workspaces did not take it: %v", err)
 	}
-	return l.empties(ctx, w, at, func(_ string, do func()) bool { do(); return true })
+	return l.empties(ctx, w, at, func(what string, do func()) bool {
+		waiting(do, func() { l.call.Warn("Waiting for %s.", what) })
+		return true
+	})
 }
 
 // empties stops the container of an agent that is stopped, when no other one
@@ -486,7 +492,7 @@ func (l *local) empties(ctx context.Context, w *workspace, at placed, step func(
 	}
 	var left *inspected
 	var unseen error
-	ending, stop := context.WithTimeout(ctx, lockLimit) // another process may have the workspace
+	ending, stop := w.limited(ctx) // another process may have the workspace
 	defer stop()
 	if !step("the end of the container of workspace "+w.id, func() {
 		if err = w.finish(ending, stateExited, "its last agent is stopped", nil, false); err == nil { // its background process goes on with it
@@ -515,11 +521,16 @@ func (l *local) leftBehind(ctx context.Context, w *workspace) error {
 	if cleared, err := w.clearRemoved(ctx); cleared || err != nil {
 		return err
 	}
+	return failure.Failedf("Its workspace %s was removed elsewhere, and this machine still has its files. This deletes them: %s", w.id, w.volumesByHand(ctx))
+}
+
+// volumesByHand is the command that deletes the files of the workspace.
+func (w *workspace) volumesByHand(ctx context.Context) string {
 	command := "docker volume rm " + w.filesVolume() + " " + w.homeVolume()
 	if hand := w.byHand(ctx); hand != "" { // the volume only names them
 		command += " && " + hand
 	}
-	return failure.Failedf("Its workspace %s was removed elsewhere, and this machine still has its files. This deletes them: %s", w.id, command)
+	return command
 }
 
 // record is what the heading has to know from an earlier run.
