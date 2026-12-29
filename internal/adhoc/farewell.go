@@ -280,10 +280,15 @@ func (a *agent) parted(ctx context.Context, p parted) (over bool) {
 	if p.keeps {
 		switch {
 		case isGone(p.err):
+			c.isRemoved(p.of.ID)
+			a.gather(c.all, false)
 			a.head.news = p.of.called() + " is already removed "
 		case p.err != nil:
 			a.head.news = "the removal goes on: " + safetext.Line(p.err.Error()) + " "
 		default:
+			if c.keptOnce[p.of.ID].IsZero() { // the next one is another removal
+				delete(c.keptOnce, p.of.ID)
+			}
 			a.head.news = p.why + p.of.called() + " stays: its removal is called off "
 		}
 		c.look(ctx)

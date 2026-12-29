@@ -276,6 +276,7 @@ func (p *closer) parted(one parted) {
 		p.bad = append(p.bad, one.ask.text+one.ask.hint())
 	case one.ask != nil: // the person did not answer
 	case one.keeps && isGone(one.err):
+		p.a.crew.isRemoved(one.of.ID)
 		p.call.Warn("%s is already removed.", name)
 	case one.err != nil && (one.tells || one.keeps):
 		p.bad = append(p.bad, one.err.Error())
@@ -343,8 +344,7 @@ func (p *closer) removed() bool {
 		_, err := c.l.all.get(ctx, c.at.ID)
 		gone <- isGone(err)
 	}) && <-gone {
-		c.removed = c.at.ID
-		c.agents = slices.DeleteFunc(slices.Clone(c.agents), func(one placed) bool { return one.ID == c.at.ID })
+		c.isRemoved(c.at.ID)
 		return true
 	}
 	return false
@@ -395,7 +395,8 @@ func (p *closer) closed(ctx context.Context, left bool) error {
 	case undone >= 0 && p.rest[undone].step == deleting:
 		return nil
 	}
-	if !left || c.over || removed { // the person may have removed it in the app
+	removed = removed || here() && c.removed == c.at.ID // a keep that was under way told it
+	if !left || c.over || removed {                     // the person may have removed it in the app
 		var cleared bool
 		var failed error
 		ending, end := context.WithTimeout(context.WithoutCancel(ctx), closing)

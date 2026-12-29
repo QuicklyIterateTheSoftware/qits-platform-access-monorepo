@@ -2,7 +2,11 @@ package adhoc
 
 import (
 	"context"
+	"io"
+	"net/http"
+	"strconv"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -305,6 +309,112 @@ func TestAnAgentThatIsGoneCannotBeKept(t *testing.T) {
 	a.gather([]placed{one}, true)
 	if a.parted(t.Context(), parted{of: one, keeps: true, err: gone}); !strings.Contains(a.head.news, "adhoc-x is already removed") {
 		t.Errorf("%q", a.head.news)
+	}
+}
+
+// refuses answers each keep with the status, and counts them.
+func refuses(b *bench, status int, code string) *atomic.Int64 {
+	var n atomic.Int64
+	b.cloud.first = func(w http.ResponseWriter, r *http.Request) bool {
+		if r.Method != http.MethodDelete || !strings.HasSuffix(r.URL.Path, "/removal") {
+			return false
+		}
+		n.Add(1)
+		w.WriteHeader(status)
+		_, _ = io.WriteString(w, `{"code":"`+code+`","message":"refused for a test"}`)
+		return true
+	}
+	return &n
+}
+
+// A refusal may last. It is said once, and not asked for again by each look and key.
+func TestARefusedCallingOffIsNotRepeated(t *testing.T) {
+	for status, code := range map[int]string{409: "AGENT_REMOVED", 403: "", 500: ""} {
+		t.Run(strconv.Itoa(status), func(t *testing.T) {
+			var n *atomic.Int64
+			b, p, done := parting(t, func(b *bench) { b.cloud.resolves = true; n = refuses(b, status, code) })
+			asked := func() {
+				b.cloud.do(func() { at := b.cloud.agents["agent-made-up"]; at.Asked, at.AskedAt = true, time.Now() })
+			}
+			looks := func() {
+				for range 8 {
+					p.types("\x1bOR") // opens the list or shuts it, and looks
+					time.Sleep(50 * time.Millisecond)
+				}
+			}
+			asked()
+			p.types("w")
+			p.types("\x1bOR")
+			eventually(t, "the refusal", func() bool { return n.Load() > 0 && p.sees("the removal goes on:") })
+			p.types("\x1bOR") // shuts it: the next keys are for the harness
+			looks()
+			p.types("x")
+			looks()
+			eventually(t, "what helps now", func() bool { return p.reads("F3 and Delete call it off") })
+			if got := n.Load(); got != 1 {
+				t.Errorf("%d calls for one removal", got)
+			}
+			asked() // another one
+			looks()
+			p.types("y")
+			looks()
+			if got := n.Load(); got != 2 {
+				t.Errorf("%d calls for two removals", got)
+			}
+			p.types("\x1d")
+			_ = result(t, done)
+		})
+	}
+}
+
+// The person typed as the platform removed the agent.
+func TestAKeepThatComesTooLateSaysThatTheAgentIsRemoved(t *testing.T) {
+	for name, waits := range map[string]bool{"while qits is open": true, "while qits closes": false} {
+		t.Run(name, func(t *testing.T) {
+			var h *held
+			b, p, done := parting(t, func(b *bench) {
+				b.cloud.leftover, b.cloud.resolves = true, true
+				h = holdBack(b, http.MethodDelete, "/removal", 0)
+			})
+			defer h.answers()
+			p.deletes(0)
+			eventually(t, "the question", func() bool { return p.sees("Remove made-up with its checkout") })
+			p.types("\r")
+			eventually(t, "the choice", func() bool { return p.reads("Enter the agent resolves it") })
+			p.types("\r")
+			eventually(t, "that it goes on", func() bool { return b.goes("agent-made-up") && p.shows("is removed once nothing is left to push") })
+			p.types("w")
+			h.asked(t)
+			b.cloud.do(func() { delete(b.cloud.agents, "agent-made-up") })
+			if waits {
+				h.answers()
+				eventually(t, "that it is removed", func() bool { return p.sees("made-up is already removed") })
+				b.ends(t, "agent-made-up")
+				time.Sleep(100 * time.Millisecond)
+				p.types("\x1b[A") // ends the news
+				eventually(t, "that the heading says so", func() bool { return p.shows("made-up is removed") && !p.shows("has ended") })
+			}
+			p.types("\x1d")
+			time.Sleep(50 * time.Millisecond)
+			h.answers()
+			err := result(t, done)
+			if said := b.errs.String(); err != nil || !strings.Contains(said, "made-up is removed. Workspace") || strings.Contains(said, "is stopped") || strings.Contains(said, "Restore this agent") {
+				t.Errorf("%v: %s", err, said)
+			}
+		})
+	}
+}
+
+// The harness keeps a part of a low window.
+func TestTheReasonLeavesRoomInALowWindow(t *testing.T) {
+	a, one := heading(t)
+	one.Kept = strings.Repeat("uncommitted changes in qits-ci-service, ", 30)
+	a.gather([]placed{one}, true)
+	for height := 5; height <= 30; height++ {
+		got := a.head.render(40, height)
+		if len(got) >= height || !strings.Contains(plainText(got), "qits agents adhoc list") {
+			t.Errorf("%d of %d lines: %s", len(got), height, plainText(got))
+		}
 	}
 }
 

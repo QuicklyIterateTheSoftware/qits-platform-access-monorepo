@@ -53,7 +53,8 @@ func resolvable(of placed, code string) bool {
 }
 
 // removalNote is what the heading says of the removal of the agent that is shown.
-func removalNote(one placed) string {
+// tried: typing did not call it off.
+func removalNote(one placed, tried bool) string {
 	switch {
 	case one.Kept != "":
 		return "it stays: " + one.Kept + " "
@@ -71,7 +72,11 @@ func removalNote(one placed) string {
 	case "MENU":
 		why = "has not heard of it: a menu is open · "
 	}
-	return why + "is removed once nothing is left to push · typing calls it off "
+	off := "typing calls it off"
+	if tried {
+		off = "F3 and Delete call it off"
+	}
+	return why + "is removed once nothing is left to push · " + off + " "
 }
 
 // keypad are the codes of the number pad in the kitty protocol that write: its
@@ -127,7 +132,7 @@ func (a *agent) wrote(raw []byte) {
 	}
 	c.wroteAt[c.at.ID] = time.Now()
 	for _, one := range c.all {
-		if one.ID == c.at.ID && one.Asked {
+		if one.ID == c.at.ID && one.Asked && c.tries(one) {
 			a.keeps(c.ctx, one, "you typed, so ")
 		}
 	}
@@ -138,10 +143,39 @@ func (a *agent) wrote(raw []byte) {
 func (a *agent) calledOffSince() {
 	c := a.crew
 	for _, one := range slices.Clone(c.all) {
-		if at, ok := c.wroteAt[one.ID]; ok && one.leaving() && !one.AskedAt.IsZero() && at.After(one.AskedAt) {
+		if at, ok := c.wroteAt[one.ID]; ok && one.leaving() && !one.AskedAt.IsZero() && at.After(one.AskedAt) && c.tries(one) {
 			a.keeps(c.ctx, one, "you typed since, so ")
 		}
 	}
+}
+
+// tried says whether typing has tried already to call off this removal of the agent.
+func (c *crew) tried(one placed) bool {
+	at, ok := c.keptOnce[one.ID]
+	return ok && (at.IsZero() || one.AskedAt.IsZero() || at.Equal(one.AskedAt)) // zero: it was asked for here, and no look has told when
+}
+
+// tries notes that typing calls the removal off, which it does once: the person
+// has seen a refusal, and every look and key would ask again.
+func (c *crew) tries(one placed) bool {
+	if c.tried(one) {
+		return false
+	}
+	if c.keptOnce == nil {
+		c.keptOnce = map[string]time.Time{}
+	}
+	c.keptOnce[one.ID] = one.AskedAt
+	return true
+}
+
+// isRemoved notes that the platform has removed the agent, before a look tells so.
+func (c *crew) isRemoved(agent string) {
+	if c.at.ID == agent {
+		c.removed = agent
+	}
+	c.gone[agent] = true // a look that is under way still has it
+	is := func(one placed) bool { return one.ID == agent }
+	c.all, c.agents = slices.DeleteFunc(slices.Clone(c.all), is), slices.DeleteFunc(slices.Clone(c.agents), is)
 }
 
 // keeps calls the removal of an agent off.
@@ -164,6 +198,7 @@ func (a *agent) keeps(ctx context.Context, of placed, why string) {
 func (c *crew) marks(agent string, asked bool) {
 	if asked {
 		delete(c.wroteAt, agent) // it was before
+		delete(c.keptOnce, agent)
 	}
 	for _, list := range [][]placed{c.all, c.agents} {
 		for i := range list {

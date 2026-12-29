@@ -65,6 +65,8 @@ type crew struct {
 	removed  string               // the agent that was shown and has resolved its work: the platform has removed it
 	wroteAt  map[string]time.Time // when the person last wrote to each agent, outside a dialog
 
+	keptOnce map[string]time.Time // the removal of each agent, by when it was asked for, that typing has tried to call off
+
 	harnesses      []harnessOption      // alphabetically-sorted harnesses from the backend
 	harnessesCh    chan []harnessOption // receives loaded harnesses
 	harnessesAsked bool
@@ -514,7 +516,7 @@ func (a *agent) gather(all []placed, now bool) {
 		if one.ID == c.at.ID {
 			a.head.number, a.head.unheard = i+1, one.unheard()
 			a.head.title = one.Title
-			a.head.removal = removalNote(one)
+			a.head.removal = removalNote(one, c.tried(one))
 			a.head.old, a.head.brief, a.head.stuck = "", "", false
 			a.layWaits(one)
 			a.laySystem(one)

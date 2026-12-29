@@ -77,7 +77,7 @@ type spot struct {
 	sub           bool // true for rows inside the `new agent` harness submenu
 }
 
-// mostReason is how many lines the removal of the agent may take.
+// mostReason is how many lines the removal of the agent may take in a high window.
 const mostReason = 4
 
 // noAgent is the name while no agent is shown.
@@ -290,8 +290,8 @@ func (h *head) render(width, height int) []string {
 	}
 	if stands != "" {
 		texts := wrapped(stands, width-2)
-		if len(texts) > mostReason {
-			texts = append(texts[:mostReason-1:mostReason-1], "… `qits agents adhoc list` has all of it")
+		if most := min(mostReason, rows(height)); len(texts) > most {
+			texts = append(texts[:most-1:most-1], "… all of it: `qits agents adhoc list`")
 		}
 		for _, text := range texts {
 			line := &strip{width: width}
