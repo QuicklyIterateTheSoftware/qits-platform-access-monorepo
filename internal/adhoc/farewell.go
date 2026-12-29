@@ -142,7 +142,7 @@ func (a *agent) reply(ctx context.Context, t token) {
 		} else if out.last, out.err = c.l.all.remove(ctx, q.of.ID, q.lost); out.err == nil && out.last {
 			c.reaches(e, clearing) // Docker may not answer the next question
 			c.clears(e, q.w.byHand(ctx))
-			out.err = q.w.clear(ctx)
+			out.err = q.w.clearSoon(ctx, q.w.clear, func(string) {}) // the heading says that it goes on
 		}
 		if !stop && out.err == nil && q.last && !out.last {
 			c.reaches(e, looking)
@@ -212,6 +212,9 @@ func (a *agent) parted(ctx context.Context, p parted) (over bool) {
 			c.forgets(p.of.ID, "") // those before are forgotten since it began
 		}
 		a.head.news = safetext.Line(p.err.Error()) + " "
+		if p.last { // the platform has removed it
+			a.head.news = p.of.called() + " is removed, but this machine still has something of it. " + a.head.news
+		}
 		c.look(ctx)
 		return false
 	case p.again:

@@ -13,8 +13,10 @@ import (
 	"time"
 
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/answer"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/failure"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/handwritten"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/platform"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/private"
 )
 
 // The person can remove a workspace's last agent in the app, too. This machine
@@ -27,11 +29,15 @@ const (
 	mostLeases = 100             // that qits-workspaces takes at once
 )
 
-// All workspaces together: what is left then, the next command or the
-// background process deletes.
+// All workspaces together, or the one that a command ends: what is left then,
+// the next command or the background process deletes.
 var (
 	clearLimit = 20 * time.Second
 	lateClear  = 2 * time.Second // then the person hears of the wait
+
+	errHad    = failure.Failedf("Another process has had the workspace all the time.")
+	errSilent = failure.Failedf("Docker does not answer.")
+	errNoTime = failure.Failedf("There was no time for all of it.")
 )
 
 // listsForTab is set where TAB runs a list, which nobody reads.
@@ -160,4 +166,90 @@ func clearAll(ctx context.Context, p *platform.Platform, s store, gone map[strin
 		slices.Sort(left)
 		failed(strings.Join(left, ", "), "There was no time for it.")
 	}
+}
+
+// waiting runs do, and calls late when that takes long.
+func waiting(do, late func()) {
+	over := make(chan struct{})
+	go func() { do(); close(over) }()
+	select {
+	case <-over:
+	case <-time.After(lateClear):
+		late()
+		<-over
+	}
+}
+
+// limited ends with clearLimit, but gives a directory that is being deleted then
+// lockLimit: a large one takes a while.
+func (w *workspace) limited(ctx context.Context) (context.Context, func()) {
+	ctx, end := context.WithTimeoutCause(ctx, lockLimit, errNoTime)
+	ctx, cut := context.WithCancelCause(ctx)
+	look := time.AfterFunc(clearLimit, func() {
+		if w.hadElsewhere() {
+			cut(errHad)
+			return
+		}
+		asking, end := context.WithTimeout(ctx, lateLock)
+		defer end()
+		if found, err := w.engine.inspect(asking, w.name+"-erase"); err != nil {
+			cut(errSilent)
+		} else if found == nil || !found.State.Running {
+			cut(errNoTime)
+		}
+	})
+	return ctx, func() { look.Stop(); cut(nil); end() }
+}
+
+// hadElsewhere says whether another process starts or ends the container. This
+// one may try the lock at the same moment, which hides the other: so it looks
+// more than once.
+func (w *workspace) hadElsewhere() bool {
+	for range 3 {
+		if pid, err := private.Holder(w.file(".start.lock")); pid != 0 || err != nil {
+			return true
+		}
+		time.Sleep(waitLock / 4)
+	}
+	return false
+}
+
+// clearSoon clears the workspace that its last agent leaves, and does not wait
+// long for another process or for Docker. late says what it waits for. The
+// error says who deletes the rest.
+func (w *workspace) clearSoon(ctx context.Context, clear func(context.Context) error, late func(what string)) (err error) {
+	limited, end := w.limited(ctx)
+	defer end()
+	said := make(chan error, 1)
+	go func() { said <- clear(limited) }()
+	waiting(func() {
+		select {
+		case err = <-said:
+			return
+		case <-limited.Done():
+		}
+		select {
+		case err = <-said:
+		case <-time.After(lateLock): // it tidies up, and Docker may not answer that either
+			err = context.Cause(limited)
+		}
+	}, func() {
+		if w.hadElsewhere() {
+			late("Waiting for another qits process that has workspace " + w.id + ".")
+		} else {
+			late("Waiting for Docker to delete the container and the files of workspace " + w.id + ".")
+		}
+	})
+	if err == nil || ctx.Err() != nil {
+		return err
+	}
+	if why := context.Cause(limited); why != nil {
+		err = why
+	}
+	if lease := w.about().Lease; lease != "" && removedOf(ctx, w.lease.p, w.lease.claimant, []string{lease})[lease] == w.id {
+		return failure.Failedf("The next `qits agents adhoc` command tries again. %v", err)
+	}
+	asking, stop := context.WithTimeout(ctx, askLimit)
+	defer stop()
+	return failure.Failedf("%v\nThe next `qits agents adhoc` command may not know of it. This deletes what is left: docker rm -f %s; %s", err, w.name, w.volumesByHand(asking))
 }

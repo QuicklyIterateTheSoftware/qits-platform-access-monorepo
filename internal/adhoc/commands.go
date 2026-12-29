@@ -134,8 +134,9 @@ var Commands = []handwritten.Command{
 			Summary: "Remove an ad-hoc agent and its worktree. The workspace goes with its last agent: the container, its files and Claude's sessions in it.",
 			Notes: []string{"It is refused while the agent has work that is not pushed, or while its workspace does not run and so cannot be asked.",
 				"The platform then unassigns the agent's work items, except those that are verified, done or dropped. A stopped agent keeps them.",
+				"When another qits process has the workspace, or Docker does not answer, qits waits about 20 seconds for it and then says what is left. The next `qits agents adhoc` command here deletes that.",
 				"`Remove` in the app does the same. When that was a workspace's last agent, this machine deletes its container and files within about a minute while the workspace runs, else when you next run a `qits agents adhoc` command here. When another installation of qits had the workspace too, its files stay."},
-			ExitCodes: []string{"The agent is removed.", "There is no such agent of yours, it has work that would be lost, or the platform or Docker failed.", "Used wrongly, or not signed in."},
+			ExitCodes: []string{"The agent is removed.", "There is no such agent of yours, it has work that would be lost, or the platform or Docker failed. Or it is removed, but this machine still has something of its workspace.", "Used wrongly, or not signed in."},
 			Args: []index.Arg{
 				{Key: "agent", Position: 1, Type: "string", Label: "agent", Required: true, Description: "The agent's name or id.", Completes: listCommand},
 				{Key: "force", Options: []string{"--force"}, Type: "boolean", Description: "Remove it even if work is lost."},
