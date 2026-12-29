@@ -20,6 +20,8 @@
   publicAddresses      -
   allowedPorts         1
   memoryLimitMb        128
+  usableMemoryMb       -
+  allotmentsApply      no
   report.agentVersion  2026.1224.93000
   report.port          27812
   report.wsl2Nat       no
@@ -111,4 +113,11 @@
       "availableBytes" : 138826170368
     }, {
       "mountPoint" : "/boot/efi",
+
+==== $ qits nodes allotments list --node laptop (exit 0)
+  # a node with allotments, asked by an admin
+  $ qits nodes allotments list --node laptop
+  NODE TARGET  SERVICE           PERCENT  ALLOTTED MB  USED MB  NEW PERMANENT MB  NEW JOB MB  WAITS  APPLIES
+  laptop       dev-qits-release  40       3276         0        3276              6144        no     yes
+  laptop       qits-workspaces   55       4505         2048     2457              6144        no     yes
 

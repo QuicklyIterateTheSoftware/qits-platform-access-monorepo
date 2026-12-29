@@ -4253,6 +4253,7 @@
        "allowedPorts",
        "memoryLimitMb",
        "usableMemoryMb",
+       "allotmentsApply",
        "report.agentVersion",
        "joinTokenExpiresAt",
        "id"
@@ -4496,6 +4497,7 @@
        "allowedPorts",
        "memoryLimitMb",
        "usableMemoryMb",
+       "allotmentsApply",
        "report.agentVersion",
        "joinTokenExpiresAt",
        "id"
@@ -5175,6 +5177,7 @@
        "allowedPorts",
        "memoryLimitMb",
        "usableMemoryMb",
+       "allotmentsApply",
        "report.agentVersion",
        "joinTokenExpiresAt",
        "id"
@@ -5419,6 +5422,7 @@
        "allowedPorts",
        "memoryLimitMb",
        "usableMemoryMb",
+       "allotmentsApply",
        "report.agentVersion",
        "joinTokenExpiresAt",
        "id"
@@ -5483,6 +5487,7 @@
        "allowedPorts",
        "memoryLimitMb",
        "usableMemoryMb",
+       "allotmentsApply",
        "report.agentVersion",
        "joinTokenExpiresAt",
        "id"
@@ -5534,6 +5539,7 @@
        "allowedPorts",
        "memoryLimitMb",
        "usableMemoryMb",
+       "allotmentsApply",
        "report.agentVersion",
        "joinTokenExpiresAt",
        "id"
@@ -5584,6 +5590,7 @@
        "allowedPorts",
        "memoryLimitMb",
        "usableMemoryMb",
+       "allotmentsApply",
        "report.agentVersion",
        "joinTokenExpiresAt",
        "id"
@@ -6486,6 +6493,7 @@
        "allowedPorts",
        "memoryLimitMb",
        "usableMemoryMb",
+       "allotmentsApply",
        "report.agentVersion",
        "report.port",
        "report.wsl2Nat",
@@ -6993,6 +7001,7 @@
        "allowedPorts",
        "memoryLimitMb",
        "usableMemoryMb",
+       "allotmentsApply",
        "report.agentVersion",
        "joinTokenExpiresAt",
        "id"
@@ -7062,6 +7071,7 @@
        "allowedPorts",
        "memoryLimitMb",
        "usableMemoryMb",
+       "allotmentsApply",
        "report.agentVersion",
        "joinTokenExpiresAt",
        "id"

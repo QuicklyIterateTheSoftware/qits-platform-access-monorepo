@@ -17,6 +17,7 @@
   ],
   "memoryLimitMb": 256,
   "usableMemoryMb": null,
+  "allotmentsApply": false,
   "proxy": false,
   "report": {
     "reportedAt": "2026-01-01T00:00:00Z",

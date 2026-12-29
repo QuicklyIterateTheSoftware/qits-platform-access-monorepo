@@ -21,7 +21,7 @@ $ qits nodes usable-memory clear --node laptop
 state a node with allotments, asked by an admin
 $ qits nodes allotments set --node laptop --service dev-qits-release --percent 45
 $ qits nodes allotments clear --node laptop --service dev-qits-release
-$ qits nodes allotments switch --node laptop --state on
+$ qits nodes allotments switch --node laptop --state off
 state nodes, asked by an admin
 $ qits nodes direct set --node laptop --to platform --address 192.168.1.5 --port 27813
 $ qits nodes direct delete --node laptop --to platform

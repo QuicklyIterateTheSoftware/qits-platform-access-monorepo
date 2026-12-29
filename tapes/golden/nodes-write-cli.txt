@@ -59,6 +59,8 @@
   publicAddresses      -
   allowedPorts         2
   memoryLimitMb        128
+  usableMemoryMb       -
+  allotmentsApply      no
   report.agentVersion  2026.1224.93000
   joinTokenExpiresAt   -
   id                   00000000-0000-4000-8000-000000000001
@@ -101,6 +103,8 @@
   publicAddresses      -
   allowedPorts         1
   memoryLimitMb        128
+  usableMemoryMb       -
+  allotmentsApply      no
   report.agentVersion  2026.1224.93000
   joinTokenExpiresAt   -
   id                   00000000-0000-4000-8000-000000000001
@@ -116,6 +120,8 @@
   publicAddresses      1
   allowedPorts         1
   memoryLimitMb        128
+  usableMemoryMb       -
+  allotmentsApply      no
   report.agentVersion  2026.1224.93000
   joinTokenExpiresAt   -
   id                   00000000-0000-4000-8000-000000000001
@@ -131,6 +137,8 @@
   publicAddresses      -
   allowedPorts         1
   memoryLimitMb        256
+  usableMemoryMb       -
+  allotmentsApply      no
   report.agentVersion  2026.1224.93000
   joinTokenExpiresAt   -
   id                   00000000-0000-4000-8000-000000000001
@@ -146,6 +154,8 @@
   publicAddresses      -
   allowedPorts         1
   memoryLimitMb        128
+  usableMemoryMb       6144
+  allotmentsApply      no
   report.agentVersion  2026.1224.93000
   joinTokenExpiresAt   -
   id                   00000000-0000-4000-8000-000000000001
@@ -161,11 +171,48 @@
   publicAddresses      -
   allowedPorts         1
   memoryLimitMb        128
+  usableMemoryMb       -
+  allotmentsApply      no
   report.agentVersion  2026.1224.93000
   joinTokenExpiresAt   -
   id                   00000000-0000-4000-8000-000000000001
 
+==== $ qits nodes allotments set --node laptop --service dev-qits-release --percent 45 (exit 0)
+  # a node with allotments, asked by an admin
+  $ qits nodes allotments set --node laptop --service dev-qits-release --percent 45
+  node.target     laptop
+  service         dev-qits-release
+  percent         45
+  allottedMb      3686
+  usedMb          0
+  newPermanentMb  3686
+  newJobMb        6144
+  waits           no
+  applies         yes
+
+==== $ qits nodes allotments clear --node laptop --service dev-qits-release (exit 0)
+  $ qits nodes allotments clear --node laptop --service dev-qits-release
+  Done.
+
+==== $ qits nodes allotments switch --node laptop --state off (exit 0)
+  $ qits nodes allotments switch --node laptop --state off
+  target               laptop
+  name                 laptop
+  nameProblem          -
+  address              100.97.0.2
+  joinedAt             2026-01-01 00:00:00 UTC
+  lastContactAt        2026-01-01 00:00:00 UTC
+  publicAddresses      -
+  allowedPorts         1
+  memoryLimitMb        128
+  usableMemoryMb       -
+  allotmentsApply      no
+  report.agentVersion  2026.1224.93000
+  joinTokenExpiresAt   -
+  id                   00000000-0000-4000-8000-000000000002
+
 ==== $ qits nodes direct set --node laptop --to platform --address 192.168.1.5 --port 27813 (exit 0)
+  # nodes, asked by an admin
   $ qits nodes direct set --node laptop --to platform --address 192.168.1.5 --port 27813
   caller.target  laptop
   callee.target  platform
@@ -192,6 +239,8 @@
   publicAddresses      -
   allowedPorts         1
   memoryLimitMb        128
+  usableMemoryMb       -
+  allotmentsApply      no
   report.agentVersion  2026.1224.93000
   joinTokenExpiresAt   -
   id                   00000000-0000-4000-8000-000000000001
@@ -207,6 +256,8 @@
   publicAddresses      -
   allowedPorts         -
   memoryLimitMb        128
+  usableMemoryMb       -
+  allotmentsApply      no
   report.agentVersion  -
   joinTokenExpiresAt   -
   id                   00000000-0000-4000-8000-000000000001
