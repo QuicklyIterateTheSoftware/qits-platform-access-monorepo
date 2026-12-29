@@ -118,3 +118,27 @@
   problem            -
   image              registry.example.org/example:1
 
+==== $ qits nodes services roll-back 00000000-0000-4000-8000-000000000001 --deployment rollback-1 (exit 0)
+  # a service that was updated, asked by an admin
+  $ qits nodes services roll-back 00000000-0000-4000-8000-000000000001 --deployment rollback-1
+  id                 00000000-0000-4000-8000-000000000001
+  name               dev-example
+  consumer           qits-deployments
+  state              waiting
+  running            -
+  replicas           1
+  generation         3
+  result.operation   deploy
+  result.deployment  rollback-1
+  result.outcome     pending
+  result.reason      -
+  result.problem     -
+  problem            -
+  image              registry.example.org/example:1
+
+==== $ qits nodes services roll-back 00000000-0000-4000-8000-000000000001 --deployment rollback-1 (exit 1)
+  # a healthy service, asked by an admin
+  $ qits nodes services roll-back 00000000-0000-4000-8000-000000000001 --deployment rollback-1
+  POST https://nodes.example.test/nodes/api/services/00000000-0000-4000-8000-000000000001/rollback answered HTTP
+   409: no definition of this service was healthy before the present one, or it was put back already
+

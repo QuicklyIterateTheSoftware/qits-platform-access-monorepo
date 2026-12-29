@@ -1,0 +1,75 @@
+==== $ qits nodes mirrors list (exit 0)
+  # a node whose mirror its agent has, asked by an admin
+  $ qits nodes mirrors list
+  NODE TARGET  MANAGER  SERVES  REPORTED M…  REPORTED S…  REPORTED IMAGE  SWITCHED AT  REPORTED R…  REPORTED PR…
+  laptop       agent    yes     agent        serves       registry.qits…  2026-01-01   -            -
+  platform     runner   no      -            -            -               -            -            -
+  spare        runner   no      -            -            -               -            -            -
+
+==== $ qits nodes mirrors show --node laptop (exit 0)
+  $ qits nodes mirrors show --node laptop
+  node.target                  laptop
+  manager                      agent
+  serves                       yes
+  reported.manager             agent
+  reported.state               serves
+  reported.image               registry.qits.example.org/qits/qits-mirror-node-go:2026.1228.125425
+  switchedAt                   2026-01-01 00:00:00 UTC
+  reported.replacement.waits   -
+  reported.problem             -
+  reported.addresses.git       http://172.20.0.1:47380/git/
+  reported.addresses.packages  http://172.20.0.1:47380/artifacts/registry/
+  reported.addresses.images    http://172.21.0.1:47381
+
+==== $ qits nodes mirrors reset --node laptop --part git --yes (exit 0)
+  $ qits nodes mirrors reset --node laptop --part git --yes
+  node.target                  laptop
+  manager                      agent
+  serves                       yes
+  reported.manager             agent
+  reported.state               serves
+  reported.image               registry.qits.example.org/qits/qits-mirror-node-go:2026.1228.125425
+  switchedAt                   2026-01-01 00:00:00 UTC
+  reported.replacement.waits   -
+  reported.problem             -
+  reported.addresses.git       http://172.20.0.1:47380/git/
+  reported.addresses.packages  http://172.20.0.1:47380/artifacts/registry/
+  reported.addresses.images    http://172.21.0.1:47381
+
+==== $ qits nodes mirrors switch --node laptop --manager runner (exit 0)
+  $ qits nodes mirrors switch --node laptop --manager runner
+  node.target                  laptop
+  manager                      runner
+  serves                       yes
+  reported.manager             agent
+  reported.state               serves
+  reported.image               registry.qits.example.org/qits/qits-mirror-node-go:2026.1228.125425
+  switchedAt                   2026-01-01 00:00:00 UTC
+  reported.replacement.waits   -
+  reported.problem             -
+  reported.addresses.git       http://172.20.0.1:47380/git/
+  reported.addresses.packages  http://172.20.0.1:47380/artifacts/registry/
+  reported.addresses.images    http://172.21.0.1:47381
+
+==== $ qits nodes mirrors switch --node laptop --manager agent (exit 0)
+  # a node whose mirror the runner of qits-system has, asked by an admin
+  $ qits nodes mirrors switch --node laptop --manager agent
+  node.target                  laptop
+  manager                      agent
+  serves                       yes
+  reported.manager             runner
+  reported.state               serves
+  reported.image               registry.qits.example.org/qits/qits-mirror-node-go:2026.1228.125425
+  switchedAt                   2026-01-01 00:00:00 UTC
+  reported.replacement.waits   -
+  reported.problem             -
+  reported.addresses.git       http://172.20.0.1:47380/git/
+  reported.addresses.packages  http://172.20.0.1:47380/artifacts/registry/
+  reported.addresses.images    http://172.21.0.1:47381
+
+==== $ qits nodes mirrors switch --node laptop --manager agent (exit 1)
+  # nodes, asked by an admin
+  $ qits nodes mirrors switch --node laptop --manager agent
+  PUT https://nodes.example.test/nodes/api/nodes/laptop/mirror answered HTTP 409: the agent of this node says no
+  thing of its mirror: it is from before nodes-18, or the node has no Docker
+

@@ -2,7 +2,7 @@
 state a node whose mirror its agent has, asked by an admin
 $ qits nodes mirrors list
 $ qits nodes mirrors show --node laptop
-$ qits nodes mirrors reset --node laptop --part git
+$ qits nodes mirrors reset --node laptop --part git --yes
 $ qits nodes mirrors switch --node laptop --manager runner
 state a node whose mirror the runner of qits-system has, asked by an admin
 $ qits nodes mirrors switch --node laptop --manager agent
