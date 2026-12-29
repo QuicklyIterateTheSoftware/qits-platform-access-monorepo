@@ -10,26 +10,23 @@ import (
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/testkit"
 )
 
-// A gone agent leaves the items of every project, and keeps all of them when
-// they cannot be listed.
-func TestUnassignEverywhere(t *testing.T) {
+// The question names the open items of every project, and says when they
+// cannot be listed.
+func TestUnverifiedEverywhere(t *testing.T) {
 	const list = "GET /projects/api/work"
 	held := `{"entities":[{"qualifiedId":"qits-1","assigneeId":"a1","status":"IMPLEMENTING"},{"qualifiedId":"nodes-32","assigneeId":"a1","status":"REFINED"}]}`
 	for answer, c := range map[string]struct {
-		says    string
-		patched int
+		says string
+		open []string
 	}{
-		held: {"", 2}, "404 {}": {"answered HTTP 404", 0}, "405 {}": {"answered HTTP 405", 0}, "{}": {"without a list of items", 0},
+		held:     {"", []string{"qits-1 (IMPLEMENTING)", "nodes-32 (REFINED)"}},
+		"404 {}": {"answered HTTP 404", nil}, "405 {}": {"answered HTTP 405", nil}, "{}": {"without a list of items", nil},
 	} {
-		s := testkit.NewServices(t, list, answer, "PATCH /projects/api/work/qits-1", `{}`, "PATCH /projects/api/work/nodes-32", `{}`)
+		s := testkit.NewServices(t, list, answer)
 		from := source{p: &platform.Platform{Env: s.Env()}, slug: "qits"}
-		err := from.unassign(context.Background(), placed{ID: "a1", Name: "red-fox"})
-		if (c.says == "") != (err == nil) || err != nil && !strings.Contains(err.Error(), c.says) {
-			t.Errorf("%s: %v", answer, err)
-		}
-		asked := s.Asked()
-		if patched := len(slices.DeleteFunc(slices.Clone(asked), func(r string) bool { return !strings.HasPrefix(r, "PATCH ") })); patched != c.patched {
-			t.Errorf("%s: %v", answer, asked)
+		open, err := from.unverified(context.Background(), "a1")
+		if (c.says == "") != (err == nil) || err != nil && !strings.Contains(err.Error(), c.says) || !slices.Equal(open, c.open) {
+			t.Errorf("%s: %v %v", answer, open, err)
 		}
 	}
 }

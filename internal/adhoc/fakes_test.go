@@ -464,7 +464,7 @@ func (c *cloud) view(at *placed) map[string]any {
 	if at.Running {
 		state, status = "RUNNING", "QUEUED"
 	}
-	return map[string]any{"agentId": at.ID, "name": at.Name, "projectSlug": at.Project, "harness": text(at.Harness), "sessionId": text(at.Session), "admin": at.Admin, "runState": state, "createdAt": at.Created.Format(time.RFC3339Nano), "lastActivityAt": nil,
+	return map[string]any{"agentId": at.ID, "name": at.Name, "displayName": text(at.Shown), "sessionName": text(at.Title), "projectSlug": at.Project, "harness": text(at.Harness), "sessionId": text(at.Session), "admin": at.Admin, "runState": state, "createdAt": at.Created.Format(time.RFC3339Nano), "lastActivityAt": nil,
 		"commandId": text(c.commands[at.ID]), "activity": text(at.Activity), "phase": "PROVISIONING", "startRefusal": text(c.problem), "workItems": []any{},
 		"workspace": map[string]any{"id": 7, "workspaceId": at.Workspace, "leaseId": text(at.Lease), "runtimeStatus": status, "runtimeError": nil, "host": text(at.Host), "daemonConnected": c.daemon != "",
 			"daemonVersion": text(c.daemon), "imageVersion": c.image, "daemonOutdated": c.daemon != "" && c.daemon != c.image}}
@@ -760,14 +760,6 @@ func (c *cloud) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 		answer(200, map[string]any{"entities": append([]any{item("qits-1", "IMPLEMENTING")}, c.more(item)...)})
 	case r.Method == http.MethodPatch && strings.HasPrefix(r.URL.Path, "/projects/api/work/"):
-		if parts[3] == "qits-6" { // somebody took it a moment ago
-			answer(409, map[string]string{"message": "is assigned to other now"})
-			return
-		}
-		if parts[3] == "qits-8" {
-			answer(503, map[string]string{"message": "later"})
-			return
-		}
 		c.patched = append(c.patched, parts[3]+" "+string(raw))
 		answer(200, map[string]any{})
 	case strings.HasPrefix(r.URL.Path, "/projects/api/projects"):

@@ -114,7 +114,7 @@ func (l *local) new(ctx context.Context, name string) error {
 	if mine { // the tile and the notices follow the assignee
 		if _, err := answer.Call(ctx, l.call.Platform, platform.Request{App: "projects", Method: http.MethodPatch, Path: answer.Path("/projects/api/work/{}", item),
 			Header: http.Header{"Content-Type": {"application/merge-patch+json"}}}, map[string]any{"assigneeType": "AGENT", "assigneeId": at.ID, "expectedAssigneeId": nil}); err != nil {
-			l.call.Warn("%s is not assigned to %s: %v", item, at.Name, err)
+			l.call.Warn("%s is not assigned to %s: %v", item, at.called(), err)
 		}
 	}
 	return l.open(ctx, at, from, true)
@@ -206,7 +206,7 @@ func (l *local) restore(ctx context.Context, at placed) error {
 		if at.Host != "" {
 			where = at.Host
 		}
-		return failure.Failedf("The files of %s are in workspace %s on %s. Restore it there.", at.Name, at.Workspace, where)
+		return failure.Failedf("The files of %s are in workspace %s on %s. Restore it there.", at.called(), at.Workspace, where)
 	}
 	w.syncIfRunning(ctx)
 	if at, err = l.patient(ctx, func() (placed, error) { return l.all.start(ctx, at.ID) }); err != nil {
@@ -273,7 +273,7 @@ func (l *local) open(ctx context.Context, at placed, from source, made bool) err
 	go func() { holder.holdOn(held); close(gone) }()
 	defer func() { release(); <-gone }()
 
-	call.Warn("Waiting for %s in workspace %s …", at.Name, w.id)
+	call.Warn("Waiting for %s in workspace %s …", at.called(), w.id)
 	shows := progressOn(call.Err)
 	watched, seen := context.WithCancel(ctx)
 	still := make(chan struct{})
@@ -341,7 +341,7 @@ func keepsHold(ctx context.Context, w *workspace, spawn func(...string)) (wait f
 func (l *local) forget(ctx context.Context, at placed, force bool) {
 	last, err := l.all.remove(ctx, at.ID, force)
 	if err != nil {
-		l.call.Warn("%s never ran and is still there: %v", at.Name, err)
+		l.call.Warn("%s never ran and is still there: %v", at.called(), err)
 		return
 	}
 	if w, err := l.workspace(at); err == nil && last {
@@ -362,7 +362,7 @@ func stopAgent(ctx context.Context, call *handwritten.Call) error {
 		return err
 	}
 	if !at.Running {
-		call.Warn("%s does not run.", at.Name)
+		call.Warn("%s does not run.", at.called())
 		return nil
 	}
 	return l.stopped(ctx, w, at)
@@ -376,7 +376,7 @@ func removeAgent(ctx context.Context, call *handwritten.Call) error {
 	}
 	last, err := l.all.remove(ctx, at.ID, call.On("force"))
 	if codeOf(err) == codeLeftoverWork {
-		return failure.Failedf("%s has work that is nowhere else, or its workspace cannot be asked: %v\nRestore it and push the work, or add --force to lose it.", at.Name, err)
+		return failure.Failedf("%s has work that is nowhere else, or its workspace cannot be asked: %v\nRestore it and push the work, or add --force to lose it.", at.full(), err)
 	}
 	if err != nil {
 		return err
@@ -386,13 +386,13 @@ func removeAgent(ctx context.Context, call *handwritten.Call) error {
 		return err
 	}
 	if !last {
-		call.Warn("%s is removed. Workspace %s stays for its other agents.", at.Name, at.Workspace)
+		call.Warn("%s is removed. Workspace %s stays for its other agents.", at.full(), at.Workspace)
 		return nil
 	}
 	if err := w.clear(ctx); err != nil {
-		return failure.Failedf("%s is removed, but this machine still has something of it. %v", at.Name, err)
+		return failure.Failedf("%s is removed, but this machine still has something of it. %v", at.full(), err)
 	}
-	call.Warn("%s was the last agent of workspace %s: both are removed, with the container and its files on this machine.", at.Name, at.Workspace)
+	call.Warn("%s was the last agent of workspace %s: both are removed, with the container and its files on this machine.", at.full(), at.Workspace)
 	return nil
 }
 
@@ -430,7 +430,7 @@ func (l *local) empties(ctx context.Context, w *workspace, at placed, step func(
 	defer end()
 	var all []placed
 	var err error
-	unknown := at.Name + " is stopped. Whether another agent runs in workspace " + w.id + " is not known, so its container goes on"
+	unknown := at.called() + " is stopped. Whether another agent runs in workspace " + w.id + " is not known, so its container goes on"
 	if !step("the list of the agents that run", func() { all, err = l.all.list(asking) }) {
 		return failure.Failedf("%s.", unknown)
 	}
@@ -440,10 +440,10 @@ func (l *local) empties(ctx context.Context, w *workspace, at placed, step func(
 	all = slices.DeleteFunc(all, func(one placed) bool { return one.Workspace != at.Workspace || !one.Running })
 	switch {
 	case slices.ContainsFunc(all, func(one placed) bool { return one.ID == at.ID }): // somebody has started it again since
-		l.call.Warn("%s runs again, so workspace %s goes on.", at.Name, w.id)
+		l.call.Warn("%s runs again, so workspace %s goes on.", at.called(), w.id)
 		return nil
 	case len(all) > 0:
-		l.call.Warn("%s is stopped. Workspace %s goes on with its other agents.", at.Name, w.id)
+		l.call.Warn("%s is stopped. Workspace %s goes on with its other agents.", at.called(), w.id)
 		return nil
 	}
 	var left *inspected
@@ -455,12 +455,12 @@ func (l *local) empties(ctx context.Context, w *workspace, at placed, step func(
 			left, unseen = w.engine.inspect(ctx, w.name)
 		}
 	}) || unseen != nil || left != nil && left.State.Running { // finish does not say what Docker refused
-		return failure.Failedf("%s is stopped. It is not known whether the container of workspace %s is stopped too.", at.Name, w.id)
+		return failure.Failedf("%s is stopped. It is not known whether the container of workspace %s is stopped too.", at.called(), w.id)
 	}
 	if err != nil {
-		return failure.Failedf("%s is stopped, but maybe not the container of workspace %s: %v", at.Name, w.id, err)
+		return failure.Failedf("%s is stopped, but maybe not the container of workspace %s: %v", at.called(), w.id, err)
 	}
-	l.call.Warn("%s was the last agent of workspace %s, so its container is stopped. Its files stay on this machine.", at.Name, w.id)
+	l.call.Warn("%s was the last agent of workspace %s, so its container is stopped. Its files stay on this machine.", at.called(), w.id)
 	return nil
 }
 

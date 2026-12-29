@@ -75,7 +75,7 @@ func (a *agent) guards(t token) bool {
 		return false
 	}
 	a.guard.held = true
-	a.head.news = "This ends " + a.crew.at.Name + " on the platform. " + key + " again to do so "
+	a.head.news = "This ends " + a.crew.at.called() + " on the platform. " + key + " again to do so "
 	return true
 }
 

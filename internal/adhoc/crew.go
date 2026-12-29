@@ -392,7 +392,7 @@ func (a *agent) turn(next opened) {
 		c.keeps(c.w)
 	}
 	before := a.head
-	a.head = head{name: at.Name, admin: at.Admin, landing: a.source.landing, login: a.head.login, number: max(1, a.head.number), news: cmp.Or(next.news, c.farewell), lists: one.lists, loaded: one.loaded}
+	a.head = head{name: at.Name, title: at.Title, admin: at.Admin, landing: a.source.landing, login: a.head.login, number: max(1, a.head.number), news: cmp.Or(next.news, c.farewell), lists: one.lists, loaded: one.loaded}
 	c.farewell = ""
 	a.owner, a.guard = false, guard{}
 	a.pasting, a.waited, a.began = false, nil, false
@@ -428,7 +428,7 @@ func (a *agent) ended(ctx context.Context) {
 	if c.w != nil {
 		c.tellEnd(ctx, c.at)
 	}
-	a.head.news = c.at.Name + " has ended "
+	a.head.news = c.at.called() + " has ended "
 	if c.term.failure != nil {
 		a.head.news = safetext.Line(c.term.failure.Error()) + " "
 	}
@@ -482,6 +482,7 @@ func (a *agent) gather(all []placed, now bool) {
 		}
 		if one.ID == c.at.ID {
 			a.head.number, a.head.unheard = i+1, one.unheard()
+			a.head.title = one.Title
 			a.head.old, a.head.brief, a.head.stuck = "", "", false
 			a.layWaits(one)
 			a.laySystem(one)
@@ -500,6 +501,7 @@ func (a *agent) gather(all []placed, now bool) {
 				e.status, e.ended = "new answer", true
 			}
 		}
+		e.text = joined(one.beside(), e.text)
 		a.head.crew = append(a.head.crew, e)
 	}
 	if n := len(all); n > 0 && n < mostAgents && c.w != nil {
@@ -511,6 +513,11 @@ func (a *agent) gather(all []placed, now bool) {
 			entry{id: numbered(n) + " new agent" + more, text: "starts one with a checkout of its own"},
 			entry{id: numbered(n+1) + " new agent (admin)" + more, text: "starts one that may also do admin work, such as creating a project"})
 	}
+}
+
+// joined is what there is of the texts.
+func joined(texts ...string) string {
+	return strings.Join(slices.DeleteFunc(texts, func(text string) bool { return text == "" }), " · ")
 }
 
 // outdated says that the daemon of the agent's workspace is older than the
@@ -629,7 +636,7 @@ func (a *agent) arrange() {
 			case one.Activity == "BUSY" && !e.alarm:
 				e.status = "working"
 			}
-			text := one.label()
+			text := strings.TrimSpace(one.label() + " " + one.beside())
 			if one.Platform && len(one.Work) > 0 {
 				text += " " + one.Work[0]
 			}

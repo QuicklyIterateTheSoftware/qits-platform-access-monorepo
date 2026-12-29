@@ -11,7 +11,7 @@ import (
 func TestAgentsAdhocList(t *testing.T) {
 	b := newBench(t, nobody)
 	now := time.Now()
-	b.cloud.agents["id-1"] = &placed{ID: "id-1", Name: "adhoc-one", Project: "qits", Workspace: "ws-7", Host: "laptop", Running: true, Created: now.Add(-time.Hour)}
+	b.cloud.agents["id-1"] = &placed{ID: "id-1", Name: "adhoc-one", Title: "1/3 Ad hoc 1", Project: "qits", Workspace: "ws-7", Host: "laptop", Running: true, Created: now.Add(-time.Hour)}
 	b.cloud.agents["id-2"] = &placed{ID: "id-2", Name: "adhoc-two", Project: "qits", Workspace: "ws-7", Host: "laptop", Created: now.Add(-3 * time.Hour)}
 	list := func(json bool) (names []string, text string) {
 		t.Helper()
@@ -32,7 +32,7 @@ func TestAgentsAdhocList(t *testing.T) {
 	if strings.Join(names, " ") != "adhoc-one adhoc-two" {
 		t.Error(text)
 	}
-	for _, want := range []string{"runs", "stopped", "ws-7", "laptop"} {
+	for _, want := range []string{"runs", "stopped", "ws-7", "laptop", "1/3 Ad hoc 1"} {
 		if !strings.Contains(text, want) {
 			t.Errorf("no %q in\n%s", want, text)
 		}
@@ -40,17 +40,17 @@ func TestAgentsAdhocList(t *testing.T) {
 	_, text = list(true)
 	var said struct {
 		Agents []struct {
-			Name, ID, WorkspaceID, Host string
-			Running                     *bool
+			Name, Title, ID, WorkspaceID, Host string
+			Running                            *bool
 		}
 	}
 	if err := json.Unmarshal([]byte(text), &said); err != nil || len(said.Agents) != 2 {
 		t.Fatal(err, text)
 	}
-	if one := said.Agents[0]; one.ID != "id-1" || one.WorkspaceID != "ws-7" || one.Running == nil || !*one.Running {
+	if one := said.Agents[0]; one.ID != "id-1" || one.Title != "1/3 Ad hoc 1" || one.WorkspaceID != "ws-7" || one.Running == nil || !*one.Running {
 		t.Error(text)
 	}
-	if two := said.Agents[1]; two.ID != "id-2" || two.Running == nil || *two.Running || two.Host != "laptop" {
+	if two := said.Agents[1]; two.ID != "id-2" || two.Title != "adhoc-two" || two.Running == nil || *two.Running || two.Host != "laptop" {
 		t.Error(text)
 	}
 

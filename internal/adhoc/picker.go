@@ -25,7 +25,7 @@ type picker struct {
 
 func (p *picker) shown() (out []session) {
 	for _, one := range p.all {
-		text := strings.ToLower(one.at.Name + " " + one.title + " " + one.where + " " + one.at.ID)
+		text := strings.ToLower(one.at.title() + " " + one.at.Name + " " + one.title + " " + one.where + " " + one.at.ID)
 		if !strings.Contains(text, strings.ToLower(p.filter)) {
 			continue
 		}
@@ -60,17 +60,21 @@ func (p *picker) render(width, height int) []string {
 	if len(list) == 0 {
 		out = append(out, faint+"  Nothing matches."+reset)
 	}
-	names := 0
+	titles, names := 0, 0
 	for _, one := range p.all {
-		names = max(names, len(one.at.Name))
+		titles, names = max(titles, cells(one.at.short())), max(names, len(one.at.beside()))
 	}
+	padded := func(text string, n int) string { return text + strings.Repeat(" ", max(0, n-cells(text))+2) }
 	for i := p.top; i < min(len(list), p.top+room); i++ {
 		one, line := list[i], &strip{width: width}
 		base, mark := reset, "  "
 		if i == p.selected {
 			base, mark = reset+"\x1b[48;5;238m", "▸ "
 		}
-		line.put(base+blue, fmt.Sprintf("%s%-*s  ", mark, names, one.at.Name))
+		line.put(base+blue, mark+padded(one.at.short(), titles))
+		if names > 0 {
+			line.put(base, padded(one.at.beside(), names))
+		}
 		line.put(base+faint, fmt.Sprintf("%8s  ", ago(one.at.Used)))
 		line.put(base, one.title+"  ")
 		line.put(base+faint, one.where)

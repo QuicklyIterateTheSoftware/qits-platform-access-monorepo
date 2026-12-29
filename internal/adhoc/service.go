@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"regexp"
 	"slices"
 	"strings"
 	"time"
@@ -22,6 +23,8 @@ import (
 type placed struct {
 	ID        string
 	Name      string    // also the assignee of its work items
+	Title     string    // what the platform calls it for people, as in the landing app; "" is its name
+	Shown     string    // what people see it called, `Ad hoc 1`; "" is its name
 	Project   string    // slug
 	Harness   string    // coding-agent harness (e.g. CLAUDE, AGY, KIMI)
 	Session   string    // of its harness, "" before the first one
@@ -69,12 +72,52 @@ type harnessOption struct {
 	Label string // display name from the backend, such as Antigravity
 }
 
-// label is the name in a list.
+// title is what people see the agent called.
+func (one placed) title() string { return cmp.Or(one.Title, one.Name) }
+
+// called is the agent in a sentence. A command to type has its name.
+func (one placed) called() string { return cmp.Or(one.Shown, one.Name) }
+
+// full is called with the name: where a person removes an agent, nothing may be mistaken.
+func (one placed) full() string {
+	if one.called() == one.Name {
+		return one.Name
+	}
+	return one.called() + " (" + one.Name + ")"
+}
+
+// beside is the name that commands take, where the title is another; else "".
+func (one placed) beside() string { return besideTitle(one.title(), one.Name) }
+
+// counter is how much of its work an agent has done, in front of its title: `1/3 `.
+var counter = regexp.MustCompile(`^\d+/\d+ `)
+
+// besideTitle is name, unless the title behind its counter is just that: `1/3 fox` needs no second fox. The title
+// of a work item with that word in it does not name the agent. The landing app has the same rule (nameBesideTitle).
+func besideTitle(title, name string) string {
+	if title[len(counter.FindString(title)):] == name {
+		return ""
+	}
+	return name
+}
+
+// titleCells is how much of a title a list shows: it may hold that of a work item.
+const titleCells = 32
+
+// short is the title as a list has room for it, whole where only it has the name.
+func (one placed) short() string {
+	if one.beside() == "" {
+		return one.title()
+	}
+	return clipped(one.title(), titleCells)
+}
+
+// label is the title in a list.
 func (one placed) label() string {
 	if one.Admin {
-		return one.Name + " (admin)"
+		return one.short() + " (admin)"
 	}
-	return one.Name
+	return one.short()
 }
 
 // workspaces are the calls. An agent is its id or its name.
@@ -126,7 +169,7 @@ func placedOf(v *answer.Value, err error) (placed, error) {
 		return placed{}, err
 	}
 	line := func(name string) string { return safetext.Line(v.Text(name)) }
-	at := placed{ID: line("agentId"), Name: line("name"), Project: line("projectSlug"), Harness: strings.ToUpper(line("harness")), Session: line("sessionId"), Workspace: line("workspace.workspaceId"),
+	at := placed{ID: line("agentId"), Name: line("name"), Title: cmp.Or(line("sessionName"), line("displayName")), Shown: line("displayName"), Project: line("projectSlug"), Harness: strings.ToUpper(line("harness")), Session: line("sessionId"), Workspace: line("workspace.workspaceId"),
 		Lease: line("workspace.leaseId"), Host: line("workspace.host"), Running: v.Text("runState") == "RUNNING", Command: line("commandId"), Phase: line("phase"), Activity: line("activity"),
 		Problem: cmp.Or(line("startRefusal"), line("workspace.runtimeError"))}
 	for _, name := range []string{"createdAt", "lastActivityAt"} {

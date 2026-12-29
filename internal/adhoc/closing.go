@@ -35,36 +35,36 @@ const (
 	stopping
 	deleting
 	clearing // the platform has deleted the agent, this machine has not
-	freeing  // its work items, the last step of a deletion
+	looking  // for files of a workspace that was removed elsewhere
 )
 
 // waits is what qits waits for.
 func (e errand) waits() string {
 	switch e.step {
 	case stopping:
-		return "the stop of " + e.of.Name
+		return "the stop of " + e.of.called()
 	case deleting:
-		return "the removal of " + e.of.Name
+		return "the removal of " + e.of.called()
 	case clearing:
 		return "the removal of workspace " + e.of.Workspace + " from this machine"
-	case freeing:
-		return "the unassigning of the work items of " + e.of.Name
+	case looking:
+		return "a look for files of workspace " + e.of.Workspace + " on this machine"
 	}
 	return "the new background process of workspace " + e.of.Workspace
 }
 
 // bad says what failed, or is not known when the wait ended before the errand.
 func (e errand) bad() string {
-	name := e.of.Name
+	name := e.of.called()
 	switch {
 	case e.err != nil && !e.past:
-		return "The stop of " + name + " failed: " + e.err.Error() + "\n" + stopIt(name)
+		return "The stop of " + name + " failed: " + e.err.Error() + "\n" + stopIt(e.of.Name)
 	case e.over, e.past:
 		return ""
 	}
 	switch e.step {
 	case stopping:
-		return "It is not known whether " + name + " is stopped. " + stopIt(name)
+		return "It is not known whether " + name + " is stopped. " + stopIt(e.of.Name)
 	case deleting:
 		return "It is not known whether " + name + " is removed. `qits agents adhoc list` shows it if not."
 	case clearing:
@@ -74,7 +74,7 @@ func (e errand) bad() string {
 		}
 		return name + " is removed. It is not known whether this machine still has something of its workspace: the container " + box + ", the volumes " + box + "-files and " + box + "-home" + directory
 	}
-	return name + " is removed, but work items may still be assigned to it."
+	return name + " is removed. It is not known whether this machine still has files of workspace " + e.of.Workspace + "."
 }
 
 func stopIt(name string) string {
@@ -262,10 +262,10 @@ func (p *closer) settle() {
 
 // parted is the answer to a stop or a deletion that no list shows any more.
 func (p *closer) parted(one parted) {
-	c, name := p.a.crew, one.of.Name
+	c, name := p.a.crew, one.of.called()
 	switch {
 	case one.ask != nil && one.ask.lost:
-		p.bad = append(p.bad, one.ask.text+"\nRemove it anyway, and lose that work, with: qits agents adhoc remove "+name+" --force")
+		p.bad = append(p.bad, one.ask.text+"\nRemove it anyway, and lose that work, with: qits agents adhoc remove "+one.of.Name+" --force")
 	case one.ask != nil: // the person did not answer
 	case one.stopped && one.err != nil, one.again && c.at.ID == one.of.ID: // failures and closed say it
 	case one.again:
@@ -279,8 +279,8 @@ func (p *closer) parted(one parted) {
 		p.gone(one.of)
 	case one.err != nil:
 		p.bad = append(p.bad, "The removal of "+name+" failed: "+one.err.Error())
-	case one.items != nil:
-		p.bad = append(p.bad, one.items.Error())
+	case one.left != nil:
+		p.bad = append(p.bad, one.left.Error())
 		p.gone(one.of)
 	default:
 		p.call.Warn("%s is removed.", name)
@@ -377,7 +377,7 @@ func (p *closer) closed(ctx context.Context, left bool) error {
 	case undone >= 0: // failures has said it
 		return nil
 	case !c.over:
-		p.call.Warn("Detached: %s keeps running in workspace %s.", at.Name, w.id)
+		p.call.Warn("Detached: %s keeps running in workspace %s.", at.called(), w.id)
 		return nil
 	}
 	return p.empties(context.WithoutCancel(ctx), w, at, p.step)

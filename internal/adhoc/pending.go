@@ -37,11 +37,11 @@ func pendingTitle(want placed) string {
 	case want.ID == "":
 		return "A new agent starts in workspace " + want.Workspace
 	case want.Platform:
-		return "Opening " + want.Name + " on " + cmp.Or(machine(want.Host), "the platform")
+		return "Opening " + want.called() + " on " + cmp.Or(machine(want.Host), "the platform")
 	case want.Running:
-		return "Opening " + want.Name
+		return "Opening " + want.called()
 	}
-	return want.Name + " starts again"
+	return want.called() + " starts again"
 }
 
 // says is what happens now.
@@ -127,7 +127,7 @@ func (p *pending) picture(width, height int) string {
 	default:
 		title := p.title
 		if p.at.Name != "" {
-			title = p.at.Name + " starts in workspace " + p.at.Workspace
+			title = p.at.called() + " starts in workspace " + p.at.Workspace
 		}
 		add("\x1b[1m", title)
 		add("", "")
@@ -204,7 +204,7 @@ func (a *agent) leave(ctx context.Context, want placed, news string, show *pendi
 	}
 	a.owner, a.guard = false, guard{}
 	a.pasting, a.waited, a.began = false, nil, false
-	a.head = head{name: cmp.Or(want.Name, "new agent"), admin: want.Admin, landing: a.head.landing, login: a.head.login, news: news, pending: true}
+	a.head = head{name: cmp.Or(want.Name, "new agent"), title: want.Title, admin: want.Admin, landing: a.head.landing, login: a.head.login, news: news, pending: true}
 	a.gather(c.all, false)
 	go func() {
 		next := ready()
@@ -222,7 +222,7 @@ func (a *agent) draw() {
 		return
 	}
 	if at := a.wait.agent(); at.ID != "" && a.crew.at.ID == "" { // the new one has a name now
-		a.crew.at, a.head.name = at, at.Name
+		a.crew.at, a.head.name, a.head.title = at, at.Name, at.Title
 	}
 	_, _ = a.screen.Write([]byte(a.wait.picture(a.screen.Width(), a.screen.Height())))
 }
