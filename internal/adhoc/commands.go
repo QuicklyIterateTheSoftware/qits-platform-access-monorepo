@@ -31,9 +31,10 @@ var (
 	dockerArg = index.Arg{Key: "docker", Options: []string{"--docker"}, Type: "boolean", Description: "Let the agents of the workspace use this machine's Docker, to run containers. That is as good as root on this machine. The workspace keeps it."}
 	kvmArg    = index.Arg{Key: "kvm", Options: []string{"--kvm"}, Type: "boolean", Description: "Give the workspace /dev/kvm, for example for an Android emulator. The workspace keeps it."}
 
-	adminArg = index.Arg{Key: "admin", Options: []string{"--admin"}, Type: "boolean", Description: "Start an admin agent: it also has the role qits:admin-agent, with which it may do almost all that a person with qits:admin may, such as deleting a project or approving its own work. Only a person with qits:admin may ask for it. The agent keeps it."}
+	adminArg = index.Arg{Key: "admin", Options: []string{"--admin"}, Type: "boolean", Description: "Start an admin agent: it also has the role qits:admin-agent, with which it may do almost all that a person with qits:admin may, such as deleting a project or approving its own work. Only a person with qits:admin, or an admin agent, may ask for it. The agent keeps it."}
 
 	adminHelp  = "--admin gives the role alone, and --docker does not give it. An admin agent shares a workspace with the other agents, and agents of one workspace can read each other's token: any of them could use its role. --workspace new gives it one of its own. With --docker as well, whatever uses this machine's Docker can read the token of the admin agent."
+	agentHelp  = "An admin agent may run it too, for the agents of the ad-hoc workspace it runs in itself, and never for itself. Then it only asks the platform: no Docker, no terminal, no file of this machine."
 	extrasHelp = "Most work needs neither --docker nor --kvm. An agent joins only a workspace that has what you ask for, and one with Docker only if you ask for Docker or name the workspace; else it gets a new one. A workspace that runs without them needs a stop first. An Android emulator takes about 6 GB of memory: add --memory 14g."
 )
 
@@ -63,6 +64,7 @@ var Commands = []handwritten.Command{
 			Command: "agents adhoc new",
 			Summary: "Start an ad-hoc agent in this terminal: Claude Code in a workspace on this machine, led by you, with its work items and release requests in a heading above it.",
 			Notes: []string{keysNote, leaveNote, placeNote, extrasHelp, adminHelp, newsNote,
+				agentHelp + " It prints the new agent's name and id and ends; `qits agents prompt` tells it something, and `qits agents sessions` and `qits agents transcript` show its answer. The agent joins that workspace, so --workspace, --docker, --kvm and --memory are refused. With 10 agents there, stopped ones too, the platform refuses one more. The new agent shares the container, its memory and its Claude login.",
 				"The agent's name is the assignee of its items. A release request is the agent's when it has a branch named for one of its items (external/qits-123-...) or for the agent (external/<name>-...)."},
 			Examples:  []string{"qits agents adhoc new", "qits agents adhoc new --name adhoc-login --memory 8g", "qits agents adhoc new --kvm --memory 14g", "qits agents adhoc new --admin"},
 			ExitCodes: endsCodes,
@@ -89,7 +91,8 @@ var Commands = []handwritten.Command{
 			Notes: []string{
 				"NAME is what commands, assignees and mentions take. TITLE is what the landing app and the terminal show.",
 				"WHERE is the machine of the workspace.",
-				"`qits agents adhoc restore` opens one again."},
+				"`qits agents adhoc restore` opens one again.",
+				"An admin agent may run it too: it lists the agents of the ad-hoc workspace it runs in itself."},
 			Examples:  []string{"qits agents adhoc list", "qits agents adhoc list -o json"},
 			ExitCodes: []string{"Listed.", "The platform refused, or cannot be reached.", "Used wrongly, or not signed in."},
 		},
@@ -100,7 +103,7 @@ var Commands = []handwritten.Command{
 		Command: index.Command{
 			Command:   "agents adhoc restore",
 			Summary:   "Open an earlier ad-hoc agent again, with its files and its conversation. Without a name it shows a list to pick from.",
-			Notes:     []string{keysNote, leaveNote, newsNote},
+			Notes:     []string{keysNote, leaveNote, newsNote, agentHelp + " It starts the agent named and ends, and takes no option."},
 			Examples:  []string{"qits agents adhoc restore", "qits agents adhoc restore adhoc-amber-fox"},
 			ExitCodes: endsCodes,
 			Args: []index.Arg{
@@ -120,7 +123,7 @@ var Commands = []handwritten.Command{
 		Command: index.Command{
 			Command:   "agents adhoc stop",
 			Summary:   "Stop an ad-hoc agent that runs in a workspace on this machine. `qits agents adhoc restore` brings it back.",
-			Notes:     []string{"The container stops with its last agent. The files and the conversation stay."},
+			Notes:     []string{"The container stops with its last agent. The files and the conversation stay.", agentHelp},
 			ExitCodes: []string{"The agent is stopped, or it did not run.", "There is no such agent of yours, or the platform or Docker failed.", "Used wrongly, or not signed in."},
 			Args:      []index.Arg{{Key: "agent", Position: 1, Type: "string", Label: "agent", Required: true, Description: "The agent's name or id.", Completes: listCommand}},
 			NoOutput:  true,
@@ -135,7 +138,8 @@ var Commands = []handwritten.Command{
 			Notes: []string{"It is refused while the agent has work that is not pushed, or while its workspace does not run and so cannot be asked.",
 				"The platform then unassigns the agent's work items, except those that are verified, done or dropped. A stopped agent keeps them.",
 				"When another qits process has the workspace, or Docker does not answer, qits waits about 20 seconds for it and then says what is left. The next `qits agents adhoc` command here deletes that. When qits cannot tell whose files these are, they stay: they may be of another platform. qits then says where they are.",
-				"`Remove` in the app does the same. When that was a workspace's last agent, this machine deletes its container and files within about a minute while the workspace runs, else when you next run a `qits agents adhoc` command here. When another installation of qits had the workspace too, its files stay."},
+				"`Remove` in the app does the same. When that was a workspace's last agent, this machine deletes its container and files within about a minute while the workspace runs, else when you next run a `qits agents adhoc` command here. When another installation of qits had the workspace too, its files stay.",
+				agentHelp},
 			ExitCodes: []string{"The agent is removed.", "There is no such agent of yours, it has work that would be lost, or the platform or Docker failed. Or it is removed, but this machine still has something of its workspace.", "Used wrongly, or not signed in."},
 			Args: []index.Arg{
 				{Key: "agent", Position: 1, Type: "string", Label: "agent", Required: true, Description: "The agent's name or id.", Completes: listCommand},
@@ -183,13 +187,16 @@ func prepare(ctx context.Context, call *handwritten.Call, name, project string) 
 }
 
 func start(ctx context.Context, call *handwritten.Call) error {
-	s, err := storeOf(call.Platform.Env)
-	if err != nil {
-		return err
-	}
 	name := call.Text("name") // else qits-workspaces makes one up
 	if name != "" && (!goodName.MatchString(name) || len(name) > longestName) {
 		return failure.Usagef("'%s' is no name for an agent: it takes words of small letters and digits with single dashes between them, at most %d characters.", name, longestName)
+	}
+	if byAgent(call) {
+		return startByAgent(ctx, call, name)
+	}
+	s, err := storeOf(call.Platform.Env)
+	if err != nil {
+		return err
 	}
 	l, err := localOf(ctx, call, s)
 	if err != nil {
@@ -200,6 +207,9 @@ func start(ctx context.Context, call *handwritten.Call) error {
 }
 
 func restore(ctx context.Context, call *handwritten.Call) error {
+	if byAgent(call) {
+		return restoreByAgent(ctx, call)
+	}
 	s, err := storeOf(call.Platform.Env)
 	if err != nil {
 		return err
