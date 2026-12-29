@@ -12,8 +12,10 @@ import (
 	"time"
 
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/answer"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/failure"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/handwritten"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/platform"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/private"
 )
 
 // The person can remove a workspace's last agent in the app, too. This machine
@@ -26,11 +28,15 @@ const (
 	mostLeases = 100             // that qits-workspaces takes at once
 )
 
-// All workspaces together: what is left then, the next command or the
-// background process deletes.
+// All workspaces together, or the one that a command ends: what is left then,
+// the next command or the background process deletes.
 var (
 	clearLimit = 20 * time.Second
 	lateClear  = 2 * time.Second // then the person hears of the wait
+
+	errHad    = failure.Failedf("Another process has had the workspace all the time.")
+	errSilent = failure.Failedf("Docker does not answer.")
+	errNoTime = failure.Failedf("There was no time for all of it.")
 )
 
 // listsForTab is set where TAB runs a list, which nobody reads.
@@ -198,4 +204,127 @@ func clearAll(ctx context.Context, p *platform.Platform, s store, gone map[strin
 		slices.Sort(left)
 		failed(strings.Join(left, ", "), "There was no time for it.")
 	}
+}
+
+// waiting runs do, and calls late when that takes long.
+func waiting(do, late func()) {
+	over := make(chan struct{})
+	go func() { do(); close(over) }()
+	select {
+	case <-over:
+	case <-time.After(lateClear):
+		late()
+		<-over
+	}
+}
+
+// limited ends with clearLimit, but gives a directory that is being deleted then
+// lockLimit: a large one takes a while.
+func (w *workspace) limited(ctx context.Context) (context.Context, func()) {
+	ctx, end := context.WithTimeoutCause(ctx, lockLimit, errNoTime)
+	ctx, cut := context.WithCancelCause(ctx)
+	look := time.AfterFunc(clearLimit, func() {
+		if w.hadElsewhere() {
+			cut(errHad)
+			return
+		}
+		asking, end := context.WithTimeout(ctx, lateLock)
+		defer end()
+		if found, err := w.engine.inspect(asking, w.name+"-erase"); err != nil {
+			cut(errSilent)
+		} else if found == nil || !found.State.Running {
+			cut(errNoTime)
+		}
+	})
+	return ctx, func() { look.Stop(); cut(nil); end() }
+}
+
+// hadElsewhere says whether another process starts or ends the container. This
+// one may try the lock at the same moment, which hides the other: so it looks
+// more than once.
+func (w *workspace) hadElsewhere() bool {
+	for range 3 {
+		if pid, err := private.Holder(w.file(".start.lock")); pid != 0 || err != nil {
+			return true
+		}
+		time.Sleep(waitLock / 4)
+	}
+	return false
+}
+
+// clearSoon clears the workspace that its last agent leaves, and does not wait
+// long for another process or for Docker. late says what it waits for. The
+// error says who deletes the rest.
+func (w *workspace) clearSoon(ctx context.Context, clear func(context.Context) (bool, error), late func(what string)) (cleared bool, err error) {
+	at := w // what clearOwned looks at
+	if _, exists, _ := w.readAbout(); w.legacyAmbiguous && !exists {
+		older := *w
+		older.adoptLegacy()
+		at = &older
+	}
+	limited, end := at.limited(ctx)
+	defer end()
+	type answer struct {
+		cleared bool
+		err     error
+	}
+	said := make(chan answer, 1)
+	go func() { cleared, err := clear(limited); said <- answer{cleared, err} }()
+	waiting(func() {
+		var one answer
+		select {
+		case one = <-said:
+		case <-limited.Done():
+			select {
+			case one = <-said:
+			case <-time.After(lateLock): // it tidies up, and Docker may not answer that either
+			}
+		}
+		cleared, err = one.cleared, one.err
+	}, func() {
+		if at.hadElsewhere() {
+			late("Waiting for another qits process that has workspace " + w.id + ".")
+		} else {
+			late("Waiting for Docker to delete the container and the files of workspace " + w.id + ".")
+		}
+	})
+	if why := context.Cause(limited); why != nil && !cleared {
+		err = why
+	}
+	if err == nil || ctx.Err() != nil {
+		return cleared, err
+	}
+	return false, at.leftOver(ctx, err)
+}
+
+// leftOver says who deletes the rest of a removed workspace. It gives the person
+// a command only for what is known to be of this platform.
+func (w *workspace) leftOver(ctx context.Context, why error) error {
+	a := w.about()
+	if a.Lease != "" && (a.Platform == "" || a.Platform == w.platform) && removedOf(ctx, w.lease.p, w.lease.claimant, []string{a.Lease})[a.Lease] == w.id {
+		return failure.Failedf("The next `qits agents adhoc` command tries again. %v", why)
+	}
+	asking, end := context.WithTimeout(ctx, askLimit)
+	defer end()
+	if w.ours(asking) {
+		return failure.Failedf("%v\nThe next `qits agents adhoc` command may not know of it. This deletes what is left: docker rm -f %s; %s", why, w.name, w.volumesByHand(asking))
+	}
+	return failure.Failedf("%v\nThe next `qits agents adhoc` command may not know of it. Look at the container and the volumes that begin with %s before you delete them: they may be of another platform.", why, w.name)
+}
+
+// ours says whether all that has the workspace's name here is of this platform.
+func (w *workspace) ours(ctx context.Context) bool {
+	a := w.about()
+	if a.Lease == "" || a.Platform != w.platform && (a.Platform != "" || a.Lease != w.lease.id) {
+		return false
+	}
+	if found, err := w.engine.inspect(ctx, w.name); err != nil || w.otherContainer(found) {
+		return false
+	}
+	for _, volume := range []string{w.filesVolume(), w.homeVolume()} {
+		if _, _, labels, err := w.engine.volume(ctx, volume); err != nil || w.otherVolume(labels) {
+			return false
+		}
+	}
+	return true
 }
