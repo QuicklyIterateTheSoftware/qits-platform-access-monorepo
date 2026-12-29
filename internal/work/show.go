@@ -170,6 +170,22 @@ func show(call *handwritten.Call, i *answer.Value, comments, children, closes []
 		}
 		rest.Table(call, []string{"REPOSITORY", "BRANCH", "COMMIT", "BY", "AT", "REASON"}, rows)
 	}
+	if attachments := i.Items("attachments"); len(attachments) > 0 {
+		rest.Say(call, "Attachments (%d):", len(attachments))
+		entityID := cmp.Or(label(i), i.Text("id"))
+		for _, a := range attachments {
+			size := humanSize(int64(a.Int("size")))
+			if a.True("large") || a.Int("size") > largeAttachmentBytes {
+				rest.Say(call, "  %s  %s  %s  %s  [large — search in it or read parts, do not read whole]",
+					a.Text("id"), a.Text("filename"), a.Text("mimeType"), size)
+			} else {
+				rest.Say(call, "  %s  %s  %s  %s",
+					a.Text("id"), a.Text("filename"), a.Text("mimeType"), size)
+			}
+			rest.Say(call, "    download: qits work attachments download --entity %s --attachment %s --output <file>",
+				entityID, a.Text("id"))
+		}
+	}
 	if len(comments) == 0 {
 		fmt.Fprintln(call.Out, "Comments: none.")
 	} else {

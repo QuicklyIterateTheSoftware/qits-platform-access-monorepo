@@ -194,6 +194,66 @@ var Commands = []handwritten.Command{
 	},
 	{
 		Command: index.Command{
+			Command: "work attachments add",
+			Summary: "Attach a local file to a work item and print its metadata (never its bytes).",
+			Notes: []string{
+				"At most 10 MiB per file (refused before upload), 50 MiB and 50 files per work item. Empty (0-byte) files are refused.",
+				"The filename defaults to the file's basename; --name overrides it. --type sets an optional declared MIME type (ignored when bytes sniff as PNG, JPEG, GIF or WebP).",
+				"-o json prints the stored attachment metadata: id, filename, mimeType, size, sha256, uploadedBy, uploadedByName, createdAt, large, path and url.",
+			},
+			Examples: []string{
+				"qits work attachments add --entity qits-100 --file screenshot.png",
+				"qits work attachments add --entity qits-100 --file capture.html --name page.html --type text/html -o json",
+			},
+			ExitCodes: []string{
+				"The file is attached, and its metadata is printed.",
+				"The file is empty or larger than 10 MiB, or the platform refused (HTTP 400 invalid name/data/type, 403 another project, 404 no such item, 413 too large or quota exceeded), or cannot be reached.",
+				"Used wrongly (missing --entity or --file, or the file is missing, unreadable or a directory), not signed in, or the session ended.",
+			},
+			Method: "POST", Path: root + "/{qualifiedId}/attachments",
+			Roles: attachmentRoles,
+			Args: []index.Arg{
+				entity,
+				{Key: "file", Name: "file", Options: []string{"--file"}, Type: "string", Label: "path", Required: true, Path: true, Description: "The local file to attach (at most 10 MiB)."},
+				{Key: "name", Name: "name", Options: []string{"--name"}, Type: "string", Label: "filename", Description: "Filename stored on the work item. Default: the file's basename."},
+				{Key: "type", Name: "type", Options: []string{"--type"}, Type: "string", Label: "mimeType", Description: "Optional declared MIME type. Ignored when bytes sniff as PNG, JPEG, GIF or WebP."},
+			},
+		},
+		NoMCP: "it reads a file on your machine",
+		Run:   addAttachment,
+	},
+	{
+		Command: index.Command{
+			Command: "work attachments download",
+			Summary: "Download a work item attachment's bytes to a local file and print the path written.",
+			Notes: []string{
+				"--output is required: attachment bytes are never written to stdout.",
+				"An existing file at --output is replaced atomically.",
+			},
+			Examples: []string{
+				"qits work attachments download --entity qits-100 --attachment <attachmentId> --output screenshot.png",
+			},
+			ExitCodes: []string{
+				"The attachment is written to --output.",
+				"The platform refused (HTTP 404 no such work item or attachment, or one of another project), or cannot be reached; or the file could not be written.",
+				"Used wrongly (missing --entity, --attachment or --output, or --output is a directory), not signed in, or the session ended.",
+			},
+			Method: "GET", Path: root + "/{qualifiedId}/attachments/{attachmentId}/content",
+			Roles: attachmentRoles,
+			Args: []index.Arg{
+				entity,
+				{Key: "attachment", Name: "attachment", Options: []string{"--attachment"}, Type: "string", Label: "id", Required: true, Completes: "work attachments list", Description: "The attachment: its id."},
+				{Key: "output", Name: "output", Options: []string{"--output"}, Type: "string", Label: "file", Required: true, Path: true, Description: "Destination file path (required)."},
+			},
+			NoOutput: true,
+		},
+		Reads:   true,
+		NoMCP:   "it writes files on your machine",
+		Behaves: handwritten.Local,
+		Run:     downloadAttachment,
+	},
+	{
+		Command: index.Command{
 			Command: "ideas spawn",
 			Summary: "File an epic or a ticket inspired by an idea.",
 			Notes: []string{

@@ -1,6 +1,6 @@
 {
  "format": 4,
- "madeAt": "2026-12-29T00:57:39Z",
+ "madeAt": "2026-12-29T19:52:49Z",
  "services": [
   {
    "service": "certificates",
@@ -8454,7 +8454,8 @@
   {
    "service": "projects",
    "specVersion": "0",
-   "madeAt": "2026-12-29T11:20:26Z",
+   "etag": "\"ac431fabdf9f02210a202a1be840fe702d60a3fe4995000a0eb2516a56e7fd65\"",
+   "madeAt": "2026-12-29T19:52:49Z",
    "groups": {
     "agent-mcp": {
      "summary": "The catalog of MCP servers the platform gives its agents, in qits-projects.",
@@ -10494,6 +10495,159 @@
        "requestState",
        "approval",
        "version"
+      ]
+     }
+    },
+    {
+     "command": "work attachments delete",
+     "summary": "Delete a file attachment from a work item.",
+     "notes": [
+      "Only the uploader, the item's holder, qits:admin, or qits:admin-agent may delete an attachment.",
+      "Refusals: 403 not permitted, 404 no such work item or attachment."
+     ],
+     "examples": [
+      "qits work attachments delete --entity qits-100 --attachment <attachmentId>"
+     ],
+     "operationId": "deleteWorkAttachment",
+     "method": "DELETE",
+     "path": "/projects/api/work/{qualifiedId}/attachments/{attachmentId}",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:agent",
+      "qits:desk",
+      "qits:desk-admin"
+     ],
+     "args": [
+      {
+       "key": "attachmentId",
+       "in": "path",
+       "name": "attachmentId",
+       "options": [
+        "--attachment"
+       ],
+       "type": "string",
+       "description": "The attachment: its id.",
+       "required": true
+      },
+      {
+       "key": "qualifiedId",
+       "in": "path",
+       "name": "qualifiedId",
+       "options": [
+        "--entity"
+       ],
+       "type": "string",
+       "description": "The work item: its qualified id (qits-100) or its id.",
+       "required": true
+      }
+     ]
+    },
+    {
+     "command": "work attachments list",
+     "summary": "List the file attachments of a work item (metadata only, never bytes).",
+     "notes": [
+      "Files over 64 KiB are flagged large=true: search or read parts rather than reading whole.",
+      "Download bytes to a file with `qits work attachments download --entity <id> --attachment <attachmentId> --output <file>`.",
+      "Refusals: 404 no such work item, or one of another project."
+     ],
+     "examples": [
+      "qits work attachments list --entity qits-100",
+      "qits work attachments list --entity qits-100 -o json"
+     ],
+     "operationId": "listWorkAttachments",
+     "method": "GET",
+     "path": "/projects/api/work/{qualifiedId}/attachments",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:agent",
+      "qits:desk",
+      "qits:desk-admin",
+      "qits:system"
+     ],
+     "args": [
+      {
+       "key": "qualifiedId",
+       "in": "path",
+       "name": "qualifiedId",
+       "options": [
+        "--entity"
+       ],
+       "type": "string",
+       "description": "The work item: its qualified id (qits-100) or its id.",
+       "required": true
+      }
+     ],
+     "answerType": "application/json",
+     "output": {
+      "rows": "attachments",
+      "columns": [
+       "id",
+       "filename",
+       "mimeType",
+       "size",
+       "large",
+       "createdAt"
+      ]
+     }
+    },
+    {
+     "command": "work attachments show",
+     "summary": "Show one work item attachment's metadata and download instructions (never bytes).",
+     "notes": [
+      "Download bytes to a file with `qits work attachments download --entity <id> --attachment <attachmentId> --output <file>`.",
+      "Files over 64 KiB are flagged large=true: search or read parts rather than reading whole.",
+      "Refusals: 404 no such work item or attachment, or one of another project."
+     ],
+     "examples": [
+      "qits work attachments show --entity qits-100 --attachment <attachmentId>",
+      "qits work attachments show --entity qits-100 --attachment <attachmentId> -o json"
+     ],
+     "operationId": "getWorkAttachment",
+     "method": "GET",
+     "path": "/projects/api/work/{qualifiedId}/attachments/{attachmentId}",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:agent",
+      "qits:desk",
+      "qits:desk-admin",
+      "qits:system"
+     ],
+     "args": [
+      {
+       "key": "attachmentId",
+       "in": "path",
+       "name": "attachmentId",
+       "options": [
+        "--attachment"
+       ],
+       "type": "string",
+       "description": "The attachment: its id.",
+       "required": true
+      },
+      {
+       "key": "qualifiedId",
+       "in": "path",
+       "name": "qualifiedId",
+       "options": [
+        "--entity"
+       ],
+       "type": "string",
+       "description": "The work item: its qualified id (qits-100) or its id.",
+       "required": true
+      }
+     ],
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "id",
+       "filename",
+       "mimeType",
+       "size",
+       "large",
+       "url"
       ]
      }
     },
