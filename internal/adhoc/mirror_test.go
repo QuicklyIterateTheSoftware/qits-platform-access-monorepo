@@ -339,7 +339,7 @@ func TestADirectoryLeftBehind(t *testing.T) {
 		t.Fatal(err)
 	}
 	l := &local{call: b.call, engine: w.engine, all: service{b.call.Platform}}
-	err := l.leftBehind(t.Context(), w)
+	err := l.leftBehind(t.Context(), w, func(string) {})
 	if err == nil || !strings.Contains(err.Error(), "docker volume rm "+w.filesVolume()+" "+w.homeVolume()+" && docker run --rm --user 0 ") ||
 		!strings.Contains(err.Error(), "volume-opt=device=/srv/qits/workspaces "+testImage+" -rf /w/"+w.key+" /w/."+w.key+".part") {
 		t.Error(err)

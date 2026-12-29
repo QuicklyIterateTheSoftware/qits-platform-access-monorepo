@@ -312,6 +312,9 @@ func (w *workspace) readAbout() (a kept, exists, ok bool) {
 	return a, true, true
 }
 
+// recorded says whether this machine keeps a record of the workspace.
+func (w *workspace) recorded() bool { _, exists, _ := w.readAbout(); return exists }
+
 func (w *workspace) keep(a kept) error {
 	if a.Platform == "" {
 		a.Platform = w.platform

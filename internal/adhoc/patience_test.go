@@ -8,6 +8,8 @@ import (
 	"sync/atomic"
 	"testing"
 	"time"
+
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/failure"
 )
 
 // A command does not wait long, nor without a word, for a workspace that
@@ -185,22 +187,164 @@ func TestARemovalInTheListDoesNotWaitForLong(t *testing.T) {
 	b := newBench(t, nobody)
 	p := b.closer(t)
 	c := p.a.crew
-	if err := c.w.up(t.Context(), b.call, 0); err != nil {
+	w := c.w
+	if err := w.up(t.Context(), b.call, 0); err != nil {
 		t.Fatal(err)
 	}
-	b.docker.do(func() { b.docker.volumes[c.w.filesVolume()]["/workspace/work"] = []byte("kept") })
+	b.docker.do(func() { b.docker.volumes[w.filesVolume()]["/workspace/work"] = []byte("kept") })
 	impatient(t)
 	b.cloud.do(func() { delete(b.cloud.agents, "agent-one") })
-	b.removes(c.w)
-	hinders(t, b, c.w, nil)
+	b.removes(w)
+	hinders(t, b, w, nil)
+	c.leave = func() {} // no terminal is open
 	c.asks, c.looking = &question{of: c.at, w: c.w, last: true}, true
 	p.a.reply(t.Context(), token{raw: []byte("y")})
+	eventually(t, "what it waits for", func() bool { return len(c.waits) > 0 })
+	if got := <-c.waits; got.agent != "agent-two" || got.text != "adhoc-two is removed. Waiting for another qits process that has workspace ws-7. " || len(c.partings) > 0 {
+		t.Error(got)
+	}
 	eventually(t, "an answer", func() bool { return len(c.partings) > 0 })
 	p.a.parted(t.Context(), <-c.partings)
 	if got := p.a.head.news; !strings.Contains(got, "is removed, but this machine still has something of it. The next `qits agents adhoc` command tries again.") || c.parting != "" {
 		t.Error(got, c.parting)
 	}
-	b.keeps(t, c.w)
+	b.keeps(t, w)
+
+	// The end of qits says it once more, and nothing of an agent that runs.
+	b.call.Err = &says{}
+	since := time.Now()
+	if err := p.closed(t.Context(), true); err != nil || len(p.bad) != 1 || !strings.HasPrefix(p.bad[0], "adhoc-two is removed, but this machine still has something of it. The next `qits agents adhoc` command tries again.") {
+		t.Error(err, p.bad)
+	}
+	b.contains(t, nil, "Closed. No agent runs any more.")
+	b.lacks(t, nil, "keeps running", "Restore this agent", "Its files stay", "qits closes once")
+	if took := time.Since(since); took > 5*time.Second {
+		t.Error("it waits again:", took)
+	}
+}
+
+// The person goes on with another workspace after the removal. The end of qits
+// says that this one runs, and what the other left, unless that is gone by then.
+func TestWhatARemovalLeftIsSaidAtTheEnd(t *testing.T) {
+	for name, gone := range map[string]bool{"it is there": false, "another process deleted it": true} {
+		t.Run(name, func(t *testing.T) {
+			b := newBench(t, nobody)
+			p := b.closer(t)
+			c := p.a.crew
+			old, next := filled(t, b, "ws-7", "lease-1"), filled(t, b, "ws-8", "lease-2")
+			other := placed{ID: "z", Name: "adhoc-z", Workspace: "ws-8", Running: true}
+			c.w, c.at, c.all, c.looking = next, other, []placed{{ID: "agent-two", Workspace: "ws-7", Running: true}, other}, true
+			p.a.parted(t.Context(), parted{of: placed{ID: "agent-two", Name: "adhoc-two", Workspace: "ws-7"}, last: true, left: failure.Failedf("adhoc-two is removed, but"), w: old})
+			if gone {
+				if _, err := old.clearOwned(t.Context()); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if err := p.closed(t.Context(), true); err != nil || (len(p.bad) == 0) != gone {
+				t.Error(err, p.bad)
+			}
+			b.contains(t, nil, "Detached: adhoc-z keeps running in workspace ws-8.", "restore adhoc-z")
+			b.lacks(t, nil, "restore adhoc-two")
+		})
+	}
+}
+
+// The platform refused: the agent runs on.
+func TestAnAgentThatWasNotRemovedRunsOn(t *testing.T) {
+	b := newBench(t, nobody)
+	p := b.closer(t)
+	c := p.a.crew
+	b.cloud.first = func(w http.ResponseWriter, r *http.Request) bool {
+		if r.Method == http.MethodDelete {
+			w.WriteHeader(http.StatusServiceUnavailable)
+		}
+		return r.Method == http.MethodDelete
+	}
+	c.asks, c.looking = &question{of: c.at, w: c.w, last: true}, true
+	p.a.reply(t.Context(), token{raw: []byte("y")})
+	p.a.parted(t.Context(), <-c.partings)
+	if err := p.closed(t.Context(), true); err != nil || len(p.bad) != 0 {
+		t.Error(err, p.bad)
+	}
+	b.contains(t, nil, "Detached: adhoc-two keeps running in workspace ws-7.", "restore adhoc-two")
+}
+
+// In the list of the workspaces, the one that is empty now stays. At the end no
+// agent runs in it.
+func TestAnEmptyWorkspaceInTheListRunsNobody(t *testing.T) {
+	b := newBench(t, nobody)
+	p := b.closer(t)
+	c := p.a.crew
+	c.leave = func() {} // no terminal is open
+	c.all, c.looking = []placed{{ID: c.at.ID, Workspace: "ws-7", Running: true}}, true
+	p.a.gather(c.all, false)
+	p.a.head.open = placeTile
+	p.a.parted(t.Context(), parted{of: c.at, last: true})
+	if err := p.closed(t.Context(), true); err != nil {
+		t.Error(err)
+	}
+	b.contains(t, nil, "Closed. No agent runs any more.")
+}
+
+// Files of which nobody can tell whose they are stay, and are named. What is of
+// another platform is not.
+func TestARemovalNamesWhatItLeavesInDoubt(t *testing.T) {
+	for name, one := range map[string]struct {
+		record, label string
+		older         bool
+		why           string
+	}{
+		"a damaged record":         {record: "{damaged", why: "their record is damaged"},
+		"a record without a lease": {record: "{}", why: "their record names no lease"},
+		"another lease":            {record: `{"lease":"other"}`, why: "the lease in their record is not known to be of this workspace"},
+		"an older record":          {record: `{"lease":"other"}`, older: true, why: "the lease in their record is not known to be of this workspace"},
+		"no record":                {why: "they have no record"},
+		"an older one, no record":  {older: true, why: "they have no record"},
+		"of another platform":      {label: "https://other"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			b := newBench(t, nobody)
+			b.call.Err = &says{}
+			w := b.workspace(t, "ws-7", "l1")
+			if one.older {
+				w.adoptLegacy()
+			}
+			if one.record != "" {
+				if err := os.WriteFile(w.file(".json"), []byte(one.record), 0o600); err != nil {
+					t.Fatal(err)
+				}
+			}
+			b.docker.do(func() {
+				b.docker.volumes[w.filesVolume()] = map[string][]byte{"/workspace/work": []byte("kept")}
+				b.docker.named[w.filesVolume()] = w.dir()
+				if one.label != "" {
+					b.docker.volLabels[w.filesVolume()] = map[string]string{labelPlatform: one.label}
+				}
+			})
+			b.cloud.do(func() {
+				b.cloud.agents["x"] = &placed{ID: "x", Name: "adhoc-x", Project: "qits", Workspace: "ws-7", Lease: "l1", Created: time.Now()}
+			})
+			b.line(map[string]any{"agent": "x"})
+			if err := removeAgent(t.Context(), b.call); err != nil {
+				t.Fatal(err)
+			}
+			b.docker.do(func() {
+				if b.docker.volumes[w.filesVolume()] == nil {
+					t.Error("the files are deleted")
+				}
+			})
+			want := "both are removed.\n"
+			if one.why != "" {
+				want = "both are removed. But this stays on this machine, for qits cannot tell whose files these are (" + one.why + "): " + w.dir() + ", volume " + w.filesVolume()
+				if one.record != "" {
+					want += ", " + w.file(".json")
+				}
+				want += ".\n"
+			}
+			b.contains(t, nil, want)
+			b.lacks(t, nil, "docker rm", "docker volume rm", "docker run")
+		})
+	}
 }
 
 // An older workspace of the same label, of which qits cannot tell whose it is,

@@ -58,6 +58,8 @@ type crew struct {
 	deletes  bool                  // and not only stops
 	asks     *question             // before it does
 	partings chan parted
+	waits    chan waited     // of the removal that is under way
+	left     []leftover      // of the removals that are over
 	farewell string          // is said over the next agent
 	gone     map[string]bool // deleted here: a look that is under way still has them
 
@@ -100,7 +102,7 @@ type opened struct {
 
 func newCrew(ctx context.Context, l *local) *crew {
 	cut, hurry := context.WithCancel(context.WithoutCancel(ctx))
-	return &crew{cut: cut, hurry: hurry, known: map[string]time.Time{}, last: map[string]string{}, drafts: map[string]*workspace{}, marked: map[string]time.Time{}, hosts: &hosts{}, records: map[string]*record{}, partings: make(chan parted, 4), gone: map[string]bool{}, ctx: ctx, l: l, looks: make(chan []placed, 1), opens: make(chan opened, mostAgents), harnessesCh: make(chan []harnessOption, 1), newests: make(chan string, 1)}
+	return &crew{cut: cut, hurry: hurry, known: map[string]time.Time{}, last: map[string]string{}, drafts: map[string]*workspace{}, marked: map[string]time.Time{}, hosts: &hosts{}, records: map[string]*record{}, partings: make(chan parted, 4), waits: make(chan waited, 1), gone: map[string]bool{}, ctx: ctx, l: l, looks: make(chan []placed, 1), opens: make(chan opened, mostAgents), harnessesCh: make(chan []harnessOption, 1), newests: make(chan string, 1)}
 }
 
 // Of the released qits.
@@ -208,6 +210,13 @@ func (c *crew) parted() <-chan parted {
 		return nil
 	}
 	return c.partings
+}
+
+func (c *crew) waiting() <-chan waited {
+	if c == nil {
+		return nil
+	}
+	return c.waits
 }
 
 // outlives says that qits stays open when the agent that is shown ends: it is

@@ -429,9 +429,11 @@ func removeAgent(ctx context.Context, call *handwritten.Call) error {
 	}
 	if cleared {
 		call.Warn("%s was the last agent of workspace %s: both are removed, with the container and its files on this machine.", at.full(), at.Workspace)
-	} else {
-		call.Warn("%s was the last agent of workspace %s: both are removed.", at.full(), at.Workspace)
+		return nil
 	}
+	doubt := ""
+	waiting(func() { doubt = w.inDoubt(ctx) }, func() { call.Warn("%s is removed. Waiting for Docker.", at.full()) })
+	call.Warn("%s was the last agent of workspace %s: both are removed.%s", at.full(), at.Workspace, doubt)
 	return nil
 }
 
@@ -509,8 +511,9 @@ func (l *local) empties(ctx context.Context, w *workspace, at placed, step func(
 }
 
 // leftBehind says that this machine still has the files of a workspace that is
-// gone, unless it may delete them: its last agent was removed elsewhere.
-func (l *local) leftBehind(ctx context.Context, w *workspace) error {
+// gone, unless it may delete them: its last agent was removed elsewhere. late
+// is that of clearSoon.
+func (l *local) leftBehind(ctx context.Context, w *workspace, late func(what string)) error {
 	all, err := l.all.list(ctx)
 	if err != nil || slices.ContainsFunc(all, func(one placed) bool { return one.Workspace == w.id }) {
 		return nil
@@ -518,10 +521,10 @@ func (l *local) leftBehind(ctx context.Context, w *workspace) error {
 	if here, err := w.here(ctx); err != nil || !here {
 		return nil
 	}
-	if cleared, err := w.clearRemoved(ctx); cleared || err != nil {
+	if cleared, err := w.clearSoon(ctx, w.clearRemoved, late); cleared || err != nil {
 		return err
 	}
-	return failure.Failedf("Its workspace %s was removed elsewhere, and this machine still has its files. This deletes them: %s", w.id, w.volumesByHand(ctx))
+	return failure.Failedf("Its workspace %s was removed elsewhere. This deletes its files here: %s", w.id, w.volumesByHand(ctx))
 }
 
 // volumesByHand is the command that deletes the files of the workspace.

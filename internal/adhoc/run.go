@@ -366,6 +366,11 @@ func (a *agent) loop(ctx context.Context) {
 			}
 			settle()
 			paint()
+		case next := <-a.crew.waiting():
+			if a.crew.parting == next.agent { // else its end was faster
+				a.head.news = next.text
+				paint()
+			}
 		case one := <-a.images:
 			a.pasted(one)
 			paint()

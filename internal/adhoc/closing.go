@@ -276,9 +276,6 @@ func (p *closer) parted(one parted) {
 		c.over = true
 	case one.stopped:
 		p.call.Warn("%s is stopped.", name)
-	case one.err != nil && one.last:
-		p.bad = append(p.bad, name+" is removed, but this machine still has something of it. "+one.err.Error())
-		p.gone(one.of)
 	case one.err != nil:
 		p.bad = append(p.bad, "The removal of "+name+" failed: "+one.err.Error())
 	case one.left != nil:
@@ -303,6 +300,11 @@ func (p *closer) gone(of placed) {
 
 // failures says what did not happen, or is not known to be done.
 func (p *closer) failures() {
+	for _, one := range p.a.crew.left {
+		if one.still() {
+			p.bad = append(p.bad, one.text)
+		}
+	}
 	for _, e := range p.rest {
 		if text := e.bad(); text != "" && !p.a.crew.gone[e.of.ID] {
 			p.bad = append(p.bad, text)
@@ -339,6 +341,10 @@ func (p *closer) closed(ctx context.Context, left bool) error {
 	}
 	p.failures()
 	at := c.at
+	if at.ID == "" && a.wait == nil { // an open list keeps the workspaces that are empty now
+		a.head.open = noTile
+		a.gather(c.all, false)
+	}
 	undone := slices.IndexFunc(p.rest, func(e errand) bool { return e.of.ID == at.ID && e.bad() != "" })
 	switch {
 	case a.restart != nil:

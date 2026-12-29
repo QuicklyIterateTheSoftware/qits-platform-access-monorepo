@@ -37,8 +37,22 @@ type parted struct {
 	again   bool      // or not: it was started again since
 	last    bool
 	err     error
-	left    error // files are still on this machine
+	left    error      // it is removed, but files are still on this machine
+	w       *workspace // whose files those are
 }
+
+// waited is what the removal of an agent waits for.
+type waited struct{ agent, text string }
+
+// leftover is what this machine still had when an agent was removed.
+type leftover struct {
+	w    *workspace
+	text string
+}
+
+// still says whether it is there: another process may have deleted it since,
+// and the record goes last.
+func (l leftover) still() bool { return l.w == nil || l.w.recorded() }
 
 // part asks whether the agent of a line in the list is to go.
 func (a *agent) part(ctx context.Context, line int) {
@@ -136,21 +150,33 @@ func (a *agent) reply(ctx context.Context, t token) {
 		at = stopping
 	}
 	c.goesOn(ctx, q.of, at, func(ctx context.Context, e *errand) error {
-		out := parted{of: q.of, errand: e, stopped: stop}
+		out := parted{of: q.of, errand: e, stopped: stop, w: q.w}
+		var left error
+		late := func(what string) {
+			select {
+			case c.waits <- waited{q.of.ID, q.of.called() + " is removed. " + what + " "}:
+			default:
+			}
+		}
 		if stop {
 			out.again, out.err = c.l.all.stop(ctx, q.of.ID, q.of.Command)
 		} else if out.last, out.err = c.l.all.remove(ctx, q.of.ID, q.lost); out.err == nil && out.last {
 			c.clears(e, q.w.name, q.w.dir(), "") // Docker may not answer the next question
-			asking, end := context.WithTimeout(ctx, askLimit)
-			c.clears(e, q.w.name, q.w.dir(), q.w.byHand(asking))
-			end()
-			_, out.err = q.w.clearSoon(ctx, q.w.clearOwned, func(string) {}) // the heading says that it goes on
+			_, left = q.w.clearSoon(ctx, func(ctx context.Context) (bool, error) {
+				asking, end := context.WithTimeout(ctx, askLimit)
+				c.clears(e, q.w.name, q.w.dir(), q.w.byHand(asking))
+				end()
+				return q.w.clearOwned(ctx)
+			}, late)
 		}
 		if !stop && out.err == nil && q.last && !out.last {
 			c.reaches(e, looking)
-			out.left = c.l.leftBehind(ctx, q.w)
+			left = c.l.leftBehind(ctx, q.w, late)
 		}
-		if err := cmp.Or(out.err, out.left); err != nil && ctx.Err() != nil { // the wait ended, so nothing is known
+		if left != nil {
+			out.left = failure.Failedf("%s is removed, but this machine still has something of it. %v", q.of.called(), left)
+		}
+		if err := cmp.Or(out.err, left); err != nil && ctx.Err() != nil { // the wait ended, so nothing is known
 			return err
 		}
 		var refused *failure.Error
@@ -214,9 +240,6 @@ func (a *agent) parted(ctx context.Context, p parted) (over bool) {
 			c.forgets(p.of.ID, "") // those before are forgotten since it began
 		}
 		a.head.news = safetext.Line(p.err.Error()) + " "
-		if p.last { // the platform has removed it
-			a.head.news = p.of.called() + " is removed, but this machine still has something of it. " + a.head.news
-		}
 		c.look(ctx)
 		return false
 	case p.again:
@@ -250,9 +273,11 @@ func (a *agent) parted(ctx context.Context, p parted) (over bool) {
 	a.head.news = p.of.called() + " is removed "
 	if p.left != nil {
 		a.head.news = safetext.Line(p.left.Error()) + " "
-		if len(c.places) == 0 { // qits closes
-			c.l.call.Warn("%v", p.left)
+		one := leftover{text: p.left.Error()}
+		if p.w != nil && p.w.recorded() {
+			one.w = p.w
 		}
+		c.left = append(c.left, one) // the end of qits says it too
 	}
 	if !shown {
 		c.look(ctx)

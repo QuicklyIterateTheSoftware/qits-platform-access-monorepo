@@ -450,11 +450,9 @@ func TestTheLastAgentWasDeletedElsewhere(t *testing.T) {
 	eventually(t, "the question", func() bool { return p.sees("and workspace ws-7 with it") })
 	b.cloud.do(func() { delete(b.cloud.agents, "agent-two") })
 	p.types("y")
-	if err := result(t, done); err != nil { // nobody is left to show
-		t.Error(err)
-	}
+	err := result(t, done) // nobody is left to show
 	name := b.boxName("ws-7")
-	b.contains(t, nil, "this machine still has its files. This deletes them: docker volume rm "+name+"-files "+name+"-home && docker run --rm ")
+	b.contains(t, err, "adhoc-two is removed, but this machine still has something of it. Its workspace ws-7 was removed elsewhere. This deletes its files here: docker volume rm "+name+"-files "+name+"-home && docker run --rm ")
 }
 
 // Docker does not answer while qits looks whether the harness goes on. That is

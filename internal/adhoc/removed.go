@@ -328,3 +328,73 @@ func (w *workspace) ours(ctx context.Context) bool {
 	}
 	return true
 }
+
+// inDoubt names what clearOwned left on this machine because nobody can tell
+// whose it is, after a space, or is "". It gives no command to delete that: it
+// may be of another platform. What is known to be of one is not named.
+func (w *workspace) inDoubt(ctx context.Context) (said string) {
+	ctx, end := context.WithTimeout(ctx, askLimit)
+	defer end()
+	older := *w
+	older.adoptLegacy()
+	all := []*workspace{w}
+	if w.key != w.id {
+		all = append(all, &older)
+	}
+	for _, one := range all {
+		a, exists, ok := one.readAbout()
+		why := ""
+		switch {
+		case !exists:
+			why = "they have no record"
+		case !ok:
+			why = "their record is damaged"
+		case legacyOwnership(a, w.platform, registryHost(w.lease.p), w.lease.id) == legacyOther:
+			continue
+		case a.Lease == "":
+			why = "their record names no lease"
+		default:
+			why = "the lease in their record is not known to be of this workspace"
+		}
+		there, others, err := one.inDocker(ctx)
+		if others {
+			continue
+		}
+		if err != nil {
+			said += fmt.Sprintf(" It is not known whether files of a workspace %s stay on this machine: %v", w.id, err)
+			continue
+		}
+		if exists {
+			there = append(there, one.file(".json"))
+		}
+		if len(there) > 0 {
+			said += fmt.Sprintf(" But this stays on this machine, for qits cannot tell whose files these are (%s): %s.", why, strings.Join(there, ", "))
+		}
+	}
+	return said
+}
+
+// inDocker names what Docker has under the workspace's name. others: some of it is
+// of another platform.
+func (w *workspace) inDocker(ctx context.Context) (there []string, others bool, err error) {
+	found, err := w.engine.inspect(ctx, w.name)
+	if err != nil || w.otherContainer(found) {
+		return nil, err == nil, err
+	}
+	if found != nil {
+		there = append(there, "container "+w.name)
+	}
+	for _, volume := range []string{w.filesVolume(), w.homeVolume()} {
+		known, path, labels, err := w.engine.volume(ctx, volume)
+		if err != nil || w.otherVolume(labels) {
+			return nil, err == nil, err
+		}
+		if path != "" {
+			there = append(there, path)
+		}
+		if known {
+			there = append(there, "volume "+volume)
+		}
+	}
+	return there, false, nil
+}
