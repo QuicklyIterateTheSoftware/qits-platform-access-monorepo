@@ -349,8 +349,8 @@ func TestHeadRendersHarnessSubmenuToTheRight(t *testing.T) {
 		}
 	}
 	// The first submenu row sits to the right of `2 new agent ›` on the same line.
-	if !strings.Contains(plain[2], "2 new agent ›") || !strings.Contains(plain[2], "│   Antigravity") {
-		t.Errorf("expected Antigravity to the right of `2 new agent ›`, got %q", plain[2])
+	if !strings.Contains(plain[3], "2 new agent ›") || !strings.Contains(plain[3], "│   Antigravity") {
+		t.Errorf("expected Antigravity to the right of `2 new agent ›`, got %q", plain[3])
 	}
 	// Click spots exist for all 3 submenu options to the right of the left list.
 	subSpots := 0

@@ -20,8 +20,8 @@ const (
 	systemTile
 )
 
-// head is the heading over the harness: one line, and below it the list of
-// the tile that is on.
+// head is the heading over the harness: a line with the tiles, one with the
+// names, and below them the list of the tile that is on.
 type head struct {
 	name       string
 	title      string // what people see it called; "" is its name
@@ -160,20 +160,13 @@ func rows(height int) int { return max(1, min(12, height/3)) }
 func (h *head) render(width, height int) []string {
 	h.spots, h.links = nil, nil
 	line := &strip{width: width}
-	if h.title == "" || h.title == h.name {
-		line.put(bar+strong, " "+h.name+" ")
-	} else {
-		room := max(20, width-92) // the tiles keep theirs
-		line.put(bar+strong, " "+clipped(h.title, room)+" ")
-		if name := besideTitle(h.title, h.name); name != "" && cells(h.title)+cells("· "+name+" ") < room {
-			line.put(bar+faint, "· "+name+" ")
-		}
-	}
 	if h.admin {
 		line.put("\x1b[48;5;94;38;5;231m", " admin ")
 	}
 	put := func(which int, text, alarm string) {
-		line.put(bar, " ")
+		if line.used > 0 {
+			line.put(bar, " ")
+		}
 		style := "\x1b[48;5;239;38;5;252m"
 		if h.open == which {
 			style = "\x1b[48;5;111;38;5;234m"
@@ -236,6 +229,17 @@ func (h *head) render(width, height int) []string {
 			put(systemTile, text, "")
 		}
 	}
+	// The names have a line of their own, so that the tiles never move (qits-5853).
+	var out []string
+	if h.name != noAgent {
+		line.fill(bar, 0)
+		out = append(out, line.end())
+		line = &strip{width: width}
+		line.put(bar+strong, " "+cmp.Or(h.title, h.name)+" ")
+		if name := besideTitle(h.title, h.name); h.title != "" && name != "" && line.used+cells("· "+name+" ") <= width {
+			line.put(bar+faint, "· "+name+" ")
+		}
+	}
 	right, tone := "", faint
 	if h.old != "" {
 		right = "● " + h.old + " "
@@ -258,13 +262,13 @@ func (h *head) render(width, height int) []string {
 	if note := cmp.Or(h.news, h.note, h.login); note != "" {
 		right, tone = note, faint
 	}
-	below := "" // what does not fit beside the tiles gets a line of its own
+	below := "" // what does not fit beside the names gets a line of its own
 	if need := safetext.Cells(right); need > width-line.used {
 		right, below = "", right
 	}
 	line.fill(bar, safetext.Cells(right))
 	line.put(bar+tone, right)
-	out := []string{line.end()}
+	out = append(out, line.end())
 	if below != "" {
 		line := &strip{width: width}
 		line.put(bar+tone, " "+below)

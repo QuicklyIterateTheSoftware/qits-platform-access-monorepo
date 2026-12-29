@@ -95,7 +95,7 @@ func (s source) unverified(ctx context.Context, agent string) (out []string, err
 	said, err := resolve.Held(ctx, s.p, answer.Query("assigneeId", agent))
 	for _, item := range said.Items("entities") {
 		id, status := item.Text("qualifiedId"), item.Text("status")
-		if status != "VERIFIED" && !slices.Contains(endedWork, status) && strings.EqualFold(item.Text("assigneeId"), agent) && qualified.MatchString(id) {
+		if !slices.Contains(endedWork, status) && strings.EqualFold(item.Text("assigneeId"), agent) && qualified.MatchString(id) {
 			out = append(out, id+" ("+status+")")
 		}
 	}

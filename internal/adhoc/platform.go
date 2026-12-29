@@ -54,9 +54,9 @@ type source struct {
 }
 
 var (
-	// As qits-workspaces ends an agent's claim: VERIFIED still counts, for its
-	// delivery runs. An issue ends RESOLVED or OBSOLETE.
-	endedWork     = []string{"DONE", "DROPPED", "RESOLVED", "OBSOLETE"}
+	// What is off the agent's hands. VERIFIED is (qits-5853): the platform makes
+	// it DONE by itself. An issue ends RESOLVED or OBSOLETE.
+	endedWork     = []string{"VERIFIED", "DONE", "DROPPED", "RESOLVED", "OBSOLETE"}
 	endedRequests = []string{"FINALIZED", "WITHDRAWN", "OBSOLETE"}
 	failedStates  = []string{"FAILED", "REJECTED", "CONFLICTED"}
 )
