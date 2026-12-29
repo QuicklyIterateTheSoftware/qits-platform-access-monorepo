@@ -10,13 +10,13 @@ A test holds the verdicts and their numbers to the commands `qits` has.
 
 | Verdict | Meaning | Commands |
 |---|---|---|
-| generated | One operation. Its options are parameters or body fields, and the JSON passes through. | 350 |
+| generated | One operation. Its options are parameters or body fields, and the JSON passes through. | 351 |
 | hand-written | Needs logic, a local file, a program, a terminal, a secret on stdout, or more than a plain stream. | 90 |
 | hand-written, "until ..." | Generated once the service has the named change. S: a parameter, a name beside an id, or a returned field (0). M: one new combined operation (2). L: more (2). Or its spec only lacks the command (2). | 6 |
 | change S, M, L | Not there yet: generated once the service has the named change. | 10 |
 | planned | Not there yet: will be hand-written. | 2 |
 
-`qits` has 446 commands, 12 more are planned, and 17 [left it](#commands-that-leave-qits).
+`qits` has 447 commands, 12 more are planned, and 17 [left it](#commands-that-leave-qits).
 
 The verdict judges `-o json`. Tables may get plainer. "Table only" marks a change that just keeps a fact in the table.
 
@@ -99,6 +99,7 @@ What follows from generating a command: an unknown name is the service's 404 wit
 | `projects desk conversation cancel` | `DELETE /projects/api/projects/{projectId}/front-desk/conversation` | - | none | no | - | write | generated | - |
 | `projects desk conversation new` | `POST /projects/api/projects/{projectId}/front-desk/conversation` | - | none | no | - | write | generated | - |
 | `projects desk conversation show` | `GET /projects/api/projects/{projectId}/front-desk/conversation` | - | none | no | - | read | generated | - |
+| `projects desk harness` | `PUT /projects/api/projects/{projectId}/front-desk/harness` | - | none | no | - | write | generated | without a value it changes nothing and shows the harness (qits-5859) |
 | `projects desk opening` | `GET /projects/api/projects/{projectId}/desk-opening` | - | none | no | - | read | generated | - |
 | `projects agents list` | `GET /projects/api/projects/{projectId}/agents` | - | none | no | - | read | generated | - |
 | `projects agents prompt` | `POST /projects/api/projects/{projectId}/agents/{name}/prompt` | the positional words are joined with spaces into body text | none | no | - | write | generated | - |
