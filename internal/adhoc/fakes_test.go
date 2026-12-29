@@ -48,32 +48,33 @@ type box struct {
 // docker is a fake Docker on a socket of its own. A volume is a folder of
 // files by their path in the container.
 type docker struct {
-	mu      sync.Mutex
-	boxes   map[string]*box
-	volumes map[string]map[string][]byte
-	images  map[string]bool
-	pulls   []string // the images that were obtained for a replacement
-	pull    error    // refuses each of them
-	port    string   // of the daemon in each container
-	probe   func(command []string) int
-	refuse  map[string]string // the start of "METHOD path" to a message
-	asked   []string
-	execs   [][]string
-	started int
-	ended   func()            // a container stopped
-	runs    []string          // the command lines in each container
-	came    int64             // the bytes each container received
-	loose   map[string][]byte // files in no volume
-	host    string            // the file system of the machine that Docker runs on
-	named   map[string]string // the directory that a volume names
-	helped  []string          // the containers that ran as root
-	exits   []int             // of the next fillings, which then do nothing
-	real    bool              // host has a mirror; else what runs as root only succeeds
+	mu        sync.Mutex
+	boxes     map[string]*box
+	volumes   map[string]map[string][]byte
+	images    map[string]bool
+	pulls     []string // the images that were obtained for a replacement
+	pull      error    // refuses each of them
+	port      string   // of the daemon in each container
+	probe     func(command []string) int
+	refuse    map[string]string // the start of "METHOD path" to a message
+	asked     []string
+	execs     [][]string
+	started   int
+	ended     func()                       // a container stopped
+	runs      []string                     // the command lines in each container
+	came      int64                        // the bytes each container received
+	loose     map[string][]byte            // files in no volume
+	host      string                       // the file system of the machine that Docker runs on
+	named     map[string]string            // the directory that a volume names
+	volLabels map[string]map[string]string // the labels of each volume
+	helped    []string                     // the containers that ran as root
+	exits     []int                        // of the next fillings, which then do nothing
+	real      bool                         // host has a mirror; else what runs as root only succeeds
 }
 
 func newDocker(t *testing.T) (*docker, string) {
 	t.Helper()
-	d := &docker{boxes: map[string]*box{}, volumes: map[string]map[string][]byte{}, images: map[string]bool{testImage: true}, refuse: map[string]string{}, port: "1", loose: map[string][]byte{}, host: t.TempDir(), named: map[string]string{}}
+	d := &docker{boxes: map[string]*box{}, volumes: map[string]map[string][]byte{}, images: map[string]bool{testImage: true}, refuse: map[string]string{}, port: "1", loose: map[string][]byte{}, host: t.TempDir(), named: map[string]string{}, volLabels: map[string]map[string]string{}}
 	d.mirror()
 	folder, err := os.MkdirTemp("", "adhoc") // a socket's path is short
 	if err != nil {
@@ -194,19 +195,21 @@ func (d *docker) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			var body struct {
 				Name       string
 				DriverOpts map[string]string
+				Labels     map[string]string
 			}
 			_ = json.NewDecoder(r.Body).Decode(&body)
-			d.volumes[body.Name], d.named[body.Name] = map[string][]byte{}, body.DriverOpts["device"]
+			d.volumes[body.Name], d.named[body.Name], d.volLabels[body.Name] = map[string][]byte{}, body.DriverOpts["device"], body.Labels
 			answer(map[string]string{"Name": body.Name})
 		} else if d.volumes[parts[1]] == nil {
 			fail(404, "no such volume")
 		} else if r.Method == http.MethodDelete {
 			delete(d.volumes, parts[1])
 			delete(d.named, parts[1])
+			delete(d.volLabels, parts[1])
 		} else if path := d.named[parts[1]]; path != "" {
-			answer(map[string]any{"Name": parts[1], "Options": map[string]string{"device": path}})
+			answer(map[string]any{"Name": parts[1], "Options": map[string]string{"device": path}, "Labels": d.volLabels[parts[1]]})
 		} else {
-			answer(map[string]any{"Name": parts[1], "Options": nil})
+			answer(map[string]any{"Name": parts[1], "Options": nil, "Labels": d.volLabels[parts[1]]})
 		}
 		return
 	case r.URL.Path == "/containers/json":
@@ -220,7 +223,8 @@ func (d *docker) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			if b.running {
 				state = "running"
 			}
-			all = append(all, map[string]any{"Id": idOf(name, b), "Names": []string{"/" + name}, "State": state, "Image": b.body["Image"], "Mounts": mounts})
+			labels, _ := b.body["Labels"].(map[string]any)
+			all = append(all, map[string]any{"Id": idOf(name, b), "Names": []string{"/" + name}, "State": state, "Image": b.body["Image"], "Labels": labels, "Mounts": mounts})
 		}
 		answer(all)
 		return
@@ -565,6 +569,9 @@ func (c *cloud) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 				c.code = ""
 			}
 			refuse(c.status, code)
+			return
+		case state == "":
+			refuse(404, codeNoLease)
 			return
 		case state == stateEnded:
 			refuse(410, codeEnded)
@@ -1000,6 +1007,13 @@ func (b *bench) workspace(t *testing.T, id, lease string) *workspace {
 	})
 	return w
 }
+
+func (b *bench) wsKey(id string) string {
+	plat, _ := platformID(b.call.Platform)
+	return scopedKey(id, plat)
+}
+
+func (b *bench) boxName(id string) string { return prefix + b.wsKey(id) }
 
 // failsAfter is the most that eventually waits. It is less than the 30 s that qits
 // gives an answer: TestOnlyTheWorkspaceThatIsShownIsRead sees by it that a read

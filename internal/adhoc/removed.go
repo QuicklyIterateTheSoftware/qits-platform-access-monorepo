@@ -4,7 +4,6 @@ import (
 	"cmp"
 	"context"
 	"fmt"
-	"maps"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -70,7 +69,11 @@ func removedOf(ctx context.Context, p *platform.Platform, claimant string, lease
 // removed it. It says whether that is so and all is gone: another process, such
 // as the background one, may have deleted it.
 func (w *workspace) clearRemoved(ctx context.Context) (bool, error) {
-	lease := w.about().Lease
+	a := w.about()
+	lease := ""
+	if a.Platform == "" || a.Platform == w.platform {
+		lease = a.Lease
+	}
 	ask := cmp.Or(lease, w.lease.id)
 	if ask == "" || removedOf(ctx, w.lease.p, w.lease.claimant, []string{ask})[ask] != w.id {
 		return false, nil
@@ -84,6 +87,9 @@ func (w *workspace) clearRemoved(ctx context.Context) (bool, error) {
 	return err == nil && !there, nil
 }
 
+// keptEntry names one local workspace record file on this machine.
+type keptEntry struct{ id, key string }
+
 // clearRemoved does so for every workspace that this machine still has files
 // of. It says what it deleted, never stops the command that runs it, and does not
 // hold it up for long.
@@ -92,13 +98,30 @@ func clearRemoved(ctx context.Context, call *handwritten.Call) {
 	if err != nil {
 		return
 	}
+	plat, err := platformID(call.Platform)
+	if err != nil {
+		return
+	}
+	regHost := registryHost(call.Platform)
 	files, _ := filepath.Glob(filepath.Join(string(s), "workspaces", "*.json"))
-	ids, leases := map[string]string{}, []string{}
+	entries, leases := map[string][]keptEntry{}, []string{}
 	for _, file := range files {
-		id := strings.TrimSuffix(filepath.Base(file), ".json")
-		if lease := (&workspace{folder: filepath.Dir(file), id: id}).about().Lease; lease != "" {
-			ids[lease], leases = id, append(leases, lease)
+		stem := strings.TrimSuffix(filepath.Base(file), ".json")
+		a := (&workspace{folder: filepath.Dir(file), key: stem}).about()
+		if a.Lease == "" {
+			continue
 		}
+		if a.Platform != "" && a.Platform != plat {
+			continue
+		}
+		if a.Platform == "" && imageHost(a.Filler) != "" && regHost != "" && !fromRegistry(a.Filler, regHost) {
+			continue
+		}
+		id := cmp.Or(a.Workspace, stem)
+		if len(entries[a.Lease]) == 0 {
+			leases = append(leases, a.Lease)
+		}
+		entries[a.Lease] = append(entries[a.Lease], keptEntry{id: id, key: stem})
 	}
 	if len(leases) == 0 {
 		return
@@ -108,16 +131,29 @@ func clearRemoved(ctx context.Context, call *handwritten.Call) {
 		return
 	}
 	gone := removedOf(ctx, call.Platform, string(claimant), leases)
-	maps.DeleteFunc(gone, func(lease, id string) bool { return id == "" || ids[lease] != id })
-	if len(gone) == 0 {
+	todo := map[string][]keptEntry{}
+	var ids []string
+	for lease, id := range gone {
+		if id == "" {
+			continue
+		}
+		for _, item := range entries[lease] {
+			if item.id == id {
+				todo[lease] = append(todo[lease], item)
+				ids = append(ids, id)
+			}
+		}
+	}
+	if len(todo) == 0 {
 		return
 	}
+	slices.Sort(ids)
 	limited, end := context.WithTimeout(ctx, clearLimit)
 	defer end()
 	news := make(chan string)
 	go func() {
 		defer close(news)
-		clearAll(limited, call.Platform, s, gone, func(text string) { news <- text })
+		clearAll(limited, call.Platform, s, todo, ids, func(text string) { news <- text })
 	}()
 	late := time.After(lateClear)
 	for {
@@ -128,7 +164,7 @@ func clearRemoved(ctx context.Context, call *handwritten.Call) {
 			}
 			call.Warn("%s", text)
 		case <-late:
-			call.Warn("Deleting what this machine still has of removed workspaces: %s.", strings.Join(slices.Sorted(maps.Values(gone)), ", "))
+			call.Warn("Deleting what this machine still has of removed workspaces: %s.", strings.Join(ids, ", "))
 		}
 	}
 }
@@ -136,30 +172,32 @@ func clearRemoved(ctx context.Context, call *handwritten.Call) {
 // clearAll clears the workspaces, by their lease, until the context ends. They
 // come in no order, so that a slow one does not keep the same others waiting
 // each time.
-func clearAll(ctx context.Context, p *platform.Platform, s store, gone map[string]string, say func(string)) {
+func clearAll(ctx context.Context, p *platform.Platform, s store, gone map[string][]keptEntry, allIDs []string, say func(string)) {
 	failed := func(ids string, why any) {
 		say(fmt.Sprintf("This machine still has something of removed workspaces: %s. The next `qits agents adhoc` command tries again. %v", ids, why))
 	}
 	e, err := engineOf(ctx, p.Env)
 	if err != nil {
-		failed(strings.Join(slices.Sorted(maps.Values(gone)), ", "), err)
+		failed(strings.Join(allIDs, ", "), err)
 		return
 	}
 	var left []string
-	for lease, id := range gone {
-		if ctx.Err() != nil {
-			left = append(left, id)
-			continue
-		}
-		cleared := false
-		w, err := workspaceOf(p, e, s, id, lease)
-		if err == nil {
-			cleared, err = w.clearOf(ctx, lease, lateLock)
-		}
-		if err != nil {
-			failed(id, err)
-		} else if cleared {
-			say(fmt.Sprintf("Workspace %s was removed, so its container and its files on this machine are deleted.", id))
+	for lease, items := range gone {
+		for _, item := range items {
+			if ctx.Err() != nil {
+				left = append(left, item.id)
+				continue
+			}
+			cleared := false
+			w, err := workspaceWithKey(p, e, s, item.id, lease, item.key)
+			if err == nil {
+				cleared, err = w.clearOf(ctx, lease, lateLock)
+			}
+			if err != nil {
+				failed(item.id, err)
+			} else if cleared {
+				say(fmt.Sprintf("Workspace %s was removed, so its container and its files on this machine are deleted.", item.id))
+			}
 		}
 	}
 	if len(left) > 0 {
@@ -217,39 +255,76 @@ func (w *workspace) hadElsewhere() bool {
 // clearSoon clears the workspace that its last agent leaves, and does not wait
 // long for another process or for Docker. late says what it waits for. The
 // error says who deletes the rest.
-func (w *workspace) clearSoon(ctx context.Context, clear func(context.Context) error, late func(what string)) (err error) {
-	limited, end := w.limited(ctx)
+func (w *workspace) clearSoon(ctx context.Context, clear func(context.Context) (bool, error), late func(what string)) (cleared bool, err error) {
+	at := w // what clearOwned looks at
+	if _, exists, _ := w.readAbout(); w.legacyAmbiguous && !exists {
+		older := *w
+		older.adoptLegacy()
+		at = &older
+	}
+	limited, end := at.limited(ctx)
 	defer end()
-	said := make(chan error, 1)
-	go func() { said <- clear(limited) }()
+	type answer struct {
+		cleared bool
+		err     error
+	}
+	said := make(chan answer, 1)
+	go func() { cleared, err := clear(limited); said <- answer{cleared, err} }()
 	waiting(func() {
+		var one answer
 		select {
-		case err = <-said:
-			return
+		case one = <-said:
 		case <-limited.Done():
+			select {
+			case one = <-said:
+			case <-time.After(lateLock): // it tidies up, and Docker may not answer that either
+			}
 		}
-		select {
-		case err = <-said:
-		case <-time.After(lateLock): // it tidies up, and Docker may not answer that either
-			err = context.Cause(limited)
-		}
+		cleared, err = one.cleared, one.err
 	}, func() {
-		if w.hadElsewhere() {
+		if at.hadElsewhere() {
 			late("Waiting for another qits process that has workspace " + w.id + ".")
 		} else {
 			late("Waiting for Docker to delete the container and the files of workspace " + w.id + ".")
 		}
 	})
-	if err == nil || ctx.Err() != nil {
-		return err
-	}
-	if why := context.Cause(limited); why != nil {
+	if why := context.Cause(limited); why != nil && !cleared {
 		err = why
 	}
-	if lease := w.about().Lease; lease != "" && removedOf(ctx, w.lease.p, w.lease.claimant, []string{lease})[lease] == w.id {
-		return failure.Failedf("The next `qits agents adhoc` command tries again. %v", err)
+	if err == nil || ctx.Err() != nil {
+		return cleared, err
 	}
-	asking, stop := context.WithTimeout(ctx, askLimit)
-	defer stop()
-	return failure.Failedf("%v\nThe next `qits agents adhoc` command may not know of it. This deletes what is left: docker rm -f %s; %s", err, w.name, w.volumesByHand(asking))
+	return false, at.leftOver(ctx, err)
+}
+
+// leftOver says who deletes the rest of a removed workspace. It gives the person
+// a command only for what is known to be of this platform.
+func (w *workspace) leftOver(ctx context.Context, why error) error {
+	a := w.about()
+	if a.Lease != "" && (a.Platform == "" || a.Platform == w.platform) && removedOf(ctx, w.lease.p, w.lease.claimant, []string{a.Lease})[a.Lease] == w.id {
+		return failure.Failedf("The next `qits agents adhoc` command tries again. %v", why)
+	}
+	asking, end := context.WithTimeout(ctx, askLimit)
+	defer end()
+	if w.ours(asking) {
+		return failure.Failedf("%v\nThe next `qits agents adhoc` command may not know of it. This deletes what is left: docker rm -f %s; %s", why, w.name, w.volumesByHand(asking))
+	}
+	return failure.Failedf("%v\nThe next `qits agents adhoc` command may not know of it. Look at the container and the volumes that begin with %s before you delete them: they may be of another platform.", why, w.name)
+}
+
+// ours says whether all that has the workspace's name here is of this platform.
+func (w *workspace) ours(ctx context.Context) bool {
+	a := w.about()
+	if a.Lease == "" || a.Platform != w.platform && (a.Platform != "" || a.Lease != w.lease.id) {
+		return false
+	}
+	if found, err := w.engine.inspect(ctx, w.name); err != nil || w.otherContainer(found) {
+		return false
+	}
+	for _, volume := range []string{w.filesVolume(), w.homeVolume()} {
+		if _, _, labels, err := w.engine.volume(ctx, volume); err != nil || w.otherVolume(labels) {
+			return false
+		}
+	}
+	return true
 }

@@ -75,12 +75,18 @@ func parse(text string) (*Tape, error) {
 		switch s.verb {
 		case "$", "open", "state", "answer":
 			running = s.verb == "$" || s.verb == "open"
-		case "see", "type", "press", "send", "close":
+		case "see", "type", "secret", "press", "send", "close":
 			if !running {
 				wrong = "comes before a command"
 			}
 		default:
-			wrong = "is no step: a line begins with $, open, state, answer, see, type, press, send or close"
+			wrong = "is no step: a line begins with $, open, state, answer, see, type, secret, press, send or close"
+		}
+		if s.verb == "type" && len(tape.steps) > 0 {
+			prev := tape.steps[len(tape.steps)-1]
+			if prev.verb == "see" && strings.Contains(strings.ToLower(prev.text), "input hidden") {
+				wrong = "uses `type` after a hidden prompt: use `secret` so the tape checks that nothing is echoed"
+			}
 		}
 		if s.verb == "press" && keyOf(s.text) == "" {
 			wrong = "names no key"

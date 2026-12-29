@@ -5,6 +5,18 @@
   APPLICATION            ENVIRONMENT        KEY        VALUE     UPDATED BY
   contract-app-00000001  contract-00000001  LOG_LEVEL  ********  an-operator
 
+==== $ qits deployments settings set --application contract-app-00000001 --environment contract-00000001 --key API_TOKEN --secret
+  $ qits deployments settings set --application contract-app-00000001 --environment contract-00000001 --key API_
+  TOKEN --secret
+  Enter secret value for API_TOKEN (input hidden):
+
+==== secret my-hidden-secret, press Enter (exit 0)
+  $ qits deployments settings set --application contract-app-00000001 --environment contract-00000001 --key API_
+  TOKEN --secret
+  Enter secret value for API_TOKEN (input hidden):
+  APPLICATION            ENVIRONMENT        KEY        VALUE     UPDATED BY
+  contract-app-00000001  contract-00000001  LOG_LEVEL  ********  an-operator
+
 ==== $ qits deployments settings preview --application contract-app-00000001 --environment contract-00000001 (exit 0)
   # an application whose settings changed since its deployment
   $ qits deployments settings preview --application contract-app-00000001 --environment contract-00000001

@@ -91,12 +91,14 @@ func (l *local) new(ctx context.Context, name string) error {
 			return err
 		}
 	}
-	if where == "" { // before the platform makes a workspace that cannot start
+	fresh := where == ""
+	if fresh { // before the platform makes a workspace that cannot start
 		if _, err := l.engine.mirrored(ctx, l.call.Platform); err != nil {
 			return err
 		}
 	} else {
 		if w, err := workspaceOf(l.call.Platform, l.engine, l.store, where, ""); err == nil {
+			w.resolveLegacy(ctx)
 			w.syncIfRunning(ctx)
 		}
 	}
@@ -107,7 +109,7 @@ func (l *local) new(ctx context.Context, name string) error {
 		return err
 	}
 	if l.call.On("admin") && !at.Admin { // a service of before qits-5065 ignores the wish
-		l.forget(context.WithoutCancel(ctx), at, true)
+		l.forget(context.WithoutCancel(ctx), at, true, fresh)
 		return errNoAdmin
 	}
 	from.name = at.Name
@@ -117,7 +119,7 @@ func (l *local) new(ctx context.Context, name string) error {
 			l.call.Warn("%s is not assigned to %s: %v", item, at.called(), err)
 		}
 	}
-	return l.open(ctx, at, from, true)
+	return l.open(ctx, at, from, true, fresh)
 }
 
 // patient tries again while the last container of the workspace still stops.
@@ -142,11 +144,23 @@ func (l *local) workspace(at placed) (*workspace, error) {
 	return w, err
 }
 
+func (l *local) newWorkspace(at placed) (*workspace, error) {
+	w, err := workspaceScoped(l.call.Platform, l.engine, l.store, at.Workspace, at.Lease)
+	if err == nil {
+		w.has = l.asked
+	}
+	return w, err
+}
+
 // known is the label of a workspace that this machine has.
 func (l *local) known(ctx context.Context, id string) (string, error) {
 	w, err := workspaceOf(l.call.Platform, l.engine, l.store, id, "")
 	if err != nil {
 		return "", failure.Usagef("'%s' is no workspace: it looks like ws-18.", safetext.Line(id))
+	}
+	w.resolveLegacy(ctx)
+	if err := w.checkLegacyAmbiguous(ctx, ""); err != nil {
+		return "", err
 	}
 	if here, err := w.here(ctx); err != nil {
 		return "", err
@@ -197,6 +211,10 @@ func (l *local) restore(ctx context.Context, at placed) error {
 	if err != nil {
 		return err
 	}
+	w.resolveLegacy(ctx)
+	if err := w.checkLegacyAmbiguous(ctx, ""); err != nil {
+		return err
+	}
 	here, err := w.here(ctx)
 	if err != nil {
 		return err
@@ -212,7 +230,7 @@ func (l *local) restore(ctx context.Context, at placed) error {
 	if at, err = l.patient(ctx, func() (placed, error) { return l.all.start(ctx, at.ID) }); err != nil {
 		return err
 	}
-	return l.open(ctx, at, from, false)
+	return l.open(ctx, at, from, false, false)
 }
 
 const mostStarts = 30
@@ -221,10 +239,16 @@ var waitStart = 2 * time.Second
 
 // place starts the workspace of the agent. A lease that is over gives way to a
 // new one.
-func (l *local) place(ctx context.Context, at placed) (*workspace, placed, error) {
+func (l *local) place(ctx context.Context, at placed, fresh bool) (*workspace, placed, error) {
 	for range 3 {
 		if at.Lease != "" {
-			w, err := l.workspace(at)
+			var w *workspace
+			var err error
+			if fresh {
+				w, err = l.newWorkspace(at)
+			} else {
+				w, err = l.workspace(at)
+			}
 			if err != nil {
 				return nil, at, err
 			}
@@ -244,15 +268,15 @@ func (l *local) place(ctx context.Context, at placed) (*workspace, placed, error
 }
 
 // open shows the agent's terminal below the heading.
-func (l *local) open(ctx context.Context, at placed, from source, made bool) error {
+func (l *local) open(ctx context.Context, at placed, from source, made, fresh bool) error {
 	call := l.call
 	ctx, stop := signal.NotifyContext(ctx, syscall.SIGINT, syscall.SIGTERM, syscall.SIGHUP)
 	defer stop()
 	later := func() { call.Warn("Restore this agent with: qits agents adhoc restore %s", at.Name) }
-	w, at, err := l.place(ctx, at)
+	w, at, err := l.place(ctx, at, fresh)
 	if err != nil {
 		if made { // it never ran
-			l.forget(context.WithoutCancel(ctx), at, false)
+			l.forget(context.WithoutCancel(ctx), at, false, fresh)
 		} else {
 			later()
 		}
@@ -338,14 +362,24 @@ func keepsHold(ctx context.Context, w *workspace, spawn func(...string)) (wait f
 
 // forget removes a new agent that never ran. One that may have begun by itself,
 // in a workspace that runs, takes force.
-func (l *local) forget(ctx context.Context, at placed, force bool) {
+func (l *local) forget(ctx context.Context, at placed, force, fresh bool) {
 	last, err := l.all.remove(ctx, at.ID, force)
 	if err != nil {
 		l.call.Warn("%s never ran and is still there: %v", at.called(), err)
 		return
 	}
-	if w, err := l.workspace(at); err == nil && last {
-		if err := w.clearSoon(ctx, w.clear, func(what string) { l.call.Warn("%s never ran and is removed. %s", at.called(), what) }); err != nil {
+	if !last {
+		return
+	}
+	var w *workspace
+	if fresh {
+		w, err = l.newWorkspace(at)
+	} else {
+		w, err = l.workspace(at)
+	}
+	if err == nil {
+		clear := func(ctx context.Context) (bool, error) { return w.clearOf(ctx, at.Lease, 0) }
+		if _, err := w.clearSoon(ctx, clear, func(what string) { l.call.Warn("%s never ran and is removed. %s", at.called(), what) }); err != nil {
 			l.call.Warn("%v", err)
 		}
 	}
@@ -389,10 +423,15 @@ func removeAgent(ctx context.Context, call *handwritten.Call) error {
 		call.Warn("%s is removed. Workspace %s stays for its other agents.", at.full(), at.Workspace)
 		return nil
 	}
-	if err := w.clearSoon(ctx, w.clear, func(what string) { call.Warn("%s is removed. %s", at.full(), what) }); err != nil {
+	cleared, err := w.clearSoon(ctx, w.clearOwned, func(what string) { call.Warn("%s is removed. %s", at.full(), what) })
+	if err != nil {
 		return failure.Failedf("%s is removed, but this machine still has something of it. %v", at.full(), err)
 	}
-	call.Warn("%s was the last agent of workspace %s: both are removed, with the container and its files on this machine.", at.full(), at.Workspace)
+	if cleared {
+		call.Warn("%s was the last agent of workspace %s: both are removed, with the container and its files on this machine.", at.full(), at.Workspace)
+	} else {
+		call.Warn("%s was the last agent of workspace %s: both are removed.", at.full(), at.Workspace)
+	}
 	return nil
 }
 
@@ -528,6 +567,7 @@ func holdLease(ctx context.Context, call *handwritten.Call) error {
 	if err != nil {
 		return err
 	}
+	w.resolveLegacy(ctx)
 	var lock *private.Lock
 	for range 3 { // one that is about to end may hold it still
 		if lock, err = private.TryAcquire(w.file(".background.lock")); err != nil {

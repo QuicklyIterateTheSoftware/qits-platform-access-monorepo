@@ -76,7 +76,7 @@ func (w *workspace) fetch(ctx context.Context, version string, show *pending) er
 	if err != nil {
 		return failure.Failedf("Not updated: Docker does not answer: %v", err)
 	}
-	if found == nil || !found.State.Running {
+	if found == nil || !found.State.Running || w.otherContainer(found) {
 		return failure.Failedf("Not updated: workspace %s does not run.", w.id)
 	}
 	image, ok := imageAt(found.Config.Image, version)

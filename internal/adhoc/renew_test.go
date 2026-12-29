@@ -83,7 +83,7 @@ func TestAnUpdateBeginsWithQits(t *testing.T) {
 	b, p, done := updatingBench(t)
 	asksFor(t, p, "Update the workspace and qits", "Before that, qits goes to 9.1")
 	restarts(t, <-done, "agents", "adhoc", "restore", "made-up", "--update")
-	if box := b.docker.box("qits-adhoc-ws-7"); b.asked() != 0 || box == nil || !box.running {
+	if box := b.docker.box(b.boxName("ws-7")); b.asked() != 0 || box == nil || !box.running {
 		t.Error("the old qits touched the workspace")
 	}
 }
@@ -118,7 +118,7 @@ func TestOnlyQitsIsUpdated(t *testing.T) {
 	eventually(t, "the question", func() bool { return p.sees("The agents go on.") })
 	p.types("\r")
 	restarts(t, <-done, "agents", "adhoc", "restore", "made-up")
-	if box := b.docker.box("qits-adhoc-ws-7"); b.asked() != 0 || box == nil || !box.running {
+	if box := b.docker.box(b.boxName("ws-7")); b.asked() != 0 || box == nil || !box.running {
 		t.Error("the workspace was touched")
 	}
 }

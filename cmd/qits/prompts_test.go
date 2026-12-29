@@ -1,10 +1,17 @@
 package main
 
 import (
+	"io"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strings"
+	"syscall"
 	"testing"
+	"time"
+
+	"golang.org/x/sys/unix"
 
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/testkit"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/testkit/machine"
@@ -79,4 +86,126 @@ func TestTheDockerHelperOfALinkedProgram(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestSecretCommandsRealBinaryPTYCtrlCAndEarlyPaste(t *testing.T) {
+	program := goBinary(t)
+
+	t.Run("egress-early-paste-during-query", func(t *testing.T) {
+		const secret = "bin_early_paste_secret_777"
+		hintStarted := make(chan struct{})
+		releaseHint := make(chan struct{})
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			switch r.Method + " " + r.URL.Path {
+			case "GET /egress/api/secrets":
+				close(hintStarted)
+				<-releaseHint
+				_, _ = io.WriteString(w, `{"secrets":[{"name":"HETZNER_DNS","description":"DNS"}]}`)
+			case "POST /egress/api/secrets/HETZNER_DNS/test":
+				_, _ = io.WriteString(w, `{"accepted":true,"status":200,"target":"https://api.hetzner.cloud/v1/zones?per_page=1","detail":"ok"}`)
+			case "PUT /deployments/api/settings/qits-egress-goservice/dev/QITS_EGRESS_SECRET_HETZNER_DNS":
+				_, _ = io.WriteString(w, `{"application":"qits-egress-goservice","environment":"dev","key":"QITS_EGRESS_SECRET_HETZNER_DNS","secret":true,"value":null,"updatedBy":"jordan"}`)
+			default:
+				w.WriteHeader(http.StatusNotImplemented)
+			}
+		}))
+		defer srv.Close()
+
+		terminal := testkit.NewTerminal(t, 120, 30)
+		before := terminal.Mode()
+
+		m := machine.New(t, program)
+		cmd := m.Command("egress", "secrets", "set", "HETZNER_DNS")
+		cmd.Env = append(cmd.Env, "QITS_TOKEN=made-up", "QITS_EGRESS_URL="+srv.URL, "QITS_DEPLOYMENTS_URL="+srv.URL)
+		cmd.Stdin, cmd.Stdout, cmd.Stderr = terminal.Program, terminal.Program, terminal.Program
+		cmd.SysProcAttr = &syscall.SysProcAttr{Setsid: true, Setctty: true}
+		if err := cmd.Start(); err != nil {
+			t.Fatal(err)
+		}
+
+		select {
+		case <-hintStarted:
+		case <-time.After(10 * time.Second):
+			_ = cmd.Process.Kill()
+			t.Fatal("timed out waiting for GET /egress/api/secrets")
+		}
+		if terminal.Mode().Lflag&unix.ECHO != 0 {
+			t.Error("expected ECHO off during platform query")
+		}
+		terminal.Type(secret + "\r")
+		time.Sleep(30 * time.Millisecond)
+		close(releaseHint)
+
+		if err := cmd.Wait(); err != nil {
+			t.Fatalf("command failed: %v", err)
+		}
+		terminal.Program.WriteString("<end>")
+		shown := terminal.Until("<end>")
+		if terminal.Mode() != before {
+			t.Error("terminal mode not restored after egress secrets set")
+		}
+		for n := 3; n <= len(secret); n++ {
+			if strings.Contains(shown, secret[:n]) {
+				t.Fatalf("secret prefix %q echoed on PTY: %q", secret[:n], shown)
+			}
+		}
+	})
+
+	t.Run("ctrl-c-restores-echo", func(t *testing.T) {
+		for _, tc := range []struct {
+			name string
+			args []string
+		}{
+			{"deployments", []string{"deployments", "settings", "set", "--application", "a", "--environment", "dev", "--key", "API_TOKEN", "--secret"}},
+			{"egress", []string{"egress", "secrets", "set", "HETZNER_DNS"}},
+		} {
+			t.Run(tc.name, func(t *testing.T) {
+				srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+					if r.URL.Path == "/egress/api/secrets" {
+						_, _ = io.WriteString(w, `{"secrets":[]}`)
+						return
+					}
+					w.WriteHeader(http.StatusNotImplemented)
+				}))
+				defer srv.Close()
+
+				terminal := testkit.NewTerminal(t, 120, 30)
+				before := terminal.Mode()
+
+				m := machine.New(t, program)
+				cmd := m.Command(tc.args...)
+				cmd.Env = append(cmd.Env, "QITS_TOKEN=made-up", "QITS_EGRESS_URL="+srv.URL, "QITS_DEPLOYMENTS_URL="+srv.URL)
+				cmd.Stdin, cmd.Stdout, cmd.Stderr = terminal.Program, terminal.Program, terminal.Program
+				cmd.SysProcAttr = &syscall.SysProcAttr{Setsid: true, Setctty: true}
+				if err := cmd.Start(); err != nil {
+					t.Fatal(err)
+				}
+
+				shown := terminal.Until("(input hidden): ")
+				if terminal.Mode().Lflag&unix.ECHO != 0 {
+					t.Error("expected ECHO off at prompt")
+				}
+				const partial = "ctrlc-secret-prefix"
+				terminal.Type(partial)
+				terminal.Type("\x03")
+
+				err := cmd.Wait()
+				if err == nil {
+					t.Fatal("expected SIGINT exit, got 0")
+				}
+				ws, ok := cmd.ProcessState.Sys().(syscall.WaitStatus)
+				if !ok || !ws.Signaled() || ws.Signal() != syscall.SIGINT {
+					t.Fatalf("expected SIGINT, got %v (%v)", cmd.ProcessState, err)
+				}
+				if terminal.Mode() != before {
+					t.Errorf("terminal mode not restored after Ctrl-C: got %+v want %+v", terminal.Mode(), before)
+				}
+				terminal.Program.WriteString("<end>")
+				shown += terminal.Until("<end>")
+				if strings.Contains(shown, "ctrlc") {
+					t.Errorf("partial secret echoed before Ctrl-C: %q", shown)
+				}
+			})
+		}
+	})
 }

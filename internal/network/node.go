@@ -1,6 +1,7 @@
 package network
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -436,14 +437,14 @@ func (m machine) workspaces(ctx context.Context, d docker) (names []string) {
 	}
 	files, _ := filepath.Glob(filepath.Join(state, "qits", "adhoc", "workspaces", "*.json"))
 	for _, file := range files {
-		var kept struct{ Companion, Ended string }
+		var kept struct{ Workspace, Companion, Ended string }
 		if raw, err := os.ReadFile(file); err != nil || json.Unmarshal(raw, &kept) != nil || kept.Companion == "" || kept.Ended != "" {
 			continue
 		}
-		name := strings.TrimSuffix(filepath.Base(file), ".json")
-		ran, err := d.try(ctx, dockerLimit, "", "inspect", "-f", "{{.State.Running}}", AdHoc+name)
+		stem := strings.TrimSuffix(filepath.Base(file), ".json")
+		ran, err := d.try(ctx, dockerLimit, "", "inspect", "-f", "{{.State.Running}}", AdHoc+stem)
 		if err != nil || ran.OK() && strings.TrimSpace(ran.Out) != "false" || !ran.OK() && !absent(ran) {
-			names = append(names, safetext.Line(name))
+			names = append(names, safetext.Line(cmp.Or(kept.Workspace, stem)))
 		}
 	}
 	return names

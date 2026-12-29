@@ -71,7 +71,7 @@ func TestARemovalDoesNotWaitForLong(t *testing.T) {
 		"Docker is silent": {true, true, []string{"adhoc-x is removed. Waiting for Docker to delete the container and the files of workspace ws-7.\n",
 			"The next `qits agents adhoc` command tries again. Docker does not answer."}},
 		"the platform does not tell the next command": {false, false, []string{"Another process has had the workspace all the time.",
-			"command may not know of it. This deletes what is left: docker rm -f qits-adhoc-ws-7; docker volume rm qits-adhoc-ws-7-files qits-adhoc-ws-7-home && docker run --rm "}},
+			"command may not know of it. This deletes what is left: docker rm -f NAME; docker volume rm NAME-files NAME-home && docker run --rm "}},
 	} {
 		t.Run(name, func(t *testing.T) {
 			b, w, told, quiet := lastOne(t)
@@ -89,6 +89,9 @@ func TestARemovalDoesNotWaitForLong(t *testing.T) {
 			free()
 			if err == nil {
 				t.Fatal("it says that all is gone")
+			}
+			for i := range one.wants {
+				one.wants[i] = strings.ReplaceAll(one.wants[i], "NAME", w.name)
 			}
 			b.contains(t, err, append(one.wants, "adhoc-x is removed, but this machine still has something of it. ")...)
 			if there, _ := b.there("x"); there {
@@ -126,12 +129,12 @@ func TestADeletionThatTakesLong(t *testing.T) {
 	impatient(t)
 	clearLimit = 30 * time.Millisecond
 	b.docker.do(func() { b.docker.boxes[w.name+"-erase"] = &box{running: true} })
-	err := w.clearSoon(t.Context(), func(ctx context.Context) error {
+	_, err := w.clearSoon(t.Context(), func(ctx context.Context) (bool, error) {
 		select {
 		case <-ctx.Done():
-			return ctx.Err()
+			return false, ctx.Err()
 		case <-time.After(500 * time.Millisecond):
-			return w.clear(ctx)
+			return w.clearOwned(ctx)
 		}
 	}, func(string) {})
 	if err != nil || !b.nothingOf(w) {
@@ -198,4 +201,32 @@ func TestARemovalInTheListDoesNotWaitForLong(t *testing.T) {
 		t.Error(got, c.parting)
 	}
 	b.keeps(t, c.w)
+}
+
+// An older workspace of the same label, of which qits cannot tell whose it is,
+// is in the hands of another process. It stays, and no command names it.
+func TestARemovalNamesNoCommandForWhatMayBeOfOthers(t *testing.T) {
+	b := newBench(t, nobody)
+	b.call.Err = &says{}
+	w := b.workspace(t, "ws-7", "l1")
+	old := *w
+	old.adoptLegacy()
+	raw := []byte(`{"lease":"other"}`)
+	if err := os.WriteFile(old.file(".json"), raw, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	b.docker.do(func() { b.docker.volumes[old.filesVolume()] = map[string][]byte{"/workspace/work": []byte("kept")} })
+	b.cloud.do(func() {
+		b.cloud.agents["x"] = &placed{ID: "x", Name: "adhoc-x", Project: "qits", Workspace: "ws-7", Lease: "l1", Created: time.Now()}
+	})
+	b.line(map[string]any{"agent": "x"})
+	impatient(t)
+	hinders(t, b, &old, nil)
+	err := removeAgent(t.Context(), b.call)
+	if err == nil {
+		t.Fatal("it says that all is gone")
+	}
+	b.contains(t, err, "Waiting for another qits process", "begin with qits-adhoc-ws-7 before you delete them: they may be of another platform.")
+	b.lacks(t, err, "docker rm", "docker volume rm", "tries again")
+	b.keeps(t, &old)
 }

@@ -9,6 +9,7 @@ import (
 	"os/exec"
 	"slices"
 	"strconv"
+	"strings"
 	"syscall"
 	"time"
 	"unsafe"
@@ -21,6 +22,7 @@ import (
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/manual"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/mcpserver"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/platform"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/secretinput"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/session"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/tui"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/update"
@@ -45,10 +47,22 @@ var version = "unknown"
 var clock string
 
 func main() {
+	os.Exit(run(os.Args[1:]))
+}
+
+func run(args []string) int {
+	// Turn echo off before loading the command index when the command will ask
+	// for a secret on a terminal, so typing or pasting right after pressing
+	// Enter never echoes.
+	if terminal(os.Stdin) && wantsHiddenInput(args) {
+		if restore, err := secretinput.SuppressEcho(os.Stdin); err == nil {
+			defer restore()
+		}
+	}
 	shipped, err := index.Shipped()
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
-		os.Exit(1)
+		return 1
 	}
 	platform.Version = version
 	env := platform.ProcessEnv()
@@ -67,8 +81,31 @@ func main() {
 	if width, err := strconv.Atoi(env[tui.WidthOf]); err == nil && app.Width == 0 {
 		app.Width, app.Person = width, true
 	}
-	args := os.Args[1:]
-	os.Exit(app.Run(context.Background(), args))
+	return app.Run(context.Background(), args)
+}
+
+// wantsHiddenInput says whether args name a command that prompts for a secret,
+// so terminal echo can be suppressed before the shipped index is parsed.
+func wantsHiddenInput(args []string) bool {
+	var words []string
+	secretFlag := false
+	for _, a := range args {
+		if a == "-h" || a == "--help" || a == "-V" || a == "--version" {
+			return false
+		}
+		if a == "--secret" || a == "--secret=true" {
+			secretFlag = true
+			continue
+		}
+		if strings.HasPrefix(a, "-") {
+			continue
+		}
+		words = append(words, a)
+	}
+	if len(words) >= 3 && words[0] == "egress" && words[1] == "secrets" && words[2] == "set" {
+		return true
+	}
+	return len(words) >= 3 && words[0] == "deployments" && words[1] == "settings" && words[2] == "set" && secretFlag
 }
 
 // allWritten adds the commands that need the list of all commands.

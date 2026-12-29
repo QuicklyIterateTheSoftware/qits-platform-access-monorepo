@@ -2,6 +2,7 @@ package adhoc
 
 import (
 	"context"
+	"crypto/sha256"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -17,6 +18,7 @@ import (
 	"strings"
 	"time"
 
+	"qits.wohlben.eu/qits-integrations-golib/workspacefill"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/access"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/failure"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/handwritten"
@@ -34,6 +36,7 @@ const (
 	workspaceFolder = "/workspace"
 	labelWorkspace  = "eu.wohlben.qits.adhoc.workspace"
 	labelLease      = "eu.wohlben.qits.adhoc.lease"
+	labelPlatform   = "eu.wohlben.qits.adhoc.platform"
 	// companionHost is the companion's name in the container.
 	companionHost = "qits-companion"
 	companionPort = "47813"
@@ -55,12 +58,15 @@ var (
 
 // workspace is an ad-hoc workspace of this machine.
 type workspace struct {
-	engine *engine
-	lease  lease
-	env    platform.Env
-	folder string // of the files about all workspaces
-	id     string
-	name   string // of the container
+	engine          *engine
+	lease           lease
+	env             platform.Env
+	folder          string // of the files about all workspaces
+	id              string // the platform's label, such as ws-7
+	key             string // the local key: <id>-<platform hash>, or <id> for older workspaces
+	platform        string // canonical workspaces base URL of the owning platform
+	name            string // of the container
+	legacyAmbiguous bool   // <id>.json exists without platform or matching registry filler
 
 	uid, gid int
 	daemon   daemon
@@ -74,6 +80,8 @@ type workspace struct {
 
 // kept is what this machine keeps of a workspace. There is no secret in it.
 type kept struct {
+	Platform  string `json:"platform,omitempty"`  // canonical workspaces base URL of the owning platform
+	Workspace string `json:"workspace,omitempty"` // the platform's label, such as ws-7
 	Lease     string `json:"lease"`
 	Login     string `json:"login,omitempty"`     // the mark of the Claude login that the container has
 	AgyLogin  string `json:"agyLogin,omitempty"`  // the mark of the Antigravity login that the container has
@@ -97,10 +105,156 @@ type kept struct {
 
 var workspaceForm = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$`)
 
+// platformID is the canonical workspaces service URL that identifies a platform
+// on this machine.
+func platformID(p *platform.Platform) (string, error) {
+	if p == nil {
+		return "", failure.Failedf("No platform is configured.")
+	}
+	base, err := p.Base("workspaces")
+	if err != nil {
+		return "", err
+	}
+	base = strings.TrimSpace(base)
+	at, err := url.Parse(base)
+	if err != nil || at.Scheme == "" || at.Host == "" {
+		return strings.TrimRight(base, "/"), nil
+	}
+	return strings.ToLower(at.Scheme) + "://" + strings.ToLower(at.Host) + strings.TrimRight(at.Path, "/"), nil
+}
+
+// scopedKey is the local key of a workspace on that platform.
+func scopedKey(id, plat string) string {
+	sum := sha256.Sum256([]byte(plat))
+	return fmt.Sprintf("%s-%x", id, sum[:6])
+}
+
+func registryHost(p *platform.Platform) string {
+	if p == nil {
+		return ""
+	}
+	registry, err := p.Base("registry")
+	if err != nil {
+		return ""
+	}
+	at, err := url.Parse(registry)
+	if err != nil {
+		return ""
+	}
+	return strings.ToLower(at.Host)
+}
+
+func imageHost(image string) string {
+	host, rest, ok := strings.Cut(image, "/")
+	if !ok || rest == "" {
+		return ""
+	}
+	return strings.ToLower(host)
+}
+
+func fromRegistry(image, regHost string) bool {
+	host := imageHost(image)
+	return host != "" && regHost != "" && host == regHost
+}
+
+type legacyOwner int
+
+const (
+	legacyOther legacyOwner = iota
+	legacyOurs
+	legacyUnknown
+)
+
+// legacyOwnership classifies an existing <id>.json record that predates
+// platform-scoped keys:
+//   - legacyOurs: belongs to this platform (matching Platform, matching
+//     registry Filler regardless of Lease/Ended, or matching active Lease).
+//   - legacyOther: belongs to another platform (different Platform, or Filler
+//     from a different registry).
+//   - legacyUnknown: no Platform, Filler does not identify a registry (or this
+//     platform has no registry URL), and Lease does not match leaseID.
+func legacyOwnership(leg kept, plat, regHost, leaseID string) legacyOwner {
+	if leg.Platform != "" {
+		if leg.Platform == plat {
+			return legacyOurs
+		}
+		return legacyOther
+	}
+	if host := imageHost(leg.Filler); host != "" && regHost != "" {
+		if host == regHost {
+			return legacyOurs
+		}
+		return legacyOther
+	}
+	if leaseID != "" && leg.Lease == leaseID {
+		return legacyOurs
+	}
+	return legacyUnknown
+}
+
 func workspaceOf(p *platform.Platform, e *engine, s store, id, leaseID string) (*workspace, error) {
 	if !workspaceForm.MatchString(id) {
 		return nil, failure.Failedf("qits-workspaces gave an unusable workspace id.")
 	}
+	plat, err := platformID(p)
+	if err != nil {
+		return nil, err
+	}
+	folder := filepath.Join(string(s), "workspaces")
+	key := scopedKey(id, plat)
+	ambiguous := false
+	if _, err := os.Stat(filepath.Join(folder, key+".json")); err != nil {
+		if raw, err := os.ReadFile(filepath.Join(folder, id+".json")); err == nil {
+			var leg kept
+			if json.Unmarshal(raw, &leg) == nil {
+				switch legacyOwnership(leg, plat, registryHost(p), leaseID) {
+				case legacyOurs:
+					key = id
+				case legacyUnknown:
+					ambiguous = true
+				}
+			} else {
+				ambiguous = true
+			}
+		}
+	}
+	w, err := newWorkspace(p, e, s, id, leaseID, key, plat)
+	if err == nil {
+		w.legacyAmbiguous = ambiguous
+	}
+	return w, err
+}
+
+// workspaceScoped always uses the platform-scoped local key, for a brand-new
+// workspace that must never adopt a legacy record or volume.
+func workspaceScoped(p *platform.Platform, e *engine, s store, id, leaseID string) (*workspace, error) {
+	if !workspaceForm.MatchString(id) {
+		return nil, failure.Failedf("qits-workspaces gave an unusable workspace id.")
+	}
+	plat, err := platformID(p)
+	if err != nil {
+		return nil, err
+	}
+	return newWorkspace(p, e, s, id, leaseID, scopedKey(id, plat), plat)
+}
+
+// workspaceWithKey opens the workspace at an exact local record key (either its
+// scoped key or its legacy label).
+func workspaceWithKey(p *platform.Platform, e *engine, s store, id, leaseID, key string) (*workspace, error) {
+	if !workspaceForm.MatchString(id) {
+		return nil, failure.Failedf("qits-workspaces gave an unusable workspace id.")
+	}
+	plat, err := platformID(p)
+	if err != nil {
+		return nil, err
+	}
+	if key != id && key != scopedKey(id, plat) {
+		return nil, failure.Failedf("qits-workspaces gave an unusable workspace id.")
+	}
+	return newWorkspace(p, e, s, id, leaseID, key, plat)
+}
+
+func newWorkspace(p *platform.Platform, e *engine, s store, id, leaseID, key, plat string) (*workspace, error) {
 	folder := filepath.Join(string(s), "workspaces")
 	if err := private.Folder(folder); err != nil {
 		return nil, failure.Failedf("Cannot use %s: %v", folder, err)
@@ -109,10 +263,11 @@ func workspaceOf(p *platform.Platform, e *engine, s store, id, leaseID string) (
 	if err != nil {
 		return nil, err
 	}
-	return &workspace{engine: e, lease: lease{p, leaseID, claimant, hostname()}, env: p.Env, folder: folder, id: id, name: prefix + id}, nil
+	return &workspace{engine: e, lease: lease{p, leaseID, claimant, hostname()}, env: p.Env, folder: folder, id: id, key: key, platform: plat, name: prefix + key}, nil
 }
 
-func (w *workspace) file(kind string) string { return filepath.Join(w.folder, w.id+kind) }
+func (w *workspace) file(kind string) string { return filepath.Join(w.folder, w.key+kind) }
+func (w *workspace) dir() string             { return workspacefill.Directory(w.key) }
 
 // startLock is for whoever starts or ends the container. The wait for another
 // process ends with the context.
@@ -144,7 +299,26 @@ func (w *workspace) about() (a kept) {
 	return a
 }
 
+// readAbout reads and parses the workspace's local record. ok is false when the
+// file is missing, unreadable, or damaged JSON.
+func (w *workspace) readAbout() (a kept, exists, ok bool) {
+	raw, err := os.ReadFile(w.file(".json"))
+	if err != nil {
+		return kept{}, !errors.Is(err, fs.ErrNotExist), false
+	}
+	if json.Unmarshal(raw, &a) != nil {
+		return kept{}, true, false
+	}
+	return a, true, true
+}
+
 func (w *workspace) keep(a kept) error {
+	if a.Platform == "" {
+		a.Platform = w.platform
+	}
+	if a.Workspace == "" {
+		a.Workspace = w.id
+	}
 	raw, err := json.Marshal(a)
 	if err == nil {
 		err = private.Write(w.file(".json"), raw)
@@ -193,36 +367,307 @@ func (w *workspace) body(s *spec, companion string) map[string]any {
 	}
 	return map[string]any{
 		"Image": s.image, "User": fmt.Sprintf("%d:%d", s.uid, s.gid), "Env": list,
-		"Labels":       map[string]string{labelWorkspace: w.id, labelLease: w.lease.id},
+		"Labels":       map[string]string{labelWorkspace: w.id, labelLease: w.lease.id, labelPlatform: w.platform},
 		"ExposedPorts": map[string]any{daemonPort: map[string]any{}},
 		"HostConfig":   host,
 	}
 }
 
+// otherContainer says whether this container belongs to another platform.
+func (w *workspace) otherContainer(found *inspected) bool {
+	if found == nil {
+		return false
+	}
+	if p := found.Config.Labels[labelPlatform]; p != "" {
+		return p != w.platform
+	}
+	if reg := registryHost(w.lease.p); reg != "" && found.Config.Image != "" && !fromRegistry(found.Config.Image, reg) {
+		return true
+	}
+	return false
+}
+
+// otherVolume says whether this volume belongs to another platform.
+func (w *workspace) otherVolume(labels map[string]string) bool {
+	p := labels[labelPlatform]
+	return p != "" && p != w.platform
+}
+
 // here says whether this machine has the workspace's files, or tried to start
 // it.
 func (w *workspace) here(ctx context.Context) (bool, error) {
-	if w.about().Lease != "" {
+	if a := w.about(); a.Lease != "" && (a.Platform == "" || a.Platform == w.platform) {
 		return true, nil
 	}
-	there, _, err := w.engine.volume(ctx, w.filesVolume())
+	there, _, labels, err := w.engine.volume(ctx, w.filesVolume())
 	if err != nil {
 		return false, failure.Failedf("Cannot look for the files of workspace %s: %v", w.id, err)
+	}
+	if there && w.otherVolume(labels) {
+		return false, nil
 	}
 	return there, nil
 }
 
-// clear removes all that this machine has of a workspace that is gone: the
-// container, the volumes, and the directory if its files are in one.
-func (w *workspace) clear(ctx context.Context) error {
-	_, err := w.clearOf(ctx, "", 0)
-	return err
+// resolveLegacy tries to determine whether an ambiguous older <id>.json record
+// (one without Platform or a registry-identifying Filler) belongs to this
+// platform or another. It checks any existing legacy container/volume labels
+// and, if still unknown, asks this platform whether the record's old lease was
+// its own. When proven to be this platform's, w adopts the legacy key so its
+// existing files and plain Docker volumes are reused; when proven to be
+// another platform's, legacyAmbiguous is cleared so w uses its scoped key.
+// Otherwise legacyAmbiguous stays true and checkLegacyAmbiguous refuses.
+func (w *workspace) resolveLegacy(ctx context.Context) {
+	if !w.legacyAmbiguous {
+		return
+	}
+	legacyState := filepath.Join(w.folder, w.id+".json")
+	raw, err := os.ReadFile(legacyState)
+	if err != nil {
+		if errors.Is(err, fs.ErrNotExist) {
+			w.legacyAmbiguous = false
+		}
+		return
+	}
+	var leg kept
+	if json.Unmarshal(raw, &leg) != nil {
+		return
+	}
+	regHost := registryHost(w.lease.p)
+	switch legacyOwnership(leg, w.platform, regHost, w.lease.id) {
+	case legacyOurs:
+		w.adoptLegacy()
+		return
+	case legacyOther:
+		w.legacyAmbiguous = false
+		return
+	}
+	if w.engine != nil {
+		if found, err := w.engine.inspect(ctx, prefix+w.id); err == nil && found != nil {
+			if p := found.Config.Labels[labelPlatform]; p != "" {
+				if p == w.platform {
+					w.adoptLegacy()
+				} else {
+					w.legacyAmbiguous = false
+				}
+				return
+			}
+			if regHost != "" && found.Config.Image != "" {
+				if fromRegistry(found.Config.Image, regHost) {
+					w.adoptLegacy()
+				} else {
+					w.legacyAmbiguous = false
+				}
+				return
+			}
+		}
+		if there, _, labels, err := w.engine.volume(ctx, prefix+w.id+"-files"); err == nil && there {
+			if p := labels[labelPlatform]; p != "" {
+				if p == w.platform {
+					w.adoptLegacy()
+				} else {
+					w.legacyAmbiguous = false
+				}
+				return
+			}
+		}
+	}
+	if leg.Lease != "" && w.lease.p != nil && w.lease.claimant != "" {
+		if w.leaseBelongsToPlatform(ctx, leg.Lease) {
+			w.adoptLegacy()
+		}
+	}
 }
 
-// clearOf is clear, but only while the workspace has that lease; "" is any. It
-// says whether there was something to clear: another process may have done it.
-// It waits so long for a process that has the workspace; 0 is as long as ctx.
+func (w *workspace) adoptLegacy() {
+	w.key = w.id
+	w.name = prefix + w.id
+	w.legacyAmbiguous = false
+}
+
+// leaseBelongsToPlatform asks this platform whether oldLease was issued by it
+// to this leader (and to this installation while still live). For an ended
+// lease (such as after a reboot or stop), qits-workspaces answers 410
+// LEASE_ENDED without mutating state; another platform answers 404
+// NO_SUCH_LEASE.
+func (w *workspace) leaseBelongsToPlatform(ctx context.Context, oldLease string) bool {
+	probeCtx, end := context.WithTimeout(ctx, askLimit)
+	defer end()
+	probe := lease{p: w.lease.p, id: oldLease, claimant: w.lease.claimant, host: w.lease.host}
+	s, err := probe.claim(probeCtx)
+	switch codeOf(err) {
+	case codeEnded, codeEnding, codeNotRunning:
+		return true
+	}
+	return err == nil && s != nil && w.allowed(s) == nil
+}
+
+func (w *workspace) legacyAmbiguousError(legacyState, where string, isVolume bool) error {
+	legacyVol := prefix + w.id + "-files"
+	legacyHome := prefix + w.id + "-home"
+	what := "files in " + where
+	remove := fmt.Sprintf("remove %s, any Docker volumes (%s, %s), and %s", legacyState, legacyVol, legacyHome, where)
+	if isVolume {
+		what = "a Docker volume " + where
+		remove = fmt.Sprintf("remove %s and run `docker volume rm %s %s`", legacyState, legacyVol, legacyHome)
+	}
+	return failure.Failedf("Workspace %s has an older record (%s) and %s, and qits cannot tell which platform they belong to. Nothing was started, so nothing is filled in its place. You can go on in these ways:\n"+
+		"  - If they belong to another platform, restore workspace %s there first so qits records its platform.\n"+
+		"  - If they belong to this platform, add `\"platform\": %q` to %s and try again.\n"+
+		"  - If you no longer need them (inspect or back up the files first), %s.",
+		w.id, legacyState, what, w.id, w.platform, legacyState, remove)
+}
+
+// checkLegacyAmbiguous refuses to silently proceed with a new scoped workspace
+// when an older <id>.json record exists whose owning platform cannot be told
+// and old files are still on this machine.
+func (w *workspace) checkLegacyAmbiguous(ctx context.Context, image string) error {
+	if !w.legacyAmbiguous {
+		return nil
+	}
+	if found, err := w.engine.inspect(ctx, prefix+w.id); err == nil && w.otherContainer(found) {
+		return nil
+	}
+	legacyState := filepath.Join(w.folder, w.id+".json")
+	legacyVol := prefix + w.id + "-files"
+	there, path, labels, err := w.engine.volume(ctx, legacyVol)
+	if err != nil {
+		return failure.Failedf("Cannot look for the files of workspace %s: %v", w.id, err)
+	}
+	if there && w.otherVolume(labels) {
+		return nil
+	}
+	if there {
+		if path != "" {
+			return w.legacyAmbiguousError(legacyState, path, false)
+		}
+		return w.legacyAmbiguousError(legacyState, legacyVol, true)
+	}
+	var leg kept
+	if raw, err := os.ReadFile(legacyState); err == nil {
+		_ = json.Unmarshal(raw, &leg)
+	}
+	legacyDir := workspacefill.Directory(w.id)
+	probeImage := image
+	if probeImage == "" && leg.Filler != "" {
+		if has, err := w.engine.hasImage(ctx, leg.Filler); err == nil && has {
+			probeImage = leg.Filler
+		}
+	}
+	if probeImage == "" {
+		if mirror, err := w.engine.mirrorImage(ctx); err == nil && mirror != "" {
+			probeImage = mirror
+		}
+	}
+	if probeImage != "" {
+		_, _, err := w.engine.asRoot(ctx, helperLimit, w.name+"-look", probeImage, []any{directory("", legacyDir, "/files", true)}, "true")
+		switch {
+		case err == nil:
+			return w.legacyAmbiguousError(legacyState, legacyDir, false)
+		case !errors.Is(err, errNoDirectory):
+			return failure.Failedf("Cannot look for the files of workspace %s: %v", w.id, err)
+		default:
+			return nil
+		}
+	}
+	if leg.Filled {
+		return w.legacyAmbiguousError(legacyState, legacyDir, false)
+	}
+	return nil
+}
+
+// clearOwned removes all that this machine has of a workspace that this
+// platform just deleted, when this machine's copy belongs to this platform.
+// It says whether this machine had anything of it to clear.
+func (w *workspace) clearOwned(ctx context.Context) (bool, error) {
+	if w.key != w.id {
+		cleared, err := w.clearScoped(ctx)
+		if cleared || err != nil || !w.legacyAmbiguous {
+			return cleared, err
+		}
+		leg := *w
+		leg.key = w.id
+		leg.name = prefix + w.id
+		leg.legacyAmbiguous = false
+		return leg.clearLegacy(ctx)
+	}
+	return w.clearLegacy(ctx)
+}
+
+func (w *workspace) clearScoped(ctx context.Context) (bool, error) {
+	lock, err := w.startLock(ctx)
+	if err != nil {
+		return false, failure.Failedf("Cannot lock workspace %s: %v", w.id, err)
+	}
+	defer lock.Release()
+	a, exists, ok := w.readAbout()
+	if exists {
+		if !ok {
+			return false, nil
+		}
+		switch {
+		case a.Platform != "":
+			if a.Platform != w.platform || (a.Lease == "" && a.Filler == "") {
+				return false, nil
+			}
+		default:
+			if a.Lease == "" || w.lease.id == "" || a.Lease != w.lease.id {
+				return false, nil
+			}
+		}
+		return w.clearLocked(ctx)
+	}
+	there, _, labels, err := w.engine.volume(ctx, w.filesVolume())
+	if err != nil {
+		return false, failure.Failedf("Cannot look for the files of workspace %s: %v", w.id, err)
+	}
+	// Without a record, only delete a volume explicitly labeled for this platform.
+	if !there || labels[labelPlatform] != w.platform {
+		return false, nil
+	}
+	return w.clearLocked(ctx)
+}
+
+func (w *workspace) clearLegacy(ctx context.Context) (bool, error) {
+	lock, err := w.startLock(ctx)
+	if err != nil {
+		return false, failure.Failedf("Cannot lock workspace %s: %v", w.id, err)
+	}
+	a, exists, ok := w.readAbout()
+	if !exists || !ok || a.Lease == "" {
+		lock.Release()
+		return false, nil
+	}
+	switch {
+	case a.Platform != "":
+		if a.Platform != w.platform {
+			lock.Release()
+			return false, nil
+		}
+		cleared, err := w.clearLocked(ctx)
+		lock.Release()
+		return cleared, err
+	case w.lease.id != "" && a.Lease == w.lease.id:
+		cleared, err := w.clearLocked(ctx)
+		lock.Release()
+		return cleared, err
+	}
+	lease := a.Lease
+	lock.Release()
+	if removedOf(ctx, w.lease.p, w.lease.claimant, []string{lease})[lease] != w.id {
+		return false, nil
+	}
+	return w.clearOf(ctx, lease, 0)
+}
+
+// clearOf removes all that this machine has of the workspace, but only while
+// the workspace has that lease and belongs to this platform. It says whether
+// there was something to clear: another process may have done it. It waits so
+// long for a process that has the workspace; 0 is as long as ctx.
 func (w *workspace) clearOf(ctx context.Context, lease string, patience time.Duration) (bool, error) {
+	if lease == "" {
+		return false, nil
+	}
 	locking := ctx
 	if patience > 0 {
 		var end func()
@@ -234,34 +679,52 @@ func (w *workspace) clearOf(ctx context.Context, lease string, patience time.Dur
 		return false, failure.Failedf("Cannot lock workspace %s: %v", w.id, err)
 	}
 	defer lock.Release()
-	if lease != "" && w.about().Lease != lease {
+	a, exists, ok := w.readAbout()
+	if !exists || !ok || a.Lease != lease || a.Platform != "" && a.Platform != w.platform {
 		return false, nil
 	}
-	return true, w.clearLocked(ctx)
+	return w.clearLocked(ctx)
 }
 
-func (w *workspace) clearLocked(ctx context.Context) error {
-	w.away(ctx)
-	filler := w.about().Filler
-	_, path, err := w.engine.volume(ctx, w.filesVolume())
+func (w *workspace) clearLocked(ctx context.Context) (bool, error) {
+	found, err := w.engine.inspect(ctx, w.name)
 	if err != nil {
-		return failure.Failedf("Cannot look for the files of workspace %s: %v", w.id, err)
+		return false, failure.Failedf("Cannot look for the container of workspace %s: %v", w.id, err)
 	}
+	if w.otherContainer(found) {
+		return false, nil
+	}
+	filler := w.about().Filler
+	_, path, filesLabels, err := w.engine.volume(ctx, w.filesVolume())
+	if err != nil {
+		return false, failure.Failedf("Cannot look for the files of workspace %s: %v", w.id, err)
+	}
+	if w.otherVolume(filesLabels) {
+		return false, nil
+	}
+	_, _, homeLabels, err := w.engine.volume(ctx, w.homeVolume())
+	if err != nil {
+		return false, failure.Failedf("Cannot look for the files of workspace %s: %v", w.id, err)
+	}
+	if w.otherVolume(homeLabels) {
+		return false, nil
+	}
+	w.away(ctx)
 	// The volumes first: Docker keeps one that another container still uses.
 	for _, volume := range []string{w.filesVolume(), w.homeVolume()} {
 		if err := w.engine.call(ctx, http.MethodDelete, "/volumes/"+volume, nil, nil); err != nil && !missing(err) {
-			return failure.Failedf("Cannot remove the volume %s: %v", volume, err)
+			return false, failure.Failedf("Cannot remove the volume %s: %v", volume, err)
 		}
 	}
 	if filler != "" || path != "" {
 		if err := w.erase(ctx, filler); err != nil {
-			return err
+			return false, err
 		}
 	}
 	if err := os.Remove(w.file(".json")); err != nil && !errors.Is(err, fs.ErrNotExist) {
-		return failure.Failedf("Cannot remove what is kept of workspace %s: %v", w.id, err)
+		return false, failure.Failedf("Cannot remove what is kept of workspace %s: %v", w.id, err)
 	}
-	return nil
+	return true, nil
 }
 
 // errAgain: the lease is over or ends. qits-workspaces gives a new one.
@@ -271,7 +734,7 @@ var errAgain = errors.New("the lease is over")
 // takes what qits needs of it.
 func (w *workspace) runs(found *inspected) bool {
 	a := w.about()
-	if found == nil || !found.State.Running || found.Config.Labels[labelLease] != w.lease.id || a.Lease != w.lease.id || a.Ended != "" {
+	if found == nil || !found.State.Running || w.otherContainer(found) || found.Config.Labels[labelLease] != w.lease.id || a.Lease != w.lease.id || a.Ended != "" {
 		return false
 	}
 	env := map[string]string{}
@@ -286,6 +749,7 @@ func (w *workspace) runs(found *inspected) bool {
 // up makes sure that the workspace's container runs for the lease. One that
 // runs already is not claimed again: what qits needs of it is in Docker.
 func (w *workspace) up(ctx context.Context, call *handwritten.Call, memory int64) error {
+	w.resolveLegacy(ctx)
 	lock, err := w.startLockSaying(ctx, func() {
 		call.Warn("Another qits process starts or stops the container of workspace %s. Waiting for it. Ctrl-C ends the wait.", w.id)
 	})
@@ -301,12 +765,18 @@ func (w *workspace) upLocked(ctx context.Context, call *handwritten.Call, memory
 	if err != nil {
 		return failure.Failedf("Cannot look for the container of workspace %s: %v", w.id, err)
 	}
+	if w.otherContainer(found) {
+		return failure.Failedf("Container %s belongs to another platform, so qits does not touch it.", w.name)
+	}
 	if w.runs(found) {
 		if !w.about().covers(w.has) {
 			return w.lacks(w.has)
 		}
 		w.syncIfRunning(ctx)
 		return w.resize(ctx, call, memory, &spec{memory: found.HostConfig.Memory, swap: found.HostConfig.MemorySwap})
+	}
+	if err := w.checkLegacyAmbiguous(ctx, ""); err != nil {
+		return err
 	}
 	s, err := w.lease.claim(ctx)
 	switch codeOf(err) {
@@ -351,6 +821,9 @@ func (w *workspace) upLocked(ctx context.Context, call *handwritten.Call, memory
 	}
 	if err := w.launch(ctx, call, s); err != nil {
 		w.away(context.WithoutCancel(ctx))
+		if w.legacyAmbiguous && before.Lease == "" && !w.about().Filled && w.about().Filler == "" {
+			_ = os.Remove(w.file(".json"))
+		}
 		return w.failed(context.WithoutCancel(ctx), err)
 	}
 	return nil
@@ -482,7 +955,7 @@ func (w *workspace) resize(ctx context.Context, call *handwritten.Call, memory i
 func (w *workspace) away(ctx context.Context) (aside string) {
 	w.sweep(ctx)
 	found, err := w.engine.inspect(ctx, w.name)
-	if err != nil || found == nil {
+	if err != nil || found == nil || w.otherContainer(found) {
 		return ""
 	}
 	if found.State.Running {

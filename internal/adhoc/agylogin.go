@@ -315,7 +315,7 @@ func (w *workspace) syncIfRunning(ctx context.Context) {
 		return
 	}
 	found, err := w.engine.inspect(ctx, w.name)
-	if err != nil || found == nil || !found.State.Running {
+	if err != nil || found == nil || !found.State.Running || w.otherContainer(found) {
 		return
 	}
 	a := w.about()

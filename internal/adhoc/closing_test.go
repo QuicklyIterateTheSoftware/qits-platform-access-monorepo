@@ -293,7 +293,7 @@ func TestAStopThatWorksAtTheSecondTry(t *testing.T) {
 			if last {
 				b.contains(t, nil, "so its container is stopped")
 			}
-			if stopped := b.docker.box("qits-adhoc-ws-7") == nil; stopped != last || n.Load() != 2 {
+			if stopped := b.docker.box(b.boxName("ws-7")) == nil; stopped != last || n.Load() != 2 {
 				t.Error("the container is stopped:", stopped, "stops:", n.Load())
 			}
 		})
@@ -517,7 +517,7 @@ func TestTheLastDeletionOutlivesQits(t *testing.T) {
 		t.Error(err)
 	}
 	b.contains(t, nil, "adhoc-two is removed.", "Closed. No agent runs any more.")
-	if b.docker.box("qits-adhoc-ws-7") != nil {
+	if b.docker.box(b.boxName("ws-7")) != nil {
 		t.Error("the container stays")
 	}
 	b.docker.do(func() {
@@ -563,7 +563,7 @@ func TestTheOtherAgentStoppedMeanwhile(t *testing.T) {
 	}
 	b.contains(t, nil, "adhoc-two was the last agent of workspace ws-7, so its container is stopped.")
 	b.lacks(t, nil, "keeps running", "goes on with its other agents")
-	if b.docker.box("qits-adhoc-ws-7") != nil || b.cloud.state("lease-1") != stateExited {
+	if b.docker.box(b.boxName("ws-7")) != nil || b.cloud.state("lease-1") != stateExited {
 		t.Error("the container stays")
 	}
 }
@@ -661,7 +661,7 @@ func TestTheContainerIsStoppedOnlyOnProof(t *testing.T) {
 					closes.Store(true)
 					p.types("q")
 					err := result(t, done)
-					if want := own == 200 && !runs; stopped.Load() != want || (b.docker.box("qits-adhoc-ws-7") == nil) != want {
+					if want := own == 200 && !runs; stopped.Load() != want || (b.docker.box(b.boxName("ws-7")) == nil) != want {
 						t.Error("the container is stopped:", stopped.Load())
 					}
 					switch {
@@ -698,7 +698,7 @@ func TestTheContainerIsStoppedOnlyOnProof(t *testing.T) {
 				}
 				b.contains(t, nil, "Detached: adhoc-two keeps running in workspace ws-7.")
 				b.lacks(t, nil, "deleted", "stopped")
-				if _, runs := b.there("agent-two"); !runs || b.docker.box("qits-adhoc-ws-7") == nil {
+				if _, runs := b.there("agent-two"); !runs || b.docker.box(b.boxName("ws-7")) == nil {
 					t.Error("it is stopped")
 				}
 			})
@@ -727,7 +727,7 @@ func TestASignalEndsTheWaitForTheList(t *testing.T) {
 	_ = syscall.Kill(os.Getpid(), syscall.SIGINT)
 	err := result(t, done)
 	b.contains(t, err, "is not known, so its container goes on.")
-	if err == nil || b.docker.box("qits-adhoc-ws-7") == nil {
+	if err == nil || b.docker.box(b.boxName("ws-7")) == nil {
 		t.Error("the container is stopped", err)
 	}
 }
@@ -744,7 +744,7 @@ func TestTheEndedAgentRunsAgain(t *testing.T) {
 		t.Error(err)
 	}
 	b.contains(t, nil, "adhoc-two runs again, so workspace ws-7 goes on.")
-	if b.docker.box("qits-adhoc-ws-7") == nil {
+	if b.docker.box(b.boxName("ws-7")) == nil {
 		t.Error("the container is stopped")
 	}
 }

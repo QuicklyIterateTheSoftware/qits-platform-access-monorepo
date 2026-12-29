@@ -46,7 +46,7 @@
 >  │   delete              ▸ Delete one setting of an application in an environment.                           │
    │   list                  List an application's settings, of every environment or of the one --environment  │
    │   preview               Show what the next deployment of an application in an environment would change in │
-   │   set                   Store one setting of an application in an environment. The value is read on stdin │
+   │   set                   Store one setting of an application in an environment. The value is read from a t │
    │                                                                                                           │
   (5 more rows like this)
 .  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                                  │
