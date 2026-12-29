@@ -1,0 +1,36 @@
+==== $ qits deployments homes list (exit 0)
+  # services at home in Docker and at nodes-control
+  $ qits deployments homes list
+  SERVICE             APPLICATION NAME  ENVIRONMENT NAME  HOME    NODES ID                              PROBLEM
+  dev-contract-app    contract-app      dev               docker  -                                     -
+  dev-contract-moved  contract-moved    dev               nodes   00000000-0000-4000-8000-000000000002  -
+
+==== $ qits deployments homes compare --application contract-app --environment dev (exit 0)
+  $ qits deployments homes compare --application contract-app --environment dev
+  FIELD        NAME                                 CHANGE   REPLACES TASKS
+  labels       qits.platform.deployments.spec-hash  changed  no
+  environment  LOG_LEVEL                            changed  no
+
+==== $ qits deployments homes move --application contract-app --environment dev --to nodes (exit 0)
+  $ qits deployments homes move --application contract-app --environment dev --to nodes
+  service          dev-contract-app
+  applicationName  contract-app
+  environmentName  dev
+  home             docker
+  nodesId          -
+
+==== $ qits deployments homes compare --application contract-app --environment dev (exit 0)
+  # a service whose move to nodes-control would replace its tasks
+  $ qits deployments homes compare --application contract-app --environment dev
+  FIELD        NAME                                 CHANGE   REPLACES TASKS
+  labels       qits.platform.deployments.spec-hash  changed  no
+  environment  LOG_LEVEL                            changed  yes
+
+  the move would replace the tasks: environment LOG_LEVEL changed
+
+==== $ qits deployments homes move --application contract-app --environment dev --to nodes (exit 1)
+  $ qits deployments homes move --application contract-app --environment dev --to nodes
+  PUT https://deployments.qits.example.test/deployments/api/applications/contract-app/home?environment=dev answe
+  red HTTP 409: dev-contract-app was not moved, since the move would replace the tasks: environment LOG_LEVEL ch
+  anged
+

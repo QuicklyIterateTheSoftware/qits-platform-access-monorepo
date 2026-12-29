@@ -10,13 +10,13 @@ A test holds the verdicts and their numbers to the commands `qits` has.
 
 | Verdict | Meaning | Commands |
 |---|---|---|
-| generated | One operation. Its options are parameters or body fields, and the JSON passes through. | 338 |
+| generated | One operation. Its options are parameters or body fields, and the JSON passes through. | 341 |
 | hand-written | Needs logic, a local file, a program, a terminal, a secret on stdout, or more than a plain stream. | 90 |
 | hand-written, "until ..." | Generated once the service has the named change. S: a parameter, a name beside an id, or a returned field (0). M: one new combined operation (2). L: more (2). Or its spec only lacks the command (2). | 6 |
 | change S, M, L | Not there yet: generated once the service has the named change. | 10 |
 | planned | Not there yet: will be hand-written. | 2 |
 
-`qits` has 434 commands, 12 more are planned, and 17 [left it](#commands-that-leave-qits).
+`qits` has 437 commands, 12 more are planned, and 17 [left it](#commands-that-leave-qits).
 
 The verdict judges `-o json`. Tables may get plainer. "Table only" marks a change that just keeps a fact in the table.
 
@@ -287,6 +287,9 @@ A project's image store (qits-5210): PNG, JPEG, GIF and WebP up to 5 MiB, readab
 | `deployments retire` | `POST /deployments/api/applications/{applicationId}/retire` | - | none | no | - | write | generated | `--no-keep-database` sends false; the text says which databases are deleted, and when; exit 1 when `--keep-database` met a service that does not know it |
 | `deployments decommission` | `POST /deployments/api/applications/{applicationId}/decommission` | `--repository` repeats | none | no | - | write | generated | a name also works after retire; one that was never deployed is `<environment>:<name>`, without `--environment` and with `--repository` |
 | `deployments decommissions` | `GET /deployments/api/applications/{applicationId}/decommissions` | - | none | no | the table counts what was deleted; the JSON names it | read | generated | - |
+| `deployments homes list` | `GET /deployments/api/service-homes` | - | none | no | - | read | generated | - |
+| `deployments homes compare` | `GET /deployments/api/applications/{applicationId}/home/comparison` | - | none | no | - | read | generated | - |
+| `deployments homes move` | `PUT /deployments/api/applications/{applicationId}/home` | `--to` is home | none | no | the answer has the home of before | write | generated | - |
 | `deployments resolver-drift` | `GET /deployments/api/resolver-drift` | - | none | no | the text also counts by verdict | read | generated | - |
 | `deployments resolver-drift align` | `POST /deployments/api/resolver-drift/align` | - | none | no | the 202 answer has no schema in the spec | write | generated | - |
 | `deployments applications` | `GET /deployments/api/applications` | - | none | no | - | read | generated | - |
