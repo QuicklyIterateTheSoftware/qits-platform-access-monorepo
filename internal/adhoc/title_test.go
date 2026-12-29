@@ -67,6 +67,36 @@ func TestTheHeadingAndItsListsShowTheTitle(t *testing.T) {
 	}
 }
 
+// A name that a person chose is in the title already, behind the counter.
+func TestAChosenNameIsShownOnce(t *testing.T) {
+	for title, want := range map[string]string{
+		"": "", "fox": "", "1/3 fox": "", "Ad hoc 4": "fox", "1/3 Ad hoc 4": "fox", "1/3 fox-red": "fox", "1/2 qits-12 Feed the fox": "fox",
+	} {
+		if got := (placed{Name: "fox", Title: title}).beside(); got != want {
+			t.Errorf("%q: beside %q", title, got)
+		}
+	}
+	if long := (placed{Name: strings.Repeat("fox-", 12) + "a", Title: "1/3 " + strings.Repeat("fox-", 12) + "a"}); long.label() != long.Title {
+		t.Errorf("%q", long.label()) // no other place has the name
+	}
+	one := placed{ID: "a", Name: "fox", Title: "1/3 fox", Workspace: "ws-7", Host: "laptop", Running: true, Work: []string{"Fix the login"}}
+	a := &agent{crew: &crew{known: map[string]time.Time{}, at: one}, head: head{name: one.Name}}
+	a.gather([]placed{one}, true)
+	if e := a.head.crew[0]; e.id != "1 1/3 fox ◂" || e.text != "Fix the login" {
+		t.Errorf("%+v", e)
+	}
+	if e := a.head.places[0]; e.text != "1/3 fox" {
+		t.Errorf("%+v", e)
+	}
+	if got := safetext.Line(a.head.render(140, 30)[0]); !strings.HasPrefix(got, " 1/3 fox  ") || strings.Count(got, "fox") != 1 {
+		t.Errorf("%q", got)
+	}
+	p := &picker{all: []session{titled(one)}}
+	if text := styles.ReplaceAllString(strings.Join(p.render(100, 10), "\n"), ""); strings.Count(text, "fox") != 1 {
+		t.Errorf("%q", text)
+	}
+}
+
 func TestThePickerShowsTheTitle(t *testing.T) {
 	at := placed{ID: "a", Name: "adhoc-pearl-otter", Title: "Ad hoc 1", Workspace: "ws-7"}
 	p := &picker{all: []session{titled(at), titled(placed{ID: "b", Name: "fox", Workspace: "ws-8"})}}

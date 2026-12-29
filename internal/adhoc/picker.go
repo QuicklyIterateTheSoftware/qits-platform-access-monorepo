@@ -62,7 +62,7 @@ func (p *picker) render(width, height int) []string {
 	}
 	titles, names := 0, 0
 	for _, one := range p.all {
-		titles, names = max(titles, cells(clipped(one.at.title(), titleCells))), max(names, len(one.at.beside()))
+		titles, names = max(titles, cells(one.at.short())), max(names, len(one.at.beside()))
 	}
 	padded := func(text string, n int) string { return text + strings.Repeat(" ", max(0, n-cells(text))+2) }
 	for i := p.top; i < min(len(list), p.top+room); i++ {
@@ -71,7 +71,7 @@ func (p *picker) render(width, height int) []string {
 		if i == p.selected {
 			base, mark = reset+"\x1b[48;5;238m", "▸ "
 		}
-		line.put(base+blue, mark+padded(clipped(one.at.title(), titleCells), titles))
+		line.put(base+blue, mark+padded(one.at.short(), titles))
 		if names > 0 {
 			line.put(base, padded(one.at.beside(), names))
 		}
