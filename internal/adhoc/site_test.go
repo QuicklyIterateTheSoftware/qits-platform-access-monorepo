@@ -275,7 +275,8 @@ func TestAnAgentWithoutAnItem(t *testing.T) {
 	if len(a.head.branches) != 0 || !strings.Contains(a.head.branchNote, "not known") || len(b.cloud.calls) != 0 {
 		t.Error(a.head.branches, a.head.branchNote, b.cloud.calls)
 	}
-	if one := a.head.waits[0]; one.id != "qx-rr-3" || one.page != "" {
+	// The page of a request needs no project (qits-5892).
+	if one := a.head.waits[0]; one.id != "qx-rr-3" || one.page != "https://q.eu/releases/requests/qx-rr-3" {
 		t.Errorf("%+v", one)
 	}
 	// Nor is it opened as the agent of the item.
