@@ -259,7 +259,7 @@ func (s source) connect(ctx context.Context, since *time.Time, out chan<- event,
 	quiet := time.AfterFunc(silence, cancel) // the body never ends
 	defer quiet.Stop()
 	response, err := s.p.Do(ctx, platform.Request{App: "events", Method: http.MethodGet, Path: "/events/api/stream?names=" + strings.Join(followed, ","),
-		Header: http.Header{"Accept": {"text/event-stream"}}, Stream: true, Timeout: silence})
+		Header: http.Header{"Accept": {"text/event-stream"}}, Stream: true})
 	if err != nil {
 		return err
 	}

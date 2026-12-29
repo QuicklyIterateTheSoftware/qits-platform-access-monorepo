@@ -23,9 +23,10 @@ import (
 // world is a wrapper with a submodule that has a submodule, its releases, and
 // qits-events.
 type world struct {
-	t    *testing.T
-	root string
-	env  platform.Env
+	t       *testing.T
+	root    string
+	env     platform.Env
+	silence time.Duration
 
 	mu      sync.Mutex
 	newest  string // the answer of the query
@@ -173,7 +174,7 @@ func (w *world) at(version string) {
 }
 
 func (w *world) app(out, errs *testkit.Log) *cli.App {
-	p := &platform.Platform{Env: w.env, Err: errs}
+	p := &platform.Platform{Env: w.env, Err: errs, Silence: w.silence}
 	return &cli.App{In: strings.NewReader(""), Out: out, Err: errs, Platform: p, HandWritten: []handwritten.Command{Daemon, Sync},
 		Store: &index.Store{Platform: p, Dir: w.t.TempDir()}}
 }
@@ -395,6 +396,36 @@ func TestFollow(t *testing.T) {
 	stop()
 	if exit := <-ended; exit != 0 || !strings.HasSuffix(errs.String(), "stopped\n") {
 		t.Error(exit, errs.String())
+	}
+}
+
+// A quiet event stream is not cut short by platform.Platform.Silence.
+func TestAStreamMayBeSilent(t *testing.T) {
+	firstWait = 10 * time.Millisecond
+	t.Cleanup(func() { firstWait, silence = time.Second, time.Minute })
+	w := newWorld(t)
+	w.silence = 20 * time.Millisecond
+	w.bump("2026.1.2")
+
+	var out, errs testkit.Log
+	ctx, stop := context.WithCancel(t.Context())
+	defer stop()
+	ended := make(chan int, 1)
+	go func() { ended <- w.app(&out, &errs).Run(ctx, []string{"checkout-daemon", "--path", w.path("work")}) }()
+	errs.Wait(t, "connected to")
+
+	time.Sleep(150 * time.Millisecond)
+	w.frames <- "data: " + changed("wrap", "p", "2026.1.2", "FINALIZED") + "\n\n"
+	out.Wait(t, "2026.1.2\n")
+	stop()
+	if exit := <-ended; exit != 0 {
+		t.Errorf("exit %d\n%s", exit, errs.String())
+	}
+	w.mu.Lock()
+	streams := w.streams
+	w.mu.Unlock()
+	if streams != 1 || strings.Contains(errs.String(), "reconnecting") || strings.Contains(errs.String(), "nothing more came") {
+		t.Errorf("streams=%d\n%s", streams, errs.String())
 	}
 }
 
