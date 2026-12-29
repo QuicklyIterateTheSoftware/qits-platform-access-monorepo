@@ -273,7 +273,7 @@ A project's image store (qits-5210): PNG, JPEG, GIF and WebP up to 5 MiB, readab
 | Command | Operations | Not in the spec | stdin | JSON differs | Notes | MCP | Verdict | Reason or service change |
 |---|---|---|---|---|---|---|---|---|
 | `deployments settings list` | `GET /deployments/api/settings` | - | none | no | a null or secret value shows as ******** | read | generated | one masked field |
-| `deployments settings set` | `PUT /deployments/api/settings/{application}/{environment}/{key}` | stdin fills the body field value | text (one trailing line break is cut; a terminal or nothing is refused) | value is set to null | the value is never printed | write | hand-written | until the service's spec has the command; text on stdin, one masked field |
+| `deployments settings set` | `PUT /deployments/api/settings/{application}/{environment}/{key}` | prompts on terminal (hidden with `--secret`) or reads piped stdin for `body.value` | text (one trailing line break is cut; empty input exits 2) | value is set to null | the value is never printed | write | hand-written | until the service's spec has the command; interactive hidden prompt, one masked field |
 | `deployments settings delete` | `DELETE /deployments/api/settings/{application}/{environment}/{key}` | - | none | 204; prints "deleted" for json too | - | write | generated | - |
 | `deployments settings preview` | `GET /deployments/api/settings/preview/{application}/{environment}` | - | none | no | the service writes the lines, with secrets masked, as the field `text` | read | generated | - |
 | `deployments requests approve` | `POST /deployments/api/deployment-requests/{id}/approve` | - | none | no | - | write | generated | - |
@@ -297,6 +297,8 @@ A project's image store (qits-5210): PNG, JPEG, GIF and WebP up to 5 MiB, readab
 | Command | Operations | Not in the spec | stdin | JSON differs | Notes | MCP | Verdict | Reason or service change |
 |---|---|---|---|---|---|---|---|---|
 | `egress grants list` | `GET /deployments/api/egress-grants` | - | none | no | the refused files are the field `refusedText`, below the table | read | generated | `--application` and `--principal` filter the JSON too; a project's `--principal` is `project:<slug>` |
+| `egress secrets list` | `GET /egress/api/secrets` | `--project` | none | no | lists declared egress secrets, status, expiry, open issue, and replacement command (never a secret value) | read | generated | - |
+| `egress secrets set` | `GET /egress/api/secrets`, `POST /egress/api/secrets/{secret}/test`, `PUT /deployments/api/settings/qits-egress-goservice/{environment}/QITS_EGRESS_SECRET_{secret}` | `<SECRET>`, `--project`, `--environment`, `--skip-test` | hidden terminal prompt or piped stdin | value is never printed | probes target before storing; refuses to store if rejected | no tool | hand-written | interactive hidden prompt + multi-service test-before-store flow |
 | `egress forward` | WebSocket `/egress/api/forward` | `--listen`, `--url` | none | - | one stderr line per refused connection | no tool | hand-written | local listener that carries TCP over WebSockets |
 
 ## maintenance and userflows

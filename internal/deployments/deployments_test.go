@@ -50,6 +50,70 @@ func TestASettingIsNeverPrinted(t *testing.T) {
 	}
 }
 
+func TestSettingTerminalPrompt(t *testing.T) {
+	const line = "deployments settings set --application a --environment dev --key K"
+	const put = "PUT " + settings + "/a/dev/K"
+
+	for _, secret := range []bool{false, true} {
+		s := testkit.NewServices(t, put, `{"application":"a","environment":"dev","key":"K","value":"HUSH","secret":true,"updatedBy":"jordan"}`)
+		var out, errs strings.Builder
+		p := &platform.Platform{Env: s.Env(), Err: &errs}
+		app := &cli.App{
+			In:          strings.NewReader("HUSH\n"),
+			Terminal:    true,
+			Out:         &out,
+			Err:         &errs,
+			Platform:    p,
+			HandWritten: Commands(),
+			Store:       &index.Store{Platform: p},
+		}
+		args := strings.Fields(line)
+		if secret {
+			args = append(args, "--secret")
+		}
+		exit := app.Run(context.Background(), args)
+		if exit != 0 {
+			t.Fatalf("secret=%v: exit=%d out=%q err=%q", secret, exit, out.String(), errs.String())
+		}
+		if strings.Contains(out.String()+errs.String(), "HUSH") {
+			t.Errorf("secret=%v: value leaked in output: out=%q err=%q", secret, out.String(), errs.String())
+		}
+		if !strings.Contains(out.String(), "********") {
+			t.Errorf("secret=%v: expected masked table: %q", secret, out.String())
+		}
+		if secret && !strings.Contains(errs.String(), "input hidden") {
+			t.Errorf("expected hidden prompt on stderr, got %q", errs.String())
+		}
+		if !secret && !strings.Contains(errs.String(), "Enter value for K:") {
+			t.Errorf("expected plain prompt on stderr, got %q", errs.String())
+		}
+		wantSecret := "false"
+		if secret {
+			wantSecret = "true"
+		}
+		if asked := s.Asked(); len(asked) != 1 || asked[0] != put+` {"secret":`+wantSecret+`,"value":"HUSH"}` {
+			t.Errorf("secret=%v: asked=%v", secret, asked)
+		}
+	}
+
+	// Empty input on a terminal exits 2 and sends nothing.
+	s := testkit.NewServices(t, put, `{}`)
+	var out, errs strings.Builder
+	p := &platform.Platform{Env: s.Env(), Err: &errs}
+	app := &cli.App{
+		In:          strings.NewReader("\n"),
+		Terminal:    true,
+		Out:         &out,
+		Err:         &errs,
+		Platform:    p,
+		HandWritten: Commands(),
+		Store:       &index.Store{Platform: p},
+	}
+	if exit := app.Run(context.Background(), strings.Fields(line+" --secret")); exit != 2 || len(s.Asked()) != 0 || !strings.Contains(errs.String(), "Nothing was entered") {
+		t.Errorf("empty terminal: exit=%d asked=%v err=%q", exit, s.Asked(), errs.String())
+	}
+}
+
 // generated runs a command of the shipped index.
 func generated(t *testing.T, s *testkit.Services, line string) commandtest.Outcome {
 	t.Helper()

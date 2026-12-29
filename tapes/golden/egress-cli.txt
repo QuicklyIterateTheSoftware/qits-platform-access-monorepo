@@ -16,6 +16,35 @@
   $ qits egress grants list
   Nothing to show.
 
+==== $ qits egress secrets list (exit 0)
+  # egress secrets are tracked
+  $ qits egress secrets list
+  NAME                        STATUS   CONFIGURED  EXPIRES AT  OPEN ISSUE  COMMAND
+  HETZNER_DNS                 OK       yes         -           -           qits egress secrets set HETZNER_DNS
+  PROJECT_QITS_GITHUB_BACKUP  REFUSED  yes         -           qits-42     qits egress secrets set GITHUB_BACKU…
+
+==== $ qits egress secrets list (exit 0)
+  # no grant table is held
+  $ qits egress secrets list
+  Nothing to show.
+
+==== $ qits egress secrets set HETZNER_DNS
+  # egress secrets are tracked + an application with settings in an environment
+  $ qits egress secrets set HETZNER_DNS
+  DNS records and ACME TLS certificates via Hetzner Cloud API
+  Create a token: https://console.hetzner.cloud/
+  Enter value for HETZNER_DNS (input hidden):
+
+==== type example-secret-token, press Enter (exit 0)
+  # egress secrets are tracked + an application with settings in an environment
+  $ qits egress secrets set HETZNER_DNS
+  DNS records and ACME TLS certificates via Hetzner Cloud API
+  Create a token: https://console.hetzner.cloud/
+  Enter value for HETZNER_DNS (input hidden):
+  Accepted by https://api.hetzner.cloud/v1/zones?per_page=1 (HTTP 200).
+  Stored QITS_EGRESS_SECRET_HETZNER_DNS for qits-egress-goservice (dev) as ********.
+  qits-deployments redeploys qits-egress-goservice automatically with the new secret.
+
 ==== $ qits egress forward --listen 127.0.0.1:0 2>&1 | (trap '' INT; sed -u 's/127.0.0.1:[0-9]*/(address)/')
   $ qits egress forward --listen 127.0.0.1:0 2>&1 | (trap '' INT; sed -u 's/127.0.0.1:[0-9]*/(address)/')
   2026-01-01T12:00:00+00:00 qits egress forward: listening on (address), forwarding to qits-egress

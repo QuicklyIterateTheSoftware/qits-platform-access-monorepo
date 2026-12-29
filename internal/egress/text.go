@@ -25,7 +25,42 @@ var forwardText = index.Command{
 	NoOutput: true,
 }
 
+var secretsSetText = index.Command{
+	Command: "egress secrets set",
+	Summary: "Test and store one secret of qits-egress-goservice. Prompts without echoing in a terminal, or reads from piped stdin, probes the target before storing, and stores it on qits-egress-goservice.",
+	Notes: []string{
+		"Pass the secret name from .config/qits/egress.yml (such as HETZNER_DNS or GITHUB_BACKUP with --project <slug>), or its full name (PROJECT_<SLUG>_<SECRET>).",
+		"When stdin is a terminal, qits shows any token creation link and note first, then prompts without echoing. Pipe stdin in scripts; one trailing line break is taken off.",
+		"Unless --skip-test is set, qits asks qits-egress to test the candidate secret against its declared target first (POST /egress/api/secrets/{secret}/test). If refused, nothing is stored and the command exits 1.",
+		"Once accepted (or with --skip-test), the secret is stored via PUT /deployments/api/settings/qits-egress-goservice/{environment}/QITS_EGRESS_SECRET_{secret} with secret=true. qits-deployments redeploys qits-egress-goservice automatically with the new secret.",
+		"The secret value is never printed, logged, or accepted as a flag.",
+	},
+	Examples: []string{
+		"qits egress secrets set HETZNER_DNS",
+		"qits egress secrets set GITHUB_BACKUP --project qits",
+		"qits egress secrets set GITHUB_BACKUP --project qits --environment dev",
+		"printf '%s' \"$TOKEN\" | qits egress secrets set HETZNER_DNS",
+	},
+	ExitCodes: []string{
+		"The secret was accepted (or --skip-test was given) and stored.",
+		"The target refused the secret, could not be reached, or a platform call failed.",
+		"Wrong arguments, empty input, not signed in, or the session ended.",
+	},
+	Roles: []string{"qits:admin", "qits:admin-agent", "qits:system"},
+	Args: []index.Arg{
+		{Key: "secret", Name: "secret", Position: 1, Type: "string", Label: "SECRET", Required: true,
+			Description: "The secret name from .config/qits/egress.yml (such as HETZNER_DNS or GITHUB_BACKUP) or its full name (PROJECT_QITS_GITHUB_BACKUP)."},
+		{Key: "project", Name: "project", Options: []string{"--project"}, Type: "string", Label: "slug",
+			Completes: "projects list", Description: "Project slug for a project-scoped secret: resolves GITHUB_BACKUP to PROJECT_<SLUG>_GITHUB_BACKUP."},
+		{Key: "environment", Name: "environment", Options: []string{"--environment"}, Type: "string", Label: "environment", Default: "dev",
+			Completes: "deployments environments", Column: "NAME", Description: "The environment of qits-egress-goservice (default: dev)."},
+		{Key: "skip-test", Name: "skip-test", Options: []string{"--skip-test"}, Type: "boolean", Default: false,
+			Description: "Store the secret without testing it at the target first."},
+	},
+}
+
 // Groups describe the words above the commands.
 var Groups = map[string]index.Group{
-	"egress": {Summary: "Outbound access through qits-egress. grants reads the routes a repository has declared it needs; forward carries this machine's outbound connections to the egress proxy."},
+	"egress":         {Summary: "Outbound access through qits-egress. grants reads the routes a repository has declared it needs; secrets lists and replaces stored egress secrets; forward carries this machine's outbound connections to the egress proxy."},
+	"egress secrets": {Summary: "Inspect and replace stored secrets of qits-egress-goservice."},
 }

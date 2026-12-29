@@ -24,7 +24,7 @@ func TestList(t *testing.T) {
 	w := world(t, "GET /githost/api/repository-records", `{"repositories":[{"id":"r1","name":"ci","declared":true},{"id":"r2","name":"gone","archived":true}]}`,
 		"GET /githost/api/projects/x/repositories", `{}`)
 	w.Want("", "repositories --project qits list", 0, "ci", "SERVICE", "!archived_old", "GitHub backup token is missing", "name=qits-backup-the-org", "target_name=the-org",
-		"--key QITS_EGRESS_SECRET_PROJECT_QITS_GITHUB_BACKUP --secret")
+		"qits egress secrets set GITHUB_BACKUP --project qits")
 	w.Want("", "repositories list --project qits -o json", 0, `"name" : "ci"`, "!archived_old", "!token is missing")
 	w.Want("", "repositories list --project qits --archived", 0, "archived_old", "ARCHIVED", "yes")
 	w.Want("", "repositories list --all", 0, "DECLARED", "ci", "!gone")
@@ -118,7 +118,7 @@ func TestTokenHint(t *testing.T) {
 		}
 		if got := strings.Join(tokenHint(all, "my-app"), "\n"); (got == "") != (want == "") || !strings.Contains(got, want) {
 			t.Errorf("%s: %s", entries, got)
-		} else if want != "" && !strings.Contains(got, "PROJECT_MY_APP_GITHUB_BACKUP") {
+		} else if want != "" && !strings.Contains(got, "qits egress secrets set GITHUB_BACKUP --project my-app") {
 			t.Error(got)
 		}
 	}
