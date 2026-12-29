@@ -29,15 +29,9 @@ func waitsOf(v *answer.Value) (out []wait) {
 }
 
 // entry is its line in the heading: what the agent waits for and how that
-// stands, then since when, and how long at most. slug is "" for a project that
-// is not known: then it has no page.
-func (w wait) entry(landing, slug string) entry {
-	page := func(rest string) string {
-		if slug == "" {
-			return ""
-		}
-		return landing + "/projects/" + url.PathEscape(slug) + rest + url.PathEscape(w.subject)
-	}
+// stands, then since when, and how long at most.
+func (w wait) entry(landing string) entry {
+	page := func(rest string) string { return landing + rest + url.PathEscape(w.subject) }
 	e := entry{status: cmp.Or(w.state, "-"), text: w.label, wait: true}
 	switch {
 	case w.kind == "TIMER":
@@ -47,7 +41,7 @@ func (w wait) entry(landing, slug string) entry {
 	case w.subject == "":
 		e.id = "event"
 	case w.kind == "RELEASE_REQUEST":
-		e.id, e.page = w.subject, page("/release-requests/")
+		e.id, e.page = w.subject, page("/releases/requests/")
 	case w.kind == "WORK_ITEM":
 		e.id, e.page = w.subject, page("/work/detail/")
 	case w.kind == "COMMENTS":
@@ -92,11 +86,7 @@ func left(d time.Duration) string {
 // layWaits puts the waits of the agent that is shown into the heading.
 func (a *agent) layWaits(one placed) {
 	a.head.waits, a.head.heard = nil, one.Heard
-	slug := cmp.Or(a.source.slug, one.Project)
-	if a.source.unplaced {
-		slug = ""
-	}
 	for _, w := range one.Waits {
-		a.head.waits = append(a.head.waits, w.entry(a.head.landing, slug))
+		a.head.waits = append(a.head.waits, w.entry(a.head.landing))
 	}
 }

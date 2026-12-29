@@ -8,9 +8,6 @@ import (
 	"unicode/utf8"
 )
 
-// workID is an id such as qits-111 and its project's slug.
-type workID struct{ slug, id string }
-
 // links finds the work ids of some projects in a text, and makes them links to
 // the landing app. An id counts only where it stands alone: not in a branch
 // (ticket/qits-1), a longer name (qits-1-x) or a link that is there already.
@@ -37,20 +34,20 @@ func inWord(r rune) bool {
 
 // next is the first id at or after from, and where it begins and ends;
 // start is -1 without one.
-func (l links) next(text string, from int) (id workID, start, end int) {
+func (l links) next(text string, from int) (id string, start, end int) {
 	for i := from; i < len(text); {
 		before, _ := utf8.DecodeLastRuneInString(text[:i])
 		if i == 0 || !inWord(before) && !strings.ContainsRune("/.-[", before) {
 			for _, slug := range l.slugs {
 				if end := idEnd(text, i, slug); end > 0 {
-					return workID{slug, text[i:end]}, i, end
+					return text[i:end], i, end
 				}
 			}
 		}
 		_, size := utf8.DecodeRuneInString(text[i:])
 		i += size
 	}
-	return workID{}, -1, -1
+	return "", -1, -1
 }
 
 // idEnd is where the slug's id that begins at i ends, or 0.
@@ -68,7 +65,7 @@ func idEnd(text string, i int, slug string) int {
 }
 
 // ids are those in the text, in order, also those in code.
-func (l links) ids(text string) (out []workID) {
+func (l links) ids(text string) (out []string) {
 	for at := 0; ; {
 		id, start, end := l.next(text, at)
 		if start < 0 {
@@ -78,12 +75,12 @@ func (l links) ids(text string) (out []workID) {
 	}
 }
 
-func (l links) link(id workID) string {
-	url := l.landing + "/projects/" + id.slug + "/work/detail/" + id.id
+func (l links) link(id string) string {
+	url := l.landing + "/work/detail/" + id
 	if l.osc8 {
-		return "\x1b]8;;" + url + "\x1b\\" + id.id + "\x1b]8;;\x1b\\"
+		return "\x1b]8;;" + url + "\x1b\\" + id + "\x1b]8;;\x1b\\"
 	}
-	return "[" + id.id + "](" + url + ")"
+	return "[" + id + "](" + url + ")"
 }
 
 var inlineCode = regexp.MustCompile("`[^`]*`")

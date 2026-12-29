@@ -20,7 +20,7 @@ import (
 func TestLinks(t *testing.T) {
 	l := newLinks([]string{"qits", " qits-ci ", "", "qits"}, "https://l", false)
 	link := func(slug, n string) string {
-		return "[" + slug + "-" + n + "](https://l/projects/" + slug + "/work/detail/" + slug + "-" + n + ")"
+		return "[" + slug + "-" + n + "](https://l/work/detail/" + slug + "-" + n + ")"
 	}
 	for text, want := range map[string]string{
 		"see qits-1, qits-ci-22.":                               "see " + link("qits", "1") + ", " + link("qits-ci", "22") + ".",
@@ -44,10 +44,10 @@ func TestLinks(t *testing.T) {
 	if got, open := l.text("a\n```\nb", false); got != "a\n```\nb" || !open {
 		t.Error(got, open)
 	}
-	if got := newLinks([]string{"q"}, "l", true).link(workID{"q", "q-1"}); got != "\x1b]8;;l/projects/q/work/detail/q-1\x1b\\q-1\x1b]8;;\x1b\\" {
+	if got := newLinks([]string{"q"}, "l", true).link("q-1"); got != "\x1b]8;;l/work/detail/q-1\x1b\\q-1\x1b]8;;\x1b\\" {
 		t.Errorf("%q", got)
 	}
-	if got := l.ids("`qits-1` x/qits-2 qits-3"); !slices.Equal(got, []workID{{"qits", "qits-1"}, {"qits", "qits-3"}}) {
+	if got := l.ids("`qits-1` x/qits-2 qits-3"); !slices.Equal(got, []string{"qits-1", "qits-3"}) {
 		t.Error(got)
 	}
 	if got := quote("a\"\\\n\t\x01\x1b\x7f\u2028<ü"); got != `"a\"\\\n\t\u0001\u001B`+"\x7f\u2028<ü\"" {
@@ -108,7 +108,7 @@ func (h *home) run(run func(context.Context, *handwritten.Call) error, stdin str
 	return out.String()
 }
 
-const shown = `{"hookSpecificOutput":{"hookEventName":"MessageDisplay","displayContent":"[qits-1](https://qits.example.org/projects/qits/work/detail/qits-1)"}}` + "\n"
+const shown = `{"hookSpecificOutput":{"hookEventName":"MessageDisplay","displayContent":"[qits-1](https://qits.example.org/work/detail/qits-1)"}}` + "\n"
 
 func TestTheHook(t *testing.T) {
 	h := newHome(t)
@@ -184,7 +184,7 @@ func TestTheStatusLine(t *testing.T) {
 	transcript := filepath.Join(t.TempDir(), "t")
 	stdin := `{"transcript_path":"` + transcript + `"}`
 	link := func(id string) string {
-		return "\x1b]8;;L/projects/q/work/detail/" + id + "\x1b\\" + id + "\x1b]8;;\x1b\\"
+		return "\x1b]8;;L/work/detail/" + id + "\x1b\\" + id + "\x1b]8;;\x1b\\"
 	}
 	if got := h.run(workItems, stdin, nil); got != "" {
 		t.Error("no transcript:", got)

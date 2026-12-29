@@ -110,7 +110,7 @@ func (s source) read(ctx context.Context, known []string, shown []entry) (out li
 		one := entry{id: id, status: status, text: item.Text("title"),
 			// A VERIFIED one that is blocked does not become DONE: somebody has to look.
 			ended: slices.Contains(endedWork, status) && !(status == "VERIFIED" && item.True("blocked")),
-			page:  s.landing + "/projects/" + url.PathEscape(cmp.Or(item.Text("projectSlug"), s.slug)) + "/work/detail/" + url.PathEscape(id)}
+			page:  s.landing + "/work/detail/" + url.PathEscape(id)}
 		if item.True("blocked") && !one.ended {
 			one.alarm, one.text = true, "blocked · "+one.text
 		}
@@ -177,7 +177,7 @@ func (s source) request(r *answer.Value) entry {
 	if detail := r.Text("detail"); detail != "" && !slices.Contains(endedRequests, state) {
 		text += " · " + detail
 	}
-	return entry{id: id, status: state, text: text, page: s.landing + "/projects/" + url.PathEscape(s.slug) + "/release-requests/" + url.PathEscape(id),
+	return entry{id: id, status: state, text: text, page: s.landing + "/releases/requests/" + url.PathEscape(id),
 		ended: slices.Contains(endedRequests, state), alarm: slices.Contains(failedStates, state)}
 }
 

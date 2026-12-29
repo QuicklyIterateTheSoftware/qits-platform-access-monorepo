@@ -181,7 +181,7 @@ func workItems(ctx context.Context, call *handwritten.Call) error {
 		}
 		names := make([]string, len(ids))
 		for i, id := range ids {
-			names[i] = id.id
+			names[i] = id
 		}
 		known := readStates(call.Platform.Env)
 		if old := known.claim(names); len(old) > 0 {
@@ -189,11 +189,11 @@ func workItems(ctx context.Context, call *handwritten.Call) error {
 		}
 		var shown []string
 		for _, id := range ids {
-			text := id.id
+			text := id
 			if noAddress == nil {
 				text = l.link(id)
 			}
-			if mark := marker(known.all[id.id]); mark != "" {
+			if mark := marker(known.all[id]); mark != "" {
 				text = mark + " " + text
 			}
 			shown = append(shown, text)
@@ -250,7 +250,7 @@ func refreshStates(ctx context.Context, call *handwritten.Call, ids []any) error
 const tail = 200 << 10
 
 // newest are the ids the session spoke of last, each once.
-func newest(transcript string, l links, limit int) (out []workID) {
+func newest(transcript string, l links, limit int) (out []string) {
 	file, err := os.Open(transcript)
 	if err != nil {
 		return nil

@@ -28,7 +28,7 @@ func TestTheRequestsOnlyGrow(t *testing.T) {
 	if got.err != nil || strings.Join(got.joined, " ") != "a-rr-3 a-rr-1 a-rr-2" {
 		t.Fatal(got.err, got.joined)
 	}
-	if one := got.requests[1]; one.status != "FINALIZED" || one.text != "some-service" || !one.ended || !strings.HasSuffix(one.page, "/release-requests/a-rr-1") {
+	if one := got.requests[1]; one.status != "FINALIZED" || one.text != "some-service" || !one.ended || !strings.HasSuffix(one.page, "/releases/requests/a-rr-1") {
 		t.Errorf("%+v", one)
 	}
 	h := head{name: "adhoc-one", landing: s.landing, lists: got, loaded: true}

@@ -103,7 +103,7 @@ func TestTheHookRefreshesInTheBackground(t *testing.T) {
 		}
 		return string(out)
 	}
-	if got := run(); got != `{"hookSpecificOutput":{"hookEventName":"MessageDisplay","displayContent":"[qits-1](https://l/projects/qits/work/detail/qits-1) other-1"}}`+"\n" {
+	if got := run(); got != `{"hookSpecificOutput":{"hookEventName":"MessageDisplay","displayContent":"[qits-1](https://l/work/detail/qits-1) other-1"}}`+"\n" {
 		t.Error(got)
 	}
 	for deadline := time.Now().Add(20 * time.Second); !strings.Contains(run(), "[other-1]"); time.Sleep(20 * time.Millisecond) {

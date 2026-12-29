@@ -26,15 +26,15 @@ func TestWhatTheAgentWaitsFor(t *testing.T) {
 	}
 	until := "2h05m left"
 	want := []entry{
-		{id: "qx-rr-3", status: "FOLDED", text: "since " + clock("2026-12-23T10:00:00Z") + ", " + until + " · it is out · qits-7", page: "https://q.eu/projects/qits/release-requests/qx-rr-3"},
-		{id: "step 272392", status: "RUNNING", page: "https://q.eu/projects/qits/releases/builds/272392"},
-		{id: "comments on qits-9", status: "-", page: "https://q.eu/projects/qits/work/detail/qits-9"},
-		{id: "qits-8", status: "IMPLEMENTING", page: "https://q.eu/projects/qits/work/detail/qits-8"},
+		{id: "qx-rr-3", status: "FOLDED", text: "since " + clock("2026-12-23T10:00:00Z") + ", " + until + " · it is out · qits-7", page: "https://q.eu/releases/requests/qx-rr-3"},
+		{id: "step 272392", status: "RUNNING", page: "https://q.eu/releases/builds/272392"},
+		{id: "comments on qits-9", status: "-", page: "https://q.eu/work/detail/qits-9"},
+		{id: "qits-8", status: "IMPLEMENTING", page: "https://q.eu/work/detail/qits-8"},
 		{id: "timer", status: "-"},
 		{id: "branch", status: "-", text: "ticket/qits-9 is live"},
 		{id: "event", status: "broken", text: "no such event · x", alarm: true},
 	}
-	a := &agent{source: source{slug: "qits"}, head: head{name: "a", landing: "https://q.eu", number: 1, loaded: true}}
+	a := &agent{source: source{unplaced: true}, head: head{name: "a", landing: "https://q.eu", number: 1, loaded: true}}
 	a.layWaits(placed{Waits: waitsOf(said), Heard: true})
 	for i, one := range a.head.waits {
 		want[i].wait = true
