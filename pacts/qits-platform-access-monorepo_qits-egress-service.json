@@ -1,0 +1,302 @@
+{
+  "consumer": {
+    "name": "qits-platform-access-monorepo"
+  },
+  "interactions": [
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-egress-service",
+            "operationId": "listEgressSecrets"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits egress secrets set",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits egress secrets set: listEgressSecrets",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "egress secrets are tracked",
+          "params": {
+            "authorization": "Bearer contract-admin"
+          }
+        }
+      ],
+      "request": {
+        "generators": {
+          "header": {
+            "Authorization": {
+              "expression": "${authorization}",
+              "type": "ProviderState"
+            }
+          }
+        },
+        "headers": {
+          "Authorization": [
+            "Bearer contract-admin"
+          ]
+        },
+        "matchingRules": {
+          "header": {
+            "Authorization": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          }
+        },
+        "method": "GET",
+        "path": "/egress/api/secrets"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "secrets": [
+              {
+                "createTokenNote": null,
+                "createTokenUrl": "https://console.hetzner.cloud/",
+                "description": "DNS records and ACME TLS certificates via Hetzner Cloud API",
+                "name": "HETZNER_DNS"
+              },
+              {
+                "createTokenNote": "Choose All repositories on GitHub (GitHub cannot preselect it).",
+                "createTokenUrl": "https://github.com/settings/personal-access-tokens/new?administration=write&contents=write&description=qits-egress+backup+git+push+and+archive+twin+rename+for+project+qits&expires_in=365&name=qits-backup-QuicklyIterateTheSoftware&target_name=QuicklyIterateTheSoftware",
+                "description": "qits-egress backup git push and archive twin rename for project qits",
+                "name": "PROJECT_QITS_GITHUB_BACKUP"
+              }
+            ]
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.secrets[0].createTokenUrl": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.secrets[0].description": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.secrets[0].name": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.secrets[1].createTokenNote": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.secrets[1].createTokenUrl": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.secrets[1].description": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.secrets[1].name": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      },
+      "transport": "http",
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-egress-service",
+            "operationId": "testEgressSecret"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits egress secrets set",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits egress secrets set: testEgressSecret",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "egress secrets are tracked",
+          "params": {
+            "authorization": "Bearer contract-admin"
+          }
+        }
+      ],
+      "request": {
+        "body": {
+          "content": {
+            "value": "contract-candidate-secret"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "generators": {
+          "header": {
+            "Authorization": {
+              "expression": "${authorization}",
+              "type": "ProviderState"
+            }
+          }
+        },
+        "headers": {
+          "Authorization": [
+            "Bearer contract-admin"
+          ],
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "header": {
+            "Authorization": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          }
+        },
+        "method": "POST",
+        "path": "/egress/api/secrets/HETZNER_DNS/test"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "accepted": true,
+            "detail": "accepted (HTTP 200)",
+            "expiresAt": null,
+            "status": 200,
+            "target": "https://api.hetzner.cloud/v1/zones?per_page=1"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.accepted": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.detail": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.status": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.target": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      },
+      "transport": "http",
+      "type": "Synchronous/HTTP"
+    }
+  ],
+  "metadata": {
+    "pactSpecification": {
+      "version": "4.0"
+    }
+  },
+  "provider": {
+    "name": "qits-egress-service"
+  }
+}

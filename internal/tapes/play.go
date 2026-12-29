@@ -73,6 +73,12 @@ func (t *Tape) Play(bin string) (*Recording, error) {
 	return &Recording{p.text.String(), p.frames}, nil
 }
 
+type hiddenInput struct {
+	value      string
+	promptLine string
+	beforeText string
+}
+
 type player struct {
 	*terminal
 	platform    *fake
@@ -90,8 +96,9 @@ type player struct {
 	done   []string // the steps since the last screen in the text
 	before string   // the screen when these steps began
 	state  string
-	folder string // of the tapes
-	line   *line  // the open stream or socket
+	folder string        // of the tapes
+	line   *line         // the open stream or socket
+	hidden []hiddenInput // secrets typed to the running command: none may appear on screen
 }
 
 func (p *player) step(s step, ends bool) error {
@@ -116,6 +123,7 @@ func (p *player) step(s step, ends bool) error {
 		p.show("\r\n")
 		p.before = p.String()
 		p.line = nil
+		p.hidden = nil
 		if err := p.start(s.text); err != nil {
 			return err
 		}
@@ -135,6 +143,28 @@ func (p *player) step(s step, ends bool) error {
 				return err
 			}
 		}
+	case "secret":
+		if len(p.done) == 0 {
+			p.before = p.String()
+		}
+		p.done = append(p.done, s.verb+" "+s.text)
+		if err := p.checkEchoOff(s.text); err != nil {
+			return err
+		}
+		before := *p.screen
+		p.hidden = append(p.hidden, hiddenInput{
+			value:      s.text,
+			promptLine: before.line(p.row),
+			beforeText: before.String(),
+		})
+		for _, key := range strings.Split(s.text, "") {
+			if err := p.press(key); err != nil {
+				return err
+			}
+			if *p.screen != before {
+				return fmt.Errorf("secret %q appeared on screen while typing", s.text)
+			}
+		}
 	case "send", "close":
 		if err := p.remote(s); err != nil {
 			return err
@@ -147,12 +177,18 @@ func (p *player) step(s step, ends bool) error {
 		if err := p.wait(limit, func() bool { return strings.Contains(plain(p.String()), wanted) }); err != nil {
 			return err
 		}
+		if err := p.checkHidden(); err != nil {
+			return err
+		}
 		p.section("")
 	}
 	if !ends {
 		return nil
 	}
 	if err := p.wait(limit, func() bool { return false }); !errors.Is(err, errEnded) {
+		return err
+	}
+	if err := p.checkHidden(); err != nil {
 		return err
 	}
 	status := p.command.ProcessState.ExitCode()
@@ -422,6 +458,81 @@ func (p *player) kill() {
 	}
 	_ = p.command.Wait()
 	p.person.Close()
+}
+
+// checkEchoOff verifies that the pseudo-terminal already has ECHO disabled
+// before a secret is typed into it.
+func (p *player) checkEchoOff(value string) error {
+	if p.ended {
+		return errEnded
+	}
+	conn, err := p.person.SyscallConn()
+	if err != nil {
+		return err
+	}
+	var echoed bool
+	var failed error
+	if err := conn.Control(func(fd uintptr) {
+		var state *unix.Termios
+		if state, failed = unix.IoctlGetTermios(int(fd), unix.TCGETS); failed != nil {
+			return
+		}
+		echoed = state.Lflag&unix.ECHO != 0
+	}); err != nil {
+		return err
+	}
+	if failed != nil {
+		return failed
+	}
+	if echoed {
+		return fmt.Errorf("terminal echo is still on before typing secret %q", value)
+	}
+	return nil
+}
+
+// checkHidden verifies that no typed secret, partial prefix or echoed
+// characters on the prompt line appeared on screen.
+func (p *player) checkHidden() error {
+	if len(p.hidden) == 0 {
+		return nil
+	}
+	screenText := p.screen.String()
+	for _, h := range p.hidden {
+		if h.promptLine != "" {
+			for row := range rows {
+				line := p.screen.line(row)
+				if strings.HasPrefix(line, h.promptLine) && line != h.promptLine {
+					return fmt.Errorf("secret %q echoed onto prompt line: %q", h.value, line)
+				}
+			}
+		}
+		if strings.Contains(screenText, h.value) {
+			return fmt.Errorf("secret %q appeared on screen", h.value)
+		}
+		if len(h.value) >= 4 {
+			for n := 4; n <= len(h.value); n++ {
+				prefix := h.value[:n]
+				if strings.Contains(screenText, prefix) && !strings.Contains(h.beforeText, prefix) {
+					return fmt.Errorf("prefix %q of secret %q appeared on screen", prefix, h.value)
+				}
+			}
+		}
+	}
+	return nil
+}
+
+// CheckHiddenOutput fails if any recorded screen line echoes anything after an
+// "(input hidden):" prompt.
+func CheckHiddenOutput(text string) error {
+	for i, line := range strings.Split(text, "\n") {
+		if strings.HasPrefix(line, "====") {
+			continue
+		}
+		if _, after, ok := strings.Cut(line, "(input hidden):"); ok && strings.TrimSpace(after) != "" {
+			return fmt.Errorf("line %d echoed hidden input on screen: %q", i+1, line)
+		}
+	}
+	return nil
 }
 
 // Compare says where the recording is not the text of the file.

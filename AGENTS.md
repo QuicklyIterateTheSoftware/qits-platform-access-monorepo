@@ -212,7 +212,7 @@ Then write the texts, **read them**, and commit both:
 
 - **The steps:** `state` takes one state, or several with ` + ` between them: the first one that has an
   answer gives it. `$` runs a shell line on an empty screen. `open` starts the TUI and goes to a command.
-  `type` types a text, `press` one key: Enter, Escape, Up, Down, PageUp,
+  `type` types a text, `secret` types a secret and fails if echo is on or any character of it appears on screen, `press` one key: Enter, Escape, Up, Down, PageUp,
   PageDown, Backspace, Ctrl+C. `see` waits for a
   text that was not there before the keys; more than one space, and the frames, do not count. Before the
   next `$`, `open` or `state`, and at the end, the player waits until the command has ended.

@@ -73,6 +73,9 @@ func TestTapes(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
+			if err := tapes.CheckHiddenOutput(recording.Text); err != nil {
+				t.Fatal(err)
+			}
 			if gifs != "" {
 				if err := recording.WriteGIF(filepath.Join(gifs, tape.Name+".gif")); err != nil {
 					t.Error(err)

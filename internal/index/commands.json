@@ -1,6 +1,6 @@
 {
  "format": 4,
- "madeAt": "2026-12-28T21:33:04Z",
+ "madeAt": "2026-12-29T00:57:39Z",
  "services": [
   {
    "service": "certificates",
@@ -1308,9 +1308,57 @@
   {
    "service": "egress",
    "specVersion": "0",
-   "etag": "\"52331aa3912aae249deb9ccf06b2c5aa1105207ac5c61c549d52cb352edab9a3\"",
-   "madeAt": "2026-12-28T21:33:04Z",
-   "commands": []
+   "etag": "\"d2c5a2060d9332447586fb93f1714e4b4c606d2307b377b697aa54d7e9d2a62a\"",
+   "madeAt": "2026-12-29T00:57:39Z",
+   "commands": [
+    {
+     "command": "egress secrets list",
+     "summary": "List every egress secret declared in the adopted grant table, its status, expiry, open issue, and replacement command — never a secret value.",
+     "notes": [
+      "Filter to one project with --project <slug>.",
+      "Replace a secret with `qits egress secrets set <SECRET>` (add `--project <slug>` for a project secret)."
+     ],
+     "examples": [
+      "qits egress secrets list",
+      "qits egress secrets list --project qits",
+      "qits egress secrets list -o json"
+     ],
+     "operationId": "listEgressSecrets",
+     "method": "GET",
+     "path": "/egress/api/secrets",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:agent",
+      "qits:desk-admin",
+      "qits:system"
+     ],
+     "args": [
+      {
+       "key": "project",
+       "in": "query",
+       "name": "project",
+       "options": [
+        "--project"
+       ],
+       "type": "string",
+       "description": "Filter to secrets belonging to this project slug."
+      }
+     ],
+     "answerType": "application/json",
+     "output": {
+      "rows": "secrets",
+      "columns": [
+       "name",
+       "status",
+       "configured",
+       "expiresAt",
+       "openIssue",
+       "command"
+      ]
+     }
+    }
+   ]
   },
   {
    "service": "events",
