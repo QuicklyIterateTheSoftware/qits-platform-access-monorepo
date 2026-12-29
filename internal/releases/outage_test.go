@@ -385,3 +385,69 @@ func TestFollowGivesUpOnAnswersThatStop(t *testing.T) {
 		}
 	}
 }
+
+// An unterminated line is flushed when follow stops early (Ctrl-C, give-up, or final error).
+func TestFollowFlushesPartialLineOnEarlyExit(t *testing.T) {
+	hurry(t)
+	page := answer.Of(map[string]any{"source": "LIVE", "text": "one\npartial", "next": "11", "truncated": false}).JSON()
+	for name, c := range map[string]struct {
+		wantExit int
+		stop     func(n int, w http.ResponseWriter, r *http.Request) bool
+	}{
+		"Ctrl-C": {
+			wantExit: 0,
+			stop: func(n int, _ http.ResponseWriter, r *http.Request) bool {
+				if n == 2 {
+					_ = syscall.Kill(os.Getpid(), syscall.SIGINT)
+					<-r.Context().Done()
+					return true
+				}
+				return false
+			},
+		},
+		"give-up": {
+			wantExit: 1,
+			stop: func(n int, w http.ResponseWriter, _ *http.Request) bool {
+				if n >= 2 {
+					away(w, 503)
+					return true
+				}
+				return false
+			},
+		},
+		"final error": {
+			wantExit: 1,
+			stop: func(n int, w http.ResponseWriter, _ *http.Request) bool {
+				if n == 2 {
+					away(w, 404)
+					return true
+				}
+				return false
+			},
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			asked := 0
+			w := world(t)
+			w.Config.Handler = http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				n := asked
+				asked++
+				if c.stop(n, w, r) {
+					return
+				}
+				if r.URL.Path == theStep {
+					fmt.Fprint(w, aStep+`,"state":"RUNNING"}}`)
+					return
+				}
+				fmt.Fprint(w, page)
+			})
+			begin := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
+			w.Now = func() time.Time { return begin.Add(time.Duration(asked) * time.Minute) }
+			out, errs, exit := w.Run("", followed)
+			_, out, _ = strings.Cut(out, beginning)
+			if exit != c.wantExit || out != "one\npartial\n" || strings.Contains(out, "ended:") {
+				t.Errorf("exit %d (want %d)\n got %q\nwant %q\nerrs:\n%s", exit, c.wantExit, out, "one\npartial\n", errs)
+			}
+		})
+	}
+}

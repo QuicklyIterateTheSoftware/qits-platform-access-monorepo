@@ -224,6 +224,9 @@ func TestUnprintedOfAKeptLog(t *testing.T) {
 		"nothing in common":          {[]string{"x", "y"}, log[:3], 0, false},
 		"one line all over":          {same, same[:200_000], 200_000, true},
 		"one line, another before":   {same, append([]string{"a"}, same[:200_000]...), 200_000, true},
+		"fewer than tailLines matching later in kept log": {log[:10], log[3:6], 6, true},
+		"ANSI escapes in printed only":                    {[]string{"line 1", "line 2", "line 3"}, []string{"\x1b[32mline 1\x1b[0m", "\x1b[31mline 2\x1b[0m"}, 2, true},
+		"ANSI escapes in kept log only":                   {[]string{"\x1b[32mline 1\x1b[0m", "\x1b[31mline 2\x1b[0m", "line 3"}, []string{"line 1", "line 2"}, 2, true},
 	} {
 		if from, sure := unprinted(c.all, marks(c.printed)); from != c.from || sure != c.sure {
 			t.Errorf("%s: %d %v, want %d %v", name, from, sure, c.from, c.sure)
@@ -257,6 +260,57 @@ func TestFollowALineInParts(t *testing.T) {
 		log, `{"source":"LEASE","text":"one\ntw","next":"6"}`, log+"?after=6", `{"source":"LEASE","text":"o\nthree","next":"13"}`)
 	if out, errs, exit := w.Run("", followed); !strings.HasSuffix(out, beginning+"one\ntwo\nthree\n"+theEnd) || exit != 0 {
 		t.Errorf("exit %d %s\n%s", exit, errs, out)
+	}
+}
+
+// Partial live lines at the handoff to STORED: a live-only partial line is kept
+// and flushed before the banner and remaining stored lines, and a CRLF-split
+// line is not duplicated.
+func TestFollowPartialLineAtKeptHandoff(t *testing.T) {
+	hurry(t)
+	const (
+		state   = "GET " + theStep
+		running = aStep + `,"state":"RUNNING"}}`
+		over    = aStep + `,"state":"SUCCEEDED","exitCode":0,"finishedAt":"x","durationSeconds":3}}`
+	)
+	page := func(source, text, next string) string {
+		return answer.Of(map[string]any{"source": source, "text": text, "next": next, "truncated": false}).JSON()
+	}
+	for name, c := range map[string]struct {
+		live string
+		kept string
+		want string
+	}{
+		"live-only partial line kept before banner and remaining stored lines": {
+			live: "one\nqits-release-tests: 1",
+			kept: "one\ntwo\n",
+			want: "one\nqits-release-tests: 1\n" + remainder + "\ntwo\n",
+		},
+		"live-only partial line kept when stored has no remaining lines": {
+			live: "one\nqits-release-tests: 1",
+			kept: "one\n",
+			want: "one\nqits-release-tests: 1\n",
+		},
+		"CRLF-split live line not duplicated on stored handoff": {
+			live: "one\r\ntwo\r",
+			kept: "one\r\ntwo\r\nthree\r\n",
+			want: "one\n" + remainder + "\ntwo\nthree\n",
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			w := world(t,
+				state, running,
+				state, over,
+				log, page("LEASE", c.live, "10"),
+				log+"?after=10", page("STORED", c.kept, ""),
+			)
+			out, errs, exit := w.Run("", followed)
+			_, out, _ = strings.Cut(out, beginning)
+			out, _, ended := strings.Cut(out, "--- step 7 ended")
+			if out != c.want || !ended || exit != 0 || errs != "" {
+				t.Errorf("exit %d %s\n got %q\nwant %q", exit, errs, out, c.want)
+			}
+		})
 	}
 }
 
