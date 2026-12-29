@@ -27,6 +27,8 @@ const (
 	quotaLock = "quota-reports.lock"
 	// quotaPause is the least time between two reports of a session.
 	quotaPause = time.Minute
+	// quotaUsedUp is the used share, in percent, from which on qits-workspaces takes a stop for the limit's.
+	quotaUsedUp = 99
 	// quotaKept is how long a session stays that says nothing new: longer than the
 	// longest window, else its old values would look new.
 	quotaKept = 8 * 24 * time.Hour
@@ -163,6 +165,16 @@ func (r quotaReport) same(sent *quotaReport) bool {
 	return sent != nil && r.Model == sent.Model && slices.EqualFunc(r.Limits, sent.Limits, limit.same)
 }
 
+// usesUp: r is the first to say that a limit of Antigravity is used up, before being what the session said last.
+// qits-workspaces needs that at once (qits-5705); a stop of Claude Code it learns in another way.
+func (r quotaReport) usesUp(before quotaReport) bool {
+	return slices.ContainsFunc(r.Limits, func(l limit) bool {
+		return l.Group != "" && l.UsedPercent >= quotaUsedUp && !slices.ContainsFunc(before.Limits, func(o limit) bool {
+			return o.Group == l.Group && o.Window == l.Window && o.UsedPercent >= quotaUsedUp
+		})
+	})
+}
+
 // date notes when each limit's value was first said. That is now for one that
 // the session did not say before. A new session may repeat what another one was
 // told, as after /clear, so its value is as old as there.
@@ -221,7 +233,7 @@ func noteQuota(call *handwritten.Call, stdin []byte) {
 	now, due := time.Now().UnixMilli(), false
 	err := changeQuotas(call.Platform.Env, false, func(all map[string]quotaEntry) bool {
 		entry := all[session]
-		due = !said.same(entry.Sent) && entry.SentAt+quotaPause.Milliseconds() <= now
+		due = !said.same(entry.Sent) && (entry.SentAt+quotaPause.Milliseconds() <= now || said.usesUp(entry.Said))
 		if !due && said.same(&entry.Said) {
 			return false
 		}
