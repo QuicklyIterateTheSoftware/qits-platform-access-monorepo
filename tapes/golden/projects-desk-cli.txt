@@ -91,6 +91,10 @@
   nextDueAt             2026-01-01 00:00:00 UTC
   request.waitsForText  -
 
+  Harnesses:
+  Claude Code
+  Antigravity
+
 ==== $ qits projects desk conversation cancel (exit 0)
   # a desk whose conversation is to be replaced
   $ qits projects desk conversation cancel
