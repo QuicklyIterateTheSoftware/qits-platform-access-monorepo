@@ -63,3 +63,39 @@
     "dataBytes" : 1048576,
     "backupBytes" : 524288,
 
+==== $ qits data-backups restore --project qits --component qits-release-service --dry-run (exit 0)
+  $ qits data-backups restore --project qits --component qits-release-service --dry-run
+  restore run        00000000-0000-4000-8000-000000000001
+  source run         00000000-0000-4000-8000-000000000002
+  project            qits
+  component          qits-release (qits-release-service)
+  dry run            yes
+  status             SUCCEEDED
+  summary            dry run: would restore qits/qits-release from run 00000000-0000-4000-8000-000000000002 (1 d
+  atabase(s), 0 director(ies))
+
+  Databases
+  DATABASE      SNAPSHOT             STATUS     DETAIL
+  qits_release  snap-qits-release-1  SUCCEEDED  dry run: would restore database qits_release from snapshot snap…
+
+==== $ qits data-backups restore --project qits --component qits-release-service --dry-run -o json (exit 0)
+  $ qits data-backups restore --project qits --component qits-release-service --dry-run -o json
+  {
+    "restoreRunId" : "00000000-0000-4000-8000-000000000001",
+    "sourceRunId" : "00000000-0000-4000-8000-000000000002",
+    "projectSlug" : "qits",
+    "component" : "qits-release",
+    "repositoryName" : "qits-release-service",
+    "dryRun" : true,
+    "status" : "SUCCEEDED",
+    "databases" : [ {
+      "database" : "qits_release",
+      "snapshotId" : "snap-qits-release-1",
+      "status" : "SUCCEEDED",
+      "detail" : "dry run: would restore database qits_release from snapshot snap-qits-release-1"
+    } ],
+    "directories" : [ ],
+    "summary" : "dry run: would restore qits/qits-release from run 00000000-0000-4000-8000-000000000002 (1 datab
+  ase(s), 0 director(ies))"
+  }
+

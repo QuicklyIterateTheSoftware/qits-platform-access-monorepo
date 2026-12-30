@@ -244,3 +244,94 @@ func TestDataBackupsShow(t *testing.T) {
 		t.Errorf("expected exit 1, got %+v", failed)
 	}
 }
+
+func TestDataBackupsRestore(t *testing.T) {
+	body := `{
+		"restoreRunId": "00000000-0000-4000-8000-000000000001",
+		"sourceRunId": "00000000-0000-4000-8000-000000000002",
+		"projectSlug": "qits",
+		"component": "qits-release",
+		"repositoryName": "qits-release-service",
+		"dryRun": true,
+		"status": "SUCCEEDED",
+		"databases": [
+			{
+				"database": "qits_release",
+				"snapshotId": "snap-qits-release-1",
+				"status": "SUCCEEDED",
+				"detail": "dry run: would restore database qits_release from snapshot snap-qits-release-1"
+			}
+		],
+		"directories": [
+			{
+				"name": "uploads",
+				"hostPath": "/srv/qits/qits-release/uploads",
+				"snapshotId": "snap-qits-release-2",
+				"status": "SUCCEEDED",
+				"detail": "dry run: would restore directory uploads from snapshot snap-qits-release-2"
+			}
+		],
+		"summary": "dry run: would restore qits/qits-release from run 00000000-0000-4000-8000-000000000002 (1 database(s), 1 director(ies))"
+	}`
+	s := testkit.NewServices(t, "POST /orchestrator/api/backups/projects/qits/components/qits-release-service/restore", body)
+	run := func(args ...string) commandtest.Outcome {
+		return commandtest.Run(Commands(), s.Env(), "", append([]string{"data-backups"}, args...)...)
+	}
+
+	got := run("restore", "--project", "qits", "--component", "qits-release-service", "--dry-run")
+	if got.Exit != 0 || got.Err != "" {
+		t.Fatalf("unexpected outcome: %+v", got)
+	}
+	if asked := s.Asked(); len(asked) != 1 || asked[0] != `POST /orchestrator/api/backups/projects/qits/components/qits-release-service/restore {"dryRun":true}` {
+		t.Errorf("unexpected request: %v", asked)
+	}
+	for _, want := range []string{
+		"restore run        00000000-0000-4000-8000-000000000001",
+		"source run         00000000-0000-4000-8000-000000000002",
+		"project            qits",
+		"component          qits-release (qits-release-service)",
+		"dry run            yes",
+		"status             SUCCEEDED",
+		"summary            dry run: would restore qits/qits-release from run 00000000-0000-4000-8000-000000000002 (1 database(s), 1 director(ies))",
+		"Databases",
+		"qits_release",
+		"snap-qits-release-1",
+		"Directories",
+		"uploads",
+		"/srv/qits/qits-release/uploads",
+		"snap-qits-release-2",
+	} {
+		if !strings.Contains(got.Out, want) {
+			t.Errorf("missing %q in output:\n%s", want, got.Out)
+		}
+	}
+
+	// With --run-id and -o json.
+	jsonGot := run("restore", "--project", "qits", "--component", "qits-release-service", "--run-id", "00000000-0000-4000-8000-000000000002", "-o", "json")
+	if jsonGot.Exit != 0 || !strings.HasPrefix(jsonGot.Out, "{\n") || !strings.Contains(jsonGot.Out, `"restoreRunId" : "00000000-0000-4000-8000-000000000001"`) {
+		t.Errorf("unexpected json outcome: %+v", jsonGot)
+	}
+	if asked := s.Asked(); len(asked) != 1 || asked[0] != `POST /orchestrator/api/backups/projects/qits/components/qits-release-service/restore {"runId":"00000000-0000-4000-8000-000000000002"}` {
+		t.Errorf("unexpected run-id request: %v", asked)
+	}
+
+	// Without optional flags sends {}.
+	plainGot := run("restore", "--project", "qits", "--component", "qits-release-service")
+	if plainGot.Exit != 0 {
+		t.Errorf("unexpected plain outcome: %+v", plainGot)
+	}
+	if asked := s.Asked(); len(asked) != 1 || asked[0] != `POST /orchestrator/api/backups/projects/qits/components/qits-release-service/restore {}` {
+		t.Errorf("unexpected plain request: %v", asked)
+	}
+
+	// Missing required options is a usage error (exit 2).
+	if missing := run("restore", "--project", "qits"); missing.Exit != 2 {
+		t.Errorf("expected exit 2, got %+v", missing)
+	}
+
+	// Service error returns exit 1.
+	down := testkit.NewServices(t)
+	if failed := commandtest.Run(Commands(), down.Env(), "", "data-backups", "restore", "--project", "qits", "--component", "qits-release-service"); failed.Exit != 1 {
+		t.Errorf("expected exit 1, got %+v", failed)
+	}
+}
