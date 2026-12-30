@@ -505,6 +505,7 @@ func (a *agent) paint() {
 	if err != nil || width < 2 || height < 4 {
 		return
 	}
+	a.head.boxOpen = a.box() != nil
 	lines := a.head.render(width, height)
 	a.screen.foot, a.screen.caret = nil, nil
 	if b := a.box(); b != nil {
@@ -550,7 +551,7 @@ func (a *agent) press(ctx context.Context, tokens []token) {
 			a.cancelPendingQuestion()
 			a.showPlaces(ctx)
 		case t.key == "f6" && a.crew != nil:
-			a.boxOpen, a.boxNote = !a.boxOpen, ""
+			a.toggleBox()
 		case t.key == "ctrl-]", (a.head.open == agentTile || a.head.open == placeTile) && isKey(t.raw, 'q'): // many keyboards have no key for ]
 			a.detached = true
 			return
@@ -576,6 +577,14 @@ func (a *agent) press(ctx context.Context, tokens []token) {
 			a.keyed(ctx, t.raw)
 		}
 	}
+}
+
+func (a *agent) toggleBox() {
+	a.cancelPendingQuestion()
+	a.head.closeSub()
+	a.head.open = noTile
+	a.boxOpen, a.boxNote = !a.boxOpen, ""
+	a.head.boxOpen = a.box() != nil
 }
 
 func (a *agent) send(raw []byte) { a.input <- raw }
@@ -796,6 +805,10 @@ func (a *agent) mouse(ctx context.Context, m mouse) {
 			} else if spot.tile == agentTile {
 				a.cancelPendingQuestion()
 				a.pick(ctx, spot.entry)
+			} else if spot.menu && spot.tile == messageTile {
+				if a.crew != nil {
+					a.toggleBox()
+				}
 			} else if spot.menu {
 				a.cancelPendingQuestion()
 				a.head.toggle(spot.tile)

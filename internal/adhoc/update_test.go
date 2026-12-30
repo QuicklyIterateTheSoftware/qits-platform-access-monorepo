@@ -83,15 +83,18 @@ func TestTheSystemList(t *testing.T) {
 
 func TestTheSystemTile(t *testing.T) {
 	h := head{name: "adhoc-a", number: 1, loaded: true, heard: true}
-	if got := plainText(h.render(110, 30)); !strings.Contains(got, "F5 0 waits   F12 system") {
+	if got := plainText(h.render(110, 30)); !strings.Contains(got, "F5 0 waits   F6 message   F12 system") {
 		t.Error(got)
 	}
-	if got := plainText(h.render(75, 30)); strings.Contains(got, "F12") || !strings.Contains(got, "F5 0 waits") {
+	if got := plainText(h.render(80, 30)); strings.Contains(got, "F12") || !strings.Contains(got, "F5 0 waits   F6 message") {
+		t.Error("F12 drops before F6:", got)
+	}
+	if got := plainText(h.render(75, 30)); strings.Contains(got, "F12") || strings.Contains(got, "F6") || !strings.Contains(got, "F5 0 waits") {
 		t.Error("it goes first:", got)
 	}
 	// Without a workspace the key is the harness's.
 	a := &agent{head: head{name: "adhoc-a"}, input: make(chan []byte, 1)}
-	if got := plainText(a.head.render(200, 30)); strings.Contains(got, "F12") {
+	if got := plainText(a.head.render(200, 30)); strings.Contains(got, "F12") || strings.Contains(got, "F6") {
 		t.Error(got)
 	}
 	if a.press(t.Context(), []token{{raw: []byte("\x1b[24~"), key: "f12"}}); a.head.open != noTile || len(a.input) != 1 {

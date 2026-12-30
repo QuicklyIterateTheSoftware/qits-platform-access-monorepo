@@ -364,10 +364,20 @@ func TestMouseClicksOnBarAndEntries(t *testing.T) {
 	if !strings.Contains(safetext.Line(idleLines[0]), "F4 workspaces") {
 		t.Errorf("idle row 1 should have F4 workspaces: %q", safetext.Line(idleLines[0]))
 	}
+	if strings.Contains(safetext.Line(idleLines[0]), "F6 message") {
+		t.Errorf("idle row 1 should not have F6 message: %q", safetext.Line(idleLines[0]))
+	}
 	if len(idle.spots) != 1 || idle.spots[0].row != 1 || !idle.spots[0].menu || idle.spots[0].tile != placeTile {
 		t.Fatalf("unexpected idle spot: %+v", idle.spots)
 	}
 	if got, ok := idle.at(mouse{column: idle.spots[0].from, row: 1}); !ok || !got.menu || got.tile != placeTile {
 		t.Errorf("idle row 1 click did not hit F4 tile: %+v %v", got, ok)
+	}
+
+	// Pending agent: F6 message is omitted while pending is true.
+	pending := head{name: "adhoc-a", number: 1, pending: true}
+	pendingLines := pending.render(120, 30)
+	if strings.Contains(safetext.Line(pendingLines[1]), "F6 message") {
+		t.Errorf("pending header should not have F6 message: %q", safetext.Line(pendingLines[1]))
 	}
 }

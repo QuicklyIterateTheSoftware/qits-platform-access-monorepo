@@ -236,7 +236,7 @@ func TestAMessageFromTheBox(t *testing.T) {
 	}
 
 	p.types("\x1b[17~")
-	eventually(t, "the box", func() bool { return p.sees("F6 message") })
+	eventually(t, "the box", func() bool { return p.sees("Enter sends") })
 	p.types("hello\r")
 	says("not connected to the agent")
 	tells(1, `"blocked":""`)
@@ -327,5 +327,151 @@ func TestTheMouseAtTheBox(t *testing.T) {
 	a.mouse(t.Context(), drag)
 	if first, second := string(<-a.input), string(<-a.input); first != "\x1b[<0;5;9M" || second != "\x1b[<32;5;20M" {
 		t.Errorf("%q %q", first, second)
+	}
+}
+
+func TestTheMessageTile(t *testing.T) {
+	const (
+		normalTile = "\x1b[48;5;239;38;5;252m F6 message "
+		activeTile = "\x1b[48;5;111;38;5;234m F6 message "
+	)
+	a := &agent{
+		crew:   newCrew(t.Context(), nil),
+		input:  make(chan []byte, 8),
+		screen: newScreen(110, 20),
+		head: head{
+			name:   "adhoc-a",
+			number: 1,
+			loaded: true,
+			heard:  true,
+			lists:  lists{work: []entry{item("qits-42", "IMPLEMENTING", false, false)}},
+		},
+	}
+	defer a.screen.Close()
+	a.crew.at = placed{ID: "agent-a", Name: "adhoc-a"}
+
+	findSpot := func(tile int) spot {
+		t.Helper()
+		for _, s := range a.head.spots {
+			if s.menu && s.tile == tile {
+				return s
+			}
+		}
+		t.Fatalf("tile %d spot not found in %+v", tile, a.head.spots)
+		return spot{}
+	}
+
+	// Closed initially: normal tile style, clickable spot on row 2.
+	a.head.boxOpen = a.box() != nil
+	lines := a.head.render(110, 30)
+	if !strings.Contains(lines[1], normalTile) || strings.Contains(lines[1], activeTile) {
+		t.Fatalf("expected normal F6 tile style when closed: %q", lines[1])
+	}
+	f6 := findSpot(messageTile)
+	if f6.row != 2 {
+		t.Fatalf("expected F6 spot on row 2, got %+v", f6)
+	}
+
+	// Clicking F6 message opens the box and applies the active blue highlight.
+	a.mouse(t.Context(), mouse{button: 0, column: f6.from, row: f6.row})
+	if !a.boxOpen || a.box() == nil || a.head.open != noTile {
+		t.Fatalf("click did not open compose box: boxOpen=%v open=%d", a.boxOpen, a.head.open)
+	}
+	lines = a.head.render(110, 30)
+	if !strings.Contains(lines[1], activeTile) {
+		t.Fatalf("expected active F6 tile style when open: %q", lines[1])
+	}
+
+	// Write a draft for agent-a, switch to agent-b and write another, then switch back.
+	a.box().insert("draft for a")
+	a.crew.at = placed{ID: "agent-b", Name: "adhoc-b"}
+	if got := a.box().text(); got != "" {
+		t.Fatalf("expected fresh draft for agent-b, got %q", got)
+	}
+	a.box().insert("draft for b")
+	a.crew.at = placed{ID: "agent-a", Name: "adhoc-a"}
+	if got := a.box().text(); got != "draft for a" {
+		t.Fatalf("expected preserved draft for agent-a, got %q", got)
+	}
+
+	// Opening F1 while the box is open keeps the box open, and Space inserts the item ID into the box.
+	f1 := findSpot(workTile)
+	a.mouse(t.Context(), mouse{button: 0, column: f1.from, row: f1.row})
+	if a.head.open != workTile || !a.boxOpen {
+		t.Fatalf("expected F1 open with compose box preserved: open=%d boxOpen=%v", a.head.open, a.boxOpen)
+	}
+	a.press(t.Context(), []token{{raw: []byte(" ")}})
+	if a.head.open != noTile || !a.boxOpen || len(a.input) != 0 || a.box().text() != "draft for aqits-42 " {
+		t.Fatalf("Space did not insert ID into box: open=%d boxOpen=%v input=%d text=%q", a.head.open, a.boxOpen, len(a.input), a.box().text())
+	}
+
+	// Clicking F6 closes the box while keeping drafts intact and restoring normal tile style.
+	a.head.render(110, 30)
+	f6 = findSpot(messageTile)
+	a.mouse(t.Context(), mouse{button: 0, column: f6.from, row: f6.row})
+	if a.boxOpen || a.box() != nil {
+		t.Fatalf("second click did not close compose box")
+	}
+	lines = a.head.render(110, 30)
+	if !strings.Contains(lines[1], normalTile) || strings.Contains(lines[1], activeTile) {
+		t.Fatalf("expected normal F6 tile style after close: %q", lines[1])
+	}
+
+	// Toggling F6 (via click and via key) closes open dropdowns, submenus, and pending confirmations.
+	for name, trigger := range map[string]func(){
+		"click": func() {
+			a.head.render(110, 30)
+			spot := findSpot(messageTile)
+			a.mouse(t.Context(), mouse{button: 0, column: spot.from, row: spot.row})
+		},
+		"key": func() {
+			a.press(t.Context(), []token{{key: "f6"}})
+		},
+	} {
+		a.head.open = systemTile
+		a.head.sub1 = &subPane{items: []subItem{{id: "ok", label: "Update"}}}
+		a.head.sub2 = &subPane{items: []subItem{{id: "yes", label: "Confirm"}}}
+		a.head.subKind, a.head.sub2Kind = subUpdate, sub2Delete
+		a.crew.asks = &question{update: false}
+		a.crew.parting = "agent-a"
+		a.boxNote = "old note"
+		wasOpen := a.boxOpen
+		trigger()
+		if a.boxOpen == wasOpen || a.boxNote != "" {
+			t.Errorf("%s: box state not toggled cleanly: boxOpen=%v note=%q", name, a.boxOpen, a.boxNote)
+		}
+		if a.head.open != noTile || a.head.sub1 != nil || a.head.sub2 != nil {
+			t.Errorf("%s: dropdown/submenu stayed open: open=%d sub1=%v sub2=%v", name, a.head.open, a.head.sub1, a.head.sub2)
+		}
+		if a.crew.asks != nil || a.crew.parting != "" {
+			t.Errorf("%s: pending confirmation not cancelled: asks=%v parting=%q", name, a.crew.asks, a.crew.parting)
+		}
+	}
+
+	// Drafts for both agents are still intact after toggling.
+	if !a.boxOpen {
+		a.toggleBox()
+	}
+	if got := a.box().text(); got != "draft for aqits-42 " {
+		t.Errorf("agent-a draft lost: %q", got)
+	}
+	a.crew.at = placed{ID: "agent-b", Name: "adhoc-b"}
+	if got := a.box().text(); got != "draft for b" {
+		t.Errorf("agent-b draft lost: %q", got)
+	}
+
+	// Without a crew, clicking a messageTile spot never falls through to head.toggle(messageTile).
+	noCrew := &agent{screen: newScreen(110, 20), head: head{name: "adhoc-a", number: 1, loaded: true, heard: true}}
+	defer noCrew.screen.Close()
+	noCrew.head.render(110, 30)
+	var spot spot
+	for _, s := range noCrew.head.spots {
+		if s.menu && s.tile == messageTile {
+			spot = s
+		}
+	}
+	noCrew.mouse(t.Context(), mouse{button: 0, column: spot.from, row: spot.row})
+	if noCrew.head.open != noTile || noCrew.boxOpen {
+		t.Errorf("click without crew should be a no-op: open=%d boxOpen=%v", noCrew.head.open, noCrew.boxOpen)
 	}
 }
