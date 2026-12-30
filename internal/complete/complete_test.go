@@ -6,6 +6,7 @@ import (
 	"crypto/sha256"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -401,21 +402,31 @@ func TestTheFirstTABShowsTheList(t *testing.T) {
 
 func TestTheCallingShell(t *testing.T) {
 	if got := caller(os.Getpid()); got != "" {
-		t.Error(got)
+		t.Errorf("caller(self) = %q, want %q", got, "")
 	}
-	bash := exec.Command("bash", "-c", "read x")
+	bash := exec.Command("bash", "-c", "echo; read x")
 	in, err := bash.StdinPipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	out, err := bash.StdoutPipe()
 	if err != nil {
 		t.Fatal(err)
 	}
 	if err := bash.Start(); err != nil {
 		t.Fatal(err)
 	}
-	if got := caller(bash.Process.Pid); got != "bash" {
-		t.Error(got)
+	defer func() {
+		in.Close()
+		_ = bash.Wait()
+	}()
+	var ready [1]byte
+	if _, err := io.ReadFull(out, ready[:]); err != nil {
+		t.Fatal(err)
 	}
-	in.Close()
-	_ = bash.Wait()
+	if got := caller(bash.Process.Pid); got != "bash" {
+		t.Errorf("caller(%d) = %q, want %q", bash.Process.Pid, got, "bash")
+	}
 }
 
 // zsh is on few machines, and not where a release is built. So the script that
