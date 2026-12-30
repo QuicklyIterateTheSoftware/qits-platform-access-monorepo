@@ -10,15 +10,19 @@ import (
 	"time"
 )
 
-// column returns the 1-based terminal column of text on row 1.
+// column returns the 1-based terminal column of text on row 2 (the menu bar).
 func (p *person) column(t *testing.T, text string) int {
 	t.Helper()
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	row, _, _ := strings.Cut(p.now.String(), "\n")
+	lines := strings.Split(p.now.String(), "\n")
+	if len(lines) < 2 {
+		t.Fatalf("no row 2: %q", p.now.String())
+	}
+	row := lines[1]
 	i := strings.Index(row, text)
 	if i < 0 {
-		t.Fatalf("%q not on row 1: %q", text, row)
+		t.Fatalf("%q not on row 2: %q", text, row)
 	}
 	return cells(row[:i]) + 1
 }
@@ -54,7 +58,7 @@ func TestTheListsOfARun(t *testing.T) {
 	eventually(t, "the id for the harness", func() bool { return strings.HasSuffix(typed(), "qits-rr-7 ") })
 	eventually(t, "the list closes", func() bool { return !p.shows("a-repo · why") })
 	col := p.column(t, "F2")
-	p.types(fmt.Sprintf("\x1b[<0;%d;1M\x1b[<0;%d;1m\x1b[<65;5;2M\x1b[<0;5;20M\x1b[<32;5;1M\x1b[<0;5;20m", col, col))
+	p.types(fmt.Sprintf("\x1b[<0;%d;2M\x1b[<0;%d;2m\x1b[<65;5;3M\x1b[<0;5;20M\x1b[<32;5;1M\x1b[<0;5;20m", col, col))
 	eventually(t, "the list again", func() bool { return p.shows("a-repo · why") })
 	p.shuts(t, "a-repo · why")
 	p.types("x")

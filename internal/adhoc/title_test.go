@@ -53,7 +53,7 @@ func TestTheHeadingAndItsListsShowTheTitle(t *testing.T) {
 	if e := a.head.places[0]; e.text != "1/3 Ad hoc 1 adhoc-pearl-otter · fox" {
 		t.Errorf("%+v", e)
 	}
-	shows := func(width int) string { return safetext.Line(a.head.render(width, 30)[1]) }
+	shows := func(width int) string { return safetext.Line(a.head.render(width, 30)[0]) }
 	if got := shows(140); !strings.HasPrefix(got, " 1/3 Ad hoc 1 · adhoc-pearl-otter ") {
 		t.Errorf("%q", got)
 	}
@@ -71,7 +71,7 @@ func TestTheHeadingAndItsListsShowTheTitle(t *testing.T) {
 	// The tiles stay where they are, whatever it is called (qits-5853).
 	for admin, want := range map[bool]string{false: " F1 … work ", true: " admin   F1 … work "} {
 		a.head.admin = admin
-		if got := safetext.Line(a.head.render(100, 30)[0]); !strings.HasPrefix(got, want) || !strings.Contains(got, "F12 system") || strings.Contains(got, "qits-12") {
+		if got := safetext.Line(a.head.render(100, 30)[1]); !strings.HasPrefix(got, want) || !strings.Contains(got, "F12 system") || strings.Contains(got, "qits-12") {
 			t.Errorf("admin %v: %q", admin, got)
 		}
 	}
@@ -98,7 +98,7 @@ func TestAChosenNameIsShownOnce(t *testing.T) {
 	if e := a.head.places[0]; e.text != "1/3 fox" {
 		t.Errorf("%+v", e)
 	}
-	if got := safetext.Line(a.head.render(140, 30)[1]); !strings.HasPrefix(got, " 1/3 fox  ") || strings.Count(got, "fox") != 1 {
+	if got := safetext.Line(a.head.render(140, 30)[0]); !strings.HasPrefix(got, " 1/3 fox  ") || strings.Count(got, "fox") != 1 {
 		t.Errorf("%q", got)
 	}
 	p := &picker{all: []session{titled(one)}}

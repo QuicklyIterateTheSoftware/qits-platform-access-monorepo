@@ -212,7 +212,7 @@ func TestNewsThatDoesNotFitGetsALine(t *testing.T) {
 	if out := h.render(80, 30); len(out) != 3 || h.height != 3 || !strings.Contains(out[2], "beside the name") {
 		t.Errorf("%q", out)
 	}
-	if out := h.render(200, 30); len(out) != 2 || !strings.Contains(out[1], "beside the name") {
+	if out := h.render(200, 30); len(out) != 2 || !strings.Contains(out[0], "beside the name") {
 		t.Errorf("%q", out)
 	}
 }
