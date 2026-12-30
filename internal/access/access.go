@@ -41,7 +41,7 @@ func Read(dir string) (*State, error) {
 	}
 	var state State
 	if err != nil || json.Unmarshal(raw, &state) != nil {
-		return nil, fmt.Errorf("%s is not valid; run `qits network-access up`", Path(dir))
+		return nil, fmt.Errorf("%s is not valid", Path(dir))
 	}
 	state.Proxy = strings.TrimSpace(state.Proxy)
 	return &state, nil

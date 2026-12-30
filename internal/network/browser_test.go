@@ -514,7 +514,7 @@ func TestBrowserGuardsAndUnsupported(t *testing.T) {
 		h.healthy = func(context.Context, string) access.Health { return access.Health{Status: 503, Body: "no handshake"} }
 		call, _, _ := newBrowserCall(t, env, map[string]any{}, "", false)
 		err := runBrowser(ctx, call, h)
-		if exitCodeOf(err) != 1 || !strings.Contains(err.Error(), "qits network-access status") {
+		if exitCodeOf(err) != 1 || !strings.Contains(err.Error(), "sudo nodes-agent status") {
 			t.Fatalf("expected unhealthy error with guidance, got %v", err)
 		}
 	})
@@ -525,7 +525,7 @@ func TestBrowserGuardsAndUnsupported(t *testing.T) {
 		h.healthy = func(context.Context, string) access.Health { return access.Health{} }
 		call, _, _ := newBrowserCall(t, env, map[string]any{}, "", false)
 		err := runBrowser(ctx, call, h)
-		if exitCodeOf(err) != 1 || !strings.Contains(err.Error(), "qits network-access up") {
+		if exitCodeOf(err) != 1 || !strings.Contains(err.Error(), "QITS_NETWORK_ACCESS_PROXY") {
 			t.Fatalf("expected unreachable error with guidance, got %v", err)
 		}
 	})

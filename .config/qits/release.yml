@@ -25,7 +25,6 @@ contracts:
     qits-idp-service: { packages: [maven] }
     qits-deployments-goservice: { packages: [maven] }
     qits-egress-service: { packages: [maven] }
-    qits-network-access-service: { packages: [maven] }
     qits-orchestrator-goservice: { packages: [maven] }
     qits-toggles-service: { packages: [maven] }
     qits-system-goservice: { packages: [maven] }
@@ -61,6 +60,7 @@ contracts:
       qits-events-service:
         getEvent: "landing show-project-event (ui); the qits CLI has no command for it yet"
         listEventNames: "landing show-event-names (ui); the qits CLI has no command for it yet"
+      qits-network-access-service: "the retired service (qits-4989): qits-landing-app's released pact still names it until its own pact is gone"
       qits-onboarding-goservice: "the retired service (qits-5483): qits-landing-app's released pact still names it until its own pact is gone"
       qits-githost-service: "the qits CLI calls no qits-githost-service door; landing pages: show-changed-image, show-project-loc"
       qits-githost-goservice:

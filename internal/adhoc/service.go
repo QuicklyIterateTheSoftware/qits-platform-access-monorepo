@@ -21,43 +21,59 @@ import (
 
 // placed is an ad-hoc agent and where it is.
 type placed struct {
-	ID        string
-	Name      string    // also the assignee of its work items
-	Title     string    // what the platform calls it for people, as in the landing app; "" is its name
-	Shown     string    // what people see it called, `Ad hoc 1`; "" is its name
-	Project   string    // slug
-	Harness   string    // coding-agent harness (e.g. CLAUDE, AGY, KIMI)
-	Session   string    // of its harness, "" before the first one
-	Workspace string    // its label, such as ws-18
-	Lease     string    // to claim; "" for a stopped workspace
-	Host      string    // the machine that runs the workspace
-	Running   bool      // from its start until its stop
-	Command   string    // of its harness in the daemon, once it runs
-	Phase     string    // on the way there
-	Problem   string    // why its harness or its workspace did not start
-	Activity  string    // of its harness: IDLE, BUSY, WAITING or ENDED
-	Unheard   bool      // a message for it was not heard yet, though the person did not block them
-	HeldBy    string    // why its daemon holds that message, such as DIALOG
-	Asked     bool      // the person asked for its removal, for which it resolves its work (resolve.go)
-	AskedAt   time.Time // when; the platform's clock
-	Kept      string    // why it stayed after all
-	Daemon    string    // the version of its workspace's daemon, "" when none is connected
-	Image     string    // the version that a new lease of its workspace gets now
-	Outdated  bool      // the daemon is connected, and older than that
-	Waiting   time.Time // since when its harness has nothing to do; zero while it works
-	Created   time.Time
-	Admin     bool // its token also holds qits:admin-agent; it never changes
-	Work      []string
-	Used      time.Time
-	Pushes    []push // the newest last
-	Waits     []wait
-	Heard     bool   // the platform told the waits
-	Awaits    string // what it waits for, in one line
+	ID         string
+	Name       string           // also the assignee of its work items
+	Title      string           // what the platform calls it for people, as in the landing app; "" is its name
+	Shown      string           // what people see it called, `Ad hoc 1`; "" is its name
+	Project    string           // slug
+	Harness    string           // coding-agent harness (e.g. CLAUDE, AGY, KIMI)
+	Session    string           // of its harness, "" before the first one
+	Workspace  string           // its label, such as ws-18
+	Lease      string           // to claim; "" for a stopped workspace
+	Host       string           // the machine that runs the workspace
+	Running    bool             // from its start until its stop
+	Command    string           // of its harness in the daemon, once it runs
+	Phase      string           // on the way there
+	Problem    string           // why its harness or its workspace did not start
+	Activity   string           // of its harness: IDLE, BUSY, WAITING or ENDED
+	Unheard    bool             // a message for it was not heard yet, though the person did not block them
+	HeldBy     string           // why its daemon holds that message, such as DIALOG
+	Asked      bool             // the person asked for its removal, for which it resolves its work (resolve.go)
+	AskedAt    time.Time        // when; the platform's clock
+	Kept       string           // why it stayed after all
+	Transition *agentTransition // harness transition or handover-only decommission, nil when none
+	Daemon     string           // the version of its workspace's daemon, "" when none is connected
+	Image      string           // the version that a new lease of its workspace gets now
+	Outdated   bool             // the daemon is connected, and older than that
+	Waiting    time.Time        // since when its harness has nothing to do; zero while it works
+	Created    time.Time
+	Admin      bool // its token also holds qits:admin-agent; it never changes
+	Work       []string
+	Used       time.Time
+	Pushes     []push // the newest last
+	Waits      []wait
+	Heard      bool   // the platform told the waits
+	Awaits     string // what it waits for, in one line
 
 	// Only of an agent that the platform placed.
 	Platform  bool
 	Item      string // the work item it is for
 	Attention string // why it needs a person
+}
+
+// agentTransition is a harness transition or handover-only decommission of an ad-hoc agent.
+type agentTransition struct {
+	Status             string
+	TargetHarness      string
+	RequestedAt        time.Time
+	RequestedBy        string
+	Reason             string
+	Automatic          bool
+	Handover           string
+	HandoverAt         time.Time
+	ReplacementAgentID string
+	FailureReason      string
+	CompletedAt        time.Time
 }
 
 // wanted is a new agent.
@@ -191,6 +207,22 @@ func placedOf(v *answer.Value, err error) (placed, error) {
 	at.Unheard, at.Admin = v.Text("messageUnheard") == "true" && v.Text("messageHeldReason") != "NOTIFICATIONS_BLOCKED", v.True("admin")
 	at.HeldBy, at.Asked, at.Kept = line("messageHeldReason"), v.Text("removal.askedAt") != "", line("removal.keptBecause")
 	at.AskedAt, _ = time.Parse(time.RFC3339, v.Text("removal.askedAt"))
+	if tr := v.At("transition"); !tr.Null() && tr.Text("status") != "" {
+		parsed := &agentTransition{
+			Status:             safetext.Line(tr.Text("status")),
+			TargetHarness:      strings.ToUpper(safetext.Line(tr.Text("targetHarness"))),
+			RequestedBy:        safetext.Line(tr.Text("requestedBy")),
+			Reason:             safetext.Line(tr.Text("reason")),
+			Automatic:          tr.True("automatic"),
+			Handover:           tr.Text("handover"),
+			ReplacementAgentID: safetext.Line(tr.Text("replacementAgentId")),
+			FailureReason:      safetext.Line(tr.Text("failureReason")),
+		}
+		parsed.RequestedAt, _ = time.Parse(time.RFC3339, tr.Text("requestedAt"))
+		parsed.HandoverAt, _ = time.Parse(time.RFC3339, tr.Text("handoverAt"))
+		parsed.CompletedAt, _ = time.Parse(time.RFC3339, tr.Text("completedAt"))
+		at.Transition = parsed
+	}
 	at.Daemon, at.Image, at.Outdated = line("workspace.daemonVersion"), line("workspace.imageVersion"), v.True("workspace.daemonOutdated")
 	at.Waiting, _ = time.Parse(time.RFC3339, v.Text("waitingSince"))
 	for _, item := range v.Items("workItems") {
@@ -271,6 +303,21 @@ func (s service) remove(ctx context.Context, agent string, force bool) (bool, er
 		return false, nil
 	}
 	return err == nil && said.True("workspaceRemoved"), err
+}
+
+func (s service) transition(ctx context.Context, agent, harness, reason string) (*answer.Value, error) {
+	body := map[string]any{}
+	if harness != "" {
+		body["harness"] = harness
+	}
+	if reason != "" {
+		body["reason"] = reason
+	}
+	return s.call(ctx, http.MethodPost, answer.Path(adhocPath+"/{}/transition", agent), body)
+}
+
+func (s service) cancelTransition(ctx context.Context, agent string) (*answer.Value, error) {
+	return s.call(ctx, http.MethodDelete, answer.Path(adhocPath+"/{}/transition", agent), nil)
 }
 
 func (s service) harnesses(ctx context.Context) ([]harnessOption, error) {

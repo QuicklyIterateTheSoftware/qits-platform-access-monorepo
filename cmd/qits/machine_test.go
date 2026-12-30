@@ -203,16 +203,6 @@ var machineScenes = []machineScene{
 		{"", "registry-login --configure", 0, "Updated"},
 		{"", "registry-login --configure --remove-stale", 0, "Removed the stored login for x.dev.localhost:5000"},
 	}},
-	{name: "registry-login with a companion", setup: func(m *machine.Machine) {
-		joined(m)
-		registries(m)
-		m.Write("home/.npmrc", "https-proxy=http://a\nnoproxy=b\n", 0o600)
-		m.Write("state/docker.info", "0\nDebian GNU/Linux\n", 0o644)
-	}, steps: []machineStep{
-		{"", "registry-login --configure", 0, "sudo tee /etc/systemd"},
-		{"", "network-access down", 0, "Updated <root>/home/.npmrc"},
-		{"", "registry-login", 0, "Proxy: none"},
-	}},
 	{name: "registry-login one-off", setup: registries, steps: []machineStep{
 		{"", "registry-login --npmrc <root>/tmp/npmrc --maven-settings <root>/tmp/m/settings.xml", 0, "One-off login"},
 		{"", "registry-login --netrc rel/netrc --go-env rel/env --dry-run", 0, "+GOAUTH=netrc"},
@@ -257,90 +247,13 @@ var machineScenes = []machineScene{
 	}, steps: []machineStep{{"", "registry-login --configure", 1, "is not a Maven settings file"}}},
 	{name: "registry-login signed out", steps: []machineStep{{"", "registry-login --configure", 2, "Not signed in"}}},
 
-	{name: "network-access", setup: networked, steps: []machineStep{
-		{"", "network-access status", 1, "not set up"},
-		{"", "network-access up --name lap --dry-run", 0, "keygen"},
-		{"", "network-access up --name lap", 0, "platform calls now go through the companion"},
-		{"", "network-access up --name lap", 0, "peer p1"},
-		{"", "network-access status --no-refresh", 0, "the companion is current"},
-		{"", "network-access down --dry-run", 0, "docker rm -f"},
-		{"", "network-access down --revoke --dry-run", 0, "docker volume rm"},
-		{"", "network-access down", 0, "a later `up`"},
-		{"", "network-access status", 1, "none: platform calls go direct"},
-		{"", "network-access up --name lap", 0, "peer p1"},
-		{"", "network-access down --revoke", 0, "peer p1 revoked"},
-		{"", "network-access up --name Bad_Name", 2, "DNS label"},
-	}},
-	{name: "network-access follows Git and the registries", setup: func(m *machine.Machine) {
-		networked(m)
-		m.Write("home/.gitconfig", "[credential \""+gitHost+"\"]\n\thelper = !qits git-credential\n", 0o600)
-		m.Write("home/.config/qits/registries.json", `{"npmrc":"<root>/home/.npmrc","mavenSettings":"<root>/home/s.xml","npmRegistries":["//a/"],"mavenUrl":"http://x"}`, 0o600)
-	}, steps: []machineStep{
-		{"", "network-access up --name lap", 0, "goes through the companion at"},
-		{"", "network-access down", 0, "goes direct again"},
-	}},
-	{name: "network-access peer of an older qits", setup: func(m *machine.Machine) {
-		joined(m)
-		m.Answers["GET /network-access/api/peers/p1"] = `200 {"id":"p1","name":"lap","status":"ACTIVE","configCurrent":false,"publicKey":"` + machine.Key + `"}`
-		m.Answers["POST /network-access/api/peers/p1/claim"] = `200 {"id":"p1","name":"lap","status":"ACTIVE","management":"CLI","configCurrent":false}`
-	}, steps: []machineStep{
-		{"", "network-access status --no-refresh", 1, "is now a CLI connection"},
-		{"", "network-access status", 0, "bringing the companion current"},
-	}},
-	{name: "network-access peer is gone", setup: func(m *machine.Machine) {
-		joined(m)
-		m.Answers["GET /network-access/api/peers/p1"] = "404 {}"
-		m.Answers["POST /network-access/api/peers/p1/revoke"] = "404 {}"
-	}, steps: []machineStep{{"", "network-access status --no-refresh", 1, "revoked or gone"}, {"", "network-access down --revoke", 0, "is gone already"}}},
-	{name: "network-access refusals", setup: func(m *machine.Machine) {
-		joined(m)
-		m.Answers["POST /network-access/api/peers/p1/claim"] = "403 {}"
-		m.Answers["GET /network-access/api/peers/p1"] = `200 {"id":"p1","status":"REVOKED"}`
-		m.Answers["POST /network-access/api/peers"] = `409 {"message":"taken"}`
-		m.Answers["POST /network-access/api/peers/p1/revoke"] = `403 {"message":"not yours"}`
-	}, steps: []machineStep{{"", "network-access up --name lap", 1, "already an active device"}, {"", "network-access down --revoke", 1, "HTTP 403"}}},
-	{name: "network-access bad companion", setup: func(m *machine.Machine) {
-		networked(m)
-		m.Answers["GET /network-access/api/companion"] = `200 {"image":"--privileged","version":"1","entrypoint":"/x","user":"0"}`
-	}, steps: []machineStep{{"", "network-access up --name lap", 1, "companion"}}, differs: "GET /network-access/api/companion"},
-	{name: "network-access without docker", setup: func(m *machine.Machine) { joined(m); m.Remove("bin/docker") }, steps: []machineStep{
-		{"", "network-access up --name lap", 3, "There is no docker on PATH"}, {"", "network-access down --revoke", 3, "There is no docker"},
-		{"", "network-access status", 0, "unknown (no docker on PATH)"},
-	}},
-	{name: "network-access docker fails", setup: func(m *machine.Machine) {
-		networked(m)
-		m.Write("state/docker.keygen", "125\nboom\n", 0o644)
-	}, steps: []machineStep{{"", "network-access up --name lap", 1, "failed (exit code 125): boom"}}},
-	{name: "network-access docker is down", setup: func(m *machine.Machine) {
-		networked(m)
-		m.Write("state/docker.version", "1\nCannot connect\n", 0o644)
-	}, steps: []machineStep{{"", "network-access up --name lap", 3, "Docker does not answer"}}},
-	{name: "network-access pulls", setup: func(m *machine.Machine) {
-		networked(m)
-		m.Write("state/docker.inspect", "1\n", 0o644)
-	}, steps: []machineStep{{"", "network-access up --name lap", 0, "peer p1"}}},
-	{name: "network-access pull refused", setup: func(m *machine.Machine) {
-		networked(m)
-		m.Write("state/docker.inspect", "1\n", 0o644)
-		m.Write("state/docker.pull", "1\nunauthorized\n", 0o644)
-	}, steps: []machineStep{{"", "network-access up --name lap", 3, "The registry refused to pull"}}},
-	{name: "network-access pull fails", setup: func(m *machine.Machine) {
-		networked(m)
-		m.Write("state/docker.inspect", "1\n", 0o644)
-		m.Write("state/docker.pull", "1\nno route\n", 0o644)
-	}, steps: []machineStep{{"", "network-access up --name lap", 1, "open Network access, Add device, Show a link"}}},
-	{name: "network-access in a workspace", setup: func(m *machine.Machine) {
+	{name: "workstation commands in a workspace", setup: func(m *machine.Machine) {
 		networked(m)
 		m.Env["QITS_TOKEN"], m.Env["QITS_DOMAIN"] = "x", "example.test"
 	}, steps: []machineStep{
-		{"", "network-access up", 2, "is for a workstation"}, {"", "network-access up --dry-run --name a", 0, "dry run"}, {"", "network-access down --dry-run", 0, "dry run"},
-		{"", "network-access status", 2, "is for a workstation"}, {"", "offboarding --yes", 2, "is for a workstation"},
+		{"", "offboarding --yes", 2, "is for a workstation"},
 		{"", "registry-login --configure", 2, "is for a workstation"}, {"x", "docker-credential get", 1, "not found"},
 	}},
-	{name: "the Docker daemon still has the proxy", setup: func(m *machine.Machine) {
-		joined(m)
-		m.Write("state/docker.info", "0\n"+m.URL+"\n", 0o644)
-	}, steps: []machineStep{{"", "network-access down", 0, "still sends every pull"}}},
 
 	{name: "offboarding", setup: everything, steps: []machineStep{
 		{"", "registry-login --configure", 0, ""},
@@ -348,17 +261,6 @@ var machineScenes = []machineScene{
 		{"", "offboarding --dry-run", 0, "take the qits block out of"},
 		{"", "offboarding --yes", 0, "This workstation has left the platform."},
 		{"", "offboarding --yes", 0, "Nothing to leave"},
-	}},
-	{name: "offboarding is refused", setup: func(m *machine.Machine) {
-		everything(m)
-		m.Answers["POST /network-access/api/peers/p1/revoke"] = `403 {}`
-	}, steps: []machineStep{
-		{"", "offboarding --yes", 1, "Nothing was removed"},
-		{"", "offboarding --yes --force", 0, "STILL ACTIVE"},
-	}},
-	{name: "offboarding without docker", setup: func(m *machine.Machine) { joined(m); m.Remove("bin/docker") }, steps: []machineStep{
-		{"", "offboarding --yes", 3, "cannot be removed without Docker"},
-		{"", "offboarding --yes --force", 0, "container and volume stay"},
 	}},
 	{name: "offboarding with a daemon", setup: func(m *machine.Machine) {
 		signedIn(m)

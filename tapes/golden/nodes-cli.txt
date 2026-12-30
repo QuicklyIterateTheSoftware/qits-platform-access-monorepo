@@ -1,10 +1,10 @@
 ==== $ qits nodes list (exit 0)
   # nodes, asked by an admin
   $ qits nodes list
-  TARGET    ADDRESS     LAST CONTACT AT  PUBLIC ADDRE…  ALLOWED PORTS  REPORT AGENT V…  NAME PROBLEM  ID
-  laptop    100.97.0.2  2026-01-01       -              1              2026.1224.93000  -             00000000-…
-  platform  100.97.0.1  2026-01-01       1              -              2026.1224.93000  -             00000000-…
-  spare     -           -                -              -              -                -             00000000-…
+  TARGET    ADDRESS     LAST CONTA  PUBLIC ADD…  ALLOWED P…  REPORT AGENT V…  NAME PROB…  HEALTH RE…  ID
+  laptop    100.97.0.2  2026-01-01  -            1           2026.1224.93000  -           -           00000000-…
+  platform  100.97.0.1  2026-01-01  1            -           2026.1224.93000  -           -           00000000-…
+  spare     -           -           -            -           -                -           -           00000000-…
 
 ==== $ qits nodes show --node laptop (exit 0)
   $ qits nodes show --node laptop
@@ -23,6 +23,8 @@
   usableMemoryMb       -
   allotmentsApply      no
   maintenance.until    -
+  health.since         -
+  health.reason        -
   report.agentVersion  2026.1224.93000
   report.port          27812
   report.wsl2Nat       no
@@ -38,6 +40,40 @@
   $ qits nodes direct list
   CALLER TARGET  CALLEE TARG…  ADDRESS     PORT  DIALLED PORT  ADDRESS STATE  ADMIN ONLY  DEFINED BY  DEFINED AT
   laptop         platform      192.168.1…  -     27812         reported       no          00000000-…  2026-01-01
+
+==== $ qits nodes list (exit 0)
+  # a node whose health check fails, asked by an admin
+  $ qits nodes list
+  TARGET    ADDRESS     LAST CONTA  PUBLIC AD…  ALLOWED P…  REPORT AGENT…  NAME PROB…  HEALTH REASON  ID
+  laptop    100.97.0.2  2026-01-01  -           1           2026.1224.93…  -           the disk of…   00000000-…
+  platform  100.97.0.1  2026-01-01  1           -           2026.1224.93…  -           -              00000000-…
+  spare     -           -           -           -           -              -           -              00000000-…
+
+==== $ qits nodes show --node laptop (exit 0)
+  $ qits nodes show --node laptop
+  target               laptop
+  id                   00000000-0000-4000-8000-000000000002
+  name                 laptop
+  nameProblem          -
+  address              100.97.0.2
+  publicKey            bGFwdG9wICAgICAgICAgICAgICAgICAgICAgICAgICA=
+  joinedAt             2026-01-01 00:00:00 UTC
+  lastContactAt        2026-01-01 00:00:00 UTC
+  joinTokenExpiresAt   -
+  publicAddresses      -
+  allowedPorts         1
+  memoryLimitMb        128
+  usableMemoryMb       -
+  allotmentsApply      no
+  maintenance.until    -
+  health.since         2026-01-01 00:00:00 UTC
+  health.reason        the disk of /var/lib/docker has 3 GiB free. Below 5 GiB it takes nothing new, until it ha
+  s 8 GiB again
+  report.agentVersion  2026.1224.93000
+  report.port          27812
+  report.wsl2Nat       no
+  report.addresses     1
+  report.reportedAt    2026-01-01 00:00:00 UTC
 
 ==== $ qits nodes suggestions list (exit 0)
   # a suggested direct connection, asked by an admin

@@ -9,6 +9,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"time"
 
@@ -18,8 +19,9 @@ import (
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/program"
 )
 
-// Companion is the name of the companion's container.
-const Companion = container
+const registryAnswer = 30 * time.Second
+
+var noLogin = regexp.MustCompile(`(?i)unauthorized|denied|authentication required|credentials required|\b401\b|no basic auth credentials`)
 
 // bigLimit is the time for an image of a few GB.
 var bigLimit = 3 * time.Hour

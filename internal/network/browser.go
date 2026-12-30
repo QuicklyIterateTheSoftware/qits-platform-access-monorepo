@@ -15,10 +15,53 @@ import (
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/access"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/failure"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/handwritten"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/index"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/platform"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/program"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/safetext"
 )
+
+// Groups are the texts of the network-access group.
+var Groups = map[string]index.Group{
+	"network-access": {
+		Summary: "Connects this workstation's browser to the platform's private apps through the local proxy on 127.0.0.1:47813.",
+		Notes: []string{
+			"A browser reaches the platform's private apps when its proxy auto-config URL is http://127.0.0.1:47813/proxy.pac; `qits network-access browser` sets that up on Windows (from WSL) and Linux.",
+			"QITS_NETWORK_ACCESS_PROXY=<url> names the proxy's address instead of access.json's.",
+		},
+	},
+}
+
+const (
+	onThisMachine = "it configures browser proxy settings on your machine"
+	elsewhere     = "qits network-access is for a workstation: host containers reach the platform's services over the overlay."
+)
+
+// said ends a command with exit code 1 when stdout says why.
+var said = &failure.Error{Exit: failure.Failed}
+
+var browserCommand = handwritten.Command{NoMCP: onThisMachine, Behaves: handwritten.Local, Run: browser, Command: index.Command{
+	Command: "network-access browser",
+	Summary: "Connects your browser to the platform by setting the system proxy auto-config URL to the platform proxy's PAC address.",
+	Notes: []string{
+		"Automatically detects macOS, Windows from WSL, Linux GNOME, Linux KDE Plasma, or unsupported/headless Linux.",
+		"On Windows from WSL, sets HKCU AutoConfigURL via PowerShell and notifies running browsers (InternetSetOption 39 and 37). On GNOME it uses gsettings; on KDE Plasma it uses kreadconfig/kwriteconfig.",
+		"Before setting, it checks that the proxy answers healthy. If a different auto-config URL is already set, it asks on the terminal or requires --yes.",
+		"On macOS (tracked in qits-i-46) and unsupported Linux desktops, it prints the PAC URL and manual configuration steps.",
+	},
+	Examples: []string{"qits network-access browser", "qits network-access browser --status", "qits network-access browser --remove"},
+	ExitCodes: []string{
+		"The proxy auto-config URL is set (or already set), removed, or (with --status) active and pointing at qits.",
+		"The proxy is unreachable, the system is unsupported, configuring failed, or (with --status) not set to qits.",
+		"Used wrongly, not on a workstation, or another auto-config URL is set without a terminal and without --yes.",
+	},
+	NoOutput: true,
+	Args: []index.Arg{
+		{Key: "status", Options: []string{"--status"}, Type: "boolean", Description: "Report the detected system and current proxy auto-config URL without changing anything."},
+		{Key: "remove", Options: []string{"--remove"}, Type: "boolean", Description: "Remove the qits proxy auto-config URL."},
+		{Key: "yes", Options: []string{"--yes"}, Type: "boolean", Description: "Confirm overwriting or removing a different existing auto-config URL without prompting."},
+	},
+}}
 
 const (
 	browserLimit        = 15 * time.Second
@@ -84,8 +127,18 @@ func browser(ctx context.Context, call *handwritten.Call) error {
 	return runBrowser(ctx, call, defaultBrowserHost(call.Platform.Env))
 }
 
+func browserProxyAt(env platform.Env, state *access.State) string {
+	if state != nil && state.Proxy != "" {
+		return state.Proxy
+	}
+	told := strings.TrimSpace(env["QITS_NETWORK_ACCESS_PROXY"])
+	if told == "" || strings.EqualFold(told, "off") {
+		return access.DefaultProxy
+	}
+	return told
+}
+
 func runBrowser(ctx context.Context, call *handwritten.Call, host browserHost) error {
-	m := machineOf(call)
 	if err := call.Platform.Env.OnWorkstation(elsewhere); err != nil {
 		return err
 	}
@@ -93,31 +146,31 @@ func runBrowser(ctx context.Context, call *handwritten.Call, host browserHost) e
 	if statusMode && removeMode {
 		return failure.Usagef("--status and --remove cannot be used together.")
 	}
-	state, err := m.state()
+	state, err := access.Read(call.Platform.Store().Dir)
 	if err != nil {
-		return err
+		return failure.Failedf("%v", err)
 	}
-	proxy := m.proxyAt(state)
+	proxy := browserProxyAt(call.Platform.Env, state)
 	pacURL := strings.TrimRight(strings.TrimSpace(proxy), "/") + "/proxy.pac"
 
 	sys := host.detectSystem(ctx)
 
 	if statusMode {
-		return m.browserStatus(ctx, host, sys, pacURL)
+		return browserStatus(ctx, call, host, sys, pacURL)
 	}
 	if removeMode {
-		return m.browserRemove(ctx, host, sys, pacURL)
+		return browserRemove(ctx, call, host, sys, pacURL)
 	}
 
 	// Default mode: verify the proxy is healthy before touching browser settings.
 	health := host.healthy(ctx, proxy)
 	if !health.OK() {
 		if health.Status == 0 {
-			return failure.Failedf("The proxy at %s did not answer.\nRun `qits network-access up` to start the companion, or check `qits network-access status`.", safetext.Line(proxy))
+			return failure.Failedf("The proxy at %s did not answer.\nMake sure the platform proxy is running (on a node: check `sudo nodes-agent status`), or set QITS_NETWORK_ACCESS_PROXY to its address.", safetext.Line(proxy))
 		}
-		return failure.Failedf("The proxy at %s is not healthy (HTTP %d %s).\nRun `qits network-access status` or `qits network-access up`.", safetext.Line(proxy), health.Status, safetext.Line(strings.TrimSpace(health.Body)))
+		return failure.Failedf("The proxy at %s is not healthy (HTTP %d %s).\nCheck the platform proxy (on a node: `sudo nodes-agent status`).", safetext.Line(proxy), health.Status, safetext.Line(strings.TrimSpace(health.Body)))
 	}
-	return m.browserSet(ctx, host, sys, pacURL)
+	return browserSet(ctx, call, host, sys, pacURL)
 }
 
 func (h browserHost) detectSystem(ctx context.Context) browserSystem {
@@ -195,16 +248,16 @@ func desktopHas(xdg, want string) bool {
 	return false
 }
 
-func (m machine) browserStatus(ctx context.Context, host browserHost, sys browserSystem, pacURL string) error {
-	m.Printf("system     %s\n", sys.name)
+func browserStatus(ctx context.Context, call *handwritten.Call, host browserHost, sys browserSystem, pacURL string) error {
+	call.Printf("system     %s\n", sys.name)
 	switch sys.kind {
 	case systemMacOS:
-		m.Printf("pac        unsupported on macOS (expected %s)\n", safetext.Line(pacURL))
-		m.Println(manualMacOS(pacURL))
+		call.Printf("pac        unsupported on macOS (expected %s)\n", safetext.Line(pacURL))
+		call.Println(manualMacOS(pacURL))
 		return said
 	case systemUnsupported:
-		m.Printf("pac        unsupported desktop (expected %s)\n", safetext.Line(pacURL))
-		m.Println(manualLinux(pacURL))
+		call.Printf("pac        unsupported desktop (expected %s)\n", safetext.Line(pacURL))
+		call.Println(manualLinux(pacURL))
 		return said
 	}
 	cur, err := host.readPAC(ctx, sys, pacURL)
@@ -213,26 +266,26 @@ func (m machine) browserStatus(ctx context.Context, host browserHost, sys browse
 	}
 	switch {
 	case cur.active && cur.url == pacURL:
-		m.Printf("pac        %s (active)\n", safetext.Line(cur.url))
+		call.Printf("pac        %s (active)\n", safetext.Line(cur.url))
 		return nil
 	case cur.active:
-		m.Printf("pac        %s (not qits; expected %s)\n", safetext.Line(cur.url), safetext.Line(pacURL))
+		call.Printf("pac        %s (not qits; expected %s)\n", safetext.Line(cur.url), safetext.Line(pacURL))
 		return said
 	default:
-		m.Printf("pac        not set (expected %s)\n", safetext.Line(pacURL))
+		call.Printf("pac        not set (expected %s)\n", safetext.Line(pacURL))
 		return said
 	}
 }
 
-func (m machine) browserSet(ctx context.Context, host browserHost, sys browserSystem, pacURL string) error {
+func browserSet(ctx context.Context, call *handwritten.Call, host browserHost, sys browserSystem, pacURL string) error {
 	switch sys.kind {
 	case systemMacOS:
-		m.Println("Automatic browser configuration on macOS is not yet implemented (tracked in qits-i-46).")
-		m.Println(manualMacOS(pacURL))
+		call.Println("Automatic browser configuration on macOS is not yet implemented (tracked in qits-i-46).")
+		call.Println(manualMacOS(pacURL))
 		return said
 	case systemUnsupported:
-		m.Println("Automatic browser configuration is not supported on this Linux desktop.")
-		m.Println(manualLinux(pacURL))
+		call.Println("Automatic browser configuration is not supported on this Linux desktop.")
+		call.Println(manualLinux(pacURL))
 		return said
 	}
 	cur, err := host.readPAC(ctx, sys, pacURL)
@@ -240,30 +293,30 @@ func (m machine) browserSet(ctx context.Context, host browserHost, sys browserSy
 		return err
 	}
 	if cur.active && cur.url == pacURL {
-		m.Printf("browser proxy already set to %s (%s)\n", safetext.Line(pacURL), sys.name)
+		call.Printf("browser proxy already set to %s (%s)\n", safetext.Line(pacURL), sys.name)
 		return nil
 	}
 	if cur.url != "" && cur.url != pacURL {
-		if err := m.confirmDifferentPAC("replace", cur.url); err != nil {
+		if err := confirmDifferentPAC(call, "replace", cur.url); err != nil {
 			return err
 		}
 	}
 	if err := host.setPAC(ctx, sys, pacURL); err != nil {
 		return err
 	}
-	m.Printf("browser proxy set to %s (%s)\n", safetext.Line(pacURL), sys.name)
+	call.Printf("browser proxy set to %s (%s)\n", safetext.Line(pacURL), sys.name)
 	return nil
 }
 
-func (m machine) browserRemove(ctx context.Context, host browserHost, sys browserSystem, pacURL string) error {
+func browserRemove(ctx context.Context, call *handwritten.Call, host browserHost, sys browserSystem, pacURL string) error {
 	switch sys.kind {
 	case systemMacOS:
-		m.Println("Automatic browser configuration on macOS is not yet implemented (tracked in qits-i-46).")
-		m.Println("Remove it manually in System Settings -> Network -> Proxies -> Automatic proxy configuration.")
+		call.Println("Automatic browser configuration on macOS is not yet implemented (tracked in qits-i-46).")
+		call.Println("Remove it manually in System Settings -> Network -> Proxies -> Automatic proxy configuration.")
 		return said
 	case systemUnsupported:
-		m.Println("Automatic browser configuration is not supported on this Linux desktop.")
-		m.Printf("Remove %s manually in your browser or desktop proxy settings.\n", safetext.Line(pacURL))
+		call.Println("Automatic browser configuration is not supported on this Linux desktop.")
+		call.Printf("Remove %s manually in your browser or desktop proxy settings.\n", safetext.Line(pacURL))
 		return said
 	}
 	cur, err := host.readPAC(ctx, sys, pacURL)
@@ -271,30 +324,30 @@ func (m machine) browserRemove(ctx context.Context, host browserHost, sys browse
 		return err
 	}
 	if !cur.active && cur.url == "" {
-		m.Printf("browser proxy is not set (%s)\n", sys.name)
+		call.Printf("browser proxy is not set (%s)\n", sys.name)
 		return nil
 	}
 	if cur.url != "" && cur.url != pacURL {
-		if err := m.confirmDifferentPAC("remove", cur.url); err != nil {
+		if err := confirmDifferentPAC(call, "remove", cur.url); err != nil {
 			return err
 		}
 	}
 	if err := host.removePAC(ctx, sys, cur, pacURL); err != nil {
 		return err
 	}
-	m.Printf("browser proxy removed (%s)\n", sys.name)
+	call.Printf("browser proxy removed (%s)\n", sys.name)
 	return nil
 }
 
-func (m machine) confirmDifferentPAC(action, existing string) error {
-	if m.On("yes") {
+func confirmDifferentPAC(call *handwritten.Call, action, existing string) error {
+	if call.On("yes") {
 		return nil
 	}
-	if !m.Terminal {
+	if !call.Terminal {
 		return failure.Usagef("Another proxy auto-config URL is currently set (%s). Pass --yes to %s it without a terminal.", safetext.Line(existing), action)
 	}
-	m.Printf("Another proxy auto-config URL is currently set: %s\nType yes to %s it: ", safetext.Line(existing), action)
-	typed, _ := bufio.NewReader(m.In).ReadString('\n')
+	call.Printf("Another proxy auto-config URL is currently set: %s\nType yes to %s it: ", safetext.Line(existing), action)
+	typed, _ := bufio.NewReader(call.In).ReadString('\n')
 	if !strings.EqualFold(strings.TrimSpace(typed), "yes") {
 		return failure.Failedf("Nothing was changed.")
 	}

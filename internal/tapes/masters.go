@@ -12,7 +12,6 @@ import (
 	githost "qits.wohlben.eu/qits-githost-golden-masters"
 	idp "qits.wohlben.eu/qits-idp-golden-masters"
 	maintenance "qits.wohlben.eu/qits-maintenance-golden-masters"
-	network "qits.wohlben.eu/qits-network-access-golden-masters"
 	observability "qits.wohlben.eu/qits-observability-golden-masters"
 	orchestrator "qits.wohlben.eu/qits-orchestrator-golden-masters"
 	nodescontrol "qits.wohlben.eu/qits-platform-access-monorepo/internal/contracts/foreign/nodes-control-goservice"
@@ -29,22 +28,21 @@ import (
 // pins them, and the platform moves the pins. The daemon in a workspace
 // answers behind two services.
 var masters = map[string]func() ([]*golden.Recording, error){
-	"deployments":    read(deployments.FS),
-	"egress":         read(egress.FS),
-	"events":         read(events.FS),
-	"githost":        read(githost.FS),
-	"idp":            read(idp.FS),
-	"maintenance":    read(maintenance.FS),
-	"network-access": read(network.FS),
-	"nodes":          read(nodescontrol.FS),
-	"observability":  read(observability.FS),
-	"orchestrator":   read(orchestrator.FS),
-	"projects":       read(projects.FS, daemon.FS),
-	"registry":       read(artifacts.FS),
-	"release":        read(release.FS),
-	"system":         read(system.FS),
-	"toggles":        read(toggles.FS),
-	"workspaces":     read(workspaces.FS, daemon.FS),
+	"deployments":   read(deployments.FS),
+	"egress":        read(egress.FS),
+	"events":        read(events.FS),
+	"githost":       read(githost.FS),
+	"idp":           read(idp.FS),
+	"maintenance":   read(maintenance.FS),
+	"nodes":         read(nodescontrol.FS),
+	"observability": read(observability.FS),
+	"orchestrator":  read(orchestrator.FS),
+	"projects":      read(projects.FS, daemon.FS),
+	"registry":      read(artifacts.FS),
+	"release":       read(release.FS),
+	"system":        read(system.FS),
+	"toggles":       read(toggles.FS),
+	"workspaces":    read(workspaces.FS, daemon.FS),
 }
 
 // read reads them at the first call, for all tapes together.
