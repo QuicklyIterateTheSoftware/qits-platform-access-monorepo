@@ -437,6 +437,7 @@ type cloud struct {
 	items         map[string]string // to status, besides qits-1
 	placed        []any             // the agents of the platform; nil is refused
 	proxied       func(agent string, w http.ResponseWriter, r *http.Request)
+	audioProxied  func(agent string, w http.ResponseWriter, r *http.Request)
 	daemon        string                                                       // the version of the connected daemon, "" for none
 	image         string                                                       // the version of a new lease
 	refusal       int                                                          // the status that refuses each replacement, 0 for none
@@ -565,6 +566,14 @@ func (c *cloud) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if agent, ok := strings.CutPrefix(r.URL.Path, "/workspaces/agent/"); ok {
+		if id, audio := strings.CutSuffix(agent, "/audio"); audio {
+			if c.audioProxied != nil {
+				c.audioProxied(id, w, r)
+				return
+			}
+			w.WriteHeader(http.StatusNotFound)
+			return
+		}
 		c.proxied(strings.TrimSuffix(agent, "/terminal"), w, r)
 		return
 	}
@@ -924,7 +933,8 @@ type inside struct {
 	*httptest.Server
 	c      *cloud
 	mu     sync.Mutex
-	serve  func(command string, s *websocket.Conn)
+	serve      func(command string, s *websocket.Conn)
+	audioServe func(agent string, w http.ResponseWriter, r *http.Request)
 	frames []map[string]any
 	dials  []string
 	open   []*websocket.Conn
@@ -966,6 +976,14 @@ func (i *inside) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		_ = json.NewEncoder(w).Encode(map[string]any{"commandId": command, "harnessRunning": true})
+		return
+	}
+	if agent, ok := strings.CutPrefix(rest, "audio/agent-worktrees/"); ok {
+		if i.audioServe != nil {
+			i.audioServe(agent, w, r)
+			return
+		}
+		w.WriteHeader(http.StatusNotFound)
 		return
 	}
 	command := strings.TrimPrefix(rest, "terminal/commands/")

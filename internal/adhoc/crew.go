@@ -12,6 +12,7 @@ import (
 
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/failure"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/handwritten"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/platform"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/safetext"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/update"
 )
@@ -91,6 +92,9 @@ type crew struct {
 	newest   string // the released qits that is newer than this one, or ""
 	newests  chan string
 	newestAt time.Time // when that was asked
+
+	audio     *micServer  // lazily managed local agy mic-serve for this qits session
+	audioNews chan string // actionable audio hints for a.head.news
 }
 
 // lookResult is the answer to a look, tagged with the crew's look generation
@@ -129,7 +133,40 @@ type transitioned struct {
 
 func newCrew(ctx context.Context, l *local) *crew {
 	cut, hurry := context.WithCancel(context.WithoutCancel(ctx))
-	return &crew{cut: cut, hurry: hurry, known: map[string]time.Time{}, last: map[string]string{}, drafts: map[string]*workspace{}, marked: map[string]time.Time{}, hosts: &hosts{}, records: map[string]*record{}, partings: make(chan parted, 4), waits: make(chan waited, 1), gone: map[string]bool{}, ctx: ctx, l: l, looks: make(chan lookResult, 1), opens: make(chan opened, mostAgents), harnessesCh: make(chan []harnessOption, 1), quotasCh: make(chan map[string]harnessQuota, 1), transitions: make(chan transitioned, 4), newests: make(chan string, 1)}
+	var env platform.Env
+	if l != nil && l.call != nil && l.call.Platform != nil {
+		env = l.call.Platform.Env
+	}
+	mic := newMicServer(env)
+	go func() {
+		<-ctx.Done()
+		mic.close()
+	}()
+	return &crew{cut: cut, hurry: hurry, known: map[string]time.Time{}, last: map[string]string{}, drafts: map[string]*workspace{}, marked: map[string]time.Time{}, hosts: &hosts{}, records: map[string]*record{}, partings: make(chan parted, 4), waits: make(chan waited, 1), gone: map[string]bool{}, ctx: ctx, l: l, looks: make(chan lookResult, 1), opens: make(chan opened, mostAgents), harnessesCh: make(chan []harnessOption, 1), quotasCh: make(chan map[string]harnessQuota, 1), transitions: make(chan transitioned, 4), newests: make(chan string, 1), audio: mic, audioNews: make(chan string, 4)}
+}
+
+func (c *crew) audioHint() <-chan string {
+	if c == nil {
+		return nil
+	}
+	return c.audioNews
+}
+
+func (c *crew) reportAudioHint(hint string) {
+	if c == nil || hint == "" {
+		return
+	}
+	select {
+	case c.audioNews <- hint:
+	default:
+	}
+}
+
+func (c *crew) closeAudio() {
+	if c == nil || c.audio == nil {
+		return
+	}
+	c.audio.close()
 }
 
 // Of the released qits.
@@ -526,6 +563,7 @@ func (a *agent) turn(next opened) {
 	ctx, c.leave = context.WithCancel(c.ctx)
 	c.term = attachTo(ctx, next.site, at.ID, at.Command, a.width, max(1, a.height-a.head.height-a.footHeight()))
 	a.term = c.term
+	attachAudio(ctx, next.site, at.ID, c.audio, c.reportAudioHint)
 }
 
 // ended says so, and shows where else to go.

@@ -186,6 +186,7 @@ func (l *local) run(ctx, shown context.Context, leave func(), a *agent) error {
 	defer signal.Stop(p.came)
 	signal.Notify(make(chan os.Signal, 1), syscall.SIGPIPE) // nor does an output that is gone, up to the last word
 	leave()
+	a.crew.closeAudio()
 	if err == nil || a.crew.over { // the terminal may be gone, and the agent has ended all the same
 		// show and the caller each wait for the signal, and either may be the first.
 		err = cmp.Or(err, p.closed(ctx, a.detached || a.signalled || ctx.Err() != nil))

@@ -25,6 +25,8 @@ type site interface {
 	harness(ctx context.Context, agent string) (command string, running bool, err error)
 	// dial connects to the terminal of the agent's command.
 	dial(ctx context.Context, agent, command string) (*websocket.Conn, error)
+	// dialAudio connects to the agent's multiplexed local audio bridge.
+	dialAudio(ctx context.Context, agent string) (*websocket.Conn, error)
 	// image puts an image where the agent can read it, and is its path.
 	image(ctx context.Context, agent string, image []byte) (string, error)
 }
@@ -37,6 +39,22 @@ func (w *workspace) dial(ctx context.Context, _, command string) (*websocket.Con
 	socket, _, err := websocket.Dial(ctx, "ws://"+address+w.daemon.base+"terminal/commands/"+url.PathEscape(command),
 		&websocket.DialOptions{HTTPClient: loopback, HTTPHeader: http.Header{"Authorization": {"Bearer " + w.daemon.token}}})
 	if err != nil {
+		return nil, errors.New("the daemon does not answer")
+	}
+	return socket, nil
+}
+
+func (w *workspace) dialAudio(ctx context.Context, agent string) (*websocket.Conn, error) {
+	address, err := w.address(ctx)
+	if err != nil {
+		return nil, err
+	}
+	socket, resp, err := websocket.Dial(ctx, "ws://"+address+w.daemon.base+"audio/agent-worktrees/"+url.PathEscape(agent),
+		&websocket.DialOptions{HTTPClient: loopback, HTTPHeader: http.Header{"Authorization": {"Bearer " + w.daemon.token}}})
+	if err != nil {
+		if resp != nil && resp.StatusCode == http.StatusNotFound {
+			return nil, errAudioUnsupported
+		}
 		return nil, errors.New("the daemon does not answer")
 	}
 	return socket, nil
@@ -66,6 +84,21 @@ func (a away) dial(ctx context.Context, agent, _ string) (*websocket.Conn, error
 		return nil, final{err}
 	}
 	return socket, err
+}
+
+func (a away) dialAudio(ctx context.Context, agent string) (*websocket.Conn, error) {
+	socket, err := a.p.Socket(ctx, platform.Request{App: "workspaces", Path: answer.Path("/workspaces/agent/{}/audio", agent)})
+	if err != nil {
+		var refused *failure.Error
+		if errors.As(err, &refused) && refused.Status == http.StatusNotFound {
+			return nil, errAudioUnsupported
+		}
+		if !platform.Transient(err) {
+			return nil, final{err}
+		}
+		return nil, err
+	}
+	return socket, nil
 }
 
 // final is a refusal that another try does not change.
