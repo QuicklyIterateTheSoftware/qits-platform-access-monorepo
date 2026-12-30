@@ -750,6 +750,42 @@
           }
         },
         {
+          "operationId": "listCleanupRuns",
+          "method": "GET",
+          "path": "/nodes/api/nodes/{node}/cleanup/runs",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "status": 404,
+          "file": "no-such-target-asked-by-an-admin/listCleanupRuns.json",
+          "frozen": {
+            "ids": [],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        },
+        {
+          "operationId": "runCleanup",
+          "method": "POST",
+          "path": "/nodes/api/nodes/{node}/cleanup/runs",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "body": {
+            "dryRun": false,
+            "unusedFor": "1h"
+          },
+          "status": 404,
+          "file": "no-such-target-asked-by-an-admin/runCleanup.json",
+          "frozen": {
+            "ids": [],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        },
+        {
           "operationId": "putDeviceEntrance",
           "method": "PUT",
           "path": "/nodes/api/device-entrance",
@@ -1710,6 +1746,26 @@
             "ids": [
               "$.node.id"
             ],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        },
+        {
+          "operationId": "runCleanup",
+          "method": "POST",
+          "path": "/nodes/api/nodes/{node}/cleanup/runs",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "body": {
+            "dryRun": false,
+            "unusedFor": "1h"
+          },
+          "status": 503,
+          "file": "nodes-asked-by-an-admin/runCleanup.json",
+          "frozen": {
+            "ids": [],
             "instants": [],
             "strings": [],
             "listFilteredTo": null
@@ -2703,6 +2759,36 @@
           }
         },
         {
+          "operationId": "listCleanupRuns",
+          "method": "GET",
+          "path": "/nodes/api/nodes/{node}/cleanup/runs",
+          "status": 401,
+          "file": "nodes-asked-without-a-sign-in/listCleanupRuns.json",
+          "frozen": {
+            "ids": [],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        },
+        {
+          "operationId": "runCleanup",
+          "method": "POST",
+          "path": "/nodes/api/nodes/{node}/cleanup/runs",
+          "body": {
+            "dryRun": false,
+            "unusedFor": "1h"
+          },
+          "status": 401,
+          "file": "nodes-asked-without-a-sign-in/runCleanup.json",
+          "frozen": {
+            "ids": [],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        },
+        {
           "operationId": "listMirrors",
           "method": "GET",
           "path": "/nodes/api/mirrors",
@@ -3647,6 +3733,42 @@
           "path": "/nodes/api/nodes/{node}/cleanup",
           "headers": {
             "Authorization": "{authorization}"
+          },
+          "status": 403,
+          "file": null,
+          "frozen": {
+            "ids": [],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        },
+        {
+          "operationId": "listCleanupRuns",
+          "method": "GET",
+          "path": "/nodes/api/nodes/{node}/cleanup/runs",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "status": 403,
+          "file": null,
+          "frozen": {
+            "ids": [],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        },
+        {
+          "operationId": "runCleanup",
+          "method": "POST",
+          "path": "/nodes/api/nodes/{node}/cleanup/runs",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "body": {
+            "dryRun": false,
+            "unusedFor": "1h"
           },
           "status": 403,
           "file": null,
@@ -5193,6 +5315,26 @@
           },
           "status": 404,
           "file": "nodes-asked-by-an-admin-with-wrong-values/endMaintenanceOccurrence.json",
+          "frozen": {
+            "ids": [],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        },
+        {
+          "operationId": "runCleanup",
+          "method": "POST",
+          "path": "/nodes/api/nodes/{node}/cleanup/runs",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "body": {
+            "dryRun": false,
+            "unusedFor": "9m"
+          },
+          "status": 400,
+          "file": "nodes-asked-by-an-admin-with-wrong-values/runCleanup.json",
           "frozen": {
             "ids": [],
             "instants": [],
@@ -10092,6 +10234,22 @@
             "strings": [],
             "listFilteredTo": null
           }
+        },
+        {
+          "operationId": "streamLive",
+          "method": "GET",
+          "path": "/nodes/api/live?of=containers",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "status": 400,
+          "file": "containers-asked-by-an-admin-with-wrong-values/streamLive.json",
+          "frozen": {
+            "ids": [],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
         }
       ]
     },
@@ -10872,7 +11030,8 @@
               "tmpfs",
               "swap",
               "process-sandbox",
-              "terminal"
+              "terminal",
+              "cleanup-run"
             ]
           },
           "status": 200,
@@ -23193,6 +23352,406 @@
       ]
     },
     {
+      "name": "a node that cleans up on request, asked by an admin for a dry run",
+      "slug": "a-node-that-cleans-up-on-request-asked-by-an-admin-for-a-dry-run",
+      "params": {
+        "authorization": "Bearer contract-qits-admin",
+        "node": "laptop"
+      },
+      "dependsOn": [],
+      "operations": [
+        {
+          "operationId": "runCleanup",
+          "method": "POST",
+          "path": "/nodes/api/nodes/{node}/cleanup/runs",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "body": {
+            "dryRun": true,
+            "unusedFor": "1h"
+          },
+          "status": 200,
+          "file": "a-node-that-cleans-up-on-request-asked-by-an-admin-for-a-dry-run/runCleanup.json",
+          "frozen": {
+            "ids": [
+              "$.askedBy",
+              "$.id",
+              "$.node.id"
+            ],
+            "instants": [
+              "$.askedAt",
+              "$.endedAt",
+              "$.lookedAt"
+            ],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        }
+      ]
+    },
+    {
+      "name": "a node that cleans up on request, asked by an admin to remove",
+      "slug": "a-node-that-cleans-up-on-request-asked-by-an-admin-to-remove",
+      "params": {
+        "authorization": "Bearer contract-qits-admin",
+        "node": "laptop"
+      },
+      "dependsOn": [],
+      "operations": [
+        {
+          "operationId": "runCleanup",
+          "method": "POST",
+          "path": "/nodes/api/nodes/{node}/cleanup/runs",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "body": {
+            "dryRun": false,
+            "unusedFor": "1h"
+          },
+          "status": 200,
+          "file": "a-node-that-cleans-up-on-request-asked-by-an-admin-to-remove/runCleanup.json",
+          "frozen": {
+            "ids": [
+              "$.askedBy",
+              "$.id",
+              "$.node.id"
+            ],
+            "instants": [
+              "$.askedAt",
+              "$.lookedAt"
+            ],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        }
+      ]
+    },
+    {
+      "name": "a node that was cleaned up on request, asked by an admin",
+      "slug": "a-node-that-was-cleaned-up-on-request-asked-by-an-admin",
+      "params": {
+        "authorization": "Bearer contract-qits-admin",
+        "node": "laptop"
+      },
+      "dependsOn": [],
+      "operations": [
+        {
+          "operationId": "listCleanupRuns",
+          "method": "GET",
+          "path": "/nodes/api/nodes/{node}/cleanup/runs",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "status": 200,
+          "file": "a-node-that-was-cleaned-up-on-request-asked-by-an-admin/listCleanupRuns.json",
+          "frozen": {
+            "ids": [
+              "$.runs[*].id",
+              "$.runs[*].node.id"
+            ],
+            "instants": [
+              "$.runs[*].askedAt",
+              "$.runs[*].endedAt",
+              "$.runs[*].lookedAt"
+            ],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        }
+      ]
+    },
+    {
+      "name": "a node that cleans up already, asked by an admin",
+      "slug": "a-node-that-cleans-up-already-asked-by-an-admin",
+      "params": {
+        "authorization": "Bearer contract-qits-admin",
+        "node": "laptop"
+      },
+      "dependsOn": [],
+      "operations": [
+        {
+          "operationId": "runCleanup",
+          "method": "POST",
+          "path": "/nodes/api/nodes/{node}/cleanup/runs",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "body": {
+            "dryRun": false,
+            "unusedFor": "1h"
+          },
+          "status": 409,
+          "file": "a-node-that-cleans-up-already-asked-by-an-admin/runCleanup.json",
+          "frozen": {
+            "ids": [],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        }
+      ]
+    },
+    {
+      "name": "a node whose agent only reports what is unused, asked by an admin",
+      "slug": "a-node-whose-agent-only-reports-what-is-unused-asked-by-an-admin",
+      "params": {
+        "authorization": "Bearer contract-qits-admin",
+        "node": "laptop"
+      },
+      "dependsOn": [],
+      "operations": [
+        {
+          "operationId": "runCleanup",
+          "method": "POST",
+          "path": "/nodes/api/nodes/{node}/cleanup/runs",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "body": {
+            "dryRun": false,
+            "unusedFor": "1h"
+          },
+          "status": 409,
+          "file": "a-node-whose-agent-only-reports-what-is-unused-asked-by-an-admin/runCleanup.json",
+          "frozen": {
+            "ids": [],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        }
+      ]
+    },
+    {
+      "name": "a node whose agent cannot clean up on request yet, asked by an admin",
+      "slug": "a-node-whose-agent-cannot-clean-up-on-request-yet-asked-by-an-admin",
+      "params": {
+        "authorization": "Bearer contract-qits-admin",
+        "node": "laptop"
+      },
+      "dependsOn": [],
+      "operations": [
+        {
+          "operationId": "runCleanup",
+          "method": "POST",
+          "path": "/nodes/api/nodes/{node}/cleanup/runs",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "body": {
+            "dryRun": false,
+            "unusedFor": "1h"
+          },
+          "status": 409,
+          "file": "a-node-whose-agent-cannot-clean-up-on-request-yet-asked-by-an-admin/runCleanup.json",
+          "frozen": {
+            "ids": [],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        }
+      ]
+    },
+    {
+      "name": "a clean-up that was asked for, asked by the agent of its node",
+      "slug": "a-clean-up-that-was-asked-for-asked-by-the-agent-of-its-node",
+      "params": {
+        "agentToken": "contract-agent-of-laptop",
+        "node": "00000000-0000-4000-8000-000000000001",
+        "run": "00000000-0000-4000-8000-000000000002"
+      },
+      "dependsOn": [],
+      "operations": [
+        {
+          "operationId": "getAgentContainers",
+          "method": "GET",
+          "path": "/nodes/api/agent/containers",
+          "headers": {
+            "Nodes-Agent-Token": "{agentToken}"
+          },
+          "status": 200,
+          "responseHeaders": {
+            "ETag": "\"523cbf3c6cb15f6699696afe75e27ad1\""
+          },
+          "file": "a-clean-up-that-was-asked-for-asked-by-the-agent-of-its-node/getAgentContainers.json",
+          "frozen": {
+            "ids": [
+              "$.cleanup.run.id",
+              "$.network.id"
+            ],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        },
+        {
+          "operationId": "putAgentContainers",
+          "method": "PUT",
+          "path": "/nodes/api/agent/containers",
+          "headers": {
+            "Nodes-Agent-Token": "{agentToken}"
+          },
+          "body": {
+            "agentVersion": "2026.1224.93000",
+            "sealingKey": "YSBzZWFsaW5nIGtleSAgICAgICAgICAgICAgICAgICA=",
+            "revision": 0,
+            "docker": {
+              "version": "29.1",
+              "swarm": "none",
+              "kvm": false,
+              "architecture": "amd64",
+              "swarmNodeId": null
+            },
+            "containers": [],
+            "volumes": [],
+            "directories": true,
+            "volumeNames": [],
+            "containerNetworks": [],
+            "taskContainers": [],
+            "swarm": null,
+            "subnets": {
+              "swarmState": "inactive",
+              "swarmRange": null,
+              "networks": [
+                {
+                  "name": "bridge",
+                  "driver": "bridge",
+                  "scope": "local",
+                  "subnets": [
+                    "172.17.0.0/16"
+                  ]
+                },
+                {
+                  "name": "host",
+                  "driver": "host",
+                  "scope": "local",
+                  "subnets": []
+                }
+              ],
+              "localNetworks": [
+                {
+                  "interface": "eth0",
+                  "subnet": "192.168.1.0/24"
+                }
+              ],
+              "newSwarm": null
+            },
+            "cleanup": {
+              "lookedAt": "2026-01-05T08:00:00Z",
+              "found": [
+                {
+                  "kind": "image",
+                  "id": "sha256:8f434346648f6b96df89dda901c5176b10a6d83961dd3c1ac88b59b2dc327aa4",
+                  "name": "registry.qits.example.org/qits/example:1",
+                  "sizeBytes": 734003200,
+                  "ownBytes": 209715200,
+                  "state": "due",
+                  "unusedForSeconds": 90600
+                },
+                {
+                  "kind": "image",
+                  "id": "sha256:1f434346648f6b96df89dda901c5176b10a6d83961dd3c1ac88b59b2dc327aa4",
+                  "name": "registry.qits.example.org/qits/example:3",
+                  "sizeBytes": 734003200,
+                  "ownBytes": 209715200,
+                  "state": "in-use",
+                  "unusedForSeconds": 0
+                },
+                {
+                  "kind": "image",
+                  "id": "sha256:2f434346648f6b96df89dda901c5176b10a6d83961dd3c1ac88b59b2dc327aa4",
+                  "name": "registry.qits.example.org/qits/other:7",
+                  "sizeBytes": 104857600,
+                  "ownBytes": null,
+                  "state": "newest",
+                  "unusedForSeconds": 90600
+                },
+                {
+                  "kind": "image",
+                  "id": "sha256:3f434346648f6b96df89dda901c5176b10a6d83961dd3c1ac88b59b2dc327aa4",
+                  "name": "registry.qits.example.org/qits/example:2",
+                  "sizeBytes": 734003200,
+                  "ownBytes": 209715200,
+                  "state": "previous",
+                  "unusedForSeconds": 605400
+                },
+                {
+                  "kind": "container",
+                  "id": "4f434346648f6b96df89dda901c5176b10a6d83961dd3c1ac88b59b2dc327aa4",
+                  "name": "nodes-0c000000-0000-4000-8000-000000000002",
+                  "sizeBytes": 4096,
+                  "ownBytes": 4096,
+                  "state": "waiting",
+                  "unusedForSeconds": 1800
+                }
+              ],
+              "others": {
+                "mirrored": {
+                  "count": 4,
+                  "sizeBytes": 1073741824
+                },
+                "foreign": {
+                  "count": 2,
+                  "sizeBytes": 536870912
+                }
+              },
+              "removals": [
+                {
+                  "id": "0f000000-0000-4000-8000-000000000004",
+                  "kind": "container",
+                  "name": "nodes-0c000000-0000-4000-8000-000000000001",
+                  "at": "2026-01-05T07:59:00Z",
+                  "freedBytes": 4096,
+                  "problem": null
+                },
+                {
+                  "id": "0f000000-0000-4000-8000-000000000001",
+                  "kind": "image",
+                  "name": "registry.qits.example.org/qits/another:1",
+                  "at": "2026-01-05T07:50:00Z",
+                  "freedBytes": null,
+                  "problem": "conflict: unable to delete the image, as another one is made from it"
+                }
+              ],
+              "run": {
+                "id": "{run}",
+                "state": "running",
+                "lookedAt": "2026-01-05T08:00:00Z",
+                "things": [
+                  {
+                    "kind": "image",
+                    "id": "sha256:8f434346648f6b96df89dda901c5176b10a6d83961dd3c1ac88b59b2dc327aa4",
+                    "name": "registry.qits.example.org/qits/example:1",
+                    "ownBytes": 209715200,
+                    "unusedForSeconds": 90600
+                  }
+                ],
+                "removed": 0,
+                "freedBytes": 0,
+                "failed": 0,
+                "problem": null
+              }
+            },
+            "memory": null,
+            "abilities": [
+              "cleanup-run"
+            ]
+          },
+          "status": 200,
+          "file": "a-clean-up-that-was-asked-for-asked-by-the-agent-of-its-node/putAgentContainers.json",
+          "frozen": {
+            "ids": [],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        }
+      ]
+    },
+    {
       "name": "a person without devices, asked by the person",
       "slug": "a-person-without-devices-asked-by-the-person",
       "params": {
@@ -25552,7 +26111,8 @@
               "tmpfs",
               "swap",
               "process-sandbox",
-              "terminal"
+              "terminal",
+              "cleanup-run"
             ],
             "volumeNames": [],
             "containerNetworks": [],

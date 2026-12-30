@@ -84,9 +84,9 @@
 
 ==== $ qits nodes maintenance schedule list --node laptop (exit 0)
   $ qits nodes maintenance schedule list --node laptop
-  ID                                    DAYS    START  END    ZONE        CONTAINERS  REASON   HOLDS  NEXT START
-  00000000-0000-4000-8000-000000000003  sunday  03:00  05:00  Europe/Be…  keep        backups  no     2026-01-01
-  Not shown, for the terminal is too narrow: CREATED BY.
+  ID                                    DAYS    START  END    ZONE        CONTAINERS  REASON   HOLDS  STARTED AT
+  00000000-0000-4000-8000-000000000003  sunday  03:00  05:00  Europe/Be…  keep        backups  no     -
+  Not shown, for the terminal is too narrow: NEXT STARTS AT, CREATED BY.
 
 ==== $ qits nodes maintenance schedule add --node laptop --days SAT,SUN --start 22:00 --end 06:00 --zone Europe/Berlin --reason backups (exit 0)
   $ qits nodes maintenance schedule add --node laptop --days SAT,SUN --start 22:00 --end 06:00 --zone Europe/Ber

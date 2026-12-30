@@ -10,13 +10,13 @@ A test holds the verdicts and their numbers to the commands `qits` has.
 
 | Verdict | Meaning | Commands |
 |---|---|---|
-| generated | One operation. Its options are parameters or body fields, and the JSON passes through. | 365 |
+| generated | One operation. Its options are parameters or body fields, and the JSON passes through. | 367 |
 | hand-written | Needs logic, a local file, a program, a terminal, a secret on stdout, or more than a plain stream. | 94 |
 | hand-written, "until ..." | Generated once the service has the named change. S: a parameter, a name beside an id, or a returned field (0). M: one new combined operation (2). L: more (2). Or its spec only lacks the command (2). | 6 |
 | change S, M, L | Not there yet: generated once the service has the named change. | 10 |
 | planned | Not there yet: will be hand-written. | 1 |
 
-`qits` has 465 commands, 11 more are planned, and 17 [left it](#commands-that-leave-qits).
+`qits` has 467 commands, 11 more are planned, and 17 [left it](#commands-that-leave-qits).
 
 The verdict judges `-o json`. Tables may get plainer. "Table only" marks a change that just keeps a fact in the table.
 
@@ -542,6 +542,8 @@ The service answers at nodes.<domain>, not below qits.<domain>.
 | `nodes update show` | `GET /nodes/api/agent-rollout` | - | none | no | - | read | generated | - |
 | `nodes update retry` | `POST /nodes/api/agent-rollout/retry` | - | none | no | - | write | generated | - |
 | `nodes cleanups list` | `GET /nodes/api/cleanups` | - | none | no | - | read | generated | - |
+| `nodes cleanups run` | `POST /nodes/api/nodes/{node}/cleanup/runs` | `--no-dry-run` is a negated flag | none | no | the service answers within 20 s, and the run goes on | write | generated | - |
+| `nodes cleanups runs` | `GET /nodes/api/nodes/{node}/cleanup/runs` | - | none | no | - | read | generated | - |
 | `nodes cleanups show` | `GET /nodes/api/nodes/{node}/cleanup` | - | none | no | - | read | generated | - |
 | `nodes containers give-up` | `DELETE /nodes/api/containers/{container}` | - | none | no; nothing at a 204 | - | write | generated | - |
 | `nodes containers list` | `GET /nodes/api/containers` | - | none | no | - | read | generated | - |

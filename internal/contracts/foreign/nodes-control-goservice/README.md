@@ -1,7 +1,7 @@
 # The golden masters of nodes-control-goservice
 
 A copy of `golden-masters/` from the Go module `qits.wohlben.eu/nodes-control-golden-masters` at
-the commit `50a2b08` of nodes-control-goservice, before its release. The pacts of `qits nodes invite`,
+the git tag `2026.1230.92200` of nodes-control-goservice. The pacts of `qits nodes invite`,
 `qits nodes resources` and `qits network-access`, and the tapes of `qits nodes` and `qits devices`, are made from it.
 
 It is a copy because that service belongs to the project `nodes`. A repository of the project `qits`

@@ -1,26 +1,26 @@
 {
  "format": 4,
- "madeAt": "2026-12-30T06:56:08Z",
+ "madeAt": "2026-12-30T09:25:59Z",
  "services": [
   {
    "service": "certificates",
    "specVersion": "0",
    "etag": "\"1ae7efa21f440f169bf824034c1af382525b0a9833a9c4664f76d91bc884da71\"",
-   "madeAt": "2026-12-30T06:56:08Z",
+   "madeAt": "2026-12-30T09:25:59Z",
    "commands": []
   },
   {
    "service": "database",
    "specVersion": "1",
    "etag": "\"9ffeae3b22b4ca6e4d2c18fe2c43d0760e02676461f4ce8a742f8ee9de9cfd34\"",
-   "madeAt": "2026-12-30T06:56:08Z",
+   "madeAt": "2026-12-30T09:25:59Z",
    "commands": []
   },
   {
    "service": "deployments",
    "specVersion": "2026.1219.215302",
    "etag": "\"4d31e5cc35158f12dbfc5ead11d99741261044af307659c78c52b7052a2214fb\"",
-   "madeAt": "2026-12-30T06:56:08Z",
+   "madeAt": "2026-12-30T09:25:59Z",
    "groups": {
     "deployments": {
      "summary": "The deployer, qits-deployments.",
@@ -1546,7 +1546,7 @@
    "service": "dns",
    "specVersion": "1",
    "etag": "\"5e92df90e0cce7f3dd03fdbfb1f959cceb3685c9cb57a9365b35daa9f69590e1\"",
-   "madeAt": "2026-12-30T06:56:08Z",
+   "madeAt": "2026-12-30T09:25:59Z",
    "groups": {
     "dns": {
      "summary": "The platform's DNS records in qits-dns: every name with what it answers in the public zone and in its two views, and the shadow report of what it would change.",
@@ -1611,7 +1611,7 @@
    "service": "egress",
    "specVersion": "0",
    "etag": "\"8cc8bd24831e72987ff283f8e3259d387e017b1835fb7c2f752d90552556e49a\"",
-   "madeAt": "2026-12-30T06:56:08Z",
+   "madeAt": "2026-12-30T09:25:59Z",
    "commands": [
     {
      "command": "egress secrets list",
@@ -1666,7 +1666,7 @@
    "service": "events",
    "specVersion": "2026.1208.151428",
    "etag": "\"4fff06ea599e21814cca237d227e174872628120ff0dee2f30ae79df5db35b06\"",
-   "madeAt": "2026-12-30T06:56:08Z",
+   "madeAt": "2026-12-30T09:25:59Z",
    "commands": [
     {
      "command": "events names",
@@ -1736,7 +1736,7 @@
    "service": "githost",
    "specVersion": "2026.1026.181411",
    "etag": "\"3542211e33d1eb5448987a6dd479517cf7f9e7077b3d9a7add881d2e3b413f8e\"",
-   "madeAt": "2026-12-30T06:56:08Z",
+   "madeAt": "2026-12-30T09:25:59Z",
    "groups": {
     "repositories": {
      "summary": "The repositories of one project: list shows them, create stands a new one up, archive retires one, delete removes an archived one (or one with no history) for good, reconcile brings the rows in line with the wrapper.",
@@ -2882,7 +2882,7 @@
    "service": "idp",
    "specVersion": "2026.1209.162656",
    "etag": "\"8af7fdf8b23d58f7d47c84536fa9aa57838263234bc821d3308bd5aa0196adf3\"",
-   "madeAt": "2026-12-30T06:56:08Z",
+   "madeAt": "2026-12-30T09:25:59Z",
    "groups": {
     "remembered-devices": {
      "summary": "Your remembered browsers at the idp: the browsers that sign back in without a password. list shows them, and revoke forgets one and ends every session it opened.",
@@ -3159,7 +3159,7 @@
    "service": "maintenance",
    "specVersion": "2026.1216.170033",
    "etag": "\"8e209d7db455d81067ad6e8ee2b2be52a43452766cd073cfd6f47fca9bde756e\"",
-   "madeAt": "2026-12-30T06:56:08Z",
+   "madeAt": "2026-12-30T09:25:59Z",
    "groups": {
     "maintenance": {
      "summary": "Jobs of qits-maintenance.",
@@ -3861,7 +3861,7 @@
    "service": "network-access",
    "specVersion": "0",
    "etag": "\"48bccbae07624bf95b0915a41a888115177b303679432d84460a2db1eac35edd\"",
-   "madeAt": "2026-12-30T06:56:08Z",
+   "madeAt": "2026-12-30T09:25:59Z",
    "groups": {
     "network-access": {
      "summary": "Reach the platform's private apps from this workstation: `up` runs the network-access companion in Docker, a WireGuard tunnel to the platform's WireGuard gateway (qits-gateway) with a proxy on 127.0.0.1:47813, and from then on every qits command, and a browser too, dials the platform's hosts through it.",
@@ -4135,7 +4135,8 @@
   {
    "service": "nodes",
    "specVersion": "0",
-   "madeAt": "2026-12-30T06:56:08Z",
+   "etag": "\"da5d45a2d16433da3f1ecd1b660943d58ce4e29d30bbddbc1765f6b07a517a1e\"",
+   "madeAt": "2026-12-30T09:25:59Z",
    "groups": {
     "devices": {
      "summary": "Phones and WireGuard clients in the network of the project nodes: add, list and remove them. Not used yet: they connect once an admin opens the entrance.",
@@ -4170,7 +4171,8 @@
     "nodes cleanups": {
      "summary": "What the agents find unused on their nodes, images of this platform and stopped containers, and what they have removed of it.",
      "notes": [
-      "Reading is open to qits:agent and qits:desk. Nothing here removes anything: the service says with its settings whether the agents remove, or only report."
+      "Reading is open to qits:agent and qits:desk. run needs qits:admin, qits:admin-agent or qits:desk-admin, for a dry run too.",
+      "The agents remove by themselves what is unused for a day, when the settings of the service say so. `qits nodes cleanups run` does it once with a shorter time."
      ]
     },
     "nodes containers": {
@@ -4911,6 +4913,132 @@
        "freedBytes",
        "failed",
        "lastRemovedAt"
+      ]
+     }
+    },
+    {
+     "command": "nodes cleanups run",
+     "summary": "Have a node clean up now what is unused for --unused-for, 1h by default. A dry run unless given --no-dry-run.",
+     "notes": [
+      "**With --no-dry-run the listed images of this platform and the stopped containers that nobody knows are removed for ever.** An image that is needed again is pulled again.",
+      "It never removes an image that anything uses or that is kept for a way back, another image, a volume, a network or the build cache.",
+      "--unused-for takes 30m, 2h, 1d or PT2H, from 10 minutes to 30 days. The newest image of a repository stays seven times as long.",
+      "ownBytes leaves out the layers that images share, so a run often frees more than the sum.",
+      "A real run removes one thing every 2 seconds and goes on by itself: `qits nodes cleanups runs --node <node>` shows how it does.",
+      "The table is empty when nothing is due, and also while state is asked or lookedAt is null: -o json has them."
+     ],
+     "examples": [
+      "qits nodes cleanups run --node buildbox",
+      "qits nodes cleanups run --node buildbox --unused-for 2h --no-dry-run"
+     ],
+     "operationId": "runCleanup",
+     "method": "POST",
+     "path": "/nodes/api/nodes/{node}/cleanup/runs",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:desk-admin"
+     ],
+     "args": [
+      {
+       "key": "body.dryRun",
+       "in": "body",
+       "name": "dryRun",
+       "options": [
+        "--no-dry-run",
+        "--dry-run"
+       ],
+       "type": "boolean",
+       "description": "Only list what is due by this time, and remove nothing. false (--no-dry-run) removes it for ever.",
+       "default": true,
+       "negate": true
+      },
+      {
+       "key": "body.unusedFor",
+       "in": "body",
+       "name": "unusedFor",
+       "options": [
+        "--unused-for"
+       ],
+       "type": "string",
+       "description": "How long something has to be unused: a duration such as 30m, 2h, 1d or PT2H, from 10 minutes to 30 days. The newest image of a repository stays seven times as long."
+      },
+      {
+       "key": "node",
+       "in": "path",
+       "name": "node",
+       "options": [
+        "--node"
+       ],
+       "type": "string",
+       "description": "The node's target, by its name in qits-system or its id.",
+       "required": true,
+       "completes": "nodes list"
+      }
+     ],
+     "bodyType": "application/json",
+     "answerType": "application/json",
+     "output": {
+      "rows": "things",
+      "columns": [
+       "kind",
+       "name",
+       "ownBytes",
+       "unusedForSeconds",
+       "id"
+      ],
+      "text": "problem"
+     }
+    },
+    {
+     "command": "nodes cleanups runs",
+     "summary": "List the clean-ups of a node that somebody asked for in the last 30 days: who, when, and what they freed.",
+     "notes": [
+      "`qits nodes cleanups show --node <node> -o json` has the names of what was removed, and the reasons of failures, in removals."
+     ],
+     "examples": [
+      "qits nodes cleanups runs --node buildbox"
+     ],
+     "operationId": "listCleanupRuns",
+     "method": "GET",
+     "path": "/nodes/api/nodes/{node}/cleanup/runs",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:agent",
+      "qits:desk",
+      "qits:desk-admin"
+     ],
+     "args": [
+      {
+       "key": "node",
+       "in": "path",
+       "name": "node",
+       "options": [
+        "--node"
+       ],
+       "type": "string",
+       "description": "The node's target, by its name in qits-system or its id.",
+       "required": true,
+       "completes": "nodes list"
+      }
+     ],
+     "answerType": "application/json",
+     "output": {
+      "rows": "runs",
+      "columns": [
+       "askedAt",
+       "askedBy",
+       "dryRun",
+       "unusedForSeconds",
+       "state",
+       "dueCount",
+       "dueBytes",
+       "removed",
+       "freedBytes",
+       "failed",
+       "endedAt",
+       "problem"
       ]
      }
     },
@@ -5760,6 +5888,7 @@
        "containers",
        "reason",
        "holds",
+       "startedAt",
        "nextStartsAt",
        "createdBy"
       ]
@@ -5880,6 +6009,7 @@
        "containers",
        "reason",
        "holds",
+       "startedAt",
        "nextStartsAt",
        "createdBy"
       ]
@@ -8579,7 +8709,7 @@
    "service": "observability",
    "specVersion": "2026.1210.140655",
    "etag": "\"e7ef6abaf3910aa2b3f3e5205cfb59520fd25debf5055f5b90968db778a94b2a\"",
-   "madeAt": "2026-12-30T06:56:08Z",
+   "madeAt": "2026-12-30T09:25:59Z",
    "groups": {
     "observe issues": {
      "summary": "Stored error issues: every ERROR log of a platform service, folded by its fingerprint into one issue with a count, hourly counts, versions and a sample stack trace.",
@@ -9216,7 +9346,7 @@
    "service": "orchestrator",
    "specVersion": "2026.1121.75621",
    "etag": "\"26fe0039705265ab7831edc8ac9fe3fa983c9dc85118507ce8958729ef9e50fe\"",
-   "madeAt": "2026-12-30T06:56:08Z",
+   "madeAt": "2026-12-30T09:25:59Z",
    "commands": [
     {
      "command": "orchestrator processes",
@@ -9425,7 +9555,7 @@
    "service": "projects",
    "specVersion": "0",
    "etag": "\"3d94647d510cbac5b4984652997491ed8b760d6ebbaad892676221cd76969283\"",
-   "madeAt": "2026-12-30T06:56:08Z",
+   "madeAt": "2026-12-30T09:25:59Z",
    "groups": {
     "agent-mcp": {
      "summary": "The catalog of MCP servers the platform gives its agents, in qits-projects.",
@@ -13962,8 +14092,8 @@
   {
    "service": "registry",
    "specVersion": "2026.1207.43722",
-   "etag": "\"55615e0efdfcfdff226f42b58df87e85ddd3a7e42f3bf0b913e02b2687e74273\"",
-   "madeAt": "2026-12-30T06:56:08Z",
+   "etag": "\"2731f4d86e2c644e631098dcecf0c189fadc8dbfcf4572044dc377293ac64840\"",
+   "madeAt": "2026-12-30T09:25:59Z",
    "groups": {
     "artifacts": {
      "summary": "The platform's artifacts store, qits-artifacts."
@@ -14491,7 +14621,7 @@
    "service": "release",
    "specVersion": "planned",
    "etag": "\"c14d3d397ec6e2e9bfc03a5b7f5bfa570b6d3e7466136762e7d56aeb370d8ac6\"",
-   "madeAt": "2026-12-30T06:56:08Z",
+   "madeAt": "2026-12-30T09:25:59Z",
    "groups": {
     "parity": {
      "summary": "CLI/landing feature parity: the operations one of the two mirrored apps (qits-platform-access-monorepo and qits-landing-app) makes and the other does not.",
@@ -17859,14 +17989,14 @@
    "service": "stt",
    "specVersion": "2026.812.171728",
    "etag": "\"d17e53562e4bf9c5e7c62b2af27190308da8814b0a9f40df50674b904e67f6c6\"",
-   "madeAt": "2026-12-30T06:56:08Z",
+   "madeAt": "2026-12-30T09:25:59Z",
    "commands": []
   },
   {
    "service": "system",
    "specVersion": "2026.1217.114945",
    "etag": "\"42a097620e1899e60e258f523f1f3b73019c041c167860c3c75c89542b407846\"",
-   "madeAt": "2026-12-30T06:56:08Z",
+   "madeAt": "2026-12-30T09:25:59Z",
    "groups": {
     "targets": {
      "summary": "The execution targets qits-system-runner runs on, their leases, their docker resources and their maintenance windows.",
@@ -20339,7 +20469,7 @@
    "service": "toggles",
    "specVersion": "0",
    "etag": "\"98908c80c722c66f3423dd6639a8c66e946ac7758f8dda710daccaacb6200cae\"",
-   "madeAt": "2026-12-30T06:56:08Z",
+   "madeAt": "2026-12-30T09:25:59Z",
    "groups": {
     "toggles": {
      "summary": "The platform's feature toggles in qits-toggles: list them, show one with its ordered rules, and replace a toggle's rules.",
@@ -20523,7 +20653,7 @@
    "service": "workspaces",
    "specVersion": "0",
    "etag": "\"7ad2e5acccaef0c876da1902e9fbeeeb8b3a7636a721ebad80675d7c6a153cd8\"",
-   "madeAt": "2026-12-30T06:56:08Z",
+   "madeAt": "2026-12-30T09:25:59Z",
    "groups": {
     "agents": {
      "summary": "The platform's agents: list them, show one, prompt, interrupt, stop or restart it, read its sessions, its chat and its worktree, attach to its terminal, keep its prompt draft, and discard it.",

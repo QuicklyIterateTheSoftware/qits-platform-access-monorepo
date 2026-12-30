@@ -47,3 +47,134 @@
       "kind" : "image",
       "id" : "sha256:8f434346648f6b96df89dda901c5176b10a6d83961dd3c1ac88b59b2dc327aa4",
 
+==== $ qits nodes cleanups run --node laptop (exit 0)
+  # a node that cleans up on request, asked by an admin for a dry run
+  $ qits nodes cleanups run --node laptop
+  KIND       NAME                               OWN BYTES  UNUSED FOR SECONDS  ID
+  container  nodes-00000000-0000-4000-8000-00…  4096       7200                4f434346648f6b96df89dda901c5176b…
+  image      registry.qits.example.org/qits/e…  209715200  90000               sha256:8f434346648f6b96df89dda90…
+  image      registry.qits.example.org/qits/a…  -          5400                sha256:5f434346648f6b96df89dda90…
+
+==== $ qits nodes cleanups run --node laptop --unused-for 1h -o json | head -n 20 (exit 0)
+  $ qits nodes cleanups run --node laptop --unused-for 1h -o json | head -n 20
+  {
+    "id" : "00000000-0000-4000-8000-000000000001",
+    "node" : {
+      "id" : "00000000-0000-4000-8000-000000000002",
+      "target" : "laptop"
+    },
+    "dryRun" : true,
+    "unusedForSeconds" : 3600,
+    "askedBy" : "00000000-0000-4000-8000-000000000003",
+    "askedAt" : "2026-01-01T00:00:00Z",
+    "lookedAt" : "2026-01-01T00:00:00Z",
+    "endedAt" : "2026-01-01T00:00:00Z",
+    "state" : "done",
+    "dueCount" : 3,
+    "dueBytes" : 209719296,
+    "removed" : 0,
+    "freedBytes" : 0,
+    "failed" : 0,
+    "problem" : null,
+    "things" : [ {
+
+==== $ qits nodes cleanups run --node laptop --no-dry-run (exit 0)
+  # a node that cleans up on request, asked by an admin to remove
+  $ qits nodes cleanups run --node laptop --no-dry-run
+  KIND       NAME                               OWN BYTES  UNUSED FOR SECONDS  ID
+  container  nodes-00000000-0000-4000-8000-00…  4096       7200                4f434346648f6b96df89dda901c5176b…
+  image      registry.qits.example.org/qits/e…  209715200  90000               sha256:8f434346648f6b96df89dda90…
+  image      registry.qits.example.org/qits/a…  -          5400                sha256:5f434346648f6b96df89dda90…
+
+==== $ qits nodes cleanups run --node laptop --no-dry-run -o json | head -n 20 (exit 0)
+  $ qits nodes cleanups run --node laptop --no-dry-run -o json | head -n 20
+  {
+    "id" : "00000000-0000-4000-8000-000000000001",
+    "node" : {
+      "id" : "00000000-0000-4000-8000-000000000002",
+      "target" : "laptop"
+    },
+    "dryRun" : false,
+    "unusedForSeconds" : 3600,
+    "askedBy" : "00000000-0000-4000-8000-000000000003",
+    "askedAt" : "2026-01-01T00:00:00Z",
+    "lookedAt" : "2026-01-01T00:00:00Z",
+    "endedAt" : null,
+    "state" : "running",
+    "dueCount" : 3,
+    "dueBytes" : 209719296,
+    "removed" : 0,
+    "freedBytes" : 0,
+    "failed" : 0,
+    "problem" : null,
+    "things" : [ {
+
+==== $ qits nodes cleanups runs --node laptop (exit 0)
+  # a node that was cleaned up on request, asked by an admin
+  $ qits nodes cleanups runs --node laptop
+  ASKED AT                 ASKED BY  DRY RUN  UNUSED FOR S…  STATE    DUE COUNT  DUE BYTES  REMOVED  FREED BYTES
+  2026-01-01 00:00:00 UTC  somebody  no       3600           running  2          209719296  1        4096
+  2026-01-01 00:00:00 UTC  somebody  no       3600           stopped  0          0          0        0
+  2026-01-01 00:00:00 UTC  somebody  no       3600           done     3          419434496  2        209719296
+  2026-01-01 00:00:00 UTC  somebody  yes      3600           done     3          419434496  0        0
+  Not shown, for the terminal is too narrow: FAILED, ENDED AT, PROBLEM.
+
+==== $ qits nodes cleanups runs --node laptop -o json | head -n 20 (exit 0)
+  $ qits nodes cleanups runs --node laptop -o json | head -n 20
+  {
+    "runs" : [ {
+      "id" : "00000000-0000-4000-8000-000000000001",
+      "node" : {
+        "id" : "00000000-0000-4000-8000-000000000002",
+        "target" : "laptop"
+      },
+      "dryRun" : false,
+      "unusedForSeconds" : 3600,
+      "askedBy" : "somebody",
+      "askedAt" : "2026-01-01T00:00:00Z",
+      "lookedAt" : "2026-01-01T00:00:00Z",
+      "endedAt" : null,
+      "state" : "running",
+      "dueCount" : 2,
+      "dueBytes" : 209719296,
+      "removed" : 1,
+      "freedBytes" : 4096,
+      "failed" : 0,
+      "problem" : null
+
+==== $ qits nodes cleanups run --node laptop --no-dry-run (exit 1)
+  # a node that cleans up already, asked by an admin
+  $ qits nodes cleanups run --node laptop --no-dry-run
+  POST https://nodes.example.test/nodes/api/nodes/laptop/cleanup/runs answered HTTP 409: another clean-up of thi
+  s node has not ended
+
+==== $ qits nodes cleanups run --node laptop --no-dry-run (exit 1)
+  # a node whose agent only reports what is unused, asked by an admin
+  $ qits nodes cleanups run --node laptop --no-dry-run
+  POST https://nodes.example.test/nodes/api/nodes/laptop/cleanup/runs answered HTTP 409: the agents only report
+  what is unused, and remove nothing (QITS_NODES_CLEANUP=report): only a dry run works
+
+==== $ qits nodes cleanups run --node laptop (exit 1)
+  # a node whose agent cannot clean up on request yet, asked by an admin
+  $ qits nodes cleanups run --node laptop
+  POST https://nodes.example.test/nodes/api/nodes/laptop/cleanup/runs answered HTTP 409: the agent of the node c
+  annot clean up on request yet: it updates itself, so ask again later
+
+==== $ qits nodes cleanups run --node laptop (exit 1)
+  # nodes, asked by an admin
+  $ qits nodes cleanups run --node laptop
+  POST https://nodes.example.test/nodes/api/nodes/laptop/cleanup/runs answered HTTP 503: the agent of the node w
+  as not heard for a minute, or its Docker does not answer: nothing was started, and nothing will be
+
+==== $ qits nodes cleanups run --node laptop --unused-for 9m (exit 1)
+  # nodes, asked by an admin with wrong values
+  $ qits nodes cleanups run --node laptop --unused-for 9m
+  POST https://nodes.example.test/nodes/api/nodes/laptop/cleanup/runs answered HTTP 400: unusedFor is a duration
+   from 10 minutes to 30 days, such as 30m, 2h, 1d or PT2H, and not "9m"
+
+==== $ qits nodes cleanups run --node laptop (exit 1)
+  # nodes, asked by somebody without a role
+  $ qits nodes cleanups run --node laptop
+  Your roles do not allow this (HTTP 403): POST https://nodes.example.test/nodes/api/nodes/laptop/cleanup/runs
+  It takes one of the roles qits:admin, qits:admin-agent, qits:desk-admin.
+

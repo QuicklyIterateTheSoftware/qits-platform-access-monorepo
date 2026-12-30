@@ -223,6 +223,38 @@ func TestTheWorkersAreTools(t *testing.T) {
 	}
 }
 
+// A clean-up of a node removes nothing unless dry-run is false, and a read-only connection only lists
+// the runs (nodes-109).
+func TestTheCleanUpOfANodeIsATool(t *testing.T) {
+	shipped, err := index.Shipped()
+	if err != nil {
+		t.Fatal(err)
+	}
+	part := shipped.Services[slices.IndexFunc(shipped.Services, func(p index.Part) bool { return p.Service == "nodes" })]
+	w := newWorldOf(t, []index.Part{part}, nodes.Commands...)
+	alice := w.alice()
+	reader := " " + names(t, w.connect("/mcp?agentReadOnly=true", w.token("alice", "qits-platform"), "")) + " "
+	const runs = "/nodes/api/nodes/laptop/cleanup/runs"
+	for _, c := range []struct {
+		tool, arguments, want string
+		reads                 bool
+	}{
+		{"nodes_cleanups_run", `{"node":"laptop"}`, "POST " + runs + ` {"dryRun":true}`, false},
+		{"nodes_cleanups_run", `{"node":"laptop","dry-run":null}`, "POST " + runs + ` {"dryRun":true}`, false},
+		{"nodes_cleanups_run", `{"node":"laptop","unused-for":"2h"}`, "POST " + runs + ` {"dryRun":true,"unusedFor":"2h"}`, false},
+		{"nodes_cleanups_run", `{"node":"laptop","dry-run":false}`, "POST " + runs + ` {"dryRun":false}`, false},
+		{"nodes_cleanups_runs", `{"node":"laptop"}`, "GET " + runs, true},
+	} {
+		if got := strings.Contains(reader, " "+c.tool+" "); got != c.reads {
+			t.Errorf("%s: a read-only connection has it: %v", c.tool, got)
+		}
+		said, failed := call(t, alice, c.tool, c.arguments)
+		if got := w.seen(); got != "alice "+c.want || failed {
+			t.Errorf("%s %s: sent %q, said %q", c.tool, c.arguments, got, said)
+		}
+	}
+}
+
 // The windows of a node can be read by a read-only connection, and only read. Who may not set one reads
 // which role may (qits-5349).
 func TestTheMaintenanceOfNodesIsATool(t *testing.T) {
