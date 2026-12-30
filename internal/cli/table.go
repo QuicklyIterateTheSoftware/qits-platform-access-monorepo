@@ -35,6 +35,9 @@ func (a *App) show(o index.Output, operation string, value any) {
 	if text == "" {
 		text = a.serviceMoves(operation, value)
 	}
+	if text == "" {
+		text = deskHarnesses(operation, value)
+	}
 	if text != "" {
 		if !empty {
 			fmt.Fprintln(a.Out)
