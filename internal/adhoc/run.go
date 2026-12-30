@@ -322,9 +322,14 @@ func (a *agent) loop(ctx context.Context) {
 			a.crew.look(ctx)
 			paint()
 		case found := <-a.crew.found():
-			a.crew.looking, a.crew.told = false, true
+			a.crew.looking = false
+			if found.gen != a.crew.lookGen {
+				a.crew.look(ctx)
+				continue
+			}
+			a.crew.told = true
 			a.draw() // a new agent may have its name by now
-			a.gather(found, true)
+			a.gather(found.all, true)
 			if a.goesOn != "" {
 				a.goOn(ctx)
 				settle()

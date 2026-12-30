@@ -1,9 +1,12 @@
 package adhoc
 
 import (
+	"encoding/json"
+	"net/http"
 	"os"
 	"slices"
 	"strings"
+	"sync/atomic"
 	"syscall"
 	"testing"
 	"time"
@@ -257,5 +260,127 @@ func TestDeleteHitsItsOwnWorkspace(t *testing.T) {
 	}
 	if box := b.docker.box(other.name); box == nil || !box.running {
 		t.Error("the other workspace is cleared")
+	}
+}
+
+// Opening a newly created agent puts it in the crew list at once so F3 and
+// Delete targets it immediately, and a stale in-flight look from before turn
+// is discarded and triggers a fresh look instead of dropping the new agent.
+func TestDeleteRightAfterTurnWithStaleLook(t *testing.T) {
+	b := newBench(t, echo)
+	var (
+		holdPreLook  atomic.Bool
+		preLookHeld  = make(chan struct{}, 1)
+		releasePre   = make(chan struct{})
+		holdFresh    atomic.Bool
+		freshStarted = make(chan struct{}, 1)
+		releaseFresh = make(chan struct{})
+	)
+	b.cloud.first = func(w http.ResponseWriter, r *http.Request) bool {
+		if r.Method != http.MethodGet || r.URL.Path != adhocPath {
+			return false
+		}
+		if holdPreLook.CompareAndSwap(true, false) {
+			var stale []any
+			b.cloud.do(func() {
+				for _, at := range b.cloud.agents {
+					stale = append(stale, b.cloud.view(at))
+				}
+			})
+			select {
+			case preLookHeld <- struct{}{}:
+			default:
+			}
+			select {
+			case <-releasePre:
+			case <-r.Context().Done():
+				return true
+			}
+			w.Header().Set("Content-Type", "application/json")
+			_ = json.NewEncoder(w).Encode(map[string]any{"agents": stale})
+			return true
+		}
+		if holdFresh.CompareAndSwap(true, false) {
+			select {
+			case freshStarted <- struct{}{}:
+			default:
+			}
+			select {
+			case <-releaseFresh:
+			case <-r.Context().Done():
+				return true
+			}
+		}
+		return false
+	}
+	defer func() {
+		select {
+		case <-releasePre:
+		default:
+			close(releasePre)
+		}
+		select {
+		case <-releaseFresh:
+		default:
+			close(releaseFresh)
+		}
+	}()
+
+	p := newPerson(t, b)
+	b.line(map[string]any{"name": "adhoc-one", "project": "qits"})
+	done := make(chan error, 1)
+	go func() { done <- start(t.Context(), b.call) }()
+	eventually(t, "the first agent", func() bool { return p.sees("ready-command-agent-adhoc-one") })
+
+	// Wait for the initial look to finish so c.looking is false before we hold the pre-creation look.
+	b.cloud.do(func() { b.cloud.agents["agent-adhoc-one"].Shown = "Ad hoc 1" })
+	p.types("\x1bOR")
+	eventually(t, "initial look finished", func() bool { return p.sees("1 Ad hoc 1") })
+	p.shuts(t, "Delete removes it")
+
+	// Hold the next look (started by F3 before creating the second agent).
+	holdPreLook.Store(true)
+	p.types("\x1bOR")
+	eventually(t, "the list", func() bool { return p.sees("2 new agent") })
+	select {
+	case <-preLookHeld:
+	case <-time.After(5 * time.Second):
+		t.Fatal("pre-creation look did not start")
+	}
+
+	// Create and turn to the second agent while the pre-creation look is still in flight.
+	p.types("2")
+	eventually(t, "the second agent", func() bool { return p.sees("ready-command-agent-made-up") && p.sees("F3 agent 2 of 2") })
+
+	// F3 + Delete immediately after turn, before any look returns.
+	p.forget()
+	p.deletes(0)
+	eventually(t, "the delete submenu before any look returns", func() bool {
+		return p.reads("Remove made-up with its checkout") && p.sees("▸ Remove")
+	})
+	p.shuts(t, "▸ Remove")
+	p.shuts(t, "choose action")
+	p.shuts(t, "Delete removes it")
+
+	// Let the stale pre-creation look (missing agent-made-up) finish.
+	// It must be discarded and immediately trigger a fresh look without dropping agent-made-up.
+	holdFresh.Store(true)
+	close(releasePre)
+	select {
+	case <-freshStarted:
+	case <-time.After(5 * time.Second):
+		t.Fatal("discarded stale look did not trigger a fresh look")
+	}
+
+	// Even while the fresh look is still in flight, agent-made-up must still be deletable.
+	p.forget()
+	p.deletes(0)
+	eventually(t, "the delete submenu after stale look returned", func() bool {
+		return p.reads("Remove made-up with its checkout") && p.sees("▸ Remove")
+	})
+	close(releaseFresh)
+	p.types("\x1d")
+	if err := result(t, done); err != nil {
+		t.Error(err)
 	}
 }

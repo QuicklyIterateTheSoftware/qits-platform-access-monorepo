@@ -40,8 +40,9 @@ type crew struct {
 	known   map[string]time.Time // since when a hidden one waits, as of when it was hidden
 	hosts   *hosts               // for the look
 	records map[string]*record   // of the platform's agents
-	looks   chan []placed
+	looks   chan lookResult
 	looking bool
+	lookGen int
 	looked  time.Time
 	told    bool // a look has ended
 
@@ -92,6 +93,13 @@ type crew struct {
 	newestAt time.Time // when that was asked
 }
 
+// lookResult is the answer to a look, tagged with the crew's look generation
+// when the look began so stale snapshots are discarded after a turn.
+type lookResult struct {
+	all []placed
+	gen int
+}
+
 // place is a workspace with agents that run.
 type place struct {
 	id, host string
@@ -121,7 +129,7 @@ type transitioned struct {
 
 func newCrew(ctx context.Context, l *local) *crew {
 	cut, hurry := context.WithCancel(context.WithoutCancel(ctx))
-	return &crew{cut: cut, hurry: hurry, known: map[string]time.Time{}, last: map[string]string{}, drafts: map[string]*workspace{}, marked: map[string]time.Time{}, hosts: &hosts{}, records: map[string]*record{}, partings: make(chan parted, 4), waits: make(chan waited, 1), gone: map[string]bool{}, ctx: ctx, l: l, looks: make(chan []placed, 1), opens: make(chan opened, mostAgents), harnessesCh: make(chan []harnessOption, 1), quotasCh: make(chan map[string]harnessQuota, 1), transitions: make(chan transitioned, 4), newests: make(chan string, 1)}
+	return &crew{cut: cut, hurry: hurry, known: map[string]time.Time{}, last: map[string]string{}, drafts: map[string]*workspace{}, marked: map[string]time.Time{}, hosts: &hosts{}, records: map[string]*record{}, partings: make(chan parted, 4), waits: make(chan waited, 1), gone: map[string]bool{}, ctx: ctx, l: l, looks: make(chan lookResult, 1), opens: make(chan opened, mostAgents), harnessesCh: make(chan []harnessOption, 1), quotasCh: make(chan map[string]harnessQuota, 1), transitions: make(chan transitioned, 4), newests: make(chan string, 1)}
 }
 
 // Of the released qits.
@@ -275,7 +283,7 @@ func (c *crew) defaultHarnessIndex(options []harnessOption) int {
 	return 0
 }
 
-func (c *crew) found() <-chan []placed {
+func (c *crew) found() <-chan lookResult {
 	if c == nil {
 		return nil
 	}
@@ -323,13 +331,14 @@ func (c *crew) look(ctx context.Context) {
 		return
 	}
 	c.looking, c.looked = true, time.Now()
+	gen := c.lookGen
 	go func(before []placed) {
 		all, err := c.l.everyone(ctx, c.hosts)
 		if err != nil {
-			c.looks <- before
+			c.looks <- lookResult{all: before, gen: gen}
 			return
 		}
-		c.looks <- all
+		c.looks <- lookResult{all: all, gen: gen}
 	}(c.all)
 }
 
@@ -493,6 +502,15 @@ func (a *agent) turn(next opened) {
 	c.at, c.opening, c.over, c.entered, a.wait = at, false, false, at.Workspace, nil
 	c.last[at.Workspace] = at.ID
 	delete(c.known, at.ID)
+	c.lookGen++
+	if at.ID != "" && !c.gone[at.ID] {
+		c.all = slices.Clone(c.all)
+		if i := slices.IndexFunc(c.all, func(one placed) bool { return one.ID == at.ID }); i >= 0 {
+			c.all[i] = at
+		} else {
+			c.all = append(c.all, at)
+		}
+	}
 	a.gather(c.all, false)
 	if one.loaded {
 		a.layBranches()
