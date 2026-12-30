@@ -117,3 +117,23 @@ func TestAnAgentHearsTheRefusalOfThePlatform(t *testing.T) {
 		}
 	}
 }
+
+func TestRemoveHelpDistinguishesPersonAndAdminAgent(t *testing.T) {
+	for _, one := range Commands {
+		if one.Command.Command != "agents adhoc remove" {
+			continue
+		}
+		notes := strings.Join(one.Command.Notes, "\n")
+		if strings.Contains(notes, "Your message to the agent calls the removal off") {
+			t.Errorf("remove help still says 'Your message to the agent calls the removal off': %q", notes)
+		}
+		if !strings.Contains(notes, "person who leads the agent calls the removal off") {
+			t.Errorf("remove help does not say the person who leads the agent calls the removal off: %q", notes)
+		}
+		if !strings.Contains(notes, "An admin agent's message does not") {
+			t.Errorf("remove help does not say an admin agent's message does not call off removal: %q", notes)
+		}
+		return
+	}
+	t.Fatal("command 'agents adhoc remove' not found")
+}
