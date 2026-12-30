@@ -25,7 +25,7 @@ func (a *App) show(o index.Output, operation string, value any) {
 			a.table(o.Columns, operation, rows)
 			empty = false
 		} else if !isList && data != nil {
-			a.fields(o.Columns, data)
+			a.fields(nodeShowColumns(operation, o.Columns, data), data)
 			empty = false
 		}
 	}
@@ -73,7 +73,60 @@ func (a *App) table(columns []string, operation string, rows []any) {
 	if operation == "listWorkers" {
 		headings = workerTransitions(columns, headings, rows, lines)
 	}
+	if operation == "listNodes" {
+		headings = nodeKinds(columns, headings, rows, lines)
+	}
 	answer.Hidden(a.Err, answer.Table(a.Out, a.Width, headings, lines))
+}
+
+// nodeKinds adds a KIND column right after TARGET in `qits nodes list` so
+// `public-endpoint` nodes stand out from ordinary `node` machines (qits-5995).
+func nodeKinds(columns, headings []string, rows []any, lines [][]string) []string {
+	if slices.Contains(columns, "kind") {
+		return headings
+	}
+	cells, any := make([]string, len(rows)), false
+	for i, row := range rows {
+		if kind := safetext.Line(answer.Of(row).Text("kind")); kind != "" {
+			cells[i] = kind
+			any = true
+		}
+	}
+	if !any {
+		return headings
+	}
+	at := slices.Index(columns, "target") + 1
+	if at == 0 {
+		at = len(columns)
+	}
+	for n := range lines {
+		lines[n] = slices.Insert(lines[n], at, answer.Dash(cells[n]))
+	}
+	return slices.Insert(headings, at, "KIND")
+}
+
+// nodeShowColumns shows kind on `qits nodes show`, and for a public-endpoint
+// replaces WireGuard/agent fields with its publicEndpoint management fields (qits-5995).
+func nodeShowColumns(operation string, columns []string, data any) []string {
+	if operation != "getNode" {
+		return columns
+	}
+	kind := answer.Of(data).Text("kind")
+	if kind == "public-endpoint" {
+		return []string{
+			"target", "kind", "id", "name", "nameProblem", "publicAddresses",
+			"publicEndpoint.managementPort", "publicEndpoint.certFingerprint",
+			"publicEndpoint.pinnedAt", "publicEndpoint.enrollExpiresAt", "publicEndpoint.pinnedVersion",
+		}
+	}
+	if kind == "" || slices.Contains(columns, "kind") {
+		return columns
+	}
+	at := slices.Index(columns, "target") + 1
+	if at == 0 {
+		at = len(columns)
+	}
+	return slices.Insert(slices.Clone(columns), at, "kind")
 }
 
 // workerTransitions adds a TRANSITION column to `qits workers list` whenever

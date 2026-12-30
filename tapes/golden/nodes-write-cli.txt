@@ -25,8 +25,8 @@
     "expiresAt" : "2026-01-01T00:00:00Z",
     "node" : {
       "id" : "00000000-0000-4000-8000-000000000001",
+      "kind" : "node",
       "target" : "spare",
-      "name" : "spare",
 
 ==== $ qits nodes invite --node spare --outside (exit 0)
   # a target that has not joined, asked by an admin for a machine outside
@@ -53,6 +53,32 @@
   # no such target, asked by an admin
   $ qits nodes invite --node nowhere
   POST https://nodes.example.test/nodes/api/join-tokens answered HTTP 404: no such node: its target is not known
+
+==== $ qits nodes public-endpoint add --name edge-eu --address 203.0.113.10 (exit 0)
+  # a signed public-ingress release, asked by an admin
+  $ qits nodes public-endpoint add --name edge-eu --address 203.0.113.10
+  (t=$(mktemp); trap 'rm -f "$t"' EXIT; curl --proto '=https' -fsSL -H 'Qits-Key: qk1.k5nC4XPuYsk.AwMDAwMDAwMDAw
+  MDAwMDAwAAAABpW32Q.gPgMsbP8t9p2DDBC1-0wLi22vq6wOIfhYsZjEV8pGzHv1fSXB6iERn3iOFwf70H_BmYHtqbu_hiUKE7nK4gyDA' htt
+  ps://nodes.public.example.org:8443/join/sh/b0964c3c384f6710c95bb9e0f4c5c4eec8617351cd1222488aac57c149783367 -o
+   "$t" && printf '%s  %s\n' 'b0964c3c384f6710c95bb9e0f4c5c4eec8617351cd1222488aac57c149783367' "$t" | sha256sum
+   -c - && sudo env QITS_PUBLIC_ENDPOINT_TOKEN='qits_pe_AwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwM' QITS_PUBLIC
+  _ENDPOINT_KEY='qk1.k5nC4XPuYsk.AwMDAwMDAwMDAwMDAwMDAwAAAABpW32Q.gPgMsbP8t9p2DDBC1-0wLi22vq6wOIfhYsZjEV8pGzHv1f
+  SXB6iERn3iOFwf70H_BmYHtqbu_hiUKE7nK4gyDA' QITS_PUBLIC_ENDPOINT_FILES='https://nodes.public.example.org:8443/jo
+  in' sh "$t")
+  Paste this line on the machine of public endpoint edge-eu (public-ingress 2026.1230.150000): shown only this o
+  nce. It works once, until 2026-01-01T00:00:00Z.
+
+==== $ qits nodes public-endpoint add --name edge-eu --address 203.0.113.10 (exit 1)
+  # a signed public-ingress release without a public address, asked by an admin
+  $ qits nodes public-endpoint add --name edge-eu --address 203.0.113.10
+  POST https://nodes.example.test/nodes/api/public-endpoints answered HTTP 409: a public-endpoint outside cannot
+   be invited now: this service has no public address. Set outside=false for the SSH fallback
+
+==== $ qits nodes public-endpoint add --name edge-eu --address 203.0.113.10 --outside=false (exit 1)
+  # no signed public-ingress release, asked by an admin
+  $ qits nodes public-endpoint add --name edge-eu --address 203.0.113.10 --outside=false
+  POST https://nodes.example.test/nodes/api/public-endpoints answered HTTP 503: no signed public-ingress release
+   is available in qits-artifacts: public-ingress-linux-amd64: nothing is released
 
 ==== $ echo '{"ports":[{"protocol":"tcp","port":22},{"protocol":"udp","port":53}]}' | qits nodes ports --node laptop (exit 0)
   # nodes, asked by an admin

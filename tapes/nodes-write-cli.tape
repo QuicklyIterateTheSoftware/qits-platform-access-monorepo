@@ -8,6 +8,13 @@ state a service without a public address, asked by an admin for a machine outsid
 $ qits nodes invite --node spare --outside
 state no such target, asked by an admin
 $ qits nodes invite --node nowhere
+# Public endpoints run the standalone public ingress without WireGuard or Docker.
+state a signed public-ingress release, asked by an admin
+$ qits nodes public-endpoint add --name edge-eu --address 203.0.113.10
+state a signed public-ingress release without a public address, asked by an admin
+$ qits nodes public-endpoint add --name edge-eu --address 203.0.113.10
+state no signed public-ingress release, asked by an admin
+$ qits nodes public-endpoint add --name edge-eu --address 203.0.113.10 --outside=false
 # A list on stdin is the whole list. Empty stdin shows its schema.
 state nodes, asked by an admin
 $ echo '{"ports":[{"protocol":"tcp","port":22},{"protocol":"udp","port":53}]}' | qits nodes ports --node laptop

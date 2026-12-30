@@ -19,7 +19,7 @@ import (
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/safetext"
 )
 
-// Commands are `nodes invite`, `nodes resources`, and `show`, `start` and `schedule add` of `nodes maintenance`.
+// Commands are `nodes invite`, `nodes public-endpoint add`, `nodes remove`, `nodes resources`, and `show`, `start` and `schedule add` of `nodes maintenance`.
 var Commands = []handwritten.Command{{NoMCP: "it prints a one-time token", Run: invite, Command: index.Command{
 	Command: "nodes invite",
 	Summary: "Print the line that joins the machine of a target to the network of the nodes: paste it there.",
@@ -62,7 +62,7 @@ var Commands = []handwritten.Command{{NoMCP: "it prints a one-time token", Run: 
 	Examples: []string{"qits nodes resources", "qits nodes resources -o json"},
 	Method:   "GET", Path: "/nodes/api/resources",
 	Roles: []string{"qits:admin", "qits:admin-agent", "qits:desk-admin", "qits:desk", "qits:agent"},
-}, nil, resources), showMaintenance, startMaintenance, addSchedule}
+}, nil, resources), showMaintenance, startMaintenance, addSchedule, addPublicEndpoint, removeNode}
 
 // resources is one table of all nodes: a row for each file system, and one for
 // a node that has none.

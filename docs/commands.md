@@ -10,13 +10,13 @@ A test holds the verdicts and their numbers to the commands `qits` has.
 
 | Verdict | Meaning | Commands |
 |---|---|---|
-| generated | One operation. Its options are parameters or body fields, and the JSON passes through. | 369 |
-| hand-written | Needs logic, a local file, a program, a terminal, a secret on stdout, or more than a plain stream. | 94 |
+| generated | One operation. Its options are parameters or body fields, and the JSON passes through. | 368 |
+| hand-written | Needs logic, a local file, a program, a terminal, a secret on stdout, or more than a plain stream. | 96 |
 | hand-written, "until ..." | Generated once the service has the named change. S: a parameter, a name beside an id, or a returned field (0). M: one new combined operation (2). L: more (2). Or its spec only lacks the command (2). | 6 |
 | change S, M, L | Not there yet: generated once the service has the named change. | 10 |
 | planned | Not there yet: will be hand-written. | 1 |
 
-`qits` has 469 commands, 11 more are planned, and 17 [left it](#commands-that-leave-qits).
+`qits` has 470 commands, 11 more are planned, and 17 [left it](#commands-that-leave-qits).
 
 The verdict judges `-o json`. Tables may get plainer. "Table only" marks a change that just keeps a fact in the table.
 
@@ -515,6 +515,7 @@ The service answers at nodes.<domain>, not below qits.<domain>.
 | Command | Operations | Not in the spec | stdin | JSON differs | Notes | MCP | Verdict | Reason or service change |
 |---|---|---|---|---|---|---|---|---|
 | `nodes invite` | `POST /nodes/api/join-tokens` | - | none | no, but it holds the token | prints the line that joins the machine, with a one-time token, on stdout, a note on stderr | no tool | hand-written | a secret on stdout |
+| `nodes public-endpoint add` | `POST /nodes/api/public-endpoints` | - | none | no, but it holds the token | prints the one-line install command (or SSH fallback with `--outside=false`), with a one-time enrollment token, on stdout, a note on stderr | no tool | hand-written | a secret on stdout |
 | `nodes list` | `GET /nodes/api/nodes` | - | none | no | - | read | generated | - |
 | `nodes create` | `POST /nodes/api/nodes` | - | none | no | - | write | generated | - |
 | `nodes show` | `GET /nodes/api/nodes/{node}` | - | none | no | - | read | generated | - |
@@ -522,7 +523,7 @@ The service answers at nodes.<domain>, not below qits.<domain>.
 | `nodes resources` | `GET /nodes/api/resources` | - | none | no | the table has a row for each file system of each node, sizes in GiB and MiB | read | hand-written | the spec asks for no command (`x-qits-no-action`); one table of nested lists |
 | `nodes disk-history` | `GET /nodes/api/nodes/{node}/disk-history` | - | none | no | - | read | generated | - |
 | `nodes rename` | `PUT /nodes/api/nodes/{node}/name` | - | none | no | - | write | generated | - |
-| `nodes remove` | `DELETE /nodes/api/nodes/{node}` | - | none | no | - | write | generated | - |
+| `nodes remove` | `DELETE /nodes/api/nodes/{node}`; for a public endpoint `DELETE /nodes/api/nodes/{node}/entry` | - | none | no | deletes a public endpoint cleanly without requiring `--leave-behind` | write | hand-written | falls back to deleting the entry when `removeNode` refuses a `public-endpoint` with `public-endpoint-unsupported` |
 | `nodes delete` | `DELETE /nodes/api/nodes/{node}/entry` | - | none | no | asks for confirmation | no tool | generated | - |
 | `nodes revoke-invite` | `DELETE /nodes/api/nodes/{node}/join-token` | - | none | no | - | write | generated | - |
 | `nodes address` | `PUT /nodes/api/nodes/{node}/public-addresses` | - | JSON body, the whole list; schema when empty | no | - | write | generated | - |

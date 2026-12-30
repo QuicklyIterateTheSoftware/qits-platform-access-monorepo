@@ -549,5 +549,10 @@
    "- --output and --projects-url may come before or after the command.",
    "- list takes the catalog's read roles: qits:admin, qits:admin-agent, qits:desk-admin or qits:agent. set and delete take qits:admin or qits:admin-agent."
   ]
+ },
+ "nodes public-endpoint": {
+  "description": [
+   "Standalone public-ingress hosts without WireGuard, Docker, swarm or a node agent: add one and print its one-line install command."
+  ]
  }
 }
