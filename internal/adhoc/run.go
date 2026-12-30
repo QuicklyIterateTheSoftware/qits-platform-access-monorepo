@@ -339,6 +339,9 @@ func (a *agent) loop(ctx context.Context) {
 			a.crew.newest = newest
 			a.gather(a.crew.all, false)
 			paint()
+		case hint := <-a.crew.audioHint():
+			a.head.news = safetext.Line(hint) + " "
+			paint()
 		case harnesses := <-a.crew.harnessesLoaded():
 			a.crew.harnesses = harnesses
 			a.gather(a.crew.all, false)
