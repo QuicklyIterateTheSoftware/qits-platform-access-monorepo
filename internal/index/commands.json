@@ -17698,7 +17698,7 @@
      ]
     },
     "targets docker gc": {
-     "summary": "Free a target's disk: remove its unused images, its unused volumes or prune its build cache, as far as the target's host cleanup scope allows (OWN: dangling images and build cache only; NODE: also unused, unpinned tagged images and anonymous unused volumes; `qits targets update --host-cleanup OWN|NODE`).",
+     "summary": "Free a target's disk: remove its unused images or prune its build cache, as far as the target's host cleanup scope allows (OWN: dangling images and build cache only; NODE: also unused, unpinned tagged images; `qits targets update --host-cleanup OWN|NODE`).",
      "notes": [
       "Every command is a DRY RUN unless given --no-dry-run: it reports what would go and removes nothing."
      ]
@@ -18689,79 +18689,6 @@
        "failed",
        "bytesReclaimed",
        "stopped"
-      ]
-     }
-    },
-    {
-     "command": "targets docker gc volumes",
-     "summary": "Remove a target's anonymous unused volumes, within its host cleanup scope: only NODE removes any. A named volume, a volume in use or one younger than --min-age is kept.",
-     "notes": [
-      "A DRY RUN unless given --no-dry-run. Every call is audited, refusals and timeouts included; `qits targets docker audit` reads the rows back.",
-      "Kept reasons: IN_USE, NAMED, TOO_YOUNG, OUT_OF_SCOPE. Removed: ANONYMOUS_UNUSED.",
-      "-o json prints the whole report.",
-      "HTTP 404: no such target. HTTP 409 TARGET_OFFLINE: the target is not connected; HTTP 409 RUNNER_TOO_OLD: its runner predates host cleanup. HTTP 400: a bad option. HTTP 502 DOCKER_FAILED: the runner failed. HTTP 504 DOCKER_TIMEOUT: no answer within 615 s."
-     ],
-     "examples": [
-      "qits targets docker gc volumes --target localhost",
-      "qits targets docker gc volumes --target localhost --no-dry-run --min-age PT1H"
-     ],
-     "operationId": "gcTargetVolumes",
-     "method": "POST",
-     "path": "/system/api/targets/{id}/docker/gc/volumes",
-     "roles": [
-      "qits:admin",
-      "qits:admin-agent",
-      "qits:desk-admin",
-      "qits:system"
-     ],
-     "args": [
-      {
-       "key": "body.dryRun",
-       "in": "body",
-       "name": "dryRun",
-       "options": [
-        "--no-dry-run",
-        "--dry-run"
-       ],
-       "type": "boolean",
-       "description": "A dry run, the default, reports what would go and removes nothing. false (--no-dry-run) removes",
-       "default": true,
-       "negate": true
-      },
-      {
-       "key": "body.minAge",
-       "in": "body",
-       "name": "minAge",
-       "options": [
-        "--min-age"
-       ],
-       "type": "string",
-       "description": "An ISO-8601 duration (PT1H): a volume younger than it is kept TOO_YOUNG. Absent, null or blank is the runner's default"
-      },
-      {
-       "key": "id",
-       "in": "path",
-       "name": "id",
-       "options": [
-        "--target"
-       ],
-       "type": "string",
-       "description": "The target's name.",
-       "required": true,
-       "completes": "targets list"
-      }
-     ],
-     "seconds": 620,
-     "bodyType": "application/json",
-     "answerType": "application/json",
-     "output": {
-      "columns": [
-       "scope",
-       "dryRun",
-       "examined",
-       "removedByReason",
-       "keptByReason",
-       "failed"
       ]
      }
     },

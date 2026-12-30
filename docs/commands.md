@@ -10,13 +10,13 @@ A test holds the verdicts and their numbers to the commands `qits` has.
 
 | Verdict | Meaning | Commands |
 |---|---|---|
-| generated | One operation. Its options are parameters or body fields, and the JSON passes through. | 372 |
+| generated | One operation. Its options are parameters or body fields, and the JSON passes through. | 371 |
 | hand-written | Needs logic, a local file, a program, a terminal, a secret on stdout, or more than a plain stream. | 92 |
 | hand-written, "until ..." | Generated once the service has the named change. S: a parameter, a name beside an id, or a returned field (0). M: one new combined operation (2). L: more (2). Or its spec only lacks the command (2). | 6 |
 | change S, M, L | Not there yet: generated once the service has the named change. | 10 |
 | planned | Not there yet: will be hand-written. | 2 |
 
-`qits` has 470 commands, 12 more are planned, and 17 [left it](#commands-that-leave-qits).
+`qits` has 469 commands, 12 more are planned, and 17 [left it](#commands-that-leave-qits).
 
 The verdict judges `-o json`. Tables may get plainer. "Table only" marks a change that just keeps a fact in the table.
 
@@ -473,7 +473,6 @@ The holder is `--agent`, `--desk` (a slug, name or id), else the one the caller'
 | `targets docker volume` | `GET /system/api/targets/{id}/docker/volumes/{name}` | - | none | no (always json) | - | write (should be read) | generated | - |
 | `targets docker df` | `GET /system/api/targets/{id}/docker/disk-usage` | - | none | no | waits up to 150 s (default is 30 s) | write (should be read) | generated | the format needs a per-command time limit |
 | `targets docker gc images` | `POST /system/api/targets/{id}/docker/gc/images` | `--no-dry-run` is a negated flag; `--keep` and `--keep-prefix` repeat | none | no | waits up to 620 s | write | generated | a negated flag and a time limit |
-| `targets docker gc volumes` | `POST /system/api/targets/{id}/docker/gc/volumes` | `--no-dry-run` is a negated flag | none | no | waits up to 620 s | write | generated | a negated flag and a time limit |
 | `targets docker gc build-cache` | `POST /system/api/targets/{id}/docker/gc/build-cache` | `--no-dry-run` is a negated flag | none | no | waits up to 620 s | write | generated | a negated flag and a time limit |
 | `targets docker audit` | `GET /system/api/targets/{id}/docker/audit` | - | none | no | - | write (should be read) | generated | - |
 | `targets work-volumes list` | `GET /system/api/work-volumes` | `--owner` is ownerApp | none | no | - | read | generated | each row has the target's name |
