@@ -1,4 +1,4 @@
-// Package pact records what `qits nodes invite`, `qits nodes resources`, `show` and `start` of `qits nodes maintenance` and, on a
+// Package pact records what `qits nodes invite`, `qits nodes resources`, `show`, `start` and `schedule add` of `qits nodes maintenance` and, on a
 // node, `qits network-access` ask qits-nodes-control. It is a package of its own because it links the native pact library.
 package pact
 
@@ -38,6 +38,7 @@ func TestOwnPacts(t *testing.T) {
 		resources("the resources of nodes, asked by an agent of the platform"),
 		maintenance("getNodeMaintenance", "show"),
 		maintenance("putNodeMaintenance", "start", "--yes"),
+		schedule(),
 	).Run(t)
 }
 
@@ -103,6 +104,25 @@ func maintenance(operation, command string, options ...string) contracts.GoldenR
 				line = append(line, "--until", "2h", "--reason", "kernel upgrade", "--containers", "stop")
 			}
 			said := commandtest.Run(nodes.Commands, map[string]string{"QITS_TOKEN": token, "QITS_NODES_URL": base}, "", append(line, options...)...)
+			if said.Exit != 0 {
+				return errors.New(said.Err)
+			}
+			return nil
+		},
+	}
+}
+
+func schedule() contracts.GoldenRow {
+	return contracts.GoldenRow{
+		Trigger:        contracts.Trigger{Kind: "command", Key: "command", Value: "qits nodes maintenance schedule add"},
+		State:          "a node in maintenance, asked by an admin",
+		OperationID:    "addMaintenanceSchedule",
+		RequestHeaders: map[string]string{"Authorization": "{authorization}"},
+		Consumes:       []string{"id", "days[]", "start", "end", "zone", "containers", "reason", "holds", "nextStartsAt", "createdBy"},
+		Call: func(ctx context.Context, base string, recorded contracts.Operation) error {
+			token := strings.TrimPrefix(recorded.Params["authorization"], "Bearer ")
+			said := commandtest.Run(nodes.Commands, map[string]string{"QITS_TOKEN": token, "QITS_NODES_URL": base}, "", "nodes", "maintenance", "schedule", "add",
+				"--node", recorded.Params["node"], "--days", "SAT,SUN", "--start", "22:00", "--end", "06:00", "--zone", "Europe/Berlin", "--reason", "backups")
 			if said.Exit != 0 {
 				return errors.New(said.Err)
 			}

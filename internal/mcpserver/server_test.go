@@ -245,6 +245,7 @@ func TestTheMaintenanceOfNodesIsATool(t *testing.T) {
 		{"nodes_maintenance_schedule_list", `{"node":"laptop"}`, "GET " + window + "/schedules", true},
 		{"nodes_maintenance_schedule_add", `{"node":"laptop","days":["SAT"],"start":"22:00","end":"06:00","zone":"UTC"}`,
 			"POST " + window + `/schedules {"days":["SAT"],"end":"06:00","start":"22:00","zone":"UTC"}`, false},
+		{"nodes_maintenance_schedule_end", `{"node":"laptop","schedule":"1"}`, "DELETE " + window + "/schedules/1/occurrence", false},
 		{"nodes_maintenance_schedule_remove", `{"node":"laptop","schedule":"1"}`, "DELETE " + window + "/schedules/1", false},
 	} {
 		if got := strings.Contains(reader, " "+c.tool+" "); got != c.reads {
@@ -266,6 +267,10 @@ func TestTheMaintenanceOfNodesIsATool(t *testing.T) {
 	said, failed = call(t, alice, "nodes_maintenance_start", `{"node":"laptop","containers":"stop","yes":true}`)
 	if got := w.seen(); got != "alice PUT "+window+` {"containers":"stop"}` || failed {
 		t.Errorf("a stop with yes: sent %q, said %q", got, said)
+	}
+	said, failed = call(t, alice, "nodes_maintenance_schedule_add", `{"node":"laptop","start":"22:00","end":"06:00","zone":"UTC","containers":"stop"}`)
+	if got := w.seen(); got != "alice GET "+window || !failed || !strings.Contains(said, "qits-workspaces, workspace 17 (2048 MiB)") || !strings.Contains(said, "pass --yes") {
+		t.Errorf("a schedule that stops without yes: sent %q, said %q", got, said)
 	}
 	w.answer = func(rw http.ResponseWriter, _ *http.Request) { rw.WriteHeader(http.StatusForbidden) }
 	said, failed = call(t, alice, "nodes_maintenance_end", `{"node":"laptop"}`)

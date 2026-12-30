@@ -17,7 +17,7 @@ import (
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/platform"
 )
 
-// The two commands replace the generated ones, whose tables have only the number of the containers, and
+// These commands replace the generated ones, whose tables have only the number of the containers, and
 // which cannot ask for one value of an option alone (qits-5915). The rest of `nodes maintenance` is generated.
 
 const windows = "/nodes/api/nodes/{node}/maintenance"
@@ -74,38 +74,57 @@ var startMaintenance = operation.Command(platform.Nodes, index.Command{
 
 // beforeStart refuses a start in the past, and asks before a window that stops containers.
 func beforeStart(ctx context.Context, call *handwritten.Call) error {
-	startsAt := call.Text("startsAt")
-	if at, err := time.Parse(time.RFC3339, startsAt); err == nil && at.Before(operation.Now(call).Add(-sent)) {
+	startsAt, now := call.Text("startsAt"), operation.Now(call)
+	at, isTime := instant(startsAt)
+	if isTime && at.Before(now.Add(-sent)) {
 		return failure.Usagef("--starts-at %s is in the past. Leave it out to start now. Nothing was sent.", startsAt)
 	}
+	if startsAt == "" || isTime && !at.After(now) {
+		return askToStop(ctx, call, true, "")
+	}
+	return askToStop(ctx, call, false, "The window stops whatever runs there when it starts.")
+}
+
+// instant reads a time in the forms that nodes-control takes: in any case, and without seconds too.
+func instant(text string) (time.Time, bool) {
+	for _, form := range []string{time.RFC3339, "2006-01-02T15:04Z07:00"} {
+		if at, err := time.Parse(form, strings.ToUpper(text)); err == nil {
+			return at, true
+		}
+	}
+	return time.Time{}, false
+}
+
+// askToStop asks before a window that stops containers, below the names of those that run there now.
+// atOnce: it stops these, and not what runs there later. when says more about its start.
+func askToStop(ctx context.Context, call *handwritten.Call, atOnce bool, when string) error {
 	if call.Text("containers") != "stop" || call.On("yes") {
 		return nil
 	}
-	r, err := call.Line.Request(call.In, call.Terminal) // which also says when --node is missing
-	if err != nil {
+	if _, err := call.Line.Request(call.In, call.Terminal); err != nil { // an option is missing or wrong
 		return err
 	}
 	node := call.Text("node")
-	now, err := answer.Get(ctx, call.Platform, platform.Nodes, r.Path)
+	now, err := answer.Get(ctx, call.Platform, platform.Nodes, answer.Path(strings.Replace(windows, "{node}", "{}", 1), node))
 	if err != nil {
 		return err
 	}
-	running, planned := now.Items("running"), startsAt != ""
+	running := now.Items("running")
 	switch {
 	case len(running) == 0:
 		call.Warn("No container runs on %s now.", answer.Line(node))
-	case planned:
-		call.Warn("These containers run on %s now, and would be stopped:", answer.Line(node))
-	default:
+	case atOnce:
 		call.Warn("This stops on %s:", answer.Line(node))
+	default:
+		call.Warn("These containers run on %s now, and would be stopped:", answer.Line(node))
 	}
 	for _, c := range running {
 		call.Warn("  %s", container(c))
 	}
-	if planned {
-		call.Warn("The window stops whatever runs there when it starts.")
+	if when != "" {
+		call.Warn("%s", when)
 	}
-	if planned || slices.ContainsFunc(running, isWorkspace) {
+	if when != "" || slices.ContainsFunc(running, isWorkspace) {
 		call.Warn(pause)
 	}
 	fmt.Fprint(call.Err, "Type yes to go on: ")

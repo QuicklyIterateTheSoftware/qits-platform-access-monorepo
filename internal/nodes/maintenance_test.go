@@ -94,7 +94,7 @@ func TestAStartInThePastIsRefused(t *testing.T) {
 	w := clitest.New(t, Commands, put, windowsOf("true", "", ""), put, windowsOf("false", "", ""), put, `400 {"message":"startsAt is a time"}`)
 	w.Now = func() time.Time { return time.Date(2026, 1, 1, 12, 0, 0, 0, time.UTC) }
 	const line = "nodes maintenance start --node laptop --starts-at "
-	for _, past := range []string{"2026-01-01T11:58:59Z", "2026-01-01T12:30:00+01:00"} {
+	for _, past := range []string{"2026-01-01T11:58:59Z", "2026-01-01T12:30:00+01:00", "2026-01-01T09:00Z", "2026-01-01t09:00:00z", "2026-01-01t12:30+01:00"} {
 		if asked := w.Want("", line+past, 2, "--starts-at "+past+" is in the past. Leave it out to start now. Nothing was sent."); len(asked) > 0 {
 			t.Error(asked)
 		}
@@ -104,4 +104,68 @@ func TestAStartInThePastIsRefused(t *testing.T) {
 	w.Want("", line+"2026-01-01T12:30:00Z", 0)
 	// The service says what it does not take.
 	w.Want("", line+"tomorrow", 1, "startsAt is a time")
+}
+
+func TestAScheduleThatStopsAsksFirst(t *testing.T) {
+	get, post := "GET "+window, "POST "+window+"/schedules"
+	const added = `201 {"id":"3","days":["saturday"],"start":"22:00","end":"06:00","zone":"Europe/Berlin","containers":"stop","reason":null,"holds":false,"endedAt":null,"nextStartsAt":"2026-01-03T21:00:00Z","createdBy":"alice"}`
+	w := clitest.New(t, Commands,
+		get, windowsOf("false", build, ""), post, added,
+		get, windowsOf("false", workspace, ""),
+		get, windowsOf("false", "", ""),
+		post, added, post, added)
+	w.Now = func() time.Time { return time.Date(2026, 1, 1, 12, 0, 0, 0, time.UTC) } // a Thursday
+	const add = "nodes maintenance schedule add --node laptop --containers stop"
+	const later = "The window stops whatever runs there each time it starts.\n" + pausesSaid + "\nType yes to go on: "
+
+	asked := w.Want("yes\n", add+" --days sat,SUNDAY --start 22:00 --end 06:00 --zone Europe/Berlin", 0,
+		"These containers run on laptop now, and would be stopped:\n  dev-qits-release (512 MiB)\n"+
+			"The first time is from Sat 2026-01-03 22:00 to Sun 2026-01-04 06:00 (Europe/Berlin). "+later, "nextStartsAt  2026-01-03")
+	if len(asked) != 2 || asked[1] != post+` {"containers":"stop","days":["SAT","SUNDAY"],"end":"06:00","start":"22:00","zone":"Europe/Berlin"}` {
+		t.Error(asked)
+	}
+	// 12:00 in UTC is 13:00 there, on a night that began on Wednesday.
+	if asked = w.Want("", add+" --days WED --start 14:00 --end 13:30 --zone Europe/Berlin", 1, "This stops on laptop:\n  dev-qits-workspaces, workspace 17 (2048 MiB)\n"+
+		"Its hours include now: it stops them AT ONCE, until Thu 2026-01-01 13:30 (Europe/Berlin). "+later, "pass --yes"); len(asked) != 1 {
+		t.Error(asked)
+	}
+	// What this program cannot read, the service may take: so it asks here too.
+	if asked = w.Want("", add+" --start 22:00 --end 06:00 --zone Mars/Base", 1, "No container runs on laptop now.\n"+later, "!The first time"); len(asked) != 1 {
+		t.Error(asked)
+	}
+	if asked = w.Want("yes\n", add+" --start 22:00 --end 06:00", 2, "--zone"); len(asked) > 0 {
+		t.Error(asked)
+	}
+	if asked = w.Want("", add+" --yes --start 22:00 --end 06:00 --zone UTC", 0, "!Type yes"); len(asked) != 1 {
+		t.Error(asked)
+	}
+	if asked = w.Want("", "nodes maintenance schedule add --node laptop --start 22:00 --end 06:00 --zone UTC", 0, "!Type yes"); len(asked) != 1 {
+		t.Error(asked)
+	}
+}
+
+func TestTheFirstTimeOfASchedule(t *testing.T) {
+	at := func(text string) time.Time {
+		out, err := time.Parse(time.RFC3339, text)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return out
+	}
+	for _, c := range []struct{ days, start, end, zone, now, from, until string }{
+		{"", "03:00", "04:00", "UTC", "2026-01-01T04:00:00Z", "2026-01-02T03:00:00Z", "2026-01-02T04:00:00Z"}, // its end is no part of it
+		{"", "03:00", "04:00", "UTC", "2026-01-01T03:00:00Z", "2026-01-01T03:00:00Z", "2026-01-01T04:00:00Z"},
+		{"THU", "0:00", "0:00", "UTC", "2026-01-01T23:59:59Z", "2026-01-01T00:00:00Z", "2026-01-02T00:00:00Z"}, // a whole day
+		{"THU", "00:00", "00:00", "UTC", "2026-01-02T00:00:00Z", "2026-01-08T00:00:00Z", "2026-01-09T00:00:00Z"},
+		{"SUN", "02:30", "04:00", "Europe/Berlin", "2026-03-28T12:00:00Z", "2026-03-29T01:00:00Z", "2026-03-29T02:00:00Z"}, // the clocks leave 02:30 out
+	} {
+		var days []string
+		if c.days != "" {
+			days = []string{c.days}
+		}
+		from, until, ok := first(days, c.start, c.end, c.zone, at(c.now))
+		if !ok || !from.Equal(at(c.from)) || !until.Equal(at(c.until)) {
+			t.Errorf("%v: %v %v %v", c, from.UTC(), until.UTC(), ok)
+		}
+	}
 }

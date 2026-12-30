@@ -11,12 +11,12 @@ A test holds the verdicts and their numbers to the commands `qits` has.
 | Verdict | Meaning | Commands |
 |---|---|---|
 | generated | One operation. Its options are parameters or body fields, and the JSON passes through. | 363 |
-| hand-written | Needs logic, a local file, a program, a terminal, a secret on stdout, or more than a plain stream. | 93 |
+| hand-written | Needs logic, a local file, a program, a terminal, a secret on stdout, or more than a plain stream. | 94 |
 | hand-written, "until ..." | Generated once the service has the named change. S: a parameter, a name beside an id, or a returned field (0). M: one new combined operation (2). L: more (2). Or its spec only lacks the command (2). | 6 |
 | change S, M, L | Not there yet: generated once the service has the named change. | 10 |
 | planned | Not there yet: will be hand-written. | 1 |
 
-`qits` has 462 commands, 11 more are planned, and 17 [left it](#commands-that-leave-qits).
+`qits` has 463 commands, 11 more are planned, and 17 [left it](#commands-that-leave-qits).
 
 The verdict judges `-o json`. Tables may get plainer. "Table only" marks a change that just keeps a fact in the table.
 
@@ -523,7 +523,8 @@ The service answers at nodes.<domain>, not below qits.<domain>.
 | `nodes maintenance start` | (`GET`) `PUT /nodes/api/nodes/{node}/maintenance` | refuses a `--starts-at` in the past; asks before `--containers stop`, with the containers there, unless `--yes` | the yes | no | the table names the containers, one a line | write | hand-written | it asks for one value of an option only |
 | `nodes maintenance end` | `DELETE /nodes/api/nodes/{node}/maintenance` | - | none | no | - | write | generated | - |
 | `nodes maintenance schedule list` | `GET /nodes/api/nodes/{node}/maintenance/schedules` | - | none | no | - | read | generated | - |
-| `nodes maintenance schedule add` | `POST /nodes/api/nodes/{node}/maintenance/schedules` | - | none | no | - | write | generated | - |
+| `nodes maintenance schedule add` | (`GET /nodes/api/nodes/{node}/maintenance`) `POST /nodes/api/nodes/{node}/maintenance/schedules` | asks before `--containers stop`, with the containers there and the first time, unless `--yes` | the yes | no | - | write | hand-written | it asks for one value of an option only |
+| `nodes maintenance schedule end` | `DELETE /nodes/api/nodes/{node}/maintenance/schedules/{schedule}/occurrence` | - | none | no | - | write | generated | - |
 | `nodes maintenance schedule remove` | `DELETE /nodes/api/nodes/{node}/maintenance/schedules/{schedule}` | - | none | 204, no json form | - | write | generated | - |
 | `nodes mirrors list` | `GET /nodes/api/mirrors` | - | none | no | - | read | generated | - |
 | `nodes mirrors show` | `GET /nodes/api/nodes/{node}/mirror` | - | none | no | - | read | generated | - |

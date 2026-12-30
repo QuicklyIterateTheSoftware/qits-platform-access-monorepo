@@ -4011,8 +4011,8 @@
   {
    "service": "nodes",
    "specVersion": "0",
-   "etag": "\"6bdc54b87b3f0a0c4e4fee2e36b900d1dfeb391c9c1b50bcfffd9cb047be1e32\"",
-   "madeAt": "2026-12-30T01:44:48Z",
+   "etag": "\"0efce871fa88e0bdd30c9564087bf8b86399cb4715125cbc2550a54f8a9666c9\"",
+   "madeAt": "2026-12-30T03:25:39Z",
    "groups": {
     "devices": {
      "summary": "Phones and WireGuard clients in the network of the project nodes: add, list and remove them. Not used yet: they connect once an admin opens the entrance.",
@@ -5459,7 +5459,7 @@
      "command": "nodes maintenance end",
      "summary": "End the maintenance window by hand of a node, also before it has started. What it has stopped starts again.",
      "notes": [
-      "A recurring window goes on: `qits nodes maintenance schedule remove` removes one.",
+      "A recurring window goes on: `qits nodes maintenance schedule end` ends one for this time, and `qits nodes maintenance schedule remove` removes it.",
       "Without a window by hand it changes nothing and answers the same."
      ],
      "examples": [
@@ -5643,6 +5643,69 @@
      }
     },
     {
+     "command": "nodes maintenance schedule end",
+     "summary": "End a recurring maintenance window that holds now, for this time only. What it has stopped starts again, and the window comes again as planned.",
+     "notes": [
+      "It is refused when the window does not hold now.",
+      "When another window holds, the node stays in maintenance."
+     ],
+     "examples": [
+      "qits nodes maintenance schedule end --node buildbox --schedule 3f2a9c1e-0000-4000-8000-000000000003"
+     ],
+     "operationId": "endMaintenanceOccurrence",
+     "method": "DELETE",
+     "path": "/nodes/api/nodes/{node}/maintenance/schedules/{schedule}/occurrence",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:desk-admin"
+     ],
+     "args": [
+      {
+       "key": "node",
+       "in": "path",
+       "name": "node",
+       "options": [
+        "--node"
+       ],
+       "type": "string",
+       "description": "The node's target, by its name in qits-system or its id.",
+       "required": true,
+       "completes": "nodes list"
+      },
+      {
+       "key": "schedule",
+       "in": "path",
+       "name": "schedule",
+       "options": [
+        "--schedule"
+       ],
+       "type": "string",
+       "description": "The id of the recurring window.",
+       "required": true,
+       "completes": "nodes maintenance schedule list"
+      }
+     ],
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "node.target",
+       "holds",
+       "maintenance.since",
+       "maintenance.until",
+       "maintenance.reason",
+       "maintenance.containers",
+       "nextStartsAt",
+       "window.startsAt",
+       "window.until",
+       "window.setBy",
+       "schedules",
+       "running",
+       "stopped"
+      ]
+     }
+    },
+    {
      "command": "nodes maintenance schedule list",
      "summary": "List the recurring maintenance windows of a node, the oldest first, with when each starts next.",
      "examples": [
@@ -5691,6 +5754,9 @@
     {
      "command": "nodes maintenance schedule remove",
      "summary": "Remove a recurring maintenance window of a node. When it holds now, it ends.",
+     "notes": [
+      "`qits nodes maintenance schedule end` ends it for this time only."
+     ],
      "examples": [
       "qits nodes maintenance schedule remove --node buildbox --schedule 3f2a9c1e-0000-4000-8000-000000000003"
      ],

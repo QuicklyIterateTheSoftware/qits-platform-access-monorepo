@@ -19,8 +19,8 @@
 
 ==== $ qits nodes maintenance show --node laptop -o json | tail -n 12 (exit 0)
   $ qits nodes maintenance show --node laptop -o json | tail -n 12
-      "createdAt" : "2026-01-01T00:00:00Z",
       "holds" : false,
+      "endedAt" : null,
       "nextStartsAt" : "2026-01-01T00:00:00Z"
     } ],
     "running" : [ ],
@@ -102,9 +102,53 @@
   nextStartsAt  2026-01-01 00:00:00 UTC
   createdBy     00000000-0000-4000-8000-000000000005
 
+==== $ qits nodes maintenance schedule add --node laptop --days SAT,SUN --start 22:00 --end 06:00 --zone Europe/Berlin --containers stop
+  $ qits nodes maintenance schedule add --node laptop --days SAT,SUN --start 22:00 --end 06:00 --zone Europe/Ber
+  lin --containers stop
+  No container runs on laptop now.
+  The first time is from Sat 2026-01-03 22:00 to Sun 2026-01-04 06:00 (Europe/Berlin). The window stops whatever
+   runs there each time it starts.
+  Workspaces and agents there pause until the maintenance ends, and then go on by themselves. Commands that run
+  in them at that time are lost.
+  Type yes to go on:
+
+==== type no, press Enter (exit 1)
+  $ qits nodes maintenance schedule add --node laptop --days SAT,SUN --start 22:00 --end 06:00 --zone Europe/Ber
+  lin --containers stop
+  No container runs on laptop now.
+  The first time is from Sat 2026-01-03 22:00 to Sun 2026-01-04 06:00 (Europe/Berlin). The window stops whatever
+   runs there each time it starts.
+  Workspaces and agents there pause until the maintenance ends, and then go on by themselves. Commands that run
+  in them at that time are lost.
+  Type yes to go on: no
+  Nothing was sent. Without a terminal, pass --yes.
+
 ==== $ qits nodes maintenance schedule remove --node laptop --schedule 00000000-0000-4000-8000-000000000003 (exit 0)
   $ qits nodes maintenance schedule remove --node laptop --schedule 00000000-0000-4000-8000-000000000003
   Done.
+
+==== $ qits nodes maintenance schedule end --node laptop --schedule 00000000-0000-4000-8000-000000000003 (exit 1)
+  $ qits nodes maintenance schedule end --node laptop --schedule 00000000-0000-4000-8000-000000000003
+  DELETE https://nodes.example.test/nodes/api/nodes/laptop/maintenance/schedules/00000000-0000-4000-8000-0000000
+  00003/occurrence answered HTTP 409: the recurring maintenance window does not hold now, so there is nothing to
+   end
+
+==== $ qits nodes maintenance schedule end --node laptop --schedule 00000000-0000-4000-8000-000000000003 (exit 0)
+  # a node whose recurring maintenance holds, asked by an admin
+  $ qits nodes maintenance schedule end --node laptop --schedule 00000000-0000-4000-8000-000000000003
+  node.target             laptop
+  holds                   no
+  maintenance.since       -
+  maintenance.until       -
+  maintenance.reason      -
+  maintenance.containers  -
+  nextStartsAt            2026-01-01 00:00:00 UTC
+  window.startsAt         -
+  window.until            -
+  window.setBy            -
+  schedules               1
+  running                 1
+  stopped                 -
 
 ==== $ qits nodes maintenance start --node laptop --until tomorrow (exit 1)
   # nodes, asked by an admin with wrong values
