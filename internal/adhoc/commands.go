@@ -91,7 +91,7 @@ var Commands = []handwritten.Command{
 			Notes: []string{
 				"NAME is what commands, assignees and mentions take. TITLE is what the landing app and the terminal show.",
 				"WHERE is the machine of the workspace.",
-				"STATE also says when an agent resolves what is not pushed before its removal, and a line below the table says why one stayed after all. In JSON that is removal, with keptBecause empty while it goes on.",
+				"STATE also says when an agent resolves what is not pushed before its removal, or when it is transitioning to another harness, and lines below the table show any refusal, replacement agent or preserved handover. In JSON those are removal and transition.",
 				"`qits agents adhoc restore` opens one again.",
 				"An admin agent may run it too: it lists the agents of the ad-hoc workspace it runs in itself."},
 			Examples:  []string{"qits agents adhoc list", "qits agents adhoc list -o json"},
@@ -153,6 +153,36 @@ var Commands = []handwritten.Command{
 		},
 		Behaves: handwritten.Local, NoMCP: "it is for the caller's machine",
 		Run: removeAgent,
+	},
+	{
+		Command: index.Command{
+			Command: "agents adhoc transition",
+			Summary: "Transition an ad-hoc agent to another harness, run a handover-only decommission, or cancel one in progress.",
+			Notes: []string{
+				"Asks the agent to push/clean its worktrees and output a structured handover. Once its turn finishes cleanly, the handover is persisted and, when --harness is given, a replacement ad-hoc agent on that harness is started in the same workspace with the handover seeded in its prompt.",
+				"Omit --harness to run a handover-only decommission (preserves the handover and removes the agent without replacement).",
+				"Use --cancel to cancel a transition that is still in the HANDOVER phase before replacement begins.",
+				agentHelp,
+			},
+			Examples: []string{
+				"qits agents adhoc transition adhoc-amber-fox --harness AGY",
+				"qits agents adhoc transition adhoc-amber-fox --harness CLAUDE --reason 'Switching provider.'",
+				"qits agents adhoc transition adhoc-amber-fox --cancel",
+			},
+			ExitCodes: []string{
+				"The transition started or was cancelled.",
+				"The platform refused (for example same harness, stopped, already transitioning, or not the leader), or cannot be reached.",
+				"Used wrongly, or not signed in.",
+			},
+			Args: []index.Arg{
+				{Key: "agent", Position: 1, Type: "string", Label: "agent", Required: true, Description: "The agent's name or id.", Completes: listCommand},
+				{Key: "harness", Options: []string{"--harness"}, Type: "string", Label: "harness", Offers: []string{"CLAUDE", "AGY"}, Description: "Target coding-agent harness (such as CLAUDE or AGY). Leave out for a handover-only decommission."},
+				{Key: "reason", Options: []string{"--reason"}, Type: "string", Label: "text", Description: "Optional reason for the transition or handover."},
+				{Key: "cancel", Options: []string{"--cancel"}, Type: "boolean", Description: "Cancel an in-progress transition that is still in the HANDOVER phase."},
+			},
+		},
+		NoMCP: "it is for the caller's machine",
+		Run:   transitionAgent,
 	},
 	{
 		Command: index.Command{

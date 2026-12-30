@@ -11,6 +11,7 @@ import (
 
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/answer"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/index"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/safetext"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/testcount"
 )
 
@@ -34,6 +35,9 @@ func (a *App) show(o index.Output, operation string, value any) {
 	}
 	if text == "" {
 		text = a.serviceMoves(operation, value)
+	}
+	if text == "" {
+		text = agentTransitionText(operation, value)
 	}
 	if text != "" {
 		if !empty {
@@ -63,7 +67,83 @@ func (a *App) table(columns []string, operation string, rows []any) {
 	if column, ok := testcount.ColumnOf(operation); ok {
 		headings = counted(column, columns, headings, rows, lines)
 	}
+	if operation == "listWorkers" {
+		headings = workerTransitions(columns, headings, rows, lines)
+	}
 	answer.Hidden(a.Err, answer.Table(a.Out, a.Width, headings, lines))
+}
+
+// workerTransitions adds a TRANSITION column to `qits workers list` whenever
+// any worker has an active harness transition (transitionStatus/transitionTarget).
+func workerTransitions(columns, headings []string, rows []any, lines [][]string) []string {
+	cells, any := make([]string, len(rows)), false
+	for i, row := range rows {
+		v := answer.Of(row)
+		status, target := safetext.Line(v.Text("transitionStatus")), safetext.Line(v.Text("transitionTarget"))
+		switch {
+		case status != "" && target != "":
+			cells[i] = status + " -> " + target
+			any = true
+		case status != "":
+			cells[i] = status
+			any = true
+		case target != "":
+			cells[i] = "-> " + target
+			any = true
+		}
+	}
+	if !any {
+		return headings
+	}
+	at := slices.Index(columns, "state") + 1
+	if at == 0 {
+		at = len(columns)
+	}
+	for n := range lines {
+		lines[n] = slices.Insert(lines[n], at, answer.Dash(cells[n]))
+	}
+	return slices.Insert(headings, at, "TRANSITION")
+}
+
+// agentTransitionText renders the transition state, replacement agent and
+// preserved handover below `qits agents show` when an agent has a transition.
+func agentTransitionText(operation string, value any) string {
+	if operation != "getAgent" {
+		return ""
+	}
+	tr := answer.Of(value).At("transition")
+	if tr.Null() {
+		return ""
+	}
+	status := safetext.Line(tr.Text("status"))
+	if status == "" {
+		return ""
+	}
+	target := safetext.Line(tr.Text("targetHarness"))
+	header := "Transition: " + status
+	if target != "" {
+		header += " -> " + target
+	} else {
+		header += " (handover-only)"
+	}
+	if tr.True("automatic") {
+		header += " [automatic]"
+	}
+	lines := []string{header}
+	if reason := safetext.Line(tr.Text("reason")); reason != "" {
+		lines = append(lines, "Reason: "+reason)
+	}
+	if rep := safetext.Line(tr.Text("replacementAgentId")); rep != "" {
+		lines = append(lines, "Replacement agent: "+rep)
+	}
+	if fail := safetext.Line(tr.Text("failureReason")); fail != "" {
+		lines = append(lines, "Failure: "+fail)
+	}
+	out := strings.Join(lines, "\n") + "\n"
+	if handover := strings.TrimSpace(tr.Text("handover")); handover != "" {
+		out += "\nHandover:\n" + handover + "\n"
+	}
+	return out
 }
 
 // counted puts the test counts of the rows into the table, if there are any,
