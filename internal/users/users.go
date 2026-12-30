@@ -102,6 +102,18 @@ func invite(ctx context.Context, call *handwritten.Call) error {
 			if !public {
 				call.Warn("The public page did not open, so the link works only for a device that already reaches the private network.")
 			}
+			for _, d := range minted.Items("cliDownloads") {
+				sha := safetext.Line(d.Text("sha256"))
+				if sha == "" {
+					continue
+				}
+				label := strings.TrimSpace(safetext.Line(d.Text("platform")) + " " + safetext.Line(d.Text("version")))
+				if label != "" {
+					call.Warn("CLI SHA-256 (%s): %s", label, sha)
+				} else {
+					call.Warn("CLI SHA-256: %s", sha)
+				}
+			}
 		} else {
 			call.Println(minted.Text("token"))
 			call.Warn("Register token %s: one registration, once%s. It is worth an admin account: give it to one person only, privately. It is spent by `qits users register --token <token> <username>`. `qits users invitations revoke %s` takes it back.", id, ends, id)
