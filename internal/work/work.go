@@ -199,6 +199,50 @@ func closing(ctx context.Context, call *handwritten.Call, own, id string) (close
 	return closes, nil
 }
 
+func listDossier(ctx context.Context, call *handwritten.Call) error {
+	found, err := get(ctx, call, item(call)+"/dossier?includeBody=false")
+	if err != nil {
+		return err
+	}
+	pages := found.Items("pages")
+	for _, p := range pages {
+		p.Drop("body")
+	}
+	return call.Print(found, func() {
+		var rows [][]string
+		var largePages []*answer.Value
+		for _, p := range pages {
+			size := humanSize(p.Int("size"))
+			if p.True("large") || p.Int("size") > largeAttachmentBytes {
+				size += " [large]"
+				largePages = append(largePages, p)
+			}
+			rows = append(rows, []string{
+				p.Text("position"),
+				p.Text("slug"),
+				p.Text("title"),
+				size,
+				p.Text("version"),
+				p.Text("updatedAt"),
+			})
+		}
+		rest.Table(call, []string{"POSITION", "SLUG", "TITLE", "SIZE", "VERSION", "UPDATED AT"}, rows)
+		if len(largePages) > 0 {
+			entityID := call.Text("entity")
+			fmt.Fprintln(call.Out)
+			for _, p := range largePages {
+				if attID := p.Text("attachmentId"); attID != "" {
+					rest.Say(call, "Large page %s (%s): read with `qits work dossier get --entity %s --page %s` or download with `qits work attachments download --entity %s --attachment %s --output <file>`.",
+						p.Text("slug"), humanSize(p.Int("size")), entityID, p.Text("slug"), entityID, attID)
+				} else {
+					rest.Say(call, "Large page %s (%s): read with `qits work dossier get --entity %s --page %s`.",
+						p.Text("slug"), humanSize(p.Int("size")), entityID, p.Text("slug"))
+				}
+			}
+		}
+	})
+}
+
 func putPage(ctx context.Context, call *handwritten.Call) error {
 	page := call.Text("page")
 	body, err := rest.Payload(call, false)

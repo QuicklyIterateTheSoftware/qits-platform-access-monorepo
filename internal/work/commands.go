@@ -148,12 +148,37 @@ var Commands = []handwritten.Command{
 	},
 	{
 		Command: index.Command{
+			Command: "work dossier list",
+			Summary: "List the pages of an epic's or a ticket's dossier in reading order: position, slug, title, size, version and when it last changed.",
+			Notes: []string{
+				"Read this before you add a page, so the new page does not repeat one that is there.",
+				"Asks the service with includeBody=false: -o json returns page metadata, sizes, large flags and attachmentIds without Markdown bodies. Use `qits work dossier get` to read a page.",
+				"Pages over 64 KiB are flagged [large]; read with `qits work dossier get` or download their backing attachment with `qits work attachments download --entity <id> --attachment <attachmentId> --output <file>`.",
+				"Refusals: 404 an item it does not know or one with no dossier.",
+			},
+			Examples: []string{"qits work --entity qits-100 dossier list", "qits work dossier list --entity qits-100 -o json"},
+			ExitCodes: []string{
+				"Done.",
+				"The platform refused (for example an item it does not know or one with no dossier, HTTP 404), or cannot be reached.",
+				"Used wrongly (for example no --entity), not signed in, or the session ended.",
+			},
+			Method: "GET", Path: specItem + "/dossier",
+			Roles: []string{"qits:admin", "qits:admin-agent", "qits:agent", "qits:desk-admin"},
+			Args: []index.Arg{
+				entity,
+			},
+		},
+		Reads: true,
+		Run:   listDossier,
+	},
+	{
+		Command: index.Command{
 			Command: "work dossier put",
 			Summary: "Add a page to an epic's or a ticket's dossier, or rewrite one.",
 			Notes: []string{
 				"Without --page it adds a page at the end: the payload is {\"title\":\"...\",\"body\":\"...\"}, sent to POST /projects/api/work/{entity}/dossier. The slug is made from the title and never changes.",
 				"With --page it rewrites that page: the payload is {\"title\"?:\"...\",\"body\"?:\"...\",\"version\":<n>}, sent to PUT /projects/api/work/{entity}/dossier/{page}. A property left out keeps its value. version is the one get gave you; when somebody wrote to the page after you read it, the service refuses (HTTP 409). Read the page again, fold your change into it and write again; never write without a version.",
-				"The body is Markdown. Write what changes and how it works: paths, names, commands, exact values. To show a sketch or a design on an epic's page, get its Markdown line from inline; never write a figure URL by hand. A ticket's dossier has no figures.",
+				"The body is Markdown. Write what changes and how it works: paths, names, commands, exact values. To show a sketch or a design on a page, get its Markdown line from inline; never write a figure URL by hand. You may also link any attachment of the work item.",
 			},
 			Examples: []string{"jq -n --rawfile b plan.md '{title:\"Data flow\", body:$b}' | qits work --entity qits-100 dossier put", "jq -n --rawfile b plan.md '{body:$b, version:3}' | qits work --entity qits-100 dossier put --page data-flow", "qits work --entity qits-100 dossier put --page data-flow </dev/null"},
 			ExitCodes: []string{

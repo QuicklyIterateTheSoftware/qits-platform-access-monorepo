@@ -10,8 +10,8 @@ A test holds the verdicts and their numbers to the commands `qits` has.
 
 | Verdict | Meaning | Commands |
 |---|---|---|
-| generated | One operation. Its options are parameters or body fields, and the JSON passes through. | 369 |
-| hand-written | Needs logic, a local file, a program, a terminal, a secret on stdout, or more than a plain stream. | 94 |
+| generated | One operation. Its options are parameters or body fields, and the JSON passes through. | 368 |
+| hand-written | Needs logic, a local file, a program, a terminal, a secret on stdout, or more than a plain stream. | 95 |
 | hand-written, "until ..." | Generated once the service has the named change. S: a parameter, a name beside an id, or a returned field (0). M: one new combined operation (2). L: more (2). Or its spec only lacks the command (2). | 6 |
 | change S, M, L | Not there yet: generated once the service has the named change. | 10 |
 | planned | Not there yet: will be hand-written. | 2 |
@@ -174,7 +174,7 @@ A project's image store (qits-5210): PNG, JPEG, GIF and WebP up to 5 MiB, readab
 | `work comment create` | `POST /projects/api/work/{qualifiedId}/comments` | - | json, schema when empty | no | table: author shown as "`<x>`'s agent" | write | generated | - |
 | `work comment update` | `PATCH /projects/api/work/{qualifiedId}/comments/{commentId}` | `--comment` is commentId; merge-patch content type | json, schema when empty | no | table: author | write | generated | - |
 | `work comment delete` | `DELETE /projects/api/work/{qualifiedId}/comments/{commentId}` | `--comment` is commentId | none | no | - | write | generated | - |
-| `work dossier list` | `GET /projects/api/work/{qualifiedId}/dossier` | - | none | no | - | read | generated | - |
+| `work dossier list` | `GET /projects/api/work/{qualifiedId}/dossier?includeBody=false` | fixed query `includeBody=false` | none | no | table shows human-readable `SIZE` with `[large]` hints and download/get notes; `-o json` omits page bodies | read | hand-written | calls `?includeBody=false`, formats human-readable sizes with `[large]` hints, and omits bodies in JSON/MCP |
 | `work dossier get` | `GET /projects/api/work/{qualifiedId}/dossier/{page}` | - | none | no | table: fields, then the Markdown body | read | generated | - |
 | `work dossier put` | `POST /projects/api/work/{qualifiedId}/dossier` (no `--page`); `PUT /projects/api/work/{qualifiedId}/dossier/{page}` (`--page`) | `--page` chooses the operation | json, schema of the chosen operation when empty | no | table: more than plain columns | write | hand-written | `--page` chooses between two operations with different bodies; one upsert would only serve this command |
 | `work dossier move` | `POST /projects/api/work/{qualifiedId}/dossier/{page}/move` | - | none | no | table: more than plain columns | write | generated | - |
