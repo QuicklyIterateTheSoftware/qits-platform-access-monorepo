@@ -44,6 +44,33 @@ func nextWorker(operation string, value any) string {
 			lines = append(lines, "Passed over: "+harnessName(passed.Text("harness"))+", "+safetext.Line(passed.Text("reason")))
 		}
 	}
+	for _, worker := range queue.Items("workers") {
+		status, target := safetext.Line(worker.Text("transitionStatus")), safetext.Line(worker.Text("transitionTarget"))
+		if status == "" && target == "" {
+			continue
+		}
+		name := safetext.Line(worker.Text("name"))
+		if name == "" {
+			name = safetext.Line(worker.Text("id"))
+		}
+		harness := safetext.Line(worker.Text("harness"))
+		detail := harness
+		if target != "" {
+			if detail != "" {
+				detail += " -> " + target
+			} else {
+				detail = target
+			}
+		}
+		if status != "" {
+			if detail != "" {
+				detail += ", " + status
+			} else {
+				detail = status
+			}
+		}
+		lines = append(lines, fmt.Sprintf("Transitioning: %s (%s)", name, detail))
+	}
 	lines = append(lines, quotas(queue, time.Now())...)
 	if len(lines) == 0 {
 		return ""

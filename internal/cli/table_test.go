@@ -111,6 +111,55 @@ func TestTheTestCountsOfSteps(t *testing.T) {
 	}
 }
 
+func TestWorkerTransitionsColumn(t *testing.T) {
+	columns := []string{"id", "name", "harness", "state"}
+	for name, c := range map[string]struct {
+		answer string
+		out    string
+	}{
+		"with active transition": {
+			`{"workers":[{"id":"w1","name":"worker-1","harness":"CLAUDE","state":"ENDING","transitionStatus":"ENDING","transitionTarget":"AGY"},{"id":"w2","name":"worker-2","harness":"AGY","state":"WORKING","transitionStatus":null,"transitionTarget":null}]}`,
+			"ID  NAME      HARNESS  STATE    TRANSITION\nw1  worker-1  CLAUDE   ENDING   ENDING -> AGY\nw2  worker-2  AGY      WORKING  -\n",
+		},
+		"none transitioning": {
+			`{"workers":[{"id":"w1","name":"worker-1","harness":"CLAUDE","state":"WORKING","transitionStatus":null,"transitionTarget":null}]}`,
+			"ID  NAME      HARNESS  STATE\nw1  worker-1  CLAUDE   WORKING\n",
+		},
+	} {
+		var out strings.Builder
+		var v any
+		if err := json.Unmarshal([]byte(c.answer), &v); err != nil {
+			t.Fatal(err)
+		}
+		(&App{Out: &out, Err: io.Discard}).show(index.Output{Rows: "workers", Columns: columns}, "listWorkers", v)
+		if out.String() != c.out {
+			t.Errorf("%s\n got %q\nwant %q", name, out.String(), c.out)
+		}
+	}
+}
+
+func TestAgentShowTransition(t *testing.T) {
+	columns := []string{"agentId", "name", "harness"}
+	answer := `{"agentId":"a1","name":"adhoc-fox","harness":"CLAUDE","transition":{"status":"COMPLETED","targetHarness":"AGY","reason":"quota","automatic":true,"replacementAgentId":"a2","handover":"Done pushing branch."}}`
+	var out strings.Builder
+	var v any
+	if err := json.Unmarshal([]byte(answer), &v); err != nil {
+		t.Fatal(err)
+	}
+	(&App{Out: &out, Err: io.Discard}).show(index.Output{Columns: columns}, "getAgent", v)
+	got := out.String()
+	for _, want := range []string{
+		"Transition: COMPLETED -> AGY [automatic]",
+		"Reason: quota",
+		"Replacement agent: a2",
+		"Handover:\nDone pushing branch.",
+	} {
+		if !strings.Contains(got, want) {
+			t.Errorf("missing %q in:\n%s", want, got)
+		}
+	}
+}
+
 func TestWarnings(t *testing.T) {
 	w := newWorld(t)
 	for i := range w.shipped.Services[0].Commands {

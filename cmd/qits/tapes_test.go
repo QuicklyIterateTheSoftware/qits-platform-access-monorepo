@@ -47,6 +47,9 @@ var unrecorded = map[string]string{
 	"offboarding":            onTheMachine,
 
 	"users register": "it calls without a token, which a tape's platform refuses; internal/users tests it",
+
+	"workers transition":      "the golden masters of qits-projects from before qits-5988 have no answer: its tape comes with their next version",
+	"agents adhoc transition": "it is for the caller's ad-hoc agents: internal/adhoc tests it",
 }
 
 const onTheMachine = "it needs a browser, git, Docker or keys of its own: machine_test.go and git_scenes_test.go test it"

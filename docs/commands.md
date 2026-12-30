@@ -10,13 +10,13 @@ A test holds the verdicts and their numbers to the commands `qits` has.
 
 | Verdict | Meaning | Commands |
 |---|---|---|
-| generated | One operation. Its options are parameters or body fields, and the JSON passes through. | 367 |
-| hand-written | Needs logic, a local file, a program, a terminal, a secret on stdout, or more than a plain stream. | 94 |
+| generated | One operation. Its options are parameters or body fields, and the JSON passes through. | 368 |
+| hand-written | Needs logic, a local file, a program, a terminal, a secret on stdout, or more than a plain stream. | 95 |
 | hand-written, "until ..." | Generated once the service has the named change. S: a parameter, a name beside an id, or a returned field (0). M: one new combined operation (2). L: more (2). Or its spec only lacks the command (2). | 6 |
 | change S, M, L | Not there yet: generated once the service has the named change. | 10 |
 | planned | Not there yet: will be hand-written. | 1 |
 
-`qits` has 467 commands, 11 more are planned, and 17 [left it](#commands-that-leave-qits).
+`qits` has 469 commands, 11 more are planned, and 17 [left it](#commands-that-leave-qits).
 
 The verdict judges `-o json`. Tables may get plainer. "Table only" marks a change that just keeps a fact in the table.
 
@@ -441,6 +441,7 @@ The holder is `--agent`, `--desk` (a slug, name or id), else the one the caller'
 | `workers list` | `GET /projects/api/workers` | - | none | no | the open items of each worker are in the JSON | read | generated | - |
 | `workers create` | `POST /projects/api/workers` | - | none | no | - | write | generated | `--request-key` makes a repeated call answer the same worker |
 | `workers end` | `POST /projects/api/workers/{workerId}/end` | `--worker` is workerId | none | no | the items that become unassigned are in the JSON | write | generated | - |
+| `workers transition` | `POST /projects/api/workers/{workerId}/transition` | `--worker` is workerId | none | no | ends the worker cleanly and moves its open items to a replacement on the target harness | write | generated | - |
 | `workers memory show` | `GET /workspaces/api/workers/memory/status` | - | none | no | - | read | generated | - |
 | `workers memory list` | `GET /workspaces/api/workers/memory/requests` | - | none | no | - | read | generated | - |
 | `workers memory request` | `POST /workspaces/api/workers/memory/requests` | - | none | no | - | write | generated | - |
@@ -662,6 +663,7 @@ An agent is named by its id or by a work item, as the first word or with `--work
 | `agents open` | `GET /workspaces/api/agents`, `GET /workspaces/api/agents/{id}`, `GET /workspaces/api/adhoc/agents`, `POST /workspaces/api/adhoc/agents/{id}/replace`, `GET /workspaces/api/workspaces/{id}`, `GET /githost/api/repositories/{name}/branches?project={slug}`; `WS /workspaces/agent/{id}/terminal`; the reads of the heading as `agents adhoc new` | the agent's terminal below a heading; a list of workspaces without an agent | no | none | 0 closed or ended, 1 failed, 2 used wrongly | no tool | hand-written | needs a terminal, local files |
 | `agents adhoc stop` | `GET /workspaces/api/adhoc/agents/{id}`, `POST …/{id}/stop?command={commandId}`, `GET /workspaces/api/adhoc/agents`, `POST /workspaces/api/adhoc/leases/{id}/report`, `POST /workspaces/api/adhoc/leases/removed` | - | no | none | stops the container with its last agent | no tool | hand-written | local Docker; for an admin agent only the calls on `…/{id}` |
 | `agents adhoc remove` | `GET` and `DELETE /workspaces/api/adhoc/agents/{id}`, with `--resolve` `POST …/{id}/removal`, `POST /workspaces/api/adhoc/leases/{id}/report`, `POST /workspaces/api/adhoc/leases/removed` | - | no | none | removes the container, its volumes and its directory below `/srv/qits/workspaces` with the last agent | no tool | hand-written | local Docker; for an admin agent only the calls on `…/{id}` |
+| `agents adhoc transition` | `POST /workspaces/api/adhoc/agents/{id}/transition`; with `--cancel` `DELETE /workspaces/api/adhoc/agents/{id}/transition` | `--cancel` chooses DELETE and excludes `--harness` and `--reason` | none | no | starts a harness transition (or handover-only decommission without `--harness`), or cancels one in HANDOVER | no tool | hand-written | two operations (`POST` and `DELETE` behind `--cancel`) for the caller's ad-hoc agents |
 | `agents adhoc hold` | `GET /workspaces/api/adhoc/agents`, `POST /workspaces/api/adhoc/agents/{id}/replace`, `POST /workspaces/api/adhoc/leases/{id}/report` and `/claim`, `POST /workspaces/api/adhoc/leases/removed` | hidden; qits starts it | no | none | runs as long as the container; deletes it with its volumes and directory when you removed the workspace | no tool | hand-written | local Docker |
 | `agents claude hook work-links` | `GET /projects/api/projects`, in a detached process | hidden `--refresh` | json (a Claude event) | makes its own json for Claude | cache and state files; always exit 0 | no tool | hand-written | client logic, local files, starts a process |
 | `agents claude statusline work-items` | GET projects work item for each id, and `POST /workspaces/api/agents/me/quota` as an agent of the platform, each in a detached process | hidden `--refresh`, `--report-quota` | json (the Claude status line) | has no json form | reads the transcript file, cache files; always exit 0 | no tool | hand-written | client logic, local files, starts a process |

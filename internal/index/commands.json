@@ -5674,9 +5674,10 @@
     },
     {
      "command": "nodes list",
-     "summary": "List the nodes of the network by their target's name, those that have not joined too: address, last contact, number of public addresses and open ports, and the agent's version.",
+     "summary": "List the nodes of the network by their name, those that have not joined too: address, last contact, number of public addresses and open ports, and the agent's version.",
      "notes": [
-      "A node with a public address is a gateway."
+      "A node with a public address is a gateway.",
+      "A node with a health.reason gets no new containers until that is over. What runs there goes on."
      ],
      "examples": [
       "qits nodes list",
@@ -5702,6 +5703,7 @@
        "allowedPorts",
        "report.agentVersion",
        "nameProblem",
+       "health.reason",
        "id"
       ]
      }
@@ -8070,6 +8072,8 @@
        "usableMemoryMb",
        "allotmentsApply",
        "maintenance.until",
+       "health.since",
+       "health.reason",
        "report.agentVersion",
        "report.port",
        "report.wsl2Nat",
@@ -9554,8 +9558,8 @@
   {
    "service": "projects",
    "specVersion": "0",
-   "etag": "\"3d94647d510cbac5b4984652997491ed8b760d6ebbaad892676221cd76969283\"",
-   "madeAt": "2026-12-30T09:25:59Z",
+   "etag": "\"27796783d3df432a5b53d1daa3c183c761c0a16cfbd6cfc5563743e72659d59a\"",
+   "madeAt": "2026-12-30T11:52:48Z",
    "groups": {
     "agent-mcp": {
      "summary": "The catalog of MCP servers the platform gives its agents, in qits-projects.",
@@ -14086,6 +14090,69 @@
        "createdAt"
       ]
      }
+    },
+    {
+     "command": "workers transition",
+     "summary": "Transition a platform worker to another harness; its open items move to the replacement.",
+     "notes": [
+      "Ends the worker cleanly (handover turn), then spawns a replacement on the target harness and assigns its open items to it.",
+      "Needs qits:admin, qits:admin-agent or the platform's desk (HTTP 403 otherwise)."
+     ],
+     "examples": [
+      "qits workers transition --worker <id> --harness AGY",
+      "qits workers transition --worker <id> --harness CLAUDE --reason 'Switching provider.'"
+     ],
+     "operationId": "transitionWorker",
+     "method": "POST",
+     "path": "/projects/api/workers/{workerId}/transition",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:desk-admin"
+     ],
+     "args": [
+      {
+       "key": "body.harness",
+       "in": "body",
+       "name": "harness",
+       "options": [
+        "--harness"
+       ],
+       "type": "string",
+       "description": "The target harness for the replacement worker.",
+       "enum": [
+        "CLAUDE",
+        "KIMI",
+        "AGY"
+       ],
+       "required": true
+      },
+      {
+       "key": "body.reason",
+       "in": "body",
+       "name": "reason",
+       "options": [
+        "--reason"
+       ],
+       "type": "string",
+       "description": "Why, 500 characters at most."
+      },
+      {
+       "key": "workerId",
+       "in": "path",
+       "name": "workerId",
+       "options": [
+        "--worker"
+       ],
+       "type": "string",
+       "description": "The worker's id, as `qits workers list` shows it.",
+       "required": true,
+       "completes": "workers list"
+      }
+     ],
+     "bodyType": "application/json",
+     "bodyRequired": true,
+     "answerType": "application/json"
     }
    ]
   },

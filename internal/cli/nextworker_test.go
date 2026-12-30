@@ -44,6 +44,9 @@ func TestTheNextWorker(t *testing.T) {
 			"QUALIFIED ID\nshop-1\n"},
 		"an older service": {operation, `{"mode":"ON",` + next + `}`, "QUALIFIED ID\nshop-1\n"},
 		"another command":  {"other", `{"nextWorker":{"harness":"CLAUDE"},` + next + `}`, "QUALIFIED ID\nshop-1\n"},
+		"transitioning worker": {operation,
+			`{"mode":"ON","waiting":0,"workers":[{"id":"w1","name":"worker-1","harness":"CLAUDE","transitionStatus":"ENDING","transitionTarget":"AGY"},{"id":"w2","name":"worker-2","harness":"AGY","transitionStatus":null,"transitionTarget":null}],` + next + `}`,
+			"QUALIFIED ID\nshop-1\n\nTransitioning: worker-1 (CLAUDE -> AGY, ENDING)\n"},
 	} {
 		var out strings.Builder
 		decoder := json.NewDecoder(strings.NewReader(c.answer))
