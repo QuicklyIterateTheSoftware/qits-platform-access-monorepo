@@ -237,6 +237,91 @@ func TestTheAgeOfAValue(t *testing.T) {
 	}
 }
 
+// When a window disappears, remaining windows get a fresh SeenAt even if their percentage is unchanged (qits-5978).
+func TestOmittedWindowGetsFreshAge(t *testing.T) {
+	h := newHome(t)
+	weeklyOnly := func(session string) string {
+		return `{"session_id":"` + session + `","model":{"id":"claude-x"},"rate_limits":{"seven_day":{"used_percentage":41,"resets_at":1799000000}}}`
+	}
+	back := func(d time.Duration) {
+		t.Helper()
+		h.ago(d)
+		all := readQuotas(h.env)
+		for _, entry := range all {
+			for _, l := range entry.Said.Limits {
+				if l.SeenAt != nil {
+					*l.SeenAt -= d.Milliseconds()
+				}
+			}
+		}
+		raw, _ := json.Marshal(all)
+		h.write(quotaFile, string(raw), 0)
+	}
+	age := func(session string, idx int) float64 {
+		t.Helper()
+		l := h.quotas(session).Said.aged(time.Now().UnixMilli()).Limits[idx]
+		if l.AgeSeconds == nil {
+			t.Fatalf("%s[%d]: nil AgeSeconds", session, idx)
+		}
+		return *l.AgeSeconds
+	}
+
+	// Same session: FIVE_HOUR disappears with WEEKLY unchanged -> reports after quotaPause with fresh age (~0s).
+	if got := h.line(ofClaude); got == "" {
+		t.Fatal("initial report not sent")
+	}
+	back(2 * time.Hour)
+	if got := h.line(weeklyOnly("s-1")); got == "" {
+		t.Fatal("weekly-only report not sent after window disappeared")
+	}
+	if got := age("s-1", 0); got > 30 {
+		t.Errorf("same session after omission: ageSeconds = %v, want ~0", got)
+	}
+	// Subsequent identical line does not re-report or advance SeenAt.
+	back(time.Hour)
+	if got := h.line(weeklyOnly("s-1")); got != "" {
+		t.Errorf("identical weekly-only line re-reported: %s", got)
+	}
+	if got := age("s-1", 0); got < time.Hour.Seconds()-5 {
+		t.Errorf("identical weekly-only line advanced SeenAt: ageSeconds = %v", got)
+	}
+
+	// New session after /clear seeing fewer windows than a cached session -> fresh age (~0s).
+	h2 := newHome(t)
+	h2.line(ofClaude)
+	// Shift s-1 back by 2h.
+	h2.ago(2 * time.Hour)
+	all := readQuotas(h2.env)
+	for _, l := range all["s-1"].Said.Limits {
+		*l.SeenAt -= (2 * time.Hour).Milliseconds()
+	}
+	raw, _ := json.Marshal(all)
+	h2.write(quotaFile, string(raw), 0)
+
+	// New session seeing the same window set still inherits the old SeenAt (~2h).
+	if got := h2.line(strings.Replace(ofClaude, "s-1", "s-same", 1)); got == "" {
+		t.Fatal("s-same not reported")
+	}
+	for i, l := range h2.quotas("s-same").Said.aged(time.Now().UnixMilli()).Limits {
+		if l.AgeSeconds == nil || *l.AgeSeconds < (2*time.Hour).Seconds()-5 {
+			t.Errorf("s-same[%d]: %+v, want inherited ~2h age", i, l)
+		}
+	}
+
+	// New session seeing fewer windows gets fresh age (~0s).
+	if got := h2.line(weeklyOnly("s-fewer")); got == "" {
+		t.Fatal("s-fewer not reported")
+	}
+	if l := h2.quotas("s-fewer").Said.aged(time.Now().UnixMilli()).Limits; len(l) != 1 || l[0].AgeSeconds == nil || *l[0].AgeSeconds > 30 {
+		t.Errorf("s-fewer: %+v, want fresh age ~0", l)
+	}
+
+	// Empty rate_limits reports nothing.
+	if got := h2.line(`{"session_id":"s-empty","model":{"id":"claude-x"},"rate_limits":{}}`); got != "" {
+		t.Errorf("empty rate_limits reported: %s", got)
+	}
+}
+
 func TestWhenNothingIsReported(t *testing.T) {
 	h := newHome(t)
 	for _, stdin := range []string{`{}`, `not JSON`, `{"session_id":"s","model":{"id":"m"}}`, `{"session_id":"s","rate_limits":{}}`,
