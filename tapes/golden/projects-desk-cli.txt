@@ -83,9 +83,13 @@
 ==== $ qits projects desk harness AGY (exit 0)
   $ qits projects desk harness AGY
   harness               CLAUDE
+  model                 -
+  effort                -
   state                 IDLE
   startRefusal          -
   nextHarness           AGY
+  nextModel             -
+  nextEffort            -
   nextHarnessChosen     yes
   nextHarnessRefusal    -
   nextDueAt             2026-01-01 00:00:00 UTC

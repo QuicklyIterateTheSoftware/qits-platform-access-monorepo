@@ -1,6 +1,6 @@
 {
  "format": 4,
- "madeAt": "2026-12-30T09:25:59Z",
+ "madeAt": "2026-12-30T14:56:59Z",
  "services": [
   {
    "service": "certificates",
@@ -9283,8 +9283,8 @@
   {
    "service": "projects",
    "specVersion": "0",
-   "etag": "\"27796783d3df432a5b53d1daa3c183c761c0a16cfbd6cfc5563743e72659d59a\"",
-   "madeAt": "2026-12-30T11:52:48Z",
+   "etag": "\"fa63c9abd441f10efb710617e2a98d6d3a42cb9641c4981d09b4c28ecd9c46a9\"",
+   "madeAt": "2026-12-30T14:56:59Z",
    "groups": {
     "agent-mcp": {
      "summary": "The catalog of MCP servers the platform gives its agents, in qits-projects.",
@@ -9598,7 +9598,7 @@
         "type": "string"
        },
        "enabledBy": {
-        "description": "The one idea of the same project enabling this one, by its id or its logical id (<project slug>-i-<n>); it must not itself be enabled by another.",
+        "description": "The one idea of the same project enabling this one, by its id or its logical id (\u003cproject slug\u003e-i-\u003cn\u003e); it must not itself be enabled by another.",
         "type": "string"
        },
        "project": {
@@ -9923,7 +9923,7 @@
         ]
        },
        "enabledBy": {
-        "description": "The enabling idea, by its id or its logical id (<project slug>-i-<n>); null clears it.",
+        "description": "The enabling idea, by its id or its logical id (\u003cproject slug\u003e-i-\u003cn\u003e); null clears it.",
         "type": [
          "string",
          "null"
@@ -10927,10 +10927,11 @@
     },
     {
      "command": "projects desk harness",
-     "summary": "Show or choose the harness of the front desk's next conversation: Claude Code (CLAUDE) or Antigravity (AGY).",
+     "summary": "Show or choose the harness, model, and effort of the front desk's next conversation: Claude Code (CLAUDE) or Antigravity (AGY).",
      "notes": [
       "Without a value it changes nothing and shows the harness that the desk runs and the next one.",
       "The choice holds from the next new desk on, the daily one included, until another one is chosen. It does not end the conversation that runs: `qits projects desk conversation new` asks for a new one.",
+      "Use `--model` and `--effort` with a harness to set optional per-harness overrides (pass an empty string to clear back to the harness default). Add `--keep-harness` to update that harness's model or effort without switching `nextHarness`.",
       "Every new conversation is empty, whichever harness runs before and after.",
       "HTTP 409 NO_HARNESS_USABLE: the harness is not signed in.",
       "Takes qits:admin, qits:admin-agent or qits:desk-admin, also without a value; an agent with qits:agent alone is refused (HTTP 403) and reads the same with `qits projects desk conversation show`.",
@@ -10938,7 +10939,9 @@
      ],
      "examples": [
       "qits projects desk harness",
-      "qits projects desk harness AGY"
+      "qits projects desk harness AGY",
+      "qits projects desk harness AGY --model gemini-4-neon --effort medium",
+      "qits projects desk harness CLAUDE --effort medium --keep-harness"
      ],
      "operationId": "chooseFrontDeskHarness",
      "method": "PUT",
@@ -10955,11 +10958,41 @@
        "name": "harness",
        "position": 1,
        "type": "string",
-       "description": "The harness of the desk's next new conversation. Left out, nothing is changed",
+       "description": "The harness of the desk's next new conversation (required when model or effort is provided). Left out, nothing is changed",
        "enum": [
         "CLAUDE",
         "AGY"
        ]
+      },
+      {
+       "key": "body.effort",
+       "in": "body",
+       "name": "effort",
+       "options": [
+        "--effort"
+       ],
+       "type": "string",
+       "description": "Optional reasoning effort override for the given harness. Empty string or null clears back to the harness default; omitted leaves it unchanged"
+      },
+      {
+       "key": "body.keepHarness",
+       "in": "body",
+       "name": "keepHarness",
+       "options": [
+        "--keep-harness"
+       ],
+       "type": "boolean",
+       "description": "When true, updates model/effort for the given harness without switching nextHarness"
+      },
+      {
+       "key": "body.model",
+       "in": "body",
+       "name": "model",
+       "options": [
+        "--model"
+       ],
+       "type": "string",
+       "description": "Optional model override for the given harness. Empty string or null clears back to the harness default; omitted leaves it unchanged"
       },
       {
        "key": "projectId",
@@ -10979,9 +11012,13 @@
      "output": {
       "columns": [
        "harness",
+       "model",
+       "effort",
        "state",
        "startRefusal",
        "nextHarness",
+       "nextModel",
+       "nextEffort",
        "nextHarnessChosen",
        "nextHarnessRefusal",
        "nextDueAt",
@@ -10993,7 +11030,7 @@
      "command": "projects desk opening",
      "summary": "Show the message that the platform's delivery desk gets when it lost its conversation: everything that is open for it, read now. Nothing is sent.",
      "notes": [
-      "It lists the holds, the release requests that need the desk, the comments to @desk of the last 24 hours without an answer, the desk's open waits, the blocked items and the issues the desk filed. It counts the agents without a turn, the items without a holder and the targets in maintenance.",
+      "It lists the holds, the release requests that need the desk, the comments to @desk of the last 24 hours without an answer, the desk's open waits, the blocked items and the issues the desk filed. It counts the agents without a turn, the items without a holder and the nodes in maintenance.",
       "A list has at most 20 lines. It says how many are left out, and the command that shows them all.",
       "The desk itself gets this message once when its conversation is new. `qits projects desk triggers` shows the message that was sent.",
       "It can take up to 30 seconds, as it asks several services. A part that could not be read says so.",
@@ -12409,7 +12446,6 @@
        "description": "The harnesses of new workers, in the order of their turns: at least one, none twice. Living workers keep theirs.",
        "enum": [
         "CLAUDE",
-        "KIMI",
         "AGY"
        ]
       },
@@ -13199,7 +13235,7 @@
         "type": "string"
        },
        "assignee": {
-        "description": "Who holds an epic or a ticket: the name of a user or of a live agent, of the item's project first and else of any; user:<name> or agent:<name> where both have the name. The present holder restated is never refused.",
+        "description": "Who holds an epic or a ticket: the name of a user or of a live agent, of the item's project first and else of any; user:\u003cname\u003e or agent:\u003cname\u003e where both have the name. The present holder restated is never refused.",
         "type": "string"
        },
        "assigneeId": {
@@ -13219,7 +13255,7 @@
         "type": "string"
        },
        "expectedAssignee": {
-        "description": "Who holds the item now, by name, as you know it; user:<name> and agent:<name> say which of the two. For a holder without an id; else state expectedAssigneeId. Null is nobody. Ignored when the write does not change the assignee. When both are stated, both must fit.",
+        "description": "Who holds the item now, by name, as you know it; user:\u003cname\u003e and agent:\u003cname\u003e say which of the two. For a holder without an id; else state expectedAssigneeId. Null is nobody. Ignored when the write does not change the assignee. When both are stated, both must fit.",
         "type": [
          "string",
          "null"
@@ -13489,7 +13525,7 @@
      "bodyType": "application/merge-patch+json",
      "bodyRequired": true,
      "bodySchema": {
-      "description": "A JSON merge patch (RFC 7396) of one work item. The fields differ for each type: `qits work details --entity <id>` shows the item's type, and `qits work schema --archetype <type> --for update` its fields. An absent property is left as it is; an explicit null clears it. At least one property must be named. status, archetype, membership, supersededBy and blocked are refused with the API that moves them; slug and createdBy are server-owned; any other property is refused as unknown. A property the entity's archetype has no slot for is refused (impetus on an epic).",
+      "description": "A JSON merge patch (RFC 7396) of one work item. The fields differ for each type: `qits work details --entity \u003cid\u003e` shows the item's type, and `qits work schema --archetype \u003ctype\u003e --for update` its fields. An absent property is left as it is; an explicit null clears it. At least one property must be named. status, archetype, membership, supersededBy and blocked are refused with the API that moves them; slug and createdBy are server-owned; any other property is refused as unknown. A property the entity's archetype has no slot for is refused (impetus on an epic).",
       "properties": {
        "acceptanceCriteria": {
         "description": "An epic's or ticket's acceptance criteria, the whole list in order; null or an empty list clears them. Each item is one line of Markdown: not blank, no line break, at most one '.', and fewer than 20 whitespace characters. Editable at REFINED (outside an epic's scope freeze); from READY_FOR_DEV on a changed list is a 409, and restating the same list passes.",
@@ -13502,7 +13538,7 @@
         ]
        },
        "assignee": {
-        "description": "Who holds an epic or a ticket: the name of a user or of a live agent, of the item's project first and else of any; user:<name> or agent:<name> where both have the name. Null or blank clears the assignee. The present holder restated is never refused.",
+        "description": "Who holds an epic or a ticket: the name of a user or of a live agent, of the item's project first and else of any; user:\u003cname\u003e or agent:\u003cname\u003e where both have the name. Null or blank clears the assignee. The present holder restated is never refused.",
         "type": [
          "string",
          "null"
@@ -13544,7 +13580,7 @@
         ]
        },
        "expectedAssignee": {
-        "description": "Who holds the item now, by name, as you know it; user:<name> and agent:<name> say which of the two. For a holder without an id; else state expectedAssigneeId. Null is nobody. Ignored when the write does not change the assignee. When both are stated, both must fit.",
+        "description": "Who holds the item now, by name, as you know it; user:\u003cname\u003e and agent:\u003cname\u003e say which of the two. For a holder without an id; else state expectedAssigneeId. Null is nobody. Ignored when the write does not change the assignee. When both are stated, both must fit.",
         "type": [
          "string",
          "null"
@@ -13584,7 +13620,7 @@
         "x-qits-raw": true
        },
        "inspiredBy": {
-        "description": "The work's inspiration, on every archetype: the id or the logical id (<project slug>-i-<n>) of an idea of the same project; null clears it. Editable at every status. Setting, changing or clearing it re-derives the ideas' status.",
+        "description": "The work's inspiration, on every archetype: the id or the logical id (\u003cproject slug\u003e-i-\u003cn\u003e) of an idea of the same project; null clears it. Editable at every status. Setting, changing or clearing it re-derives the ideas' status.",
         "type": [
          "string",
          "null"
@@ -13847,7 +13883,6 @@
        "description": "The target harness for the replacement worker.",
        "enum": [
         "CLAUDE",
-        "KIMI",
         "AGY"
        ],
        "required": true
