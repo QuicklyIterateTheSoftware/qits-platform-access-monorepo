@@ -58,6 +58,11 @@ func run(ctx context.Context, services *platform.Platform, file, list string) er
 			fmt.Printf("%s has no spec\n", app)
 			continue
 		}
+		// Such as the database, which has a name but speaks no HTTP. One that has commands stops the run, else they would be lost.
+		if refused != nil && refused.Status == 0 && !slices.ContainsFunc(earlier.Services, func(p index.Part) bool { return p.Service == app }) {
+			fmt.Printf("%s had no commands and is left out: %v\n", app, err)
+			continue
+		}
 		if err != nil {
 			return fmt.Errorf("%s: %w", app, err)
 		}
