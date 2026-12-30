@@ -1,5 +1,5 @@
 // Package nodes has the commands of `qits nodes` that are not generated: one
-// prints a secret, and the spec of the other asks for no command.
+// prints a secret, the spec of another asks for no command, and two name containers.
 package nodes
 
 import (
@@ -19,7 +19,7 @@ import (
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/safetext"
 )
 
-// Commands are `nodes invite` and `nodes resources`.
+// Commands are `nodes invite`, `nodes resources`, and `show` and `start` of `nodes maintenance`.
 var Commands = []handwritten.Command{{NoMCP: "it prints a one-time token", Run: invite, Command: index.Command{
 	Command: "nodes invite",
 	Summary: "Print the line that joins the machine of a target to the network of the nodes: paste it there.",
@@ -62,7 +62,7 @@ var Commands = []handwritten.Command{{NoMCP: "it prints a one-time token", Run: 
 	Examples: []string{"qits nodes resources", "qits nodes resources -o json"},
 	Method:   "GET", Path: "/nodes/api/resources",
 	Roles: []string{"qits:admin", "qits:admin-agent", "qits:desk-admin", "qits:desk", "qits:agent"},
-}, nil, resources)}
+}, nil, resources), showMaintenance, startMaintenance}
 
 // resources is one table of all nodes: a row for each file system, and one for
 // a node that has none.

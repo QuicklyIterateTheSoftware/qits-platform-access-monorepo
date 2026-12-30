@@ -19,6 +19,7 @@ import (
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/command"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/handwritten"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/index"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/nodes"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/platform"
 )
 
@@ -228,8 +229,8 @@ func TestTheMaintenanceOfNodesIsATool(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	nodes := shipped.Services[slices.IndexFunc(shipped.Services, func(p index.Part) bool { return p.Service == "nodes" })]
-	w := newWorldOf(t, []index.Part{nodes})
+	part := shipped.Services[slices.IndexFunc(shipped.Services, func(p index.Part) bool { return p.Service == "nodes" })]
+	w := newWorldOf(t, []index.Part{part}, nodes.Commands...)
 	alice := w.alice()
 	reader := " " + names(t, w.connect("/mcp?agentReadOnly=true", w.token("alice", "qits-platform"), "")) + " "
 	const window = "/nodes/api/nodes/laptop/maintenance"
@@ -253,8 +254,20 @@ func TestTheMaintenanceOfNodesIsATool(t *testing.T) {
 			t.Errorf("%s %s: sent %q, said %q", c.tool, c.arguments, got, said)
 		}
 	}
+	// An agent reads what a stop would stop before it says yes (qits-5915).
+	w.answer = func(rw http.ResponseWriter, _ *http.Request) {
+		fmt.Fprint(rw, `{"running":[{"consumer":"qits-workspaces","reference":"workspace 17","memoryMb":2048}]}`)
+	}
+	said, failed := call(t, alice, "nodes_maintenance_start", `{"node":"laptop","containers":"stop"}`)
+	if got := w.seen(); got != "alice GET "+window || !failed || !strings.Contains(said, "qits-workspaces, workspace 17 (2048 MiB)") || !strings.Contains(said, "pass --yes") {
+		t.Errorf("a stop without yes: sent %q, said %q", got, said)
+	}
+	said, failed = call(t, alice, "nodes_maintenance_start", `{"node":"laptop","containers":"stop","yes":true}`)
+	if got := w.seen(); got != "alice PUT "+window+` {"containers":"stop"}` || failed {
+		t.Errorf("a stop with yes: sent %q, said %q", got, said)
+	}
 	w.answer = func(rw http.ResponseWriter, _ *http.Request) { rw.WriteHeader(http.StatusForbidden) }
-	said, failed := call(t, alice, "nodes_maintenance_end", `{"node":"laptop"}`)
+	said, failed = call(t, alice, "nodes_maintenance_end", `{"node":"laptop"}`)
 	if !failed || !strings.Contains(said, "It takes one of the roles qits:admin, qits:admin-agent, qits:desk-admin.") {
 		t.Errorf("refused: %q", said)
 	}

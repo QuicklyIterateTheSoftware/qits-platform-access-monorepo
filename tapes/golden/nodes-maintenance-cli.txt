@@ -10,10 +10,12 @@
   nextStartsAt            2026-01-01 00:00:00 UTC
   window.startsAt         2026-01-01 00:00:00 UTC
   window.until            2026-01-01 00:00:00 UTC
+  window.reason           kernel upgrade
+  window.containers       stop
   window.setBy            00000000-0000-4000-8000-000000000005
   schedules               1
   running                 -
-  stopped                 1
+  stopped                 qits-workspaces, workspace 17 (2048 MiB)
 
 ==== $ qits nodes maintenance show --node laptop -o json | tail -n 12 (exit 0)
   $ qits nodes maintenance show --node laptop -o json | tail -n 12
@@ -30,8 +32,15 @@
     } ]
   }
 
-==== $ qits nodes maintenance start --node laptop --until 2h --reason "kernel upgrade" --containers stop (exit 0)
+==== $ qits nodes maintenance start --node laptop --until 2h --reason "kernel upgrade" --containers stop
   $ qits nodes maintenance start --node laptop --until 2h --reason "kernel upgrade" --containers stop
+  No container runs on laptop now.
+  Type yes to go on:
+
+==== type yes, press Enter (exit 0)
+  $ qits nodes maintenance start --node laptop --until 2h --reason "kernel upgrade" --containers stop
+  No container runs on laptop now.
+  Type yes to go on: yes
   node.target             laptop
   holds                   yes
   maintenance.since       2026-01-01 00:00:00 UTC
@@ -41,10 +50,21 @@
   nextStartsAt            2026-01-01 00:00:00 UTC
   window.startsAt         2026-01-01 00:00:00 UTC
   window.until            2026-01-01 00:00:00 UTC
+  window.reason           kernel upgrade
+  window.containers       stop
   window.setBy            00000000-0000-4000-8000-000000000005
   schedules               1
   running                 -
-  stopped                 1
+  stopped                 qits-workspaces, workspace 17 (2048 MiB)
+
+==== $ qits nodes maintenance start --node laptop --until 2h --containers stop < /dev/null (exit 1)
+  $ qits nodes maintenance start --node laptop --until 2h --containers stop < /dev/null
+  No container runs on laptop now.
+  Type yes to go on: Nothing was sent. Without a terminal, pass --yes.
+
+==== $ qits nodes maintenance start --node laptop --starts-at 2020-01-01T00:00:00Z --until 2h (exit 2)
+  $ qits nodes maintenance start --node laptop --starts-at 2020-01-01T00:00:00Z --until 2h
+  --starts-at 2020-01-01T00:00:00Z is in the past. Leave it out to start now. Nothing was sent.
 
 ==== $ qits nodes maintenance end --node laptop (exit 0)
   $ qits nodes maintenance end --node laptop

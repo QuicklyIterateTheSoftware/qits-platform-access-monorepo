@@ -1,4 +1,4 @@
-// Package pact records what `qits nodes invite`, `qits nodes resources` and, on a
+// Package pact records what `qits nodes invite`, `qits nodes resources`, `show` and `start` of `qits nodes maintenance` and, on a
 // node, `qits network-access` ask qits-nodes-control. It is a package of its own because it links the native pact library.
 package pact
 
@@ -36,6 +36,8 @@ func TestOwnPacts(t *testing.T) {
 			return n.Switch(ctx, p, "on")
 		}),
 		resources("the resources of nodes, asked by an agent of the platform"),
+		maintenance("getNodeMaintenance", "show"),
+		maintenance("putNodeMaintenance", "start", "--yes"),
 	).Run(t)
 }
 
@@ -76,6 +78,31 @@ func resources(state string) contracts.GoldenRow {
 		Call: func(ctx context.Context, base string, recorded contracts.Operation) error {
 			token := strings.TrimPrefix(recorded.Params["authorization"], "Bearer ")
 			said := commandtest.Run(nodes.Commands, map[string]string{"QITS_TOKEN": token, "QITS_NODES_URL": base}, "", "nodes", "resources")
+			if said.Exit != 0 {
+				return errors.New(said.Err)
+			}
+			return nil
+		},
+	}
+}
+
+// maintenance consumes what the table shows.
+func maintenance(operation, command string, options ...string) contracts.GoldenRow {
+	return contracts.GoldenRow{
+		Trigger:        contracts.Trigger{Kind: "command", Key: "command", Value: "qits nodes maintenance " + command},
+		State:          "a node in maintenance, asked by an admin",
+		OperationID:    operation,
+		RequestHeaders: map[string]string{"Authorization": "{authorization}"},
+		Consumes: []string{"node.target", "holds", "maintenance.since", "maintenance.until", "maintenance.reason", "maintenance.containers", "nextStartsAt",
+			"window.startsAt", "window.until", "window.reason", "window.containers", "window.setBy", "window.holds",
+			"schedules[].id", "stopped[].consumer", "stopped[].reference", "stopped[].memoryMb"},
+		Call: func(ctx context.Context, base string, recorded contracts.Operation) error {
+			token := strings.TrimPrefix(recorded.Params["authorization"], "Bearer ")
+			line := []string{"nodes", "maintenance", command, "--node", recorded.Params["node"]}
+			if operation == "putNodeMaintenance" {
+				line = append(line, "--until", "2h", "--reason", "kernel upgrade", "--containers", "stop")
+			}
+			said := commandtest.Run(nodes.Commands, map[string]string{"QITS_TOKEN": token, "QITS_NODES_URL": base}, "", append(line, options...)...)
 			if said.Exit != 0 {
 				return errors.New(said.Err)
 			}
