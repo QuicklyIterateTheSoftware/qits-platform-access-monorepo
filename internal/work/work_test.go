@@ -361,6 +361,36 @@ func TestStatus(t *testing.T) {
 	w.Want("", "work status", 2, "--entity")
 }
 
+func TestDossierList(t *testing.T) {
+	const resp = `{"pages":[` +
+		`{"id":"p1","slug":"scope","title":"Scope","position":0,"body":"secret body","size":139,"large":false,"attachmentId":"att-1","version":1,"createdAt":"2026-01-01T00:00:00Z","updatedAt":"2026-01-01T00:00:00Z"},` +
+		`{"id":"p2","slug":"huge","title":"Huge page","position":1,"size":131072,"large":true,"attachmentId":"att-2","version":3,"createdAt":"2026-01-01T00:00:00Z","updatedAt":"2026-01-02T03:04:05Z"}` +
+		`]}`
+	const smallOnly = `{"pages":[{"id":"p1","slug":"scope","title":"Scope","position":0,"size":1536,"large":false,"attachmentId":"att-1","version":0,"createdAt":"2026-01-01T00:00:00Z","updatedAt":"2026-01-01T00:00:00Z"}]}`
+	const path = "GET " + one + "/dossier?includeBody=false"
+
+	w := clitest.New(t, Commands, path, resp)
+	asked(t, w, "", "work dossier list --entity qits-1", []string{path},
+		"POSITION  SLUG   TITLE      SIZE               VERSION  UPDATED AT",
+		"0         scope  Scope      139 B              1        2026-01-01 00:00:00 UTC",
+		"1         huge   Huge page  128.0 KiB [large]  3        2026-01-02 03:04:05 UTC",
+		"Large page huge (128.0 KiB): read with `qits work dossier get --entity qits-1 --page huge` or download with `qits work attachments download --entity qits-1 --attachment att-2 --output <file>`.",
+		"!secret body",
+	)
+	asked(t, w, "", "work dossier list --entity qits-1 -o json", []string{path},
+		`"size" : 139`, `"large" : false`, `"attachmentId" : "att-1"`,
+		`"size" : 131072`, `"large" : true`, `"attachmentId" : "att-2"`,
+		`!"body"`, `!secret body`,
+	)
+	w.Want("", "work dossier list", 2, "--entity")
+	w.Want("", "work dossier list --entity qits-2", 1, "HTTP 501")
+
+	wSmall := clitest.New(t, Commands, path, smallOnly)
+	asked(t, wSmall, "", "work dossier list --entity qits-1", []string{path},
+		"1.5 KiB", "!Large page", "![large]",
+	)
+}
+
 func TestDossier(t *testing.T) {
 	w := clitest.New(t, Commands, openapi, spec, "POST "+one+"/dossier", `{"slug":"a","version":1}`, "PUT "+one+"/dossier/a%2Fb", `{"slug":"a","version":2}`)
 	asked(t, w, "", "work dossier put", []string{openapi + "?format=json"}, "Required: title.", `"title" : "new page"`, "POST /projects/api/work/{qualifiedId}/dossier, application/json.")

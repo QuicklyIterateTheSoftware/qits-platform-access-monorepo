@@ -11342,22 +11342,35 @@
           }
         },
         "method": "GET",
-        "path": "/projects/api/work/contract-00000001-9/dossier"
+        "path": "/projects/api/work/contract-00000001-9/dossier",
+        "query": {
+          "includeBody": [
+            "false"
+          ]
+        }
       },
       "response": {
         "body": {
           "content": {
             "pages": [
               {
+                "attachmentId": "00000000-0000-4000-8000-000000000013",
+                "large": false,
                 "position": 0,
+                "size": 144,
                 "slug": "reproduction",
                 "title": "Reproduction",
+                "updatedAt": "2026-01-01T00:00:00Z",
                 "version": 0
               },
               {
-                "position": 0,
-                "slug": "reproduction",
-                "title": "Reproduction",
+                "attachmentId": "00000000-0000-4000-8000-000000000015",
+                "large": false,
+                "position": 1,
+                "size": 131,
+                "slug": "affected-invoices",
+                "title": "Affected invoices",
+                "updatedAt": "2026-01-01T00:00:00Z",
                 "version": 0
               }
             ]
@@ -11382,7 +11395,31 @@
                 }
               ]
             },
+            "$.pages[*].attachmentId": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.pages[*].large": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
             "$.pages[*].position": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.pages[*].size": {
               "combine": "AND",
               "matchers": [
                 {
@@ -11399,6 +11436,14 @@
               ]
             },
             "$.pages[*].title": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.pages[*].updatedAt": {
               "combine": "AND",
               "matchers": [
                 {

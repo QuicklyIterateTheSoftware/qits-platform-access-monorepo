@@ -114,7 +114,7 @@
  },
  "work dossier": {
   "description": [
-   "The dossier of an epic or a ticket: Markdown pages in reading order, for what the item's own description cannot hold. list shows the pages, get reads one, put adds or rewrites one, move reorders, delete removes one, and inline puts a sketch or a design into an epic's dossier.",
+   "The dossier of an epic or a ticket: Markdown pages in reading order, for what the item's own description cannot hold. list shows the pages with their sizes (without bodies), get reads one, put adds or rewrites one, move reorders, delete removes one, assets lists inlined figures, and inline puts a sketch or a design into an epic's or a ticket's dossier.",
    "The item's description is the short form: an epic's is the pitch, a ticket's is what refinement concluded. The dossier is what the implementer builds from, a page per part: what changes and how it works, with paths, names, exact values, examples and figures."
   ],
   "notesTitle": "Notes",

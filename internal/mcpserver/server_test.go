@@ -20,6 +20,7 @@ import (
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/handwritten"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/index"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/platform"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/work"
 )
 
 func names(t *testing.T, session *mcp.ClientSession) string {
@@ -545,5 +546,31 @@ func TestEnvironment(t *testing.T) {
 	want := platform.Env{"QITS_PLATFORM": "true", "QITS_DOMAIN": "d.e", "QITS_PARTS_URL": "http://p", "QITS_URL_PARTS": "http://q"}
 	if !reflect.DeepEqual(got, want) {
 		t.Error(got)
+	}
+}
+
+func TestWorkDossierListMCP(t *testing.T) {
+	w := newWorld(t, work.Commands...)
+	w.answer = func(rw http.ResponseWriter, r *http.Request) {
+		fmt.Fprint(rw, `{"pages":[{"id":"p1","slug":"scope","title":"Scope","position":0,"body":"should not appear","size":139,"large":false,"attachmentId":"att-1","version":1,"updatedAt":"2026-01-01T00:00:00Z"}]}`)
+	}
+	readOnly := w.connect("/mcp?agentReadOnly=true", w.token("alice", "qits-platform"), "")
+	if !strings.Contains(names(t, readOnly), "work_dossier_list") {
+		t.Fatal("work_dossier_list must be exposed to read-only MCP sessions")
+	}
+	said, failed := call(t, w.alice(), "work_dossier_list", `{"entity":"qits-1"}`)
+	if failed {
+		t.Fatalf("work_dossier_list failed: %s", said)
+	}
+	if got := w.seen(); got != "alice GET /projects/api/work/qits-1/dossier?includeBody=false" {
+		t.Errorf("unexpected request: %q", got)
+	}
+	for _, want := range []string{`"slug" : "scope"`, `"size" : 139`, `"large" : false`, `"attachmentId" : "att-1"`} {
+		if !strings.Contains(said, want) {
+			t.Errorf("MCP output missing %q:\n%s", want, said)
+		}
+	}
+	if strings.Contains(said, `"body"`) || strings.Contains(said, "should not appear") {
+		t.Errorf("MCP output must omit page body:\n%s", said)
 	}
 }
