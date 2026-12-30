@@ -32,6 +32,9 @@ func (a *App) show(o index.Output, operation string, value any) {
 	if o.Text != "" {
 		text, _ = at(value, o.Text).(string)
 	}
+	if text == "" {
+		text = a.serviceMoves(operation, value)
+	}
 	if text != "" {
 		if !empty {
 			fmt.Fprintln(a.Out)

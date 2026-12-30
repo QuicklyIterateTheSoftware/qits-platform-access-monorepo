@@ -1,0 +1,52 @@
+==== $ qits deployments move --application contract-app --environment dev --to workstation --check (exit 0)
+  # a service that can move to another node, only asked
+  $ qits deployments move --application contract-app --environment dev --to workstation --check
+  applicationName  contract-app
+  environmentName  dev
+  from             n1
+  to               workstation
+  step             checking
+  id               -
+
+  The service can move there. Nothing was changed: without --check the move begins.
+
+==== $ qits deployments move --application contract-app --environment dev --to workstation (exit 0)
+  # a service that can move to another node
+  $ qits deployments move --application contract-app --environment dev --to workstation
+  applicationName  contract-app
+  environmentName  dev
+  from             n1
+  to               workstation
+  step             checking
+  id               00000000-0000-4000-8000-000000000002
+
+  The move began. `qits deployments moves` shows its step, its result, and the reason when it goes back.
+
+==== $ qits deployments moves (exit 0)
+  # services that were moved
+  $ qits deployments moves
+  APPLICATION NAME  ENVIRONMENT NAME  FROM  TO           STEP     SINCE       WAITING     RESULT  REASON
+  contract-app      dev               n1    workstation  testing  2026-01-01  2026-01-01  -       -
+  contract-failed   dev               n1    workstation  done     2026-01-01  -           failed  contract-fail…
+  contract-moved    dev               n1    workstation  done     2026-01-01  -           moved   -
+
+  contract-failed to workstation, 2026-01-01 00:00:00 UTC: contract-failed did not answer on workstation: it ans
+  wered 502
+
+==== $ qits deployments moves | cat (exit 0)
+  $ qits deployments moves | cat
+  APPLICATION NAME  ENVIRONMENT NAME  FROM  TO           STEP     SINCE                    WAITING
+      RESULT  REASON
+  contract-app      dev               n1    workstation  testing  2026-01-01 00:00:00 UTC  2026-01-01 00:00:00 U
+  TC  -       -
+  contract-failed   dev               n1    workstation  done     2026-01-01 00:00:00 UTC  -
+      failed  contract-failed did not answer on workstation: it answered 502
+  contract-moved    dev               n1    workstation  done     2026-01-01 00:00:00 UTC  -
+      moved   -
+
+==== $ qits deployments move --application contract-app --environment dev --to workstation --check (exit 1)
+  # a service that keeps data on its node
+  $ qits deployments move --application contract-app --environment dev --to workstation --check
+  POST https://deployments.qits.example.test/deployments/api/applications/contract-app/move?environment=dev answ
+  ered HTTP 409: contract-app keeps data on n1, in the volume contract-data, so it stays there.
+

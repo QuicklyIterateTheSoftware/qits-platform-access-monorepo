@@ -10,13 +10,13 @@ A test holds the verdicts and their numbers to the commands `qits` has.
 
 | Verdict | Meaning | Commands |
 |---|---|---|
-| generated | One operation. Its options are parameters or body fields, and the JSON passes through. | 363 |
+| generated | One operation. Its options are parameters or body fields, and the JSON passes through. | 365 |
 | hand-written | Needs logic, a local file, a program, a terminal, a secret on stdout, or more than a plain stream. | 94 |
 | hand-written, "until ..." | Generated once the service has the named change. S: a parameter, a name beside an id, or a returned field (0). M: one new combined operation (2). L: more (2). Or its spec only lacks the command (2). | 6 |
 | change S, M, L | Not there yet: generated once the service has the named change. | 10 |
 | planned | Not there yet: will be hand-written. | 1 |
 
-`qits` has 463 commands, 11 more are planned, and 17 [left it](#commands-that-leave-qits).
+`qits` has 465 commands, 11 more are planned, and 17 [left it](#commands-that-leave-qits).
 
 The verdict judges `-o json`. Tables may get plainer. "Table only" marks a change that just keeps a fact in the table.
 
@@ -302,6 +302,8 @@ A project's image store (qits-5210): PNG, JPEG, GIF and WebP up to 5 MiB, readab
 | `deployments homes list` | `GET /deployments/api/service-homes` | - | none | no | - | read | generated | - |
 | `deployments homes compare` | `GET /deployments/api/applications/{applicationId}/home/comparison` | - | none | no | - | read | generated | - |
 | `deployments homes move` | `PUT /deployments/api/applications/{applicationId}/home` | `--to` is home | none | no | the answer has the home of before | write | generated | - |
+| `deployments move` | `POST /deployments/api/applications/{applicationId}/move` | `--to` is node | none | no | the table says below it whether the service can move, or how to follow the move that began | write | generated | - |
+| `deployments moves` | `GET /deployments/api/moves` | - | none | no | a terminal cuts the table, so each reason also stands below it in full | read | generated | - |
 | `deployments resolver-drift` | `GET /deployments/api/resolver-drift` | - | none | no | the text also counts by verdict | read | generated | - |
 | `deployments resolver-drift align` | `POST /deployments/api/resolver-drift/align` | - | none | no | the 202 answer has no schema in the spec | write | generated | - |
 | `deployments applications` | `GET /deployments/api/applications` | - | none | no | - | read | generated | - |

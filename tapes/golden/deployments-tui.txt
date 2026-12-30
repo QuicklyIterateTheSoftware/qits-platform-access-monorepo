@@ -29,9 +29,9 @@
    │   environments          List the environments the deployer deploys into: name, network, whether it is the │
    │   homes                 Which services of the platform nodes-control has, and the move of one that it doe │
    │   list                  List one environment's deployments: each application's deployments with their ver │
+   │   move                  Move the service of one application to another node, without a break. The new cop │
+   │   moves                 List the last 100 moves of services between nodes, the newest first, each with it │
    │   public-edge           What the public ingress, which serves the declared public paths of every project, │
-   │   redeploy              Deploy one application in one environment again at the version it is serving, wit │
-   │   requests              Deployment requests at qits-deployments: what a release asks to deploy, and the g │
 .  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                                  │
    └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
    $ qits deployments
