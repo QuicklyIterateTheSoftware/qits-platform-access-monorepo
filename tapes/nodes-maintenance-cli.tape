@@ -22,6 +22,9 @@ $ qits nodes maintenance schedule remove --node laptop --schedule 00000000-0000-
 $ qits nodes maintenance schedule end --node laptop --schedule 00000000-0000-4000-8000-000000000003
 state a node whose recurring maintenance holds, asked by an admin
 $ qits nodes maintenance schedule end --node laptop --schedule 00000000-0000-4000-8000-000000000003
+# With --started-at only the one that is meant is ended, never the next one.
+state a node whose recurring maintenance holds, asked by an admin for the occurrence before
+$ qits nodes maintenance schedule end --node laptop --schedule 00000000-0000-4000-8000-000000000003 --started-at 2026-01-04T00:00:00Z
 state nodes, asked by an admin with wrong values
 $ qits nodes maintenance start --node laptop --until tomorrow
 state no such target, asked by an admin

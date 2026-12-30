@@ -19,7 +19,7 @@
 
 ==== $ qits nodes maintenance show --node laptop -o json | tail -n 12 (exit 0)
   $ qits nodes maintenance show --node laptop -o json | tail -n 12
-      "holds" : false,
+      "startedAt" : null,
       "endedAt" : null,
       "nextStartsAt" : "2026-01-01T00:00:00Z"
     } ],
@@ -149,6 +149,14 @@
   schedules               1
   running                 1
   stopped                 -
+
+==== $ qits nodes maintenance schedule end --node laptop --schedule 00000000-0000-4000-8000-000000000003 --started-at 2026-01-04T00:00:00Z (exit 1)
+  # a node whose recurring maintenance holds, asked by an admin for the occurrence before
+  $ qits nodes maintenance schedule end --node laptop --schedule 00000000-0000-4000-8000-000000000003 --started-
+  at 2026-01-04T00:00:00Z
+  DELETE https://nodes.example.test/nodes/api/nodes/laptop/maintenance/schedules/00000000-0000-4000-8000-0000000
+  00003/occurrence?startedAt=2026-01-04T00%3A00%3A00Z answered HTTP 409: the occurrence of the recurring mainten
+  ance window that started then is over, and another one is on now: nothing was ended
 
 ==== $ qits nodes maintenance start --node laptop --until tomorrow (exit 1)
   # nodes, asked by an admin with wrong values

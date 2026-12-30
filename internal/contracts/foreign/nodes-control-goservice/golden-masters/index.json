@@ -7525,7 +7525,8 @@
               "$.nextStartsAt",
               "$.schedules[*].createdAt",
               "$.schedules[*].endedAt",
-              "$.schedules[*].nextStartsAt"
+              "$.schedules[*].nextStartsAt",
+              "$.schedules[*].startedAt"
             ],
             "strings": [],
             "listFilteredTo": null
@@ -7546,6 +7547,129 @@
               }
             }
           ]
+        }
+      ]
+    },
+    {
+      "name": "a node whose recurring maintenance holds, asked by an admin for this occurrence",
+      "slug": "a-node-whose-recurring-maintenance-holds-asked-by-an-admin-for-this-occurrence",
+      "params": {
+        "authorization": "Bearer contract-qits-admin",
+        "container": "00000000-0000-4000-8000-000000000001",
+        "node": "laptop",
+        "schedule": "00000000-0000-4000-8000-000000000003"
+      },
+      "dependsOn": [],
+      "operations": [
+        {
+          "operationId": "endMaintenanceOccurrence",
+          "method": "DELETE",
+          "path": "/nodes/api/nodes/{node}/maintenance/schedules/{schedule}/occurrence",
+          "query": {
+            "startedAt": "2026-01-05T00:00:00Z"
+          },
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "status": 200,
+          "file": "a-node-whose-recurring-maintenance-holds-asked-by-an-admin-for-this-occurrence/endMaintenanceOccurrence.json",
+          "frozen": {
+            "ids": [
+              "$.node.id",
+              "$.running[*].id",
+              "$.schedules[*].createdBy",
+              "$.schedules[*].id"
+            ],
+            "instants": [
+              "$.nextStartsAt",
+              "$.schedules[*].createdAt",
+              "$.schedules[*].endedAt",
+              "$.schedules[*].nextStartsAt",
+              "$.schedules[*].startedAt"
+            ],
+            "strings": [],
+            "listFilteredTo": null
+          },
+          "publishes": [
+            "NodesChanged"
+          ],
+          "events": [
+            {
+              "name": "NodesChanged",
+              "file": "a-node-whose-recurring-maintenance-holds-asked-by-an-admin-for-this-occurrence/endMaintenanceOccurrence.NodesChanged.json",
+              "frozen": {
+                "ids": [
+                  "$.nodes[*].nodeId"
+                ],
+                "instants": [],
+                "strings": []
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "a node whose recurring maintenance holds, asked by an admin for the occurrence before",
+      "slug": "a-node-whose-recurring-maintenance-holds-asked-by-an-admin-for-the-occurrence-before",
+      "params": {
+        "authorization": "Bearer contract-qits-admin",
+        "container": "00000000-0000-4000-8000-000000000001",
+        "node": "laptop",
+        "schedule": "00000000-0000-4000-8000-000000000003"
+      },
+      "dependsOn": [],
+      "operations": [
+        {
+          "operationId": "endMaintenanceOccurrence",
+          "method": "DELETE",
+          "path": "/nodes/api/nodes/{node}/maintenance/schedules/{schedule}/occurrence",
+          "query": {
+            "startedAt": "2026-01-04T00:00:00Z"
+          },
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "status": 409,
+          "file": "a-node-whose-recurring-maintenance-holds-asked-by-an-admin-for-the-occurrence-before/endMaintenanceOccurrence.json",
+          "frozen": {
+            "ids": [],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        }
+      ]
+    },
+    {
+      "name": "a node whose recurring maintenance holds, asked by an admin for one that is no time",
+      "slug": "a-node-whose-recurring-maintenance-holds-asked-by-an-admin-for-one-that-is-no-time",
+      "params": {
+        "authorization": "Bearer contract-qits-admin",
+        "container": "00000000-0000-4000-8000-000000000001",
+        "node": "laptop",
+        "schedule": "00000000-0000-4000-8000-000000000003"
+      },
+      "dependsOn": [],
+      "operations": [
+        {
+          "operationId": "endMaintenanceOccurrence",
+          "method": "DELETE",
+          "path": "/nodes/api/nodes/{node}/maintenance/schedules/{schedule}/occurrence",
+          "query": {
+            "startedAt": "yesterday"
+          },
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "status": 400,
+          "file": "a-node-whose-recurring-maintenance-holds-asked-by-an-admin-for-one-that-is-no-time/endMaintenanceOccurrence.json",
+          "frozen": {
+            "ids": [],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
         }
       ]
     },

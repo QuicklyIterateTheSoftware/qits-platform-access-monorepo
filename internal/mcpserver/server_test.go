@@ -246,6 +246,8 @@ func TestTheMaintenanceOfNodesIsATool(t *testing.T) {
 		{"nodes_maintenance_schedule_add", `{"node":"laptop","days":["SAT"],"start":"22:00","end":"06:00","zone":"UTC"}`,
 			"POST " + window + `/schedules {"days":["SAT"],"end":"06:00","start":"22:00","zone":"UTC"}`, false},
 		{"nodes_maintenance_schedule_end", `{"node":"laptop","schedule":"1"}`, "DELETE " + window + "/schedules/1/occurrence", false},
+		{"nodes_maintenance_schedule_end", `{"node":"laptop","schedule":"1","started-at":"2026-01-05T00:00:00Z"}`,
+			"DELETE " + window + "/schedules/1/occurrence?startedAt=2026-01-05T00%3A00%3A00Z", false},
 		{"nodes_maintenance_schedule_remove", `{"node":"laptop","schedule":"1"}`, "DELETE " + window + "/schedules/1", false},
 	} {
 		if got := strings.Contains(reader, " "+c.tool+" "); got != c.reads {
