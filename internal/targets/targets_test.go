@@ -15,10 +15,8 @@ import (
 )
 
 const (
-	id    = "00000000-0000-4000-8000-000000000001"
-	path  = "/system/api/targets/box"
-	box   = `{"id":"` + id + `","name":"box","connected":true,"login":{"claude":"PRESENT","kimi":"ABSENT"}}`
-	list1 = `[` + box + `]`
+	id   = "00000000-0000-4000-8000-000000000001"
+	path = "/system/api/targets/box"
 )
 
 func run(s *testkit.Services, args string) commandtest.Outcome {
@@ -82,11 +80,6 @@ func TestRefusals(t *testing.T) {
 		"docker logs --lease x":              "Name the lease by its id",
 		"docker logs --lease " + id + " x":   "--lease reads its own container",
 		"docker exec" + on + " x":            "Name the command to run, after --",
-		"sign-in --code 1":                   "--code needs --sign-in",
-		"sign-in --sign-in 1":                "--sign-in needs --target",
-		"sign-in --harness=":                 "--harness needs a value.",
-		"sign-in" + on + " --timeout x":      "--timeout 'x' is not a duration",
-		"sign-in" + on + " --timeout 0s":     "--timeout must be longer than nothing",
 	} {
 		s := testkit.NewServices(t)
 		if got := run(s, line); got.Exit != 2 || !strings.HasPrefix(got.Err, want) || got.Out != "" || len(s.Asked()) > 0 {

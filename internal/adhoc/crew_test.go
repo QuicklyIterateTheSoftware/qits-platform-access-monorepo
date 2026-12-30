@@ -330,7 +330,6 @@ func TestDefaultHarnessIndexPrecedence(t *testing.T) {
 	opts := []harnessOption{
 		{ID: "AGY", Label: "Antigravity"},
 		{ID: "CLAUDE", Label: "Claude Code"},
-		{ID: "KIMI", Label: "Kimi Code"},
 	}
 	// 1. No agents anywhere -> first alphabetical option (index 0: Antigravity).
 	empty := &crew{}
@@ -370,7 +369,6 @@ func TestHeadRendersHarnessSubmenuToTheRight(t *testing.T) {
 			items: []subItem{
 				{id: "AGY", label: "Antigravity"},
 				{id: "CLAUDE", label: "Claude Code"},
-				{id: "KIMI", label: "Kimi Code"},
 			},
 			hint: " ↑↓ choose harness · Enter or click starts it · ← or Esc back ",
 		},
@@ -399,7 +397,7 @@ func TestHeadRendersHarnessSubmenuToTheRight(t *testing.T) {
 		plain = append(plain, stripANSI(l))
 	}
 	joined := strings.Join(plain, "\n")
-	for _, want := range []string{"2 new agent ›", "│   Antigravity", "│ ▸ Claude Code", "│   Kimi Code", "choose harness"} {
+	for _, want := range []string{"2 new agent ›", "│   Antigravity", "│ ▸ Claude Code", "choose harness"} {
 		if !strings.Contains(joined, want) {
 			t.Errorf("missing %q in rendered heading:\n%s", want, joined)
 		}
@@ -408,15 +406,15 @@ func TestHeadRendersHarnessSubmenuToTheRight(t *testing.T) {
 	if !strings.Contains(plain[3], "2 new agent ›") || !strings.Contains(plain[3], "│   Antigravity") {
 		t.Errorf("expected Antigravity to the right of `2 new agent ›`, got %q", plain[3])
 	}
-	// Click spots exist for all 3 submenu options to the right of the left list.
+	// Click spots exist for both submenu options to the right of the left list.
 	subSpots := 0
 	for _, sp := range h.links {
 		if sp.sub {
 			subSpots++
 		}
 	}
-	if subSpots != 3 {
-		t.Errorf("want 3 submenu click spots, got %d", subSpots)
+	if subSpots != 2 {
+		t.Errorf("want 2 submenu click spots, got %d", subSpots)
 	}
 }
 

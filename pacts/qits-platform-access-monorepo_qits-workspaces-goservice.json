@@ -8781,6 +8781,395 @@
         "status": 200
       },
       "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-workspaces-goservice",
+            "operationId": "listLogins"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits workspaces sign-in",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits workspaces sign-in: listLogins",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a configured workspace image"
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "path": "/workspaces/api/logins"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "content": {
+            "logins": [
+              {
+                "harness": "claude",
+                "held": false,
+                "usable": false,
+                "state": "UNAVAILABLE"
+              }
+            ]
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.logins": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "min": 1
+                }
+              ]
+            },
+            "$.logins[*].harness": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.logins[*].held": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.logins[*].usable": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.logins[*].state": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        }
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-workspaces-goservice",
+            "operationId": "startSignIn"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits workspaces sign-in",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits workspaces sign-in: startSignIn",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a configured workspace image"
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "path": "/workspaces/api/sign-ins",
+        "body": {
+          "content": {
+            "harness": "claude"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        }
+      },
+      "response": {
+        "status": 503,
+        "body": {
+          "content": {
+            "message": "no healthy Docker node is available for sign-in"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.message": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        }
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-workspaces-goservice",
+            "operationId": "getSignIn"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits workspaces sign-in",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits workspaces sign-in: getSignIn",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a configured workspace image"
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "path": "/workspaces/api/sign-ins/00000000-0000-4000-8000-000000000099"
+      },
+      "response": {
+        "status": 404,
+        "body": {
+          "content": {
+            "message": "sign-in not found"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.message": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        }
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-workspaces-goservice",
+            "operationId": "submitSignInCode"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits workspaces sign-in",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits workspaces sign-in: submitSignInCode",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a configured workspace image"
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "path": "/workspaces/api/sign-ins/00000000-0000-4000-8000-000000000099/code",
+        "body": {
+          "content": {
+            "code": "made-up"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        }
+      },
+      "response": {
+        "status": 404,
+        "body": {
+          "content": {
+            "message": "sign-in not found"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.message": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        }
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-workspaces-goservice",
+            "operationId": "cancelSignIn"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits workspaces sign-in",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits workspaces sign-in: cancelSignIn",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a configured workspace image"
+        }
+      ],
+      "request": {
+        "method": "DELETE",
+        "path": "/workspaces/api/sign-ins/00000000-0000-4000-8000-000000000099"
+      },
+      "response": {
+        "status": 404,
+        "body": {
+          "content": {
+            "message": "sign-in not found"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.message": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        }
+      },
+      "type": "Synchronous/HTTP"
     }
   ],
   "metadata": {

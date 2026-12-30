@@ -1615,7 +1615,7 @@
    "commands": [
     {
      "command": "egress secrets list",
-     "summary": "List every egress secret declared in the adopted grant table, its status, expiry, open issue, and replacement command — never a secret value.",
+     "summary": "List every egress secret declared in the adopted grant table, its status, expiry, open issue, and replacement command \u2014 never a secret value.",
      "notes": [
       "Filter to one project with --project <slug>.",
       "Replace a secret with `qits egress secrets set <SECRET>` (add `--project <slug>` for a project secret)."
@@ -9925,7 +9925,7 @@
         "type": "string"
        },
        "enabledBy": {
-        "description": "The one idea of the same project enabling this one, by its id or its logical id (\u003cproject slug\u003e-i-\u003cn\u003e); it must not itself be enabled by another.",
+        "description": "The one idea of the same project enabling this one, by its id or its logical id (<project slug>-i-<n>); it must not itself be enabled by another.",
         "type": "string"
        },
        "project": {
@@ -10250,7 +10250,7 @@
         ]
        },
        "enabledBy": {
-        "description": "The enabling idea, by its id or its logical id (\u003cproject slug\u003e-i-\u003cn\u003e); null clears it.",
+        "description": "The enabling idea, by its id or its logical id (<project slug>-i-<n>); null clears it.",
         "type": [
          "string",
          "null"
@@ -13562,7 +13562,7 @@
         "type": "string"
        },
        "assignee": {
-        "description": "Who holds an epic or a ticket: the name of a user or of a live agent, of the item's project first and else of any; user:\u003cname\u003e or agent:\u003cname\u003e where both have the name. The present holder restated is never refused.",
+        "description": "Who holds an epic or a ticket: the name of a user or of a live agent, of the item's project first and else of any; user:<name> or agent:<name> where both have the name. The present holder restated is never refused.",
         "type": "string"
        },
        "assigneeId": {
@@ -13582,7 +13582,7 @@
         "type": "string"
        },
        "expectedAssignee": {
-        "description": "Who holds the item now, by name, as you know it; user:\u003cname\u003e and agent:\u003cname\u003e say which of the two. For a holder without an id; else state expectedAssigneeId. Null is nobody. Ignored when the write does not change the assignee. When both are stated, both must fit.",
+        "description": "Who holds the item now, by name, as you know it; user:<name> and agent:<name> say which of the two. For a holder without an id; else state expectedAssigneeId. Null is nobody. Ignored when the write does not change the assignee. When both are stated, both must fit.",
         "type": [
          "string",
          "null"
@@ -13852,7 +13852,7 @@
      "bodyType": "application/merge-patch+json",
      "bodyRequired": true,
      "bodySchema": {
-      "description": "A JSON merge patch (RFC 7396) of one work item. The fields differ for each type: `qits work details --entity \u003cid\u003e` shows the item's type, and `qits work schema --archetype \u003ctype\u003e --for update` its fields. An absent property is left as it is; an explicit null clears it. At least one property must be named. status, archetype, membership, supersededBy and blocked are refused with the API that moves them; slug and createdBy are server-owned; any other property is refused as unknown. A property the entity's archetype has no slot for is refused (impetus on an epic).",
+      "description": "A JSON merge patch (RFC 7396) of one work item. The fields differ for each type: `qits work details --entity <id>` shows the item's type, and `qits work schema --archetype <type> --for update` its fields. An absent property is left as it is; an explicit null clears it. At least one property must be named. status, archetype, membership, supersededBy and blocked are refused with the API that moves them; slug and createdBy are server-owned; any other property is refused as unknown. A property the entity's archetype has no slot for is refused (impetus on an epic).",
       "properties": {
        "acceptanceCriteria": {
         "description": "An epic's or ticket's acceptance criteria, the whole list in order; null or an empty list clears them. Each item is one line of Markdown: not blank, no line break, at most one '.', and fewer than 20 whitespace characters. Editable at REFINED (outside an epic's scope freeze); from READY_FOR_DEV on a changed list is a 409, and restating the same list passes.",
@@ -13865,7 +13865,7 @@
         ]
        },
        "assignee": {
-        "description": "Who holds an epic or a ticket: the name of a user or of a live agent, of the item's project first and else of any; user:\u003cname\u003e or agent:\u003cname\u003e where both have the name. Null or blank clears the assignee. The present holder restated is never refused.",
+        "description": "Who holds an epic or a ticket: the name of a user or of a live agent, of the item's project first and else of any; user:<name> or agent:<name> where both have the name. Null or blank clears the assignee. The present holder restated is never refused.",
         "type": [
          "string",
          "null"
@@ -13907,7 +13907,7 @@
         ]
        },
        "expectedAssignee": {
-        "description": "Who holds the item now, by name, as you know it; user:\u003cname\u003e and agent:\u003cname\u003e say which of the two. For a holder without an id; else state expectedAssigneeId. Null is nobody. Ignored when the write does not change the assignee. When both are stated, both must fit.",
+        "description": "Who holds the item now, by name, as you know it; user:<name> and agent:<name> say which of the two. For a holder without an id; else state expectedAssigneeId. Null is nobody. Ignored when the write does not change the assignee. When both are stated, both must fit.",
         "type": [
          "string",
          "null"
@@ -13947,7 +13947,7 @@
         "x-qits-raw": true
        },
        "inspiredBy": {
-        "description": "The work's inspiration, on every archetype: the id or the logical id (\u003cproject slug\u003e-i-\u003cn\u003e) of an idea of the same project; null clears it. Editable at every status. Setting, changing or clearing it re-derives the ideas' status.",
+        "description": "The work's inspiration, on every archetype: the id or the logical id (<project slug>-i-<n>) of an idea of the same project; null clears it. Editable at every status. Setting, changing or clearing it re-derives the ideas' status.",
         "type": [
          "string",
          "null"
@@ -13968,7 +13968,7 @@
            "type": "string"
           },
           "item": {
-           "description": "The needed work item, of any project — an epic, a ticket, a feature, a task or an issue — by qualified id or UUID; never the item itself.",
+           "description": "The needed work item, of any project \u2014 an epic, a ticket, a feature, a task or an issue \u2014 by qualified id or UUID; never the item itself.",
            "type": "string"
           },
           "project": {
@@ -14008,7 +14008,7 @@
         "type": "string"
        },
        "tags": {
-        "description": "The work's tags, on every archetype, the whole set: RESERVED_FOR_HUMAN marks work an agent cannot complete — a person does it and moves its status by hand, and no agent works on it (say why in the description). CONDITION marks a condition other work waits for, not work of its own (say what closes it in the description); no agent works on it. Editable at every status, outside every scope freeze; an empty array or null clears them. An unknown tag is a 400 naming the legal ones. A transition never changes them.",
+        "description": "The work's tags, on every archetype, the whole set: RESERVED_FOR_HUMAN marks work an agent cannot complete \u2014 a person does it and moves its status by hand, and no agent works on it (say why in the description). CONDITION marks a condition other work waits for, not work of its own (say what closes it in the description); no agent works on it. Editable at every status, outside every scope freeze; an empty array or null clears them. An unknown tag is a 400 naming the legal ones. A transition never changes them.",
         "items": {
          "enum": [
           "RESERVED_FOR_HUMAN",
@@ -19168,39 +19168,6 @@
        "maintenance.active"
       ]
      }
-    },
-    {
-     "command": "targets login-check",
-     "summary": "Ask a connected target to probe its credential volume's sign-in again. The result shows in a later `qits targets show` or `qits targets list`.",
-     "notes": [
-      "A disconnected target is refused: HTTP 409 TARGET_UNAVAILABLE."
-     ],
-     "examples": [
-      "qits targets login-check --target localhost"
-     ],
-     "operationId": "requestTargetLoginCheck",
-     "method": "POST",
-     "path": "/system/api/targets/{id}/login-check",
-     "roles": [
-      "qits:admin",
-      "qits:admin-agent",
-      "qits:desk-admin",
-      "qits:system"
-     ],
-     "args": [
-      {
-       "key": "id",
-       "in": "path",
-       "name": "id",
-       "options": [
-        "--target"
-       ],
-       "type": "string",
-       "description": "The target's name.",
-       "required": true,
-       "completes": "targets list"
-      }
-     ]
     },
     {
      "command": "targets maintenance end",
