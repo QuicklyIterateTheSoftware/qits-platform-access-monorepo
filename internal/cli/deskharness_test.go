@@ -27,10 +27,18 @@ func TestDeskHarnesses(t *testing.T) {
 		"normal harnesses": {
 			op: "chooseFrontDeskHarness",
 			body: `{"harnesses":[
-				{"harness":"CLAUDE","displayName":"Claude Code","usable":true,"refusal":null,"quotaUsedUp":null},
-				{"harness":"AGY","displayName":"Antigravity","usable":true,"refusal":null,"quotaUsedUp":null}
+				{"harness":"CLAUDE","displayName":"Claude Code","usable":true,"refusal":null,"quotaUsedUp":null,"model":null,"effort":null},
+				{"harness":"AGY","displayName":"Antigravity","usable":true,"refusal":null,"quotaUsedUp":null,"model":null,"effort":null}
 			]}`,
 			want: "Harnesses:\nClaude Code\nAntigravity\n",
+		},
+		"configured model and effort": {
+			op: "chooseFrontDeskHarness",
+			body: `{"harnesses":[
+				{"harness":"CLAUDE","displayName":"Claude Code","usable":true,"refusal":null,"quotaUsedUp":null,"model":null,"effort":"medium"},
+				{"harness":"AGY","displayName":"Antigravity","usable":true,"refusal":null,"quotaUsedUp":null,"model":"gemini-4-neon","effort":"medium"}
+			]}`,
+			want: "Harnesses:\nClaude Code: effort medium\nAntigravity: model gemini-4-neon; effort medium\n",
 		},
 		"signed out and quota used up": {
 			op: "chooseFrontDeskHarness",

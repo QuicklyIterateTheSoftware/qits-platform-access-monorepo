@@ -9,9 +9,10 @@ import (
 )
 
 // deskHarnesses is what stands below the fields of `qits projects desk harness`
-// (qits-5878): each harness the desk can run, whether it is refused (not signed
-// in), and whether its provider quota is currently used up and when it resets.
-// It is "" for every other operation, and for a service from before harnesses.
+// (qits-5878, qits-5888): each harness the desk can run, any configured model
+// or effort override, whether it is refused (not signed in), and whether its
+// provider quota is currently used up and when it resets. It is "" for every
+// other operation, and for a service from before harnesses.
 func deskHarnesses(operation string, value any) string {
 	return deskHarnessesAt(operation, value, time.Now())
 }
@@ -34,6 +35,12 @@ func deskHarnessesAt(operation string, value any, now time.Time) string {
 			continue
 		}
 		var notes []string
+		if model := safetext.Line(h.Text("model")); model != "" {
+			notes = append(notes, "model "+model)
+		}
+		if effort := safetext.Line(h.Text("effort")); effort != "" {
+			notes = append(notes, "effort "+effort)
+		}
 		if h.False("usable") {
 			if why := safetext.Line(h.Text("refusal")); why != "" {
 				notes = append(notes, why)
