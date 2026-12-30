@@ -146,22 +146,25 @@ func TestTheHead(t *testing.T) {
 		}
 		return strings.Join(lines, "\n")
 	}
-	if got := plain(h.render(50, 30)); got != " F1 1 work   F2 0 rr\n adhoc-a" {
+	if got := plain(h.render(50, 30)); got != " adhoc-a\n F1 1 work   F2 0 rr" {
 		t.Errorf("%q", got)
 	}
 	h.toggle(workTile)
-	want := " F1 1 work   F2 0 rr\n adhoc-a\n" +
+	want := " adhoc-a\n F1 1 work   F2 0 rr\n" +
 		"▸ qits-1   IMPLEMENTING  a title that is much lon…\n" +
 		"  qits-20  DONE          a title that is much lon…\n" +
 		"── ↑↓ choose · Enter or a click opens it · Space …"
 	if got := plain(h.render(50, 30)); got != want || h.height != 5 {
 		t.Errorf("%s", got)
 	}
-	if spot, ok := h.at(mouse{column: 4, row: 4}); !ok || spot.entry != 1 {
+	if spot, ok := h.at(mouse{column: 4, row: 4}); !ok || spot.entry != 1 || spot.menu {
 		t.Error(spot, ok)
 	}
-	if spot, ok := h.at(mouse{column: 15, row: 1}); !ok || spot.tile != requestTile {
+	if spot, ok := h.at(mouse{column: 15, row: 2}); !ok || spot.tile != requestTile || !spot.menu {
 		t.Error(spot, ok)
+	}
+	if _, ok := h.at(mouse{column: 15, row: 1}); ok {
+		t.Error("title row should not have tile spots")
 	}
 	h.move(5)
 	if h.render(50, 30); h.selected != 1 {
@@ -300,5 +303,73 @@ func TestEscapeClosesTheList(t *testing.T) {
 	}
 	if a.press(t.Context(), escape); len(a.input) != 1 {
 		t.Error("Esc does not reach the harness")
+	}
+}
+
+func TestMouseClicksOnBarAndEntries(t *testing.T) {
+	// Active agent: title on row 1, F1-F12 bar on row 2, overflow/removal/question/dropdown below row 2.
+	a := &agent{
+		screen: newScreen(80, 20),
+		head: head{
+			name:     "adhoc-a",
+			loaded:   true,
+			news:     "a very long status line that overflows below the menu bar when narrow",
+			removal:  "stopping the agent",
+			question: "confirm?",
+			lists:    lists{work: []entry{item("qits-1", "IMPLEMENTING", false, false)}},
+		},
+	}
+	defer a.screen.Close()
+	lines := a.head.render(60, 30)
+	if !strings.Contains(safetext.Line(lines[0]), "adhoc-a") {
+		t.Errorf("row 1 should be title: %q", safetext.Line(lines[0]))
+	}
+	if !strings.Contains(safetext.Line(lines[1]), "F1 1 work") {
+		t.Errorf("row 2 should be F1-F12 bar: %q", safetext.Line(lines[1]))
+	}
+	if !strings.Contains(safetext.Line(lines[2]), "overflows") ||
+		!strings.Contains(safetext.Line(lines[3]), "stopping the agent") ||
+		!strings.Contains(safetext.Line(lines[4]), "confirm?") {
+		t.Errorf("overflow, removal, and question should render below row 2: %q", lines)
+	}
+
+	// Click on row 1 does nothing; click on F1 tile on row 2 toggles workTile.
+	f1 := a.head.spots[0]
+	if f1.row != 2 || !f1.menu || f1.tile != workTile {
+		t.Fatalf("unexpected F1 spot: %+v", f1)
+	}
+	a.mouse(t.Context(), mouse{button: 0, column: f1.from, row: 1})
+	if a.head.open != noTile {
+		t.Fatalf("click on title row opened tile %d", a.head.open)
+	}
+	a.mouse(t.Context(), mouse{button: 0, column: f1.from, row: 2})
+	if a.head.open != workTile {
+		t.Fatalf("click on row 2 F1 did not open workTile: %d", a.head.open)
+	}
+	a.head.news, a.head.removal, a.head.question = "", "", ""
+	lines = a.head.render(60, 30)
+	if len(a.head.links) != 1 || a.head.links[0].row != 3 || a.head.links[0].menu {
+		t.Fatalf("unexpected dropdown link spot: %+v", a.head.links)
+	}
+	// Clicking F1 on row 2 again closes the dropdown.
+	a.mouse(t.Context(), mouse{button: 0, column: f1.from, row: 2})
+	if a.head.open != noTile {
+		t.Fatalf("second click on row 2 F1 did not close workTile: %d", a.head.open)
+	}
+
+	// Idle (noAgent): single tiles bar remains on row 1 and tile clicks work on row 1.
+	idle := head{name: noAgent}
+	idleLines := idle.render(60, 30)
+	if len(idleLines) != 1 || idle.height != 1 {
+		t.Fatalf("idle header should be 1 row, got %d: %q", len(idleLines), idleLines)
+	}
+	if !strings.Contains(safetext.Line(idleLines[0]), "F4 workspaces") {
+		t.Errorf("idle row 1 should have F4 workspaces: %q", safetext.Line(idleLines[0]))
+	}
+	if len(idle.spots) != 1 || idle.spots[0].row != 1 || !idle.spots[0].menu || idle.spots[0].tile != placeTile {
+		t.Fatalf("unexpected idle spot: %+v", idle.spots)
+	}
+	if got, ok := idle.at(mouse{column: idle.spots[0].from, row: 1}); !ok || !got.menu || got.tile != placeTile {
+		t.Errorf("idle row 1 click did not hit F4 tile: %+v %v", got, ok)
 	}
 }

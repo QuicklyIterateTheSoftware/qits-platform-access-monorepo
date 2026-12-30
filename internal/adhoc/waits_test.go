@@ -57,7 +57,7 @@ func TestWhatTheAgentWaitsFor(t *testing.T) {
 		t.Error(lines)
 	}
 	a.layWaits(placed{Waits: waitsOf(said)[:1], Heard: true})
-	if one := a.head.render(100, 40)[0]; !strings.Contains(one, "F5 1 wait ") {
+	if one := a.head.render(100, 40)[1]; !strings.Contains(one, "F5 1 wait ") {
 		t.Error(one)
 	}
 	a.layWaits(placed{Heard: true})

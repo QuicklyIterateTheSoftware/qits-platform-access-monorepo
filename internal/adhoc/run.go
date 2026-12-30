@@ -686,17 +686,17 @@ func (a *agent) mouse(ctx context.Context, m mouse) {
 	switch {
 	case m.press() && above:
 		if spot, ok := a.head.at(m); ok && m.button&3 == 0 {
-			if spot.row == 1 && spot.tile == placeTile {
+			if spot.menu && spot.tile == placeTile {
 				a.showPlaces(ctx)
 			} else if spot.tile == placeTile {
 				a.enter(ctx, spot.entry)
-			} else if spot.row == 1 && spot.tile == agentTile {
+			} else if spot.menu && spot.tile == agentTile {
 				a.showCrew(ctx)
 			} else if spot.tile == agentTile && spot.sub {
 				a.pickHarness(ctx, spot.entry)
 			} else if spot.tile == agentTile {
 				a.pick(ctx, spot.entry)
-			} else if spot.row == 1 {
+			} else if spot.menu {
 				a.head.toggle(spot.tile)
 			} else if spot.tile == systemTile {
 				a.act(spot.entry)

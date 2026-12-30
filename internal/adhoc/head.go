@@ -20,8 +20,8 @@ const (
 	systemTile
 )
 
-// head is the heading over the harness: a line with the tiles, one with the
-// names, and below them the list of the tile that is on.
+// head is the heading over the harness: a line with the names, one with the
+// tiles, and below them the list of the tile that is on.
 type head struct {
 	name       string
 	title      string // what people see it called; "" is its name
@@ -65,7 +65,7 @@ type head struct {
 	subAnchor   int             // entry index in `crew` that owns the submenu
 	subAdmin    bool            // and it is the one for an admin agent
 
-	spots  []spot // where the tiles are on the first line
+	spots  []spot // where the tiles are on the menu bar
 	links  []spot // where the ids are, below it
 	height int
 }
@@ -74,6 +74,7 @@ type head struct {
 type spot struct {
 	row, from, to int
 	tile, entry   int
+	menu          bool // true for a tile on the menu bar, false for an entry in its list
 	sub           bool // true for rows inside the `new agent` harness submenu
 }
 
@@ -163,13 +164,31 @@ func rows(height int) int { return max(1, min(12, height/3)) }
 // render makes the lines, exactly as wide as the terminal.
 func (h *head) render(width, height int) []string {
 	h.spots, h.links = nil, nil
-	line := &strip{width: width}
+	var out []string
+	var line *strip
+	tileRow := 1
+	// The names have a line of their own above the tiles, so that the tiles never move (qits-5853, qits-5981).
+	if h.name != noAgent {
+		tileRow = 2
+		line = &strip{width: width}
+		name, room := "", width-2
+		if h.title != "" && besideTitle(h.title, h.name) != "" {
+			name = "· " + h.name + " "
+			room = max(20, room-cells(name)) // a long title gives way to the name
+		}
+		line.put(bar+strong, " "+clipped(cmp.Or(h.title, h.name), room)+" ")
+		if name != "" && line.used+cells(name) <= width {
+			line.put(bar+faint, name)
+		}
+	}
+
+	tiles := &strip{width: width}
 	if h.admin {
-		line.put("\x1b[48;5;94;38;5;231m", " admin ")
+		tiles.put("\x1b[48;5;94;38;5;231m", " admin ")
 	}
 	put := func(which int, text, alarm string) {
-		if line.used > 0 {
-			line.put(bar, " ")
+		if tiles.used > 0 {
+			tiles.put(bar, " ")
 		}
 		style := "\x1b[48;5;239;38;5;252m"
 		if h.open == which {
@@ -177,9 +196,9 @@ func (h *head) render(width, height int) []string {
 		} else if alarm != "" {
 			style = alarm
 		}
-		from := line.used + 1
-		line.put(style, " "+text+" ")
-		h.spots = append(h.spots, spot{row: 1, from: from, to: line.used, tile: which})
+		from := tiles.used + 1
+		tiles.put(style, " "+text+" ")
+		h.spots = append(h.spots, spot{row: tileRow, from: from, to: tiles.used, tile: which, menu: true})
 	}
 	tile := func(which int, key, noun string, list []entry, loaded bool) {
 		n, alarm := 0, false
@@ -229,25 +248,12 @@ func (h *head) render(width, height int) []string {
 	}
 	if h.number > 0 && !h.pending {
 		tile(waitTile, "F5", map[bool]string{true: "wait", false: "waits"}[len(h.waits) == 1], h.waits, h.heard)
-		if text := "F12 system"; line.used+3+len(text) <= width { // the first to go
+		if text := "F12 system"; tiles.used+3+len(text) <= width { // the first to go
 			put(systemTile, text, "")
 		}
 	}
-	// The names have a line of their own, so that the tiles never move (qits-5853).
-	var out []string
-	if h.name != noAgent {
-		line.fill(bar, 0)
-		out = append(out, line.end())
-		line = &strip{width: width}
-		name, room := "", width-2
-		if h.title != "" && besideTitle(h.title, h.name) != "" {
-			name = "· " + h.name + " "
-			room = max(20, room-cells(name)) // a long title gives way to the name
-		}
-		line.put(bar+strong, " "+clipped(cmp.Or(h.title, h.name), room)+" ")
-		if name != "" && line.used+cells(name) <= width {
-			line.put(bar+faint, name)
-		}
+	if line == nil {
+		line = tiles
 	}
 	right, tone := "", faint
 	if h.old != "" {
@@ -282,6 +288,10 @@ func (h *head) render(width, height int) []string {
 	line.fill(bar, safetext.Cells(right))
 	line.put(bar+tone, right)
 	out = append(out, line.end())
+	if h.name != noAgent {
+		tiles.fill(bar, 0)
+		out = append(out, tiles.end())
+	}
 	if below != "" {
 		line := &strip{width: width}
 		line.put(bar+tone, " "+below)
