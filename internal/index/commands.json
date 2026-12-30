@@ -3858,281 +3858,6 @@
    ]
   },
   {
-   "service": "network-access",
-   "specVersion": "0",
-   "etag": "\"48bccbae07624bf95b0915a41a888115177b303679432d84460a2db1eac35edd\"",
-   "madeAt": "2026-12-30T09:25:59Z",
-   "groups": {
-    "network-access": {
-     "summary": "Reach the platform's private apps from this workstation: `up` runs the network-access companion in Docker, a WireGuard tunnel to the platform's WireGuard gateway (qits-gateway) with a proxy on 127.0.0.1:47813, and from then on every qits command, and a browser too, dials the platform's hosts through it.",
-     "notes": [
-      "The companion's state is the Docker volume qits-network-access-companion (its private key never leaves it) and $XDG_CONFIG_HOME/qits/access.json (the peer and the proxy).",
-      "A browser reaches the same tunnel through the companion's proxy auto-config file: set its proxy auto-config URL to http://127.0.0.1:47813/proxy.pac.",
-      "peers, nodes, edge and config read what the network-access page shows: the peers in three lists (platform managed, qits clients, managed by hand), the joined execution targets, the WireGuard gateway the tunnels end at, and a device's WireGuard config.",
-      "delete-edge deletes one stale tunnel endpoint row.",
-      "up, down and status are workstation commands, signed in as a person: with QITS_TOKEN or inside the platform they refuse, because host containers reach the platform's services over the overlay. The exception is `up --dry-run` and `down --dry-run`, which also run with QITS_TOKEN: they run nothing and only print the docker commands, which is how a workspace live-checks this command.",
-      "Registering a device takes qits:admin.",
-      "QITS_NETWORK_ACCESS_PROXY=<url> names the companion's address instead of access.json's, and QITS_NETWORK_ACCESS_PROXY=off sends every call direct.",
-      "Only https and wss calls to hosts under the platform's domain go through the companion; loopback and every QITS_URL_* address go direct. When the companion does not answer, calls go direct with one warning.",
-      "Git follows too, for the git host only and with no command of its own: when `qits git-login --configure` set Git up for it, `up` sets that host's http.<origin>.proxy in your --global Git config to the companion and `down` unsets it, `qits session-daemon` keeps the line in step while it runs (reconnects included), and `qits git-credential` repairs it on the next fetch."
-     ]
-    }
-   },
-   "commands": [
-    {
-     "command": "network-access config",
-     "summary": "Prints a device peer's WireGuard config, for a device that joins without the companion. Put the device's own private key where it says <PRIVATE_KEY>: the service never holds it.",
-     "examples": [
-      "qits network-access config --peer 3f0c... > qits.conf",
-      "qits network-access config --peer 3f0c... --app"
-     ],
-     "operationId": "getPeerConfig",
-     "method": "GET",
-     "path": "/network-access/api/peers/{peerId}/config",
-     "roles": [
-      "qits:admin",
-      "qits:admin-agent",
-      "qits:agent",
-      "qits:desk",
-      "qits:desk-admin",
-      "qits:system"
-     ],
-     "args": [
-      {
-       "key": "app",
-       "in": "query",
-       "name": "app",
-       "options": [
-        "--app"
-       ],
-       "type": "boolean",
-       "description": "The form for the WireGuard apps: plain DNS, no wg-quick hooks."
-      },
-      {
-       "key": "peerId",
-       "in": "path",
-       "name": "peerId",
-       "options": [
-        "--peer"
-       ],
-       "type": "string",
-       "description": "The device peer: its id.",
-       "required": true,
-       "completes": "network-access peers"
-      }
-     ],
-     "answerType": "text/plain"
-    },
-    {
-     "command": "network-access delete-edge",
-     "summary": "Delete one tunnel endpoint row in qits-network-access.",
-     "notes": [
-      "Every WireGuard config and tunnel answer is rendered against the row that wins: qits-gateway's while it has one, else the newest announced. The edges are retired, so the only use left is clearing a stale row; never delete qits-gateway's: the rows left behind would point at an address that no longer answers.",
-      "It changes no tunnel that is up: a device or node keeps the config it holds until it fetches a new one (`qits network-access up` again, a node's next join, or a config downloaded again). A gateway that announces itself again writes its row back.",
-      "`qits network-access edge` shows the gateway configs render against now.",
-      "HTTP 404: no row for that application. HTTP 400: not a DNS label.",
-      "Takes qits:admin, qits:admin-agent or qits:system."
-     ],
-     "examples": [
-      "qits network-access delete-edge <application>"
-     ],
-     "operationId": "deletePrivateEdge",
-     "method": "DELETE",
-     "path": "/network-access/api/private-edges/{application}",
-     "roles": [
-      "qits:admin",
-      "qits:admin-agent",
-      "qits:system"
-     ],
-     "args": [
-      {
-       "key": "application",
-       "in": "path",
-       "name": "application",
-       "position": 1,
-       "type": "string",
-       "description": "The row's application, as `edge` names it.",
-       "required": true
-      }
-     ]
-    },
-    {
-     "command": "network-access edge",
-     "summary": "Show the WireGuard gateway the network runs through (qits-gateway): its public address and port, its WireGuard key, the tunnel network, its DNS address, MTU and domain, and when it last announced itself.",
-     "notes": [
-      "HTTP 404: no gateway has announced itself."
-     ],
-     "examples": [
-      "qits network-access edge",
-      "qits network-access edge -o json"
-     ],
-     "operationId": "getPrivateEdge",
-     "method": "GET",
-     "path": "/network-access/api/private-edge",
-     "roles": [
-      "qits:admin",
-      "qits:admin-agent",
-      "qits:agent",
-      "qits:desk",
-      "qits:desk-admin",
-      "qits:system"
-     ],
-     "answerType": "application/json",
-     "output": {
-      "columns": [
-       "application",
-       "publicAddress",
-       "listenPort",
-       "publicKey",
-       "tunnelAddress",
-       "tunnelCidr",
-       "dnsAddress",
-       "mtu",
-       "domain",
-       "announcedAt",
-       "uploadLimit.mbit",
-       "uploadLimit.until"
-      ]
-     }
-    },
-    {
-     "command": "network-access nodes",
-     "summary": "List the execution targets joined to the private network: name, tunnel address, when each last joined, and its target id.",
-     "examples": [
-      "qits network-access nodes",
-      "qits network-access nodes -o json"
-     ],
-     "operationId": "getNodes",
-     "method": "GET",
-     "path": "/network-access/api/nodes",
-     "roles": [
-      "qits:admin",
-      "qits:admin-agent",
-      "qits:agent",
-      "qits:desk",
-      "qits:desk-admin",
-      "qits:system"
-     ],
-     "answerType": "application/json",
-     "output": {
-      "columns": [
-       "name",
-       "peer.tunnelIp",
-       "lastJoinedAt",
-       "targetId"
-      ]
-     }
-    },
-    {
-     "command": "network-access peers",
-     "summary": "Lists the network's peers you may see, by who keeps each one's config current: PLATFORM (joined nodes), CLIENT (the qits CLI on that machine or the qits app) and MANUAL (a config a person downloaded).",
-     "notes": [
-      "Only a peer managed by hand asks a person to download its config again.",
-      "-o json prints them in three lists, platform, cli and manual, and once more in one, peers."
-     ],
-     "examples": [
-      "qits network-access peers",
-      "qits network-access peers -o json"
-     ],
-     "operationId": "getPeerLists",
-     "method": "GET",
-     "path": "/network-access/api/peer-lists",
-     "roles": [
-      "qits:admin",
-      "qits:admin-agent",
-      "qits:agent",
-      "qits:desk",
-      "qits:desk-admin",
-      "qits:system"
-     ],
-     "answerType": "application/json",
-     "output": {
-      "rows": "peers",
-      "columns": [
-       "id",
-       "name",
-       "management",
-       "tunnelIp",
-       "ownerUserId",
-       "status",
-       "config"
-      ]
-     }
-    },
-    {
-     "command": "network-access upload-limit",
-     "summary": "Limit what the nodes behind one internet address upload to the platform together, so that one big upload does not cut off the others on that line.",
-     "notes": [
-      "It counts for each internet address behind which qits-gateway has heard two nodes or more. A node that is alone behind its address has no limit. Every byte counts, but the first 16 KiB of a connection never wait.",
-      "The gateway has it within seconds, without a restart, and connections stay. With --seconds it ends by itself, also when the platform cannot be reached then.",
-      "While it brakes, qits-gateway logs `upload limit` every 5 s with the address, the nodes and what each sent: `qits observe query --filter 'body~\"upload limit\"' --since 10m`.",
-      "`qits network-access edge` shows the limit in force.",
-      "HTTP 404: no row for that application. HTTP 400: a number out of bounds."
-     ],
-     "examples": [
-      "qits network-access upload-limit qits-gateway --mbit 60 --seconds 600",
-      "qits network-access upload-limit qits-gateway --mbit 60",
-      "qits network-access upload-limit qits-gateway --mbit 0"
-     ],
-     "operationId": "putUploadLimit",
-     "method": "PUT",
-     "path": "/network-access/api/private-edges/{application}/upload-limit",
-     "roles": [
-      "qits:admin",
-      "qits:admin-agent",
-      "qits:desk-admin"
-     ],
-     "args": [
-      {
-       "key": "application",
-       "in": "path",
-       "name": "application",
-       "position": 1,
-       "type": "string",
-       "description": "The edge's application, as `edge` names it.",
-       "required": true
-      },
-      {
-       "key": "body.mbit",
-       "in": "body",
-       "name": "mbit",
-       "options": [
-        "--mbit"
-       ],
-       "type": "integer",
-       "description": "The limit in Mbit/s, 10 to 10000. 0 is no limit.",
-       "minimum": -2147483648,
-       "maximum": 2147483647,
-       "required": true
-      },
-      {
-       "key": "body.seconds",
-       "in": "body",
-       "name": "seconds",
-       "options": [
-        "--seconds"
-       ],
-       "type": "integer",
-       "description": "How long it is there, up to a day, for example for a measurement. Without it the limit stays.",
-       "minimum": -2147483648,
-       "maximum": 2147483647
-      }
-     ],
-     "bodyType": "application/json",
-     "bodyRequired": true,
-     "answerType": "application/json",
-     "output": {
-      "columns": [
-       "application",
-       "publicAddress",
-       "uploadLimit.mbit",
-       "uploadLimit.until"
-      ]
-     }
-    }
-   ]
-  },
-  {
    "service": "nodes",
    "specVersion": "0",
    "etag": "\"da5d45a2d16433da3f1ecd1b660943d58ce4e29d30bbddbc1765f6b07a517a1e\"",
@@ -9869,7 +9594,7 @@
         "type": "string"
        },
        "enabledBy": {
-        "description": "The one idea of the same project enabling this one, by its id or its logical id (\u003cproject slug\u003e-i-\u003cn\u003e); it must not itself be enabled by another.",
+        "description": "The one idea of the same project enabling this one, by its id or its logical id (<project slug>-i-<n>); it must not itself be enabled by another.",
         "type": "string"
        },
        "project": {
@@ -10194,7 +9919,7 @@
         ]
        },
        "enabledBy": {
-        "description": "The enabling idea, by its id or its logical id (\u003cproject slug\u003e-i-\u003cn\u003e); null clears it.",
+        "description": "The enabling idea, by its id or its logical id (<project slug>-i-<n>); null clears it.",
         "type": [
          "string",
          "null"
@@ -13470,7 +13195,7 @@
         "type": "string"
        },
        "assignee": {
-        "description": "Who holds an epic or a ticket: the name of a user or of a live agent, of the item's project first and else of any; user:\u003cname\u003e or agent:\u003cname\u003e where both have the name. The present holder restated is never refused.",
+        "description": "Who holds an epic or a ticket: the name of a user or of a live agent, of the item's project first and else of any; user:<name> or agent:<name> where both have the name. The present holder restated is never refused.",
         "type": "string"
        },
        "assigneeId": {
@@ -13490,7 +13215,7 @@
         "type": "string"
        },
        "expectedAssignee": {
-        "description": "Who holds the item now, by name, as you know it; user:\u003cname\u003e and agent:\u003cname\u003e say which of the two. For a holder without an id; else state expectedAssigneeId. Null is nobody. Ignored when the write does not change the assignee. When both are stated, both must fit.",
+        "description": "Who holds the item now, by name, as you know it; user:<name> and agent:<name> say which of the two. For a holder without an id; else state expectedAssigneeId. Null is nobody. Ignored when the write does not change the assignee. When both are stated, both must fit.",
         "type": [
          "string",
          "null"
@@ -13760,7 +13485,7 @@
      "bodyType": "application/merge-patch+json",
      "bodyRequired": true,
      "bodySchema": {
-      "description": "A JSON merge patch (RFC 7396) of one work item. The fields differ for each type: `qits work details --entity \u003cid\u003e` shows the item's type, and `qits work schema --archetype \u003ctype\u003e --for update` its fields. An absent property is left as it is; an explicit null clears it. At least one property must be named. status, archetype, membership, supersededBy and blocked are refused with the API that moves them; slug and createdBy are server-owned; any other property is refused as unknown. A property the entity's archetype has no slot for is refused (impetus on an epic).",
+      "description": "A JSON merge patch (RFC 7396) of one work item. The fields differ for each type: `qits work details --entity <id>` shows the item's type, and `qits work schema --archetype <type> --for update` its fields. An absent property is left as it is; an explicit null clears it. At least one property must be named. status, archetype, membership, supersededBy and blocked are refused with the API that moves them; slug and createdBy are server-owned; any other property is refused as unknown. A property the entity's archetype has no slot for is refused (impetus on an epic).",
       "properties": {
        "acceptanceCriteria": {
         "description": "An epic's or ticket's acceptance criteria, the whole list in order; null or an empty list clears them. Each item is one line of Markdown: not blank, no line break, at most one '.', and fewer than 20 whitespace characters. Editable at REFINED (outside an epic's scope freeze); from READY_FOR_DEV on a changed list is a 409, and restating the same list passes.",
@@ -13773,7 +13498,7 @@
         ]
        },
        "assignee": {
-        "description": "Who holds an epic or a ticket: the name of a user or of a live agent, of the item's project first and else of any; user:\u003cname\u003e or agent:\u003cname\u003e where both have the name. Null or blank clears the assignee. The present holder restated is never refused.",
+        "description": "Who holds an epic or a ticket: the name of a user or of a live agent, of the item's project first and else of any; user:<name> or agent:<name> where both have the name. Null or blank clears the assignee. The present holder restated is never refused.",
         "type": [
          "string",
          "null"
@@ -13815,7 +13540,7 @@
         ]
        },
        "expectedAssignee": {
-        "description": "Who holds the item now, by name, as you know it; user:\u003cname\u003e and agent:\u003cname\u003e say which of the two. For a holder without an id; else state expectedAssigneeId. Null is nobody. Ignored when the write does not change the assignee. When both are stated, both must fit.",
+        "description": "Who holds the item now, by name, as you know it; user:<name> and agent:<name> say which of the two. For a holder without an id; else state expectedAssigneeId. Null is nobody. Ignored when the write does not change the assignee. When both are stated, both must fit.",
         "type": [
          "string",
          "null"
@@ -13855,7 +13580,7 @@
         "x-qits-raw": true
        },
        "inspiredBy": {
-        "description": "The work's inspiration, on every archetype: the id or the logical id (\u003cproject slug\u003e-i-\u003cn\u003e) of an idea of the same project; null clears it. Editable at every status. Setting, changing or clearing it re-derives the ideas' status.",
+        "description": "The work's inspiration, on every archetype: the id or the logical id (<project slug>-i-<n>) of an idea of the same project; null clears it. Editable at every status. Setting, changing or clearing it re-derives the ideas' status.",
         "type": [
          "string",
          "null"

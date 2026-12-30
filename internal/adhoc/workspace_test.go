@@ -16,7 +16,6 @@ import (
 
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/access"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/answer"
-	"qits.wohlben.eu/qits-platform-access-monorepo/internal/network"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/platform"
 )
 
@@ -132,46 +131,16 @@ func TestSizes(t *testing.T) {
 	}
 }
 
-func TestTheWayThroughTheCompanion(t *testing.T) {
+func TestTheWayUnreachable(t *testing.T) {
 	b := newBench(t, nobody)
-	b.docker.boxes[network.Companion] = &box{running: true, ip: "172.17.0.4", body: map[string]any{}}
-	b.docker.probe = func(command []string) int {
-		if command[len(command)-1] != "https://workspaces.test/" {
-			t.Error(command)
-		}
-		if slices.Contains(command, "http://172.17.0.4:47813") {
-			return 0
-		}
-		return 6
-	}
-	w := b.workspace(t, "ws-7", "l1")
-	if err := w.up(t.Context(), b.call, 0); err != nil {
-		t.Fatal(err)
-	}
-	box := b.docker.box(w.name)
-	if raw, _ := json.Marshal(box.body); !strings.Contains(string(raw), `"QITS_NETWORK_ACCESS_PROXY=qits-companion:47813"`) || !strings.Contains(string(raw), `"ExtraHosts":["qits-companion:172.17.0.4"]`) {
-		t.Errorf("%s", raw)
-	}
-	// It starts again with another address.
-	ctx, stop := context.WithCancel(t.Context())
-	defer stop()
-	holds(t, ctx, w)
-	b.docker.do(func() { b.docker.boxes[network.Companion].ip = "172.17.0.8" })
-	eventually(t, "the new address", func() bool { return w.about().Companion == "172.17.0.8" })
-	b.docker.do(func() {
-		if last := b.docker.execs[len(b.docker.execs)-1]; !slices.Contains(last, "172.17.0.8") || !slices.Contains(last, companionHost) {
-			t.Error(last)
-		}
-		b.docker.probe = func([]string) int { return 6 }
-	})
-	if err := b.workspace(t, "ws-8", "l2").up(t.Context(), b.call, 0); err == nil || !strings.Contains(err.Error(), "network-access up") {
+	b.docker.probe = func([]string) int { return 6 }
+	if err := b.workspace(t, "ws-8", "l2").up(t.Context(), b.call, 0); err == nil || !strings.Contains(err.Error(), "does not reach the platform") {
 		t.Error(err)
 	}
-	// On a node without a companion that would lead nowhere.
 	if err := (access.State{Node: "lap"}).Write(b.call.Platform.Store().Dir); err != nil {
 		t.Fatal(err)
 	}
-	if err := b.workspace(t, "ws-9", "l3").up(t.Context(), b.call, 0); err == nil || strings.Contains(err.Error(), "network-access up") || !strings.Contains(err.Error(), "qits nodes show --node lap") {
+	if err := b.workspace(t, "ws-9", "l3").up(t.Context(), b.call, 0); err == nil || !strings.Contains(err.Error(), "qits nodes show --node lap") {
 		t.Error(err)
 	}
 }

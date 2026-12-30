@@ -460,20 +460,15 @@ func (s *setup) summary(ctx context.Context, state *State, proxy, registryHost s
 		s.Printf("Go: GOPROXY=%s, GONOSUMDB=%s%s\n", state.GoProxy, state.GoNoSumDB, token)
 	}
 	if proxy == "" {
-		s.Println("Proxy: none (no network-access companion)")
+		s.Println("Proxy: none")
 	} else {
-		s.Println("Proxy: " + proxy + " (the network-access companion)")
+		s.Println("Proxy: " + proxy)
 		if hasGo {
-			s.Printf("Go reads no proxy from a file. While the companion runs, run go with HTTPS_PROXY=%s and NO_PROXY=%s.\n", proxy, npmNoProxy)
+			s.Printf("Go reads no proxy from a file. Run go with HTTPS_PROXY=%s and NO_PROXY=%s.\n", proxy, npmNoProxy)
 		}
 	}
 	if registryHost != "" {
 		s.Println("Docker: " + registryHost + " via " + shimName)
-		if proxy != "" {
-			for _, line := range daemonAdvice(ctx, s.env, proxy) {
-				s.Println(line)
-			}
-		}
 	}
 	s.lasts(state)
 	if s.oneOff {

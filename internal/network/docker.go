@@ -11,12 +11,8 @@ import (
 )
 
 const (
-	// container and volume are the companion. The volume keeps its key.
-	container = "qits-network-access-companion"
-	volume    = container
-	// publish is this machine only: the companion's proxy asks nobody for a
-	// login.
-	publish = "127.0.0.1:47813:47813"
+	// AdHoc begins the name of each ad-hoc workspace's container.
+	AdHoc = "qits-adhoc-"
 
 	// notReady is the exit code for Docker itself or its registry login.
 	notReady = 3

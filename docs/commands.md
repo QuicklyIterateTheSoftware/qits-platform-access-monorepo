@@ -10,13 +10,13 @@ A test holds the verdicts and their numbers to the commands `qits` has.
 
 | Verdict | Meaning | Commands |
 |---|---|---|
-| generated | One operation. Its options are parameters or body fields, and the JSON passes through. | 367 |
-| hand-written | Needs logic, a local file, a program, a terminal, a secret on stdout, or more than a plain stream. | 94 |
+| generated | One operation. Its options are parameters or body fields, and the JSON passes through. | 361 |
+| hand-written | Needs logic, a local file, a program, a terminal, a secret on stdout, or more than a plain stream. | 91 |
 | hand-written, "until ..." | Generated once the service has the named change. S: a parameter, a name beside an id, or a returned field (0). M: one new combined operation (2). L: more (2). Or its spec only lacks the command (2). | 6 |
 | change S, M, L | Not there yet: generated once the service has the named change. | 10 |
 | planned | Not there yet: will be hand-written. | 1 |
 
-`qits` has 467 commands, 11 more are planned, and 17 [left it](#commands-that-leave-qits).
+`qits` has 458 commands, 11 more are planned, and 17 [left it](#commands-that-leave-qits).
 
 The verdict judges `-o json`. Tables may get plainer. "Table only" marks a change that just keeps a fact in the table.
 
@@ -601,25 +601,11 @@ The service answers at nodes.<domain>, not below qits.<domain>.
 | `dns records` | `GET /dns/api/records` | - | none | no | - | read | generated | `--application` filters the JSON too |
 | `dns shadow` | `GET /dns/api/shadow` | `--check` | none | no | exit 3 with `--check` when a change has no `expected`; text counts the changes | read | hand-written | the exit code depends on the answer. Without `--check` it is generated |
 
-## network-access
-
-| Command | Operations | Not in the spec | stdin | JSON differs | Notes | MCP | Verdict | Reason or service change |
-|---|---|---|---|---|---|---|---|---|
-| `network-access up` | `GET /network-access/api/companion`; GET, `POST /network-access/api/peers...`; `GET /network-access/api/peers/{peerId}/tunnel`; POST ...`/claim`; on a node `PUT /nodes/api/nodes/{node}/proxy` | `--name` defaults to the machine name | none | has no json form | makes a key, pulls and starts a container | no tool | hand-written | runs Docker, local files, several calls |
-| `network-access down` | `GET /nodes/api/nodes`; on a node: `GET /nodes/api/shares`, `GET /githost/api/repository-records`, `PUT /nodes/api/nodes/{node}/proxy`; with `--revoke`: `POST /network-access/api/peers/{peerId}/revoke` | - | none | has no json form | - | no tool | hand-written | runs Docker, local files |
-| `network-access status` | `GET /network-access/api/companion`; `GET /network-access/api/peers/{peerId}`; may do all of up | `--no-refresh` | none | has no json form | exit 1 when not set up, unhealthy or stale | no tool | hand-written | runs Docker, local files, may repair the connection |
-| `network-access peers` | `GET /network-access/api/peer-lists` | - | none | one more list, `peers`, has all of them | - | read | generated | - |
-| `network-access nodes` | `GET /network-access/api/nodes` | - | none | no | - | read | generated | - |
-| `network-access edge` | `GET /network-access/api/private-edge` | - | none | no | - | read | generated | - |
-| `network-access config` | `GET /network-access/api/peers/{peerId}/config` | - | none | has no json form (text) | no secret: the key is a placeholder | read | generated | `--app` sends app=true |
-| `network-access delete-edge` | `DELETE /network-access/api/private-edges/{application}` | - | none | 204, no json form | - | write | generated | - |
-| `network-access upload-limit` | `PUT /network-access/api/private-edges/{application}/upload-limit` | - | none | no | - | write | generated | - |
-
 ## offboarding
 
 | Command | Operations | Not in the spec | stdin | JSON differs | Notes | MCP | Verdict | Reason or service change |
 |---|---|---|---|---|---|---|---|---|
-| `offboarding` | `POST /network-access/api/peers/{peerId}/revoke`, plus Docker and local files | `--force`, `--dry-run` | text (asks for yes) | has no json form | - | no tool | hand-written | Docker, local files, a confirmation that lists a local plan |
+| `offboarding` | local files and systemd user daemon | `--yes`, `--dry-run` | text (asks for yes) | has no json form | - | no tool | hand-written | local files, a confirmation that lists a local plan |
 
 ## artifacts
 

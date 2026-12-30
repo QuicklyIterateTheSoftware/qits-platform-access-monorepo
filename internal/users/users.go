@@ -141,7 +141,7 @@ func register(ctx context.Context, call *handwritten.Call) error {
 	case device != "" && keep:
 		call.Warn("The device %s stays connected and is yours now.", device)
 	case device != "":
-		call.Warn("The device %s is not kept: it is disconnected in a minute or two. If it is yours, connect it again with a new key: `qits network-access up` on a workstation, or Add device on the Network access page for any other device.", device)
+		call.Warn("The device %s is not kept: it is disconnected in a minute or two. If it is yours, connect it again with a new key on the Network access page.", device)
 	}
 	password := said.Text("password")
 	if password == "" { // the body is not quoted: the password would be in it

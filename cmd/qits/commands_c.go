@@ -21,5 +21,4 @@ func init() {
 	handWritten = append(handWritten, users.Commands...)
 	handWritten = append(handWritten, network.Commands...)
 	maps.Copy(groups, worktree.Groups)
-	maps.Copy(groups, network.Groups)
 }
