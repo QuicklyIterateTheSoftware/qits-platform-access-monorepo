@@ -13,6 +13,7 @@ $ qits projects agents answer --name ui-builder
 state a desk in a conversation
 $ qits projects desk conversation show
 $ qits projects desk conversation new
+$ qits projects desk harness AGY
 state a desk whose conversation is to be replaced
 $ qits projects desk conversation cancel
 state a platform with work for a new desk

@@ -80,6 +80,17 @@
   request.waitsForText  qits-workspaces has not said yet what it waits for
   nextHarness           CLAUDE
 
+==== $ qits projects desk harness AGY (exit 0)
+  $ qits projects desk harness AGY
+  harness               CLAUDE
+  state                 IDLE
+  startRefusal          -
+  nextHarness           AGY
+  nextHarnessChosen     yes
+  nextHarnessRefusal    -
+  nextDueAt             2026-01-01 00:00:00 UTC
+  request.waitsForText  -
+
 ==== $ qits projects desk conversation cancel (exit 0)
   # a desk whose conversation is to be replaced
   $ qits projects desk conversation cancel
