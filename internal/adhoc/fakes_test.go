@@ -477,7 +477,38 @@ func (c *cloud) view(at *placed) map[string]any {
 	if at.Asked {
 		removal = map[string]any{"askedAt": at.AskedAt.Format(time.RFC3339Nano), "keptBecause": at.Kept}
 	}
-	return map[string]any{"removal": removal, "messageHeldReason": text(at.HeldBy), "agentId": at.ID, "name": at.Name, "displayName": text(at.Shown), "sessionName": text(at.Title), "projectSlug": at.Project, "harness": text(at.Harness), "sessionId": text(at.Session), "admin": at.Admin, "runState": state, "createdAt": at.Created.Format(time.RFC3339Nano), "lastActivityAt": nil,
+	var transition any
+	if tr := at.Transition; tr != nil {
+		trMap := map[string]any{
+			"status":      tr.Status,
+			"requestedAt": tr.RequestedAt.Format(time.RFC3339Nano),
+			"requestedBy": cmp.Or(tr.RequestedBy, "person"),
+			"automatic":   tr.Automatic,
+		}
+		if tr.TargetHarness != "" {
+			trMap["targetHarness"] = tr.TargetHarness
+		}
+		if tr.Reason != "" {
+			trMap["reason"] = tr.Reason
+		}
+		if tr.Handover != "" {
+			trMap["handover"] = tr.Handover
+		}
+		if !tr.HandoverAt.IsZero() {
+			trMap["handoverAt"] = tr.HandoverAt.Format(time.RFC3339Nano)
+		}
+		if tr.ReplacementAgentID != "" {
+			trMap["replacementAgentId"] = tr.ReplacementAgentID
+		}
+		if tr.FailureReason != "" {
+			trMap["failureReason"] = tr.FailureReason
+		}
+		if !tr.CompletedAt.IsZero() {
+			trMap["completedAt"] = tr.CompletedAt.Format(time.RFC3339Nano)
+		}
+		transition = trMap
+	}
+	return map[string]any{"removal": removal, "transition": transition, "messageHeldReason": text(at.HeldBy), "agentId": at.ID, "name": at.Name, "displayName": text(at.Shown), "sessionName": text(at.Title), "projectSlug": at.Project, "harness": text(at.Harness), "sessionId": text(at.Session), "admin": at.Admin, "runState": state, "createdAt": at.Created.Format(time.RFC3339Nano), "lastActivityAt": nil,
 		"commandId": text(c.commands[at.ID]), "activity": text(at.Activity), "phase": "PROVISIONING", "startRefusal": text(c.problem), "workItems": []any{},
 		"workspace": map[string]any{"id": 7, "workspaceId": at.Workspace, "leaseId": text(at.Lease), "runtimeStatus": status, "runtimeError": nil, "host": text(at.Host), "daemonConnected": c.daemon != "",
 			"daemonVersion": text(c.daemon), "imageVersion": c.image, "daemonOutdated": c.daemon != "" && c.daemon != c.image}}
@@ -676,6 +707,33 @@ func (c *cloud) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		case verb == "removal":
 			delete(c.agents, at.ID)
 			answer(200, map[string]any{"removed": map[string]any{"agentId": at.ID, "workspaceId": at.Workspace, "workspaceRemoved": len(c.agents) == 0}})
+		case verb == "transition" && r.Method == http.MethodDelete:
+			if at.Transition != nil && at.Transition.Status == "HANDOVER" {
+				at.Transition.Status = "CANCELLED"
+			}
+			answer(200, c.view(at))
+		case verb == "transition" && r.Method == http.MethodPost:
+			var body struct {
+				Harness string `json:"harness"`
+				Reason  string `json:"reason"`
+			}
+			_ = json.Unmarshal(raw, &body)
+			if !at.Running || (at.Transition != nil && (at.Transition.Status == "HANDOVER" || at.Transition.Status == "REPLACING")) {
+				answer(409, map[string]string{"code": "ADHOC_CANNOT_TRANSITION", "message": "Agent cannot transition in its current state."})
+				return
+			}
+			if body.Harness != "" && strings.EqualFold(body.Harness, at.Harness) {
+				answer(409, map[string]string{"code": "ADHOC_SAME_HARNESS", "message": "Agent already runs " + body.Harness + "."})
+				return
+			}
+			at.Transition = &agentTransition{
+				Status:        "HANDOVER",
+				TargetHarness: strings.ToUpper(body.Harness),
+				RequestedAt:   time.Now().UTC(),
+				RequestedBy:   "person",
+				Reason:        body.Reason,
+			}
+			answer(200, c.view(at))
 		case verb == "replace":
 			if c.refusal != 0 {
 				c.replaced++

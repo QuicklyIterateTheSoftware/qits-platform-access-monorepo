@@ -118,7 +118,7 @@ func (c *companion) answers() bool {
 			fmt.Fprintln(c.err, "the proxy of this computer's node does not answer, so calls go direct; `sudo nodes-agent status` says why")
 			return false
 		}
-		fmt.Fprintln(c.err, "the network-access companion does not answer; run `qits network-access up`")
+		fmt.Fprintln(c.err, "the platform proxy does not answer, so calls go direct")
 	}
 	return c.answering
 }

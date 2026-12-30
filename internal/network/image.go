@@ -366,7 +366,7 @@ func (r *source) answer(ctx context.Context, challenge string) error {
 }
 
 func (r *source) refused(status int) error {
-	return &failure.Error{Exit: notReady, Message: fmt.Sprintf("The registry refused %s to your qits session (HTTP %d): run `qits login`, then `qits registry-login --configure`, and run `qits network-access up` again.", r.image, status)}
+	return &failure.Error{Exit: notReady, Message: fmt.Sprintf("The registry refused %s to your qits session (HTTP %d): run `qits login`, then `qits registry-login --configure`.", r.image, status)}
 }
 
 func transport(at *url.URL, err error) error {

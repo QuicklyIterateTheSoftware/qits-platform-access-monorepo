@@ -179,14 +179,6 @@ func TestDockerIsSlowOrSilent(t *testing.T) {
 	}
 }
 
-func TestLabels(t *testing.T) {
-	for host, want := range map[string]string{"Desk_Top.lan": "desk-top", "--": "workstation", "": "workstation", "a.b": "a", strings.Repeat("x", 70): strings.Repeat("x", 63)} {
-		if got := labelOf(host); got != want {
-			t.Error(host, got)
-		}
-	}
-}
-
 func TestChoose(t *testing.T) {
 	entry := func(variant string) descriptor {
 		d := descriptor{Digest: variant}

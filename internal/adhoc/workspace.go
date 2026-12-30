@@ -8,7 +8,6 @@ import (
 	"fmt"
 	"io/fs"
 	"maps"
-	"net"
 	"net/http"
 	"net/url"
 	"os"
@@ -37,10 +36,7 @@ const (
 	labelWorkspace  = "eu.wohlben.qits.adhoc.workspace"
 	labelLease      = "eu.wohlben.qits.adhoc.lease"
 	labelPlatform   = "eu.wohlben.qits.adhoc.platform"
-	// companionHost is the companion's name in the container.
-	companionHost = "qits-companion"
-	companionPort = "47813"
-	leastMemory   = 512 << 20
+	leastMemory     = 512 << 20
 )
 
 // prefix begins the names of the containers and volumes. A test build has its own.
@@ -334,7 +330,7 @@ func (w *workspace) homeVolume() string  { return w.name + "-home" }
 
 // body is the container. All of the spec that gets into it is the image, the
 // environment, the user and the limits.
-func (w *workspace) body(s *spec, companion string) map[string]any {
+func (w *workspace) body(s *spec) map[string]any {
 	env := maps.Clone(s.env)
 	env["CLAUDE_CONFIG_DIR"] = claudeFolder
 	delete(env, "HOME") // the image's
@@ -357,12 +353,7 @@ func (w *workspace) body(s *spec, companion string) map[string]any {
 	if s.pids > 0 {
 		host["PidsLimit"] = s.pids
 	}
-	if companion != "" {
-		env["QITS_NETWORK_ACCESS_PROXY"] = companionHost + ":" + companionPort
-		host["ExtraHosts"] = []string{companionHost + ":" + companion}
-	} else {
-		delete(env, "QITS_NETWORK_ACCESS_PROXY")
-	}
+	delete(env, "QITS_NETWORK_ACCESS_PROXY")
 	w.addExtras(host)
 	list := make([]string, 0, len(env))
 	for _, name := range slices.Sorted(maps.Keys(env)) {
@@ -863,12 +854,8 @@ func (w *workspace) launch(ctx context.Context, call *handwritten.Call, s *spec)
 		}
 	}
 	call.Warn("Starting the container.")
-	companion, err := w.way(ctx, s)
-	if err != nil {
+	if err := w.way(ctx, s); err != nil {
 		return err
-	}
-	if companion != "" {
-		call.Warn("The container reaches the platform through the network-access companion.")
 	}
 	if err := w.prepareFiles(ctx, call, s); err != nil {
 		return err
@@ -876,11 +863,11 @@ func (w *workspace) launch(ctx context.Context, call *handwritten.Call, s *spec)
 	refused := func(err error) error {
 		return failure.Failedf("Cannot start the container of workspace %s: %v", w.id, err)
 	}
-	if err := w.engine.create(ctx, w.name, w.body(s, companion)); err != nil {
+	if err := w.engine.create(ctx, w.name, w.body(s)); err != nil {
 		return refused(err)
 	}
 	before := w.about()
-	a := kept{Lease: w.lease.id, Companion: companion, Uid: s.uid, Gid: s.gid, extras: w.has, Memory: before.Memory, Filler: before.Filler, Filled: before.Filled}
+	a := kept{Lease: w.lease.id, Uid: s.uid, Gid: s.gid, extras: w.has, Memory: before.Memory, Filler: before.Filler, Filled: before.Filled}
 	if known, err := w.engine.exists(ctx, w.name, claudeFolder+"/.claude.json"); err != nil {
 		return refused(err)
 	} else if !known {
@@ -1009,55 +996,32 @@ func (w *workspace) finish(ctx context.Context, state, why string, exit *int, go
 
 // --- the way to the platform
 
-// way finds out how a container reaches the platform: "" is by itself, else
-// it is the companion's address.
-func (w *workspace) way(ctx context.Context, s *spec) (string, error) {
+// way checks that a container reaches the platform.
+func (w *workspace) way(ctx context.Context, s *spec) error {
 	at, err := url.Parse(s.env["QITS_WORKSPACE_DAEMON_URL"])
 	scheme := ""
 	if err == nil {
 		scheme = map[string]string{"wss": "https", "ws": "http"}[at.Scheme]
 	}
 	if scheme == "" || at.Host == "" {
-		return "", failure.Failedf("The platform gave a container spec without the platform's address.")
+		return failure.Failedf("The platform gave a container spec without the platform's address.")
 	}
 	page := scheme + "://" + at.Host + "/"
-	if reached, err := w.reaches(ctx, s, page, ""); err != nil || reached {
-		return "", err
-	}
-	companion := w.companion(ctx)
-	if companion != "" {
-		if reached, err := w.reaches(ctx, s, page, companion); err != nil || reached {
-			return companion, err
-		}
+	if reached, err := w.reaches(ctx, s, page); err != nil || reached {
+		return err
 	}
 	if node := access.Quietly(w.lease.p.Store().Dir).Node; node != "" {
-		return "", failure.Failedf("A container on this machine does not reach the platform (%s). This machine is the node %s and has no companion, so its containers go by the node's routes: `qits nodes show --node %[2]s` says whether they are on, and the machine's resolver must give the platform's private addresses.", at.Host, safetext.Line(node))
+		return failure.Failedf("A container on this machine does not reach the platform (%s). This machine is the node %s, so its containers go by the node's routes: `qits nodes show --node %[2]s` says whether they are on, and the machine's resolver must give the platform's private addresses.", at.Host, safetext.Line(node))
 	}
-	return "", failure.Failedf("A container on this machine does not reach the platform (%s), neither by itself nor through the network-access companion. Run `qits network-access up`.", at.Host)
-}
-
-// companion is its address on Docker's own network, or "". The port that it
-// has on 127.0.0.1 is no way for a container.
-func (w *workspace) companion(ctx context.Context) string {
-	found, err := w.engine.inspect(ctx, network.Companion)
-	if err != nil || found == nil || !found.State.Running {
-		return ""
-	}
-	if ip := net.ParseIP(found.NetworkSettings.Networks["bridge"].IPAddress); ip != nil {
-		return ip.String()
-	}
-	return ""
+	return failure.Failedf("A container on this machine does not reach the platform (%s). Check this node's routes and resolver.", at.Host)
 }
 
 // reaches tries the page in a container, for the machine itself may have
 // another way. Any answer will do.
-func (w *workspace) reaches(ctx context.Context, s *spec, page, companion string) (bool, error) {
+func (w *workspace) reaches(ctx context.Context, s *spec, page string) (bool, error) {
 	name := w.name + "-probe"
 	host := map[string]any{"NetworkMode": "bridge", "Memory": 256 << 20}
 	command := []string{"-ksS", "-o", "/dev/null", "--connect-timeout", "8", "-m", "15"}
-	if companion != "" {
-		command = append(command, "-x", "http://"+companion+":"+companionPort)
-	}
 	failed := func(err error) (bool, error) {
 		return false, failure.Failedf("Cannot try the way to the platform from a container: %v", err)
 	}
@@ -1075,25 +1039,6 @@ func (w *workspace) reaches(ctx context.Context, s *spec, page, companion string
 		return failed(err)
 	}
 	return exit == 0, nil
-}
-
-// follow gives the container the companion's new address after a restart. All
-// programs look it up in /etc/hosts at each connection.
-func (w *workspace) follow(ctx context.Context, a *kept) error {
-	if a.Companion == "" {
-		return nil
-	}
-	now := w.companion(ctx)
-	if now == "" || now == a.Companion {
-		return nil
-	}
-	// The file is a mount: it can be written, not replaced.
-	const script = `kept=$(grep -v "[[:space:]]$2\$" /etc/hosts); printf '%s\n%s\t%s\n' "$kept" "$1" "$2" > /etc/hosts`
-	if err := w.engine.exec(ctx, w.name, "0", "sh", "-c", script, "sh", now, companionHost); err != nil {
-		return err
-	}
-	a.Companion = now
-	return w.keep(*a)
 }
 
 // --- keeping it
@@ -1160,7 +1105,6 @@ func (w *workspace) watch(ctx context.Context) {
 			_ = w.finish(ctx, stateExited, why, &found.State.ExitCode, true)
 			continue
 		}
-		_ = w.follow(ctx, &a)
 		if now := wall(); !now.Before(renewed.Add(waitRenew)) || now.Before(renewed) {
 			renewed = now
 			w.renewLogin(ctx)

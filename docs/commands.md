@@ -10,13 +10,13 @@ A test holds the verdicts and their numbers to the commands `qits` has.
 
 | Verdict | Meaning | Commands |
 |---|---|---|
-| generated | One operation. Its options are parameters or body fields, and the JSON passes through. | 367 |
-| hand-written | Needs logic, a local file, a program, a terminal, a secret on stdout, or more than a plain stream. | 94 |
+| generated | One operation. Its options are parameters or body fields, and the JSON passes through. | 362 |
+| hand-written | Needs logic, a local file, a program, a terminal, a secret on stdout, or more than a plain stream. | 92 |
 | hand-written, "until ..." | Generated once the service has the named change. S: a parameter, a name beside an id, or a returned field (0). M: one new combined operation (2). L: more (2). Or its spec only lacks the command (2). | 6 |
 | change S, M, L | Not there yet: generated once the service has the named change. | 10 |
 | planned | Not there yet: will be hand-written. | 1 |
 
-`qits` has 467 commands, 11 more are planned, and 17 [left it](#commands-that-leave-qits).
+`qits` has 460 commands, 11 more are planned, and 17 [left it](#commands-that-leave-qits).
 
 The verdict judges `-o json`. Tables may get plainer. "Table only" marks a change that just keeps a fact in the table.
 
@@ -441,6 +441,7 @@ The holder is `--agent`, `--desk` (a slug, name or id), else the one the caller'
 | `workers list` | `GET /projects/api/workers` | - | none | no | the open items of each worker are in the JSON | read | generated | - |
 | `workers create` | `POST /projects/api/workers` | - | none | no | - | write | generated | `--request-key` makes a repeated call answer the same worker |
 | `workers end` | `POST /projects/api/workers/{workerId}/end` | `--worker` is workerId | none | no | the items that become unassigned are in the JSON | write | generated | - |
+| `workers transition` | `POST /projects/api/workers/{workerId}/transition` | `--worker` is workerId | none | no | ends the worker cleanly and moves its open items to a replacement on the target harness | write | generated | - |
 | `workers memory show` | `GET /workspaces/api/workers/memory/status` | - | none | no | - | read | generated | - |
 | `workers memory list` | `GET /workspaces/api/workers/memory/requests` | - | none | no | - | read | generated | - |
 | `workers memory request` | `POST /workspaces/api/workers/memory/requests` | - | none | no | - | write | generated | - |
@@ -601,25 +602,11 @@ The service answers at nodes.<domain>, not below qits.<domain>.
 | `dns records` | `GET /dns/api/records` | - | none | no | - | read | generated | `--application` filters the JSON too |
 | `dns shadow` | `GET /dns/api/shadow` | `--check` | none | no | exit 3 with `--check` when a change has no `expected`; text counts the changes | read | hand-written | the exit code depends on the answer. Without `--check` it is generated |
 
-## network-access
-
-| Command | Operations | Not in the spec | stdin | JSON differs | Notes | MCP | Verdict | Reason or service change |
-|---|---|---|---|---|---|---|---|---|
-| `network-access up` | `GET /network-access/api/companion`; GET, `POST /network-access/api/peers...`; `GET /network-access/api/peers/{peerId}/tunnel`; POST ...`/claim`; on a node `PUT /nodes/api/nodes/{node}/proxy` | `--name` defaults to the machine name | none | has no json form | makes a key, pulls and starts a container | no tool | hand-written | runs Docker, local files, several calls |
-| `network-access down` | `GET /nodes/api/nodes`; on a node: `GET /nodes/api/shares`, `GET /githost/api/repository-records`, `PUT /nodes/api/nodes/{node}/proxy`; with `--revoke`: `POST /network-access/api/peers/{peerId}/revoke` | - | none | has no json form | - | no tool | hand-written | runs Docker, local files |
-| `network-access status` | `GET /network-access/api/companion`; `GET /network-access/api/peers/{peerId}`; may do all of up | `--no-refresh` | none | has no json form | exit 1 when not set up, unhealthy or stale | no tool | hand-written | runs Docker, local files, may repair the connection |
-| `network-access peers` | `GET /network-access/api/peer-lists` | - | none | one more list, `peers`, has all of them | - | read | generated | - |
-| `network-access nodes` | `GET /network-access/api/nodes` | - | none | no | - | read | generated | - |
-| `network-access edge` | `GET /network-access/api/private-edge` | - | none | no | - | read | generated | - |
-| `network-access config` | `GET /network-access/api/peers/{peerId}/config` | - | none | has no json form (text) | no secret: the key is a placeholder | read | generated | `--app` sends app=true |
-| `network-access delete-edge` | `DELETE /network-access/api/private-edges/{application}` | - | none | 204, no json form | - | write | generated | - |
-| `network-access upload-limit` | `PUT /network-access/api/private-edges/{application}/upload-limit` | - | none | no | - | write | generated | - |
-
 ## offboarding
 
 | Command | Operations | Not in the spec | stdin | JSON differs | Notes | MCP | Verdict | Reason or service change |
 |---|---|---|---|---|---|---|---|---|
-| `offboarding` | `POST /network-access/api/peers/{peerId}/revoke`, plus Docker and local files | `--force`, `--dry-run` | text (asks for yes) | has no json form | - | no tool | hand-written | Docker, local files, a confirmation that lists a local plan |
+| `offboarding` | local files and systemd user daemon | `--yes`, `--dry-run` | text (asks for yes) | has no json form | - | no tool | hand-written | local files, a confirmation that lists a local plan |
 
 ## artifacts
 
@@ -662,6 +649,7 @@ An agent is named by its id or by a work item, as the first word or with `--work
 | `agents open` | `GET /workspaces/api/agents`, `GET /workspaces/api/agents/{id}`, `GET /workspaces/api/adhoc/agents`, `POST /workspaces/api/adhoc/agents/{id}/replace`, `GET /workspaces/api/workspaces/{id}`, `GET /githost/api/repositories/{name}/branches?project={slug}`; `WS /workspaces/agent/{id}/terminal`; the reads of the heading as `agents adhoc new` | the agent's terminal below a heading; a list of workspaces without an agent | no | none | 0 closed or ended, 1 failed, 2 used wrongly | no tool | hand-written | needs a terminal, local files |
 | `agents adhoc stop` | `GET /workspaces/api/adhoc/agents/{id}`, `POST …/{id}/stop?command={commandId}`, `GET /workspaces/api/adhoc/agents`, `POST /workspaces/api/adhoc/leases/{id}/report`, `POST /workspaces/api/adhoc/leases/removed` | - | no | none | stops the container with its last agent | no tool | hand-written | local Docker; for an admin agent only the calls on `…/{id}` |
 | `agents adhoc remove` | `GET` and `DELETE /workspaces/api/adhoc/agents/{id}`, with `--resolve` `POST …/{id}/removal`, `POST /workspaces/api/adhoc/leases/{id}/report`, `POST /workspaces/api/adhoc/leases/removed` | - | no | none | removes the container, its volumes and its directory below `/srv/qits/workspaces` with the last agent | no tool | hand-written | local Docker; for an admin agent only the calls on `…/{id}` |
+| `agents adhoc transition` | `POST /workspaces/api/adhoc/agents/{id}/transition`; with `--cancel` `DELETE /workspaces/api/adhoc/agents/{id}/transition` | `--cancel` chooses DELETE and excludes `--harness` and `--reason` | none | no | starts a harness transition (or handover-only decommission without `--harness`), or cancels one in HANDOVER | no tool | hand-written | two operations (`POST` and `DELETE` behind `--cancel`) for the caller's ad-hoc agents |
 | `agents adhoc hold` | `GET /workspaces/api/adhoc/agents`, `POST /workspaces/api/adhoc/agents/{id}/replace`, `POST /workspaces/api/adhoc/leases/{id}/report` and `/claim`, `POST /workspaces/api/adhoc/leases/removed` | hidden; qits starts it | no | none | runs as long as the container; deletes it with its volumes and directory when you removed the workspace | no tool | hand-written | local Docker |
 | `agents claude hook work-links` | `GET /projects/api/projects`, in a detached process | hidden `--refresh` | json (a Claude event) | makes its own json for Claude | cache and state files; always exit 0 | no tool | hand-written | client logic, local files, starts a process |
 | `agents claude statusline work-items` | GET projects work item for each id, and `POST /workspaces/api/agents/me/quota` as an agent of the platform, each in a detached process | hidden `--refresh`, `--report-quota` | json (the Claude status line) | has no json form | reads the transcript file, cache files; always exit 0 | no tool | hand-written | client logic, local files, starts a process |
