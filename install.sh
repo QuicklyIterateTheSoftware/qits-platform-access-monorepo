@@ -465,6 +465,7 @@ fi
 echo
 echo "Next steps:"
 echo "  qits login                        sign in for a platform session"
+echo "  qits network-access browser       connect your browser to qits pages"
 echo "  qits git-login                    sign in for Git pushes (Git already points at $TARGET)"
 echo "  qits registry-login --configure   npm, Maven and Docker logins for the platform's registries"
 echo "  source <(qits completions)        TAB completes qits: add this line to ~/.bashrc or ~/.zshrc"

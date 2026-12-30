@@ -230,6 +230,7 @@ grep -q "$TEST_TOKEN" "$WORKDIR/output.log" && fail "the access token appeared i
 
 grep -q "is not on PATH" "$WORKDIR/output.log" || fail "the PATH hint did not appear"
 grep -qF "export PATH=\"\$PATH:$INSTALL_DIR\"" "$WORKDIR/output.log" || fail "the suggested PATH line did not appear"
+grep -qF "qits network-access browser" "$WORKDIR/output.log" || fail "the browser access hint did not appear"
 
 # --replace-all with an empty value is Git's own idiom for "clear the helper
 # chain up to here"; it leaves one blank entry ahead of the new one, exactly

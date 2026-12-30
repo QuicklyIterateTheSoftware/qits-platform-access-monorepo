@@ -46,6 +46,7 @@ var unrecorded = map[string]string{
 	"network-access up":      onTheMachine,
 	"network-access down":    onTheMachine,
 	"network-access status":  onTheMachine,
+	"network-access browser": onTheMachine,
 	"offboarding":            onTheMachine,
 
 	"users register": "it calls without a token, which a tape's platform refuses; internal/users tests it",

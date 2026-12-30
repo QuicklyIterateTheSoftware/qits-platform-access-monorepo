@@ -33,7 +33,7 @@ var Groups = map[string]index.Group{
 		Summary: "Reaches the platform's private apps from this workstation: `up` runs the network-access companion in Docker, a WireGuard tunnel to the platform's gateway with a proxy on 127.0.0.1:47813, and from then on every qits command, and a browser too, dials the platform's hosts through it.",
 		Notes: []string{
 			"The companion's state is the Docker volume qits-network-access-companion (its private key never leaves it) and $XDG_CONFIG_HOME/qits/access.json (the peer and the proxy).",
-			"A browser reaches the same tunnel when its proxy auto-config URL is http://127.0.0.1:47813/proxy.pac.",
+			"A browser reaches the same tunnel when its proxy auto-config URL is http://127.0.0.1:47813/proxy.pac; `qits network-access browser` sets that up on Windows (from WSL) and Linux.",
 			"up, down and status are workstation commands, signed in as a person: with QITS_TOKEN or inside the platform they refuse. `up --dry-run` and `down --dry-run` also run with QITS_TOKEN: they only print the docker commands.",
 			"QITS_NETWORK_ACCESS_PROXY=<url> names the companion's address instead of access.json's, and QITS_NETWORK_ACCESS_PROXY=off sends every call direct. A workspace container on a machine that needs the companion is told it the same way.",
 			"Only https calls to hosts under the platform's domain go through the companion. When it does not answer, calls go direct with one warning.",
@@ -104,6 +104,28 @@ var Commands = []handwritten.Command{
 		ExitCodes: []string{"The companion is up, healthy and current (or was brought current).", "It is down, not set up, not healthy, or (with --no-refresh) not current.",
 			"Used wrongly, or not on a workstation.", "It had to be brought current, and Docker is missing or not running."},
 		NoOutput: true, Args: []index.Arg{{Key: "no-refresh", Options: []string{"--no-refresh"}, Type: "boolean", Description: "Only report whether the companion is current; never restart it."}},
+	}},
+	{NoMCP: onThisMachine, Behaves: handwritten.Local, Run: browser, Command: index.Command{
+		Command: "network-access browser",
+		Summary: "Connects your browser to the platform by setting the system proxy auto-config URL to the companion's PAC address.",
+		Notes: []string{
+			"Automatically detects macOS, Windows from WSL, Linux GNOME, Linux KDE Plasma, or unsupported/headless Linux.",
+			"On Windows from WSL, sets HKCU AutoConfigURL via PowerShell and notifies running browsers (InternetSetOption 39 and 37). On GNOME it uses gsettings; on KDE Plasma it uses kreadconfig/kwriteconfig.",
+			"Before setting, it checks that the proxy answers healthy. If a different auto-config URL is already set, it asks on the terminal or requires --yes.",
+			"On macOS (tracked in qits-i-46) and unsupported Linux desktops, it prints the PAC URL and manual configuration steps.",
+		},
+		Examples: []string{"qits network-access browser", "qits network-access browser --status", "qits network-access browser --remove"},
+		ExitCodes: []string{
+			"The proxy auto-config URL is set (or already set), removed, or (with --status) active and pointing at qits.",
+			"The proxy is unreachable, the system is unsupported, configuring failed, or (with --status) not set to qits.",
+			"Used wrongly, not on a workstation, or another auto-config URL is set without a terminal and without --yes.",
+		},
+		NoOutput: true,
+		Args: []index.Arg{
+			{Key: "status", Options: []string{"--status"}, Type: "boolean", Description: "Report the detected system and current proxy auto-config URL without changing anything."},
+			{Key: "remove", Options: []string{"--remove"}, Type: "boolean", Description: "Remove the qits proxy auto-config URL."},
+			{Key: "yes", Options: []string{"--yes"}, Type: "boolean", Description: "Confirm overwriting or removing a different existing auto-config URL without prompting."},
+		},
 	}},
 	offboarding,
 }
