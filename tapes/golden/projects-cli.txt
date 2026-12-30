@@ -43,7 +43,6 @@
   $ qits projects agent-capabilities
   HARNESS  HARNESS VERSION      MODELS                   AUTHENTICATED  REPORTED BY      REPORTED AT
   CLAUDE   2.1.0 (Claude Code)  opus, sonnet, haiku      yes            contract-daemon  2026-01-01 00:00:00 UTC
-  KIMI     -                    -                        no             -                -
   AGY      -                    gemini-4-neon, gemini-…  no             -                -
 
 ==== $ qits projects wrapper-closings --project 00000000-0000-4000-8000-000000000001 (exit 0)
