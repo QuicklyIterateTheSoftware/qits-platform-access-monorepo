@@ -455,8 +455,8 @@ The holder is `--agent`, `--desk` (a slug, name or id), else the one the caller'
 
 | Command | Operations | Not in the spec | stdin | JSON differs | Notes | MCP | Verdict | Reason or service change |
 |---|---|---|---|---|---|---|---|---|
-| `targets list` | `GET /system/api/targets` | - | none | no | - | write (should be read) | generated | a row has its release queue |
-| `targets show` | `GET /system/api/targets/{id}` | - | none | no | - | write (should be read) | generated | the answer has the release queue |
+| `targets list` | `GET /system/api/targets` | - | none | no | - | write (should be read) | generated | - |
+| `targets show` | `GET /system/api/targets/{id}` | - | none | no | - | write (should be read) | generated | - |
 | `targets create` | `POST /system/api/targets` | `--reserved-workspace` and `--reserved-desk` are nested body paths (fine) | none | no, but it holds the token | prints the install line with a one-time token on stdout, a note on stderr; exit 1 when the answer has no line | no tool | hand-written | a secret on stdout |
 | `targets rotate-token` | `POST /system/api/targets/{id}/registration-token` | no body at all without `--slots` | none | no, but it holds the token | prints the install line with a one-time token on stdout, a note on stderr | no tool | hand-written | a secret on stdout |
 | `targets update` | `PATCH /system/api/targets/{id}` | - | none | no | the spec has the words: `none` sends null, on and off a boolean, a blank `--description` clears it; a call that changes nothing is refused before sending; `--name` renames the target, whose id stays | write | generated | written in Go until qits-5029 |

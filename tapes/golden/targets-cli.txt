@@ -57,20 +57,20 @@
   dev-qits-ci         replicated  1/1       registry.dev.localhost:8080/qits/q…  -      -           qz3slj0owlxd
 
 ==== $ qits targets leases show 00000000-0000-4000-8000-000000000002 (exit 0)
-  # a running release lease
+  # a running workspace lease
   $ qits targets leases show 00000000-0000-4000-8000-000000000002
   id               00000000-0000-4000-8000-000000000002
-  slotType         RELEASE
-  ownerApp         qits-release
-  ownerRef         rr-1-build
+  slotType         WORKSPACE
+  ownerApp         qits-workspaces-goservice
+  ownerRef         17
   state            RUNNING
   detail           -
   resolvers        -
   resolversStale   no
   targetName       lab
   projectSlug      -
-  workKey          rel-rr-1
-  releaseMemory    4000
+  workKey          ws-17
+  releaseMemory    -
   priority         0
   exitCode         -
   oomKills         -
@@ -85,17 +85,17 @@
 ==== $ qits targets leases end 00000000-0000-4000-8000-000000000002 (exit 0)
   $ qits targets leases end 00000000-0000-4000-8000-000000000002
   id               00000000-0000-4000-8000-000000000002
-  slotType         RELEASE
-  ownerApp         qits-release
-  ownerRef         rr-1-build
+  slotType         WORKSPACE
+  ownerApp         qits-workspaces-goservice
+  ownerRef         17
   state            ENDING
   detail           -
   resolvers        -
   resolversStale   no
   targetName       lab
   projectSlug      -
-  workKey          rel-rr-1
-  releaseMemory    4000
+  workKey          ws-17
+  releaseMemory    -
   priority         0
   exitCode         -
   oomKills         -
