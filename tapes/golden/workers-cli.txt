@@ -88,6 +88,8 @@
     "oomKills" : null,
     "lastOomMemoryMb" : null,
     "lastOomAt" : null,
+    "memoryGrantMb" : null,
+    "memoryGrantItem" : null,
     "waitsForQuota" : null,
     "openItems" : [ ]
   }
@@ -124,8 +126,6 @@
     qits workers end --worker <id> --force --reason 'It does not answer.'
 
 ==== $ qits workers end --worker 00000000-0000-4000-8000-000000000002 --reason "It is not needed." (exit 0)
-    "activity" : "WAITING",
-    "node" : null,
     "createdAt" : "2026-01-01T00:00:00Z",
     "createdBy" : null,
     "endingAt" : "2026-01-01T00:00:00Z",
@@ -140,6 +140,8 @@
     "oomKills" : 1,
     "lastOomMemoryMb" : 4096,
     "lastOomAt" : "2026-01-01T00:00:00Z",
+    "memoryGrantMb" : null,
+    "memoryGrantItem" : null,
     "waitsForQuota" : null,
     "openItems" : [ {
       "qualifiedId" : "contract-00000001-1",
