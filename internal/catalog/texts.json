@@ -456,18 +456,6 @@
    "- --output and --dns-url may come before or after the command."
   ]
  },
- "certificate": {
-  "description": [
-   "This workload's client certificate from qits-certificates (mTLS): issue one into a directory, or keep one there, renewed, for as long as this runs.",
-   "The key is an EC P-256 key made on this machine; only a certificate request (CSR) leaves it, to POST /certificates/api/workload-certificates, with the caller's bearer (QITS_TOKEN in a workspace, the session on a workstation)."
-  ],
-  "notesTitle": "Notes",
-  "notes": [
-   "- Who the certificate names comes from the bearer alone, never from the CSR: urn:qits:principal:application:<app> for a service client, urn:qits:principal:agent:<id> (and urn:qits:project:<id>) for a workspace agent, urn:qits:principal:project:<id> for a project agent or desk token. A person's token and an exchanged token get none (HTTP 403).",
-   "- The files: key.pem (0600), cert.pem and chain.pem (the certificate, then the CA that signed it) in --dir, which is 0700. Each is written to a temporary file and renamed into place, the key first.",
-   "- A certificate lives one day. It is never printed, and neither is the key."
-  ]
- },
  "network-access": {
   "description": [
    "Reach the platform's private apps from this workstation: `up` runs the network-access companion in Docker, a WireGuard tunnel to the platform's WireGuard gateway (qits-gateway) with a proxy on 127.0.0.1:47813, and from then on every qits command, and a browser too, dials the platform's hosts through it.",

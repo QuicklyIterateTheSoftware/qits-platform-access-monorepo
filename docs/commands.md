@@ -11,12 +11,12 @@ A test holds the verdicts and their numbers to the commands `qits` has.
 | Verdict | Meaning | Commands |
 |---|---|---|
 | generated | One operation. Its options are parameters or body fields, and the JSON passes through. | 363 |
-| hand-written | Needs logic, a local file, a program, a terminal, a secret on stdout, or more than a plain stream. | 95 |
+| hand-written | Needs logic, a local file, a program, a terminal, a secret on stdout, or more than a plain stream. | 93 |
 | hand-written, "until ..." | Generated once the service has the named change. S: a parameter, a name beside an id, or a returned field (0). M: one new combined operation (2). L: more (2). Or its spec only lacks the command (2). | 6 |
 | change S, M, L | Not there yet: generated once the service has the named change. | 10 |
 | planned | Not there yet: will be hand-written. | 1 |
 
-`qits` has 464 commands, 11 more are planned, and 17 [left it](#commands-that-leave-qits).
+`qits` has 462 commands, 11 more are planned, and 17 [left it](#commands-that-leave-qits).
 
 The verdict judges `-o json`. Tables may get plainer. "Table only" marks a change that just keeps a fact in the table.
 
@@ -595,13 +595,6 @@ The service answers at nodes.<domain>, not below qits.<domain>.
 |---|---|---|---|---|---|---|---|---|
 | `dns records` | `GET /dns/api/records` | - | none | no | - | read | generated | `--application` filters the JSON too |
 | `dns shadow` | `GET /dns/api/shadow` | `--check` | none | no | exit 3 with `--check` when a change has no `expected`; text counts the changes | read | hand-written | the exit code depends on the answer. Without `--check` it is generated |
-
-## certificate
-
-| Command | Operations | Not in the spec | stdin | JSON differs | Notes | MCP | Verdict | Reason or service change |
-|---|---|---|---|---|---|---|---|---|
-| `certificate issue` | `POST /certificates/api/workload-certificates` | `--dir`, QITS_WORKLOAD_CERT_DIR | none | has no json form | makes a key and a CSR, writes three files | no tool | hand-written | client crypto and local files |
-| `certificate keep` | `POST /certificates/api/workload-certificates`, again and again | `--dir`, QITS_WORKLOAD_CERT_DIR | none | has no json form | runs until stopped, with retries | no tool | hand-written | client crypto, local files, a loop |
 
 ## network-access
 

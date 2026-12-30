@@ -1655,7 +1655,3 @@ data: "line":"two"}
     - { line: "network-access status" }
   offboarding:
     - { line: "offboarding --dry-run" }
-  certificate issue:
-    - { line: "certificate issue --nonsense" }
-  certificate keep:
-    - { line: "certificate keep --nonsense" }
