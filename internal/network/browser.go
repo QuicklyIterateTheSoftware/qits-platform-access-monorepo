@@ -201,7 +201,11 @@ func (h browserHost) isWSL() bool {
 	if strings.TrimSpace(h.env["WSL_DISTRO_NAME"]) != "" || strings.TrimSpace(h.env["WSL_INTEROP"]) != "" {
 		return true
 	}
-	kernel, err := h.readFile("/proc/version")
+	procVersion := "/proc/version"
+	if override := strings.TrimSpace(h.env["QITS_PROC_VERSION"]); override != "" {
+		procVersion = override
+	}
+	kernel, err := h.readFile(procVersion)
 	return err == nil && strings.Contains(strings.ToLower(string(kernel)), "microsoft")
 }
 

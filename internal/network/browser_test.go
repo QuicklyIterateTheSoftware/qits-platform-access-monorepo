@@ -122,6 +122,32 @@ func TestDetectBrowserSystem(t *testing.T) {
 		}
 	})
 
+	t.Run("QITS_PROC_VERSION overrides /proc/version", func(t *testing.T) {
+		h := baseBrowserHost(platform.Env{
+			"XDG_CURRENT_DESKTOP": "ubuntu:GNOME",
+			"QITS_PROC_VERSION":   "/fake/proc/version",
+		})
+		h.readFile = func(path string) ([]byte, error) {
+			if path == "/proc/version" {
+				return []byte("Linux version 5.15.146.1-microsoft-standard-WSL2"), nil
+			}
+			if path == "/fake/proc/version" {
+				return []byte("Linux version 6.8.0-generic"), nil
+			}
+			return nil, fs.ErrNotExist
+		}
+		h.find = func(_ map[string]string, name string) string {
+			if name == "gsettings" {
+				return "/usr/bin/gsettings"
+			}
+			return ""
+		}
+		sys := h.detectSystem(ctx)
+		if sys.kind != systemGNOME || sys.gsettings != "/usr/bin/gsettings" {
+			t.Fatalf("got %+v, want GNOME", sys)
+		}
+	})
+
 	t.Run("GNOME via XDG_CURRENT_DESKTOP", func(t *testing.T) {
 		h := baseBrowserHost(platform.Env{"XDG_CURRENT_DESKTOP": "ubuntu:GNOME"})
 		h.find = func(_ map[string]string, name string) string {

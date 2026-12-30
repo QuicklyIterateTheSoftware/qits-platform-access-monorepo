@@ -75,6 +75,8 @@ exit 0
 		t.Parallel()
 		m := machine.New(t, prog)
 		joined(m)
+		m.Write("state/proc.version", "Linux version 6.8.0-generic\n", 0o644)
+		m.Env["QITS_PROC_VERSION"] = m.Path("state/proc.version")
 		m.Env["XDG_CURRENT_DESKTOP"] = "ubuntu:GNOME"
 		m.Write("state/gnome.mode", "'none'\n", 0o644)
 		m.Write("state/gnome.url", "''\n", 0o644)
@@ -105,6 +107,8 @@ exit 0
 		t.Parallel()
 		m := machine.New(t, prog)
 		joined(m)
+		m.Write("state/proc.version", "Linux version 6.8.0-generic\n", 0o644)
+		m.Env["QITS_PROC_VERSION"] = m.Path("state/proc.version")
 		m.Env["XDG_CURRENT_DESKTOP"] = "KDE"
 		m.Write("state/kde.type", "0\n", 0o644)
 		m.Write("state/kde.url", "\n", 0o644)
