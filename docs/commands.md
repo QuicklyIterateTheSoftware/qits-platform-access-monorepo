@@ -340,6 +340,13 @@ A project's image store (qits-5210): PNG, JPEG, GIF and WebP up to 5 MiB, readab
 | `orchestrator start` | `POST /orchestrator/api/processes/{kind}/runs` | - | none | no | own sentences for 400, 403, 404 and 409 in front of the service's message: lost unless the service words them | write | generated | - |
 | `orchestrator run` | `GET /orchestrator/api/runs/{id}` | without `--bodies` it sends bodies=false (the service's default is true) | none | no | - | read | generated | `--step` is the parameter `step` |
 
+## data-backups
+
+| Command | Operations | Not in the spec | stdin | JSON differs | Notes | MCP | Verdict | Reason or service change |
+|---|---|---|---|---|---|---|---|---|
+| `data-backups list` | `GET /orchestrator/api/backups` | - | none | no | header with shared-once repo total and latest backup/restore-test runs, plus largest-first table with human-readable byte sizes | read | hand-written | formats human-readable sizes, header summary, and largest-first component overview |
+| `data-backups show` | `GET /orchestrator/api/backups/projects/{slug}/components/{repo}` | `--project` is slug, `--component` is repo | none | no | multi-section output: summary, databases with copies, excluded tables with reasons, directories with reasons, recent snapshots, and latest restore test | read | hand-written | multi-section component backup view with human-readable sizes, copies, exclusions and restore test |
+
 ## users
 
 | Command | Operations | Not in the spec | stdin | JSON differs | Notes | MCP | Verdict | Reason or service change |

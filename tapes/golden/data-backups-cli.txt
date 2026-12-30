@@ -1,0 +1,65 @@
+==== $ qits data-backups list (exit 0)
+  # a component with recorded backups
+  $ qits data-backups list
+  repository         /srv/qits/orchestrator/backup
+  repo total         512.0 KiB (3 snapshots, shared once), measured 2026-01-01 00:00:00 UTC
+  last backup        -
+  last restore test  -
+
+  PROJECT  COMPONENT    REPOSITORY  BACKED UP  SOURCE    DATA     BACKUP     ITEMS       LAST SUCCEEDED    NOTES
+  qits     qits-relea…  qits-rele…  yes        declared  1.0 MiB  512.0 KiB  1 db, 1 d…  2026-01-01 00:00  -
+
+==== $ qits data-backups show --project qits --component qits-release-service (exit 0)
+  project            qits
+  component          qits-release (qits-release-service)
+  application        qits-release (platform)
+  version            2026.1001.20000
+  backed up          yes (declared)
+  space              1.0 MiB data, 512.0 KiB backup (repo total 512.0 KiB, shared once)
+  last succeeded     2026-01-01 00:00:00 UTC
+
+  Databases
+  DATABASE      RESOURCE  BACKED UP  SOURCE    COPIES  DATA     BACKUP     SNAPSHOTS  LAST SUCCEEDED    REASON
+  qits_release  db        yes        declared  7d, 4w  1.0 MiB  512.0 KiB  3          2026-01-01 00:00  -
+
+  Excluded tables
+  DATABASE      TABLE                    SIZE     REASON
+  qits_release  public.release_step_log  4.0 KiB  ephemeral step logs
+
+  Directories
+  NAME   PATH   BACKED UP  SOURCE    COPIES  DATA  BACKUP  SNAPSHOTS  LAST SUCCEEDED  REASON
+  cache  /data  no         declared  -       0 B   0 B     0          -               temporary cache rebuilt o…
+
+  Recent snapshots
+  SNAPSHOT             KIND      ITEM          CREATED           RETAIN UNTIL             SIZE     EXCLUSIVE
+  snap-qits-release-1  database  qits_release  2026-01-01 00:00  2026-01-01 00:00:00 UTC  1.0 MiB  512.0 KiB
+
+  Last restore test
+  status             SUCCEEDED (2026-01-01 00:00:00 UTC)
+  item               database qits_release (snapshot snap-qits-release-1)
+  verified           12 tables, excluded tables empty: yes
+  detail             restored 12 tables into qits_restore_test_abcd1234
+
+==== $ qits data-backups show --project qits --component qits-release-service -o json | head -n 20 (exit 0)
+  $ qits data-backups show --project qits --component qits-release-service -o json | head -n 20
+  {
+    "projectSlug" : "qits",
+    "component" : "qits-release",
+    "repositoryName" : "qits-release-service",
+    "applicationName" : "qits-release",
+    "environmentName" : "platform",
+    "version" : "2026.1001.20000",
+    "commitSha" : "0000000000000000000000000000000000000001",
+    "variant" : null,
+    "node" : "",
+    "backedUp" : true,
+    "source" : "declared",
+    "reason" : null,
+    "nothingToBackUp" : false,
+    "neverBackedUp" : false,
+    "latestReleaseDiffers" : false,
+    "latestVersion" : null,
+    "declarationError" : null,
+    "dataBytes" : 1048576,
+    "backupBytes" : 524288,
+

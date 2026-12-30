@@ -1,8 +1,12 @@
 package repositories
 
 import (
+	"bytes"
 	"strings"
 	"testing"
+
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/command"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/index"
 	"time"
 
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/answer"
@@ -142,4 +146,25 @@ func TestAfterTheRemoteLogin(t *testing.T) {
 	w.Socket("/githost/api/repositories/r1/remote-login", "device code: X\r\n")
 	w.Want("", "repositories remote-login --project qits", 0, "device code: X", "the sign-in ended", "(repositories: 2)", "never", "secret not configured", "token is missing", "list -o json")
 	w.Want("", "repositories remote-login --project qits", 1, "HTTP 403")
+}
+
+func TestRepositoriesBackupHelpDisambiguation(t *testing.T) {
+	shipped, err := index.Shipped()
+	if err != nil {
+		t.Fatal(err)
+	}
+	commands, _ := index.Commands(shipped.Services, shipped)
+	tree := command.NewTree(commands, append([]index.Part{{Groups: Groups}}, shipped.Services...))
+	node := tree.Find([]string{"repositories", "backup"})
+	if node == nil {
+		t.Fatal("repositories backup group not found")
+	}
+	var out bytes.Buffer
+	node.Help(&out)
+	help := out.String()
+	for _, want := range []string{"GitHub mirror copies", "qits data-backups"} {
+		if !strings.Contains(help, want) {
+			t.Errorf("expected %q in repositories backup help:\n%s", want, help)
+		}
+	}
 }

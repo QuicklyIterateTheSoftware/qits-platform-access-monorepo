@@ -83,6 +83,16 @@ var Commands = []handwritten.Command{
 	}, nil, stored),
 }
 
+// Groups describe the words above the commands.
+var Groups = map[string]index.Group{
+	"repositories backup": {
+		Summary: "GitHub mirror copies of a project's git repositories on an external forge (not component data backups — use `qits data-backups` for database and file backups): set says where the wrapper is copied to and the others follow, show tells where and with which sign-in, remove ends the copies, reset makes one copy's main ours when it shares no history with ours.",
+		Notes: []string{
+			"This manages external GitHub mirror copies of git repositories only. For platform backups of component databases and files, use `qits data-backups list` and `qits data-backups show`.",
+		},
+	},
+}
+
 // needed: a list of repositories, such as TAB's, is of one project.
 func needed(arg index.Arg) index.Arg {
 	arg.Needed = true
