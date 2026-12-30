@@ -119,6 +119,6 @@
   # a node with allotments, asked by an admin
   $ qits nodes allotments list --node laptop
   NODE TARGET  SERVICE     PERCENT  ALLOTTED MB  USED MB  NEW PERMANEN…  NEW JOB MB  WAITS  APPLIES  SERVICES MB
-  laptop       dev-qits-…  40       3276         0        3276           6144        no     yes      -
-  laptop       qits-work…  55       4505         2048     2457           6144        no     yes      -
+  laptop       dev-qits-…  40       3276         0        3276           6144        no     yes      0
+  laptop       qits-work…  55       4505         2048     2457           6144        no     yes      0
 

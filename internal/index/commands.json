@@ -1,26 +1,26 @@
 {
  "format": 4,
- "madeAt": "2026-12-29T22:07:52Z",
+ "madeAt": "2026-12-30T00:49:28Z",
  "services": [
   {
    "service": "certificates",
    "specVersion": "0",
    "etag": "\"1ae7efa21f440f169bf824034c1af382525b0a9833a9c4664f76d91bc884da71\"",
-   "madeAt": "2026-12-29T22:07:52Z",
+   "madeAt": "2026-12-30T00:49:28Z",
    "commands": []
   },
   {
    "service": "database",
    "specVersion": "1",
    "etag": "\"9ffeae3b22b4ca6e4d2c18fe2c43d0760e02676461f4ce8a742f8ee9de9cfd34\"",
-   "madeAt": "2026-12-29T22:07:52Z",
+   "madeAt": "2026-12-30T00:49:28Z",
    "commands": []
   },
   {
    "service": "deployments",
    "specVersion": "2026.1219.215302",
    "etag": "\"fa7bccee0737e302dd1b162f0a84613a761624ff0ce12d10ffa3834041711b5a\"",
-   "madeAt": "2026-12-29T22:07:52Z",
+   "madeAt": "2026-12-30T00:49:28Z",
    "groups": {
     "deployments": {
      "summary": "The deployer, qits-deployments.",
@@ -1423,7 +1423,7 @@
    "service": "dns",
    "specVersion": "1",
    "etag": "\"5e92df90e0cce7f3dd03fdbfb1f959cceb3685c9cb57a9365b35daa9f69590e1\"",
-   "madeAt": "2026-12-29T22:07:52Z",
+   "madeAt": "2026-12-30T00:49:28Z",
    "groups": {
     "dns": {
      "summary": "The platform's DNS records in qits-dns: every name with what it answers in the public zone and in its two views, and the shadow report of what it would change.",
@@ -1488,7 +1488,7 @@
    "service": "egress",
    "specVersion": "0",
    "etag": "\"d2c5a2060d9332447586fb93f1714e4b4c606d2307b377b697aa54d7e9d2a62a\"",
-   "madeAt": "2026-12-29T22:07:52Z",
+   "madeAt": "2026-12-30T00:49:28Z",
    "commands": [
     {
      "command": "egress secrets list",
@@ -1543,7 +1543,7 @@
    "service": "events",
    "specVersion": "2026.1208.151428",
    "etag": "\"4fff06ea599e21814cca237d227e174872628120ff0dee2f30ae79df5db35b06\"",
-   "madeAt": "2026-12-29T22:07:52Z",
+   "madeAt": "2026-12-30T00:49:28Z",
    "commands": [
     {
      "command": "events names",
@@ -1613,7 +1613,7 @@
    "service": "githost",
    "specVersion": "2026.1026.181411",
    "etag": "\"3542211e33d1eb5448987a6dd479517cf7f9e7077b3d9a7add881d2e3b413f8e\"",
-   "madeAt": "2026-12-29T22:07:52Z",
+   "madeAt": "2026-12-30T00:49:28Z",
    "groups": {
     "repositories": {
      "summary": "The repositories of one project: list shows them, create stands a new one up, archive retires one, delete removes an archived one (or one with no history) for good, reconcile brings the rows in line with the wrapper.",
@@ -2759,7 +2759,7 @@
    "service": "idp",
    "specVersion": "2026.1209.162656",
    "etag": "\"8af7fdf8b23d58f7d47c84536fa9aa57838263234bc821d3308bd5aa0196adf3\"",
-   "madeAt": "2026-12-29T22:07:52Z",
+   "madeAt": "2026-12-30T00:49:28Z",
    "groups": {
     "remembered-devices": {
      "summary": "Your remembered browsers at the idp: the browsers that sign back in without a password. list shows them, and revoke forgets one and ends every session it opened.",
@@ -3036,7 +3036,7 @@
    "service": "maintenance",
    "specVersion": "2026.1216.170033",
    "etag": "\"8e209d7db455d81067ad6e8ee2b2be52a43452766cd073cfd6f47fca9bde756e\"",
-   "madeAt": "2026-12-29T22:07:52Z",
+   "madeAt": "2026-12-30T00:49:28Z",
    "groups": {
     "maintenance": {
      "summary": "Jobs of qits-maintenance.",
@@ -3738,7 +3738,7 @@
    "service": "network-access",
    "specVersion": "0",
    "etag": "\"48bccbae07624bf95b0915a41a888115177b303679432d84460a2db1eac35edd\"",
-   "madeAt": "2026-12-29T22:07:52Z",
+   "madeAt": "2026-12-30T00:49:28Z",
    "groups": {
     "network-access": {
      "summary": "Reach the platform's private apps from this workstation: `up` runs the network-access companion in Docker, a WireGuard tunnel to the platform's WireGuard gateway (qits-gateway) with a proxy on 127.0.0.1:47813, and from then on every qits command, and a browser too, dials the platform's hosts through it.",
@@ -4012,8 +4012,8 @@
   {
    "service": "nodes",
    "specVersion": "0",
-   "etag": "\"c91e0791329b94695762a25f2b3e4b07d80b6f712223aa6dd6fa7947cea31305\"",
-   "madeAt": "2026-12-29T22:07:52Z",
+   "etag": "\"6bdc54b87b3f0a0c4e4fee2e36b900d1dfeb391c9c1b50bcfffd9cb047be1e32\"",
+   "madeAt": "2026-12-30T00:49:28Z",
    "groups": {
     "devices": {
      "summary": "Phones and WireGuard clients in the network of the project nodes: add, list and remove them. Not used yet: they connect once an admin opens the entrance.",
@@ -6826,6 +6826,75 @@
      }
     },
     {
+     "command": "nodes services logs",
+     "summary": "Show the end of the log of a running swarm service, the oldest line first.",
+     "notes": [
+      "The acting manager of the swarm is asked for it, which takes up to 20 seconds.",
+      "Without `--task` it reads the end of the log of each active task of the service."
+     ],
+     "examples": [
+      "qits nodes services logs 3f2a9c1e-0000-4000-8000-000000000001",
+      "qits nodes services logs 3f2a9c1e-0000-4000-8000-000000000001 --task t1k9m3c7r5b8n4d6f0ghw2x5y --limit 100"
+     ],
+     "operationId": "getServiceLogs",
+     "method": "GET",
+     "path": "/nodes/api/services/{service}/logs",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:agent",
+      "qits:desk",
+      "qits:desk-admin"
+     ],
+     "args": [
+      {
+       "key": "service",
+       "in": "path",
+       "name": "service",
+       "position": 1,
+       "type": "string",
+       "description": "Its id, a UUID.",
+       "required": true,
+       "label": "service id",
+       "completes": "nodes services list"
+      },
+      {
+       "key": "limit",
+       "in": "query",
+       "name": "limit",
+       "options": [
+        "--limit"
+       ],
+       "type": "integer",
+       "description": "How many lines at most from the end of each task's log, 1 to 200. 200 when left out.",
+       "minimum": 1,
+       "maximum": 200
+      },
+      {
+       "key": "task",
+       "in": "query",
+       "name": "task",
+       "options": [
+        "--task"
+       ],
+       "type": "string",
+       "description": "One Swarm task ID. When omitted, reads the end of the log of each active task of the service."
+      }
+     ],
+     "answerType": "application/json",
+     "output": {
+      "rows": "lines",
+      "columns": [
+       "at",
+       "slot",
+       "node",
+       "stream",
+       "text"
+      ],
+      "text": "problem"
+     }
+    },
+    {
      "command": "nodes services remove",
      "summary": "Remove a swarm service. Its volumes and networks stay.",
      "notes": [
@@ -8311,7 +8380,7 @@
    "service": "observability",
    "specVersion": "2026.1210.140655",
    "etag": "\"e7ef6abaf3910aa2b3f3e5205cfb59520fd25debf5055f5b90968db778a94b2a\"",
-   "madeAt": "2026-12-29T22:07:52Z",
+   "madeAt": "2026-12-30T00:49:28Z",
    "groups": {
     "observe issues": {
      "summary": "Stored error issues: every ERROR log of a platform service, folded by its fingerprint into one issue with a count, hourly counts, versions and a sample stack trace.",
@@ -8948,7 +9017,7 @@
    "service": "orchestrator",
    "specVersion": "2026.1121.75621",
    "etag": "\"26fe0039705265ab7831edc8ac9fe3fa983c9dc85118507ce8958729ef9e50fe\"",
-   "madeAt": "2026-12-29T22:07:52Z",
+   "madeAt": "2026-12-30T00:49:28Z",
    "commands": [
     {
      "command": "orchestrator processes",
@@ -9157,7 +9226,7 @@
    "service": "projects",
    "specVersion": "0",
    "etag": "\"ef80ffde6aeb0d479e0f7ec1cc316759929881a0485b97f21de14f61e546869c\"",
-   "madeAt": "2026-12-29T22:07:52Z",
+   "madeAt": "2026-12-30T00:49:28Z",
    "groups": {
     "agent-mcp": {
      "summary": "The catalog of MCP servers the platform gives its agents, in qits-projects.",
@@ -13741,7 +13810,7 @@
    "service": "registry",
    "specVersion": "2026.1207.43722",
    "etag": "\"55615e0efdfcfdff226f42b58df87e85ddd3a7e42f3bf0b913e02b2687e74273\"",
-   "madeAt": "2026-12-29T22:07:52Z",
+   "madeAt": "2026-12-30T00:49:28Z",
    "groups": {
     "artifacts": {
      "summary": "The platform's artifacts store, qits-artifacts."
@@ -14269,7 +14338,7 @@
    "service": "release",
    "specVersion": "planned",
    "etag": "\"d4e8773acbaf6e4d4eead4d3a01867d84f7617163593d6a92ce577fb25193386\"",
-   "madeAt": "2026-12-29T22:07:52Z",
+   "madeAt": "2026-12-30T00:49:28Z",
    "groups": {
     "parity": {
      "summary": "CLI/landing feature parity: the operations one of the two mirrored apps (qits-platform-access-monorepo and qits-landing-app) makes and the other does not.",
@@ -17636,14 +17705,14 @@
    "service": "stt",
    "specVersion": "2026.812.171728",
    "etag": "\"d17e53562e4bf9c5e7c62b2af27190308da8814b0a9f40df50674b904e67f6c6\"",
-   "madeAt": "2026-12-29T22:07:52Z",
+   "madeAt": "2026-12-30T00:49:28Z",
    "commands": []
   },
   {
    "service": "system",
    "specVersion": "2026.1217.114945",
-   "etag": "\"633852e29352ba8478ea83e92ea68ea3ebc43df8bc3d7c6c060e1832d1924d60\"",
-   "madeAt": "2026-12-29T22:07:52Z",
+   "etag": "\"084dded0d187fb00475ee2ad3b49240a8c62232c54c6717d14d92de9367c937a\"",
+   "madeAt": "2026-12-30T00:49:28Z",
    "groups": {
     "swarm": {
      "summary": "The platform's own docker swarm, read by qits-system: its nodes, services, configs and secrets, and the containers, images, networks and volumes of one node.",
@@ -17698,8 +17767,9 @@
      ]
     },
     "targets docker gc": {
-     "summary": "Free a target's disk: remove its unused images or prune its build cache, as far as the target's host cleanup scope allows (OWN: dangling images and build cache only; NODE: also unused, unpinned tagged images; `qits targets update --host-cleanup OWN|NODE`).",
+     "summary": "Free a target's disk by hand: remove its unused images, as far as the target's host cleanup scope allows (OWN: dangling images only; NODE: also unused, unpinned tagged images; `qits targets update --host-cleanup OWN|NODE`), or prune its build cache.",
      "notes": [
+      "The agent of the node removes unused images of this platform by itself: `qits nodes cleanups list`. This is for a disk that fills up before.",
       "Every command is a DRY RUN unless given --no-dry-run: it reports what would go and removes nothing."
      ]
     },
@@ -18501,10 +18571,11 @@
     },
     {
      "command": "targets docker gc build-cache",
-     "summary": "Prune a target's build cache, the host's and each builder's, down to what --keep-storage-bytes and --builder-keep-storage-bytes leave. It prunes on every host cleanup scope.",
+     "summary": "Clean the image builder of a target's runner, on every host cleanup scope. It keeps the layers of the images in use (--keep-images, else the ones it was given last), of its open and of its latest builds.",
      "notes": [
       "A DRY RUN unless given --no-dry-run. Every call is audited, refusals and timeouts included; `qits targets docker audit` reads the rows back.",
-      "Left out, each size is the runner's default. A dry run reports what it would prune down to in the detail and reclaims 0 bytes.",
+      "Docker's own build cache and other builders are cleaned only by a runner from before qits-5496, down to --keep-storage-bytes and --builder-keep-storage-bytes (left out, that runner's defaults). A newer runner leaves both alone and ignores the sizes; its host row says so, with 0 bytes.",
+      "A dry run reclaims 0 bytes and says in the detail what would go.",
       "HTTP 404: no such target. HTTP 409 TARGET_OFFLINE: the target is not connected; HTTP 409 RUNNER_TOO_OLD: its runner predates host cleanup. HTTP 400: a bad option. HTTP 502 DOCKER_FAILED: the runner failed. HTTP 504 DOCKER_TIMEOUT: no answer within 615 s."
      ],
      "examples": [
@@ -18529,7 +18600,7 @@
         "--builder-keep-storage-bytes"
        ],
        "type": "integer",
-       "description": "What each buildx builder's cache is pruned down to, at least 0; absent or null is the runner's default. The runner's own builder is cleaned by keepImages instead",
+       "description": "What a runner from before qits-5496 prunes each buildx builder's cache down to, at least 0; absent or null is its default. A newer runner ignores it. The runner's own builder is cleaned by keepImages instead",
        "minimum": 0
       },
       {
@@ -18564,7 +18635,7 @@
         "--keep-storage-bytes"
        ],
        "type": "integer",
-       "description": "What the host's build cache is pruned down to, at least 0; absent or null is the runner's default",
+       "description": "What a runner from before qits-5496 prunes Docker's own build cache down to, at least 0; absent or null is its default. A newer runner ignores it and leaves that cache alone",
        "minimum": 0
       },
       {
@@ -18599,6 +18670,7 @@
      "summary": "Remove a target's unused images within its host cleanup scope. OWN removes only dangling images; NODE also removes unused tagged images nothing pins. An image in use, younger than --min-age, or named by --keep or --keep-prefix is always kept.",
      "notes": [
       "A DRY RUN unless given --no-dry-run. Every call is audited, refusals and timeouts included; `qits targets docker audit` reads the rows back.",
+      "The command sends no pins by itself: with scope NODE it also takes images that are not the platform's, and the ones the node's agent keeps as `previous`, unless --keep or --keep-prefix names them. Look at the dry run first.",
       "Kept reasons: IN_USE, PROTECTED, PINNED, TOO_YOUNG, OUT_OF_SCOPE. Removed: DANGLING, UNPINNED.",
       "-o json prints the whole report.",
       "HTTP 404: no such target. HTTP 409 TARGET_OFFLINE: the target is not connected; HTTP 409 RUNNER_TOO_OLD: its runner predates host cleanup. HTTP 400: a bad option. HTTP 502 DOCKER_FAILED: the runner failed. HTTP 504 DOCKER_TIMEOUT: no answer within 615 s."
@@ -20333,7 +20405,7 @@
         "--host-cleanup"
        ],
        "type": "string",
-       "description": "What this target's runner may clean on its node, in any case: OWN, the default, only dangling images and build cache; NODE also unused, unpinned tagged images and anonymous unused volumes, for a node the platform has to itself. Left out, it is unchanged.",
+       "description": "Which unused images this target's runner may remove when a clean-up of images is asked for, in any case: OWN, the default, only dangling images; NODE also unused, unpinned tagged images, for a node the platform has to itself. Left out, it is unchanged.",
        "enum": [
         "OWN",
         "NODE"
@@ -20711,7 +20783,7 @@
    "service": "toggles",
    "specVersion": "0",
    "etag": "\"98908c80c722c66f3423dd6639a8c66e946ac7758f8dda710daccaacb6200cae\"",
-   "madeAt": "2026-12-29T22:07:52Z",
+   "madeAt": "2026-12-30T00:49:28Z",
    "groups": {
     "toggles": {
      "summary": "The platform's feature toggles in qits-toggles: list them, show one with its ordered rules, and replace a toggle's rules.",
@@ -20895,7 +20967,7 @@
    "service": "workspaces",
    "specVersion": "0",
    "etag": "\"211dcc7ac84d84bd9205651407f3472087e62799af8312037bd5b4839a8b442e\"",
-   "madeAt": "2026-12-29T22:07:52Z",
+   "madeAt": "2026-12-30T00:49:28Z",
    "groups": {
     "agents": {
      "summary": "The platform's agents: list them, show one, prompt, interrupt, stop or restart it, read its sessions, its chat and its worktree, attach to its terminal, keep its prompt draft, and discard it.",

@@ -42,7 +42,8 @@
       "existing-secret",
       "healthy-since",
       "image-here",
-      "live"
+      "live",
+      "service-logs"
     ],
     "unmanaged": [
       {

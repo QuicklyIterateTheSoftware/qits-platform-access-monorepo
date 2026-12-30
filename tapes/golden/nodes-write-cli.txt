@@ -201,7 +201,7 @@
   newJobMb        6144
   waits           no
   applies         yes
-  servicesMb      -
+  servicesMb      0
 
 ==== $ qits nodes allotments clear --node laptop --service dev-qits-release (exit 0)
   $ qits nodes allotments clear --node laptop --service dev-qits-release

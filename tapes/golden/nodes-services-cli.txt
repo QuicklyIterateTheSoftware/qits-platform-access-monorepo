@@ -23,7 +23,58 @@
   problem            -
   image              registry.example.org/example:1
 
+==== $ qits nodes services logs 00000000-0000-4000-8000-000000000001 (exit 0)
+  # a healthy service whose manager answers about logs, asked by an admin
+  $ qits nodes services logs 00000000-0000-4000-8000-000000000001
+  AT                       SLOT  NODE    STREAM  TEXT
+  2026-01-01 00:00:00 UTC  1     laptop  stdout  listening on :8080
+  2026-01-01 00:00:00 UTC  1     laptop  stderr  ready
+
+==== $ qits nodes services logs 00000000-0000-4000-8000-000000000001 --task t1k9m3c7r5b8n4d6f0ghw2x5y --limit 100 -o json (exit 0)
+  {
+    "tasks" : [ {
+      "id" : "t1k9m3c7r5b8n4d6f0ghw2x5y",
+      "slot" : 1,
+      "node" : {
+        "id" : "l4p7t0p1k9m3c7r5b8n4d6f0g",
+        "hostname" : "laptop.example.org",
+        "target" : "laptop"
+      },
+      "state" : "running",
+      "problem" : null
+    } ],
+    "lines" : [ {
+      "at" : "2026-01-01T00:00:00Z",
+      "task" : "t1k9m3c7r5b8n4d6f0ghw2x5y",
+      "slot" : 1,
+      "node" : "laptop",
+      "stream" : "stdout",
+      "text" : "listening on :8080"
+    }, {
+      "at" : "2026-01-01T00:00:00Z",
+      "task" : "t1k9m3c7r5b8n4d6f0ghw2x5y",
+      "slot" : 1,
+      "node" : "laptop",
+      "stream" : "stderr",
+      "text" : "ready"
+    } ],
+    "problem" : null
+  }
+
+==== $ qits nodes services logs 00000000-0000-4000-8000-000000000001 (exit 1)
+  # a healthy service whose manager has an older agent, asked by an admin
+  $ qits nodes services logs 00000000-0000-4000-8000-000000000001
+  GET https://nodes.example.test/nodes/api/services/00000000-0000-4000-8000-000000000001/logs answered HTTP 409:
+   the agent of the swarm's acting manager cannot read service logs yet: ask again when it is updated
+
+==== $ qits nodes services logs 00000000-0000-4000-8000-000000000001 (exit 1)
+  # a healthy service whose manager does not answer about logs, asked by an admin
+  $ qits nodes services logs 00000000-0000-4000-8000-000000000001
+  GET https://nodes.example.test/nodes/api/services/00000000-0000-4000-8000-000000000001/logs answered HTTP 504:
+   the node has not answered in time: try again
+
 ==== $ qits nodes services scale 00000000-0000-4000-8000-000000000001 --replicas 2 --deployment scale-1 (exit 0)
+  # a healthy service, asked by an admin
   $ qits nodes services scale 00000000-0000-4000-8000-000000000001 --replicas 2 --deployment scale-1
   id                 00000000-0000-4000-8000-000000000001
   name               dev-example
