@@ -1,15 +1,18 @@
-// Package databackups implements `qits data-backups list` and `qits data-backups show`.
+// Package databackups implements `qits data-backups list`, `qits data-backups show`,
+// and `qits data-backups restore`.
 package databackups
 
 import (
 	"cmp"
 	"context"
 	"fmt"
+	"net/http"
 	"slices"
 	"strings"
 
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/answer"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/handwritten"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/platform"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/safetext"
 )
 
@@ -18,6 +21,7 @@ func Commands() []handwritten.Command {
 	return []handwritten.Command{
 		{Command: listText, Reads: true, Run: list},
 		{Command: showText, Reads: true, Run: show},
+		{Command: restoreText, Run: restore},
 	}
 }
 
@@ -222,6 +226,71 @@ func show(ctx context.Context, call *handwritten.Call) error {
 			if detail := test.Text("detail"); detail != "" {
 				fmt.Fprintf(call.Out, "detail             %s\n", safetext.Text(answer.Line(detail)))
 			}
+		}
+	})
+}
+
+func restore(ctx context.Context, call *handwritten.Call) error {
+	project := call.Text("project")
+	component := call.Text("component")
+	path := answer.Path("/orchestrator/api/backups/projects/{}/components/{}/restore", project, component)
+	body := map[string]any{}
+	if runID := call.Text("run-id"); runID != "" {
+		body["runId"] = runID
+	}
+	if call.On("dry-run") {
+		body["dryRun"] = true
+	}
+	v, err := answer.Call(ctx, call.Platform, platform.Request{
+		App:    "orchestrator",
+		Method: http.MethodPost,
+		Path:   path,
+	}, body)
+	if err != nil {
+		return err
+	}
+	return call.Print(v, func() {
+		fmt.Fprintf(call.Out, "restore run        %s\n", v.Cell("restoreRunId"))
+		fmt.Fprintf(call.Out, "source run         %s\n", v.Cell("sourceRunId"))
+		fmt.Fprintf(call.Out, "project            %s\n", v.Cell("projectSlug"))
+		fmt.Fprintf(call.Out, "component          %s (%s)\n", v.Cell("component"), v.Cell("repositoryName"))
+		fmt.Fprintf(call.Out, "dry run            %s\n", answer.YesNo(v.True("dryRun")))
+		fmt.Fprintf(call.Out, "status             %s\n", v.Cell("status"))
+		if summary := v.Text("summary"); summary != "" {
+			fmt.Fprintf(call.Out, "summary            %s\n", safetext.Text(answer.Line(summary)))
+		}
+
+		databases := v.Items("databases")
+		if len(databases) > 0 {
+			fmt.Fprintln(call.Out)
+			fmt.Fprintln(call.Out, "Databases")
+			var rows [][]string
+			for _, db := range databases {
+				rows = append(rows, []string{
+					db.Cell("database"),
+					db.Cell("snapshotId"),
+					db.Cell("status"),
+					db.Cell("detail"),
+				})
+			}
+			call.Table([]string{"DATABASE", "SNAPSHOT", "STATUS", "DETAIL"}, rows)
+		}
+
+		directories := v.Items("directories")
+		if len(directories) > 0 {
+			fmt.Fprintln(call.Out)
+			fmt.Fprintln(call.Out, "Directories")
+			var rows [][]string
+			for _, dir := range directories {
+				rows = append(rows, []string{
+					dir.Cell("name"),
+					dir.Cell("hostPath"),
+					dir.Cell("snapshotId"),
+					dir.Cell("status"),
+					dir.Cell("detail"),
+				})
+			}
+			call.Table([]string{"NAME", "HOST PATH", "SNAPSHOT", "STATUS", "DETAIL"}, rows)
 		}
 	})
 }

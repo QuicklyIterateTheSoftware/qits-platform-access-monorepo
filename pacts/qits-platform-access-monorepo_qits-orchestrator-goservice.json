@@ -1923,6 +1923,219 @@
         "status": 200
       },
       "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-orchestrator-goservice",
+            "operationId": "restoreComponentBackup"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits data-backups restore",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits data-backups restore: restoreComponentBackup",
+      "key": "c7e3b109",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a component with recorded backups",
+          "params": {
+            "slug": "qits",
+            "repo": "qits-release-service"
+          }
+        }
+      ],
+      "request": {
+        "body": {
+          "content": {
+            "dryRun": true
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "generators": {
+          "path": {
+            "dataType": "RAW",
+            "expression": "/orchestrator/api/backups/projects/${slug}/components/${repo}/restore",
+            "type": "ProviderState"
+          }
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "method": "POST",
+        "path": "/orchestrator/api/backups/projects/qits/components/qits-release-service/restore"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "component": "qits-release",
+            "databases": [
+              {
+                "database": "qits_release",
+                "detail": "dry run: would restore database qits_release from snapshot snap-qits-release-1",
+                "snapshotId": "snap-qits-release-1",
+                "status": "SUCCEEDED"
+              }
+            ],
+            "directories": [],
+            "dryRun": true,
+            "projectSlug": "qits",
+            "repositoryName": "qits-release-service",
+            "restoreRunId": "00000000-0000-4000-8000-000000000001",
+            "sourceRunId": "00000000-0000-4000-8000-000000000002",
+            "status": "SUCCEEDED",
+            "summary": "dry run: would restore qits/qits-release from run 00000000-0000-4000-8000-000000000002 (1 database(s), 0 director(ies))"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.component": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.databases": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "min": 1
+                }
+              ]
+            },
+            "$.databases[*].database": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.databases[*].detail": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.databases[*].snapshotId": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.databases[*].status": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.directories": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "min": 0
+                }
+              ]
+            },
+            "$.dryRun": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.projectSlug": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.repositoryName": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.restoreRunId": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+                }
+              ]
+            },
+            "$.sourceRunId": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+                }
+              ]
+            },
+            "$.status": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.summary": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      },
+      "type": "Synchronous/HTTP"
     }
   ],
   "metadata": {

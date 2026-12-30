@@ -11,12 +11,12 @@ A test holds the verdicts and their numbers to the commands `qits` has.
 | Verdict | Meaning | Commands |
 |---|---|---|
 | generated | One operation. Its options are parameters or body fields, and the JSON passes through. | 368 |
-| hand-written | Needs logic, a local file, a program, a terminal, a secret on stdout, or more than a plain stream. | 96 |
+| hand-written | Needs logic, a local file, a program, a terminal, a secret on stdout, or more than a plain stream. | 97 |
 | hand-written, "until ..." | Generated once the service has the named change. S: a parameter, a name beside an id, or a returned field (0). M: one new combined operation (2). L: more (2). Or its spec only lacks the command (2). | 6 |
 | change S, M, L | Not there yet: generated once the service has the named change. | 10 |
 | planned | Not there yet: will be hand-written. | 1 |
 
-`qits` has 470 commands, 11 more are planned, and 17 [left it](#commands-that-leave-qits).
+`qits` has 471 commands, 11 more are planned, and 17 [left it](#commands-that-leave-qits).
 
 The verdict judges `-o json`. Tables may get plainer. "Table only" marks a change that just keeps a fact in the table.
 
@@ -346,6 +346,7 @@ A project's image store (qits-5210): PNG, JPEG, GIF and WebP up to 5 MiB, readab
 |---|---|---|---|---|---|---|---|---|
 | `data-backups list` | `GET /orchestrator/api/backups` | - | none | no | header with shared-once repo total and latest backup/restore-test runs, plus largest-first table with human-readable byte sizes | read | hand-written | formats human-readable sizes, header summary, and largest-first component overview |
 | `data-backups show` | `GET /orchestrator/api/backups/projects/{slug}/components/{repo}` | `--project` is slug, `--component` is repo | none | no | multi-section output: summary, databases with copies, excluded tables with reasons, directories with reasons, recent snapshots, and latest restore test | read | hand-written | multi-section component backup view with human-readable sizes, copies, exclusions and restore test |
+| `data-backups restore` | `POST /orchestrator/api/backups/projects/{slug}/components/{repo}/restore` | `--project` is slug, `--component` is repo | none | no | restores databases and files together from a backup run (`--run-id`, `--dry-run`); prints restore summary and per-database/per-directory result tables; admin-only | write | hand-written | multi-section restore summary and per-item result tables for databases and directories |
 
 ## users
 
