@@ -15,6 +15,7 @@ import (
 
 	"github.com/coder/websocket"
 
+	"qits.wohlben.eu/qits-integrations-golib/workspacefill"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/handwritten"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/platform"
 )
@@ -74,7 +75,7 @@ func seedLegacy(t *testing.T, b *bench, id, lease, filler, ended string, running
 	if err := os.WriteFile(statePath, raw, 0o600); err != nil {
 		t.Fatal(err)
 	}
-	dirPath = "/srv/qits/workspaces/" + id
+	dirPath = workspacefill.Directory(id)
 	if filler != "" {
 		if err := os.MkdirAll(b.host(dirPath+"/base/qits"), 0o700); err != nil {
 			t.Fatal(err)
@@ -536,7 +537,7 @@ func TestFailedCreationAndGuardsNeverDeleteOtherPlatform(t *testing.T) {
 				if wb := b.workspace(t, "ws-7", ""); wb.key != "ws-7" && wb.about().Lease != "" {
 					t.Fatalf("platform B failed record left behind: %+v", wb.about())
 				}
-				if b.has("/srv/qits/workspaces/" + b.wsKey("ws-7")) {
+				if b.has(workspacefill.Directory(b.wsKey("ws-7"))) {
 					t.Fatal("platform B failed directory left behind")
 				}
 			})
@@ -589,7 +590,7 @@ func TestFailedCreationAndGuardsNeverDeleteOtherPlatform(t *testing.T) {
 		if box := a.docker.box(prefix + "ws-7"); box == nil || !box.running {
 			t.Fatal("clearLocked touched platform A's container")
 		}
-		if !a.has("/srv/qits/workspaces/ws-7/base/qits/work") {
+		if !a.has(workspacefill.Directory("ws-7") + "/base/qits/work") {
 			t.Fatal("clearLocked deleted platform A's directory")
 		}
 
@@ -615,7 +616,7 @@ func TestFailedCreationAndGuardsNeverDeleteOtherPlatform(t *testing.T) {
 				t.Fatal("clearLocked deleted platform A's volume")
 			}
 		})
-		if !a.has("/srv/qits/workspaces/ws-7/base/qits/work") {
+		if !a.has(workspacefill.Directory("ws-7") + "/base/qits/work") {
 			t.Fatal("clearLocked deleted directory of platform A's volume")
 		}
 	})
@@ -707,7 +708,7 @@ func TestLegacyRestoreAfterRebootAndErrAgain(t *testing.T) {
 		if !a.has(dirPath + "/base/qits/work") {
 			t.Fatal("legacy work missing after reboot restore")
 		}
-		if a.has("/srv/qits/workspaces/" + a.wsKey("ws-7")) {
+		if a.has(workspacefill.Directory(a.wsKey("ws-7"))) {
 			t.Fatal("unexpected scoped directory created during legacy reboot restore")
 		}
 		a.docker.do(func() {
@@ -788,7 +789,7 @@ func TestLegacyRestoreAfterRebootAndErrAgain(t *testing.T) {
 		if !a.has(dirPath + "/base/qits/work") {
 			t.Fatal("legacy work missing after errAgain restore")
 		}
-		if a.has("/srv/qits/workspaces/" + a.wsKey("ws-7")) {
+		if a.has(workspacefill.Directory(a.wsKey("ws-7"))) {
 			t.Fatal("unexpected scoped directory created during errAgain restore")
 		}
 		a.docker.do(func() {
@@ -862,7 +863,7 @@ func TestPreFillerPlainVolumeLegacyRestoreAfterReboot(t *testing.T) {
 		if got := a.docker.file(prefix+"ws-7-files", "/workspace/work"); got != "legacy-work" {
 			t.Fatalf("plain volume files lost: got %q", got)
 		}
-		if a.has("/srv/qits/workspaces/" + a.wsKey("ws-7")) {
+		if a.has(workspacefill.Directory(a.wsKey("ws-7"))) {
 			t.Fatal("unexpected scoped directory created during plain-volume restore")
 		}
 		a.docker.do(func() {
@@ -964,7 +965,7 @@ func TestPreFillerPlainVolumeLegacyRestoreAfterReboot(t *testing.T) {
 		if err := result(t, doneB); err != nil {
 			t.Fatal(err)
 		}
-		if !b.has("/srv/qits/workspaces/" + b.wsKey("ws-7") + "/base/qits") {
+		if !b.has(workspacefill.Directory(b.wsKey("ws-7")) + "/base/qits") {
 			t.Fatal("expected platform B scoped directory")
 		}
 		if a.docker.file(prefix+"ws-7-files", "/workspace/work") != "legacy-work" {
@@ -990,7 +991,7 @@ func TestUnknownLegacyRecordRefusesRestoreAndAllowsFresh(t *testing.T) {
 				a.moved(t)
 				// l-unknown is not in a.cloud.leases -> 404 NO_SUCH_LEASE (e.g. another platform or pre-qits-5350 lease).
 				statePath, dirPath := seedLegacy(t, a, "ws-7", "l-unknown", "", "", false)
-				// Place old files in /srv/qits/workspaces/ws-7 without Filler in ws-7.json.
+				// Place old files in workspacefill.Directory("ws-7") without Filler in ws-7.json.
 				if err := os.MkdirAll(a.host(dirPath+"/base/qits"), 0o700); err != nil {
 					t.Fatal(err)
 				}
@@ -1017,7 +1018,7 @@ func TestUnknownLegacyRecordRefusesRestoreAndAllowsFresh(t *testing.T) {
 					!strings.Contains(err.Error(), platA) || !strings.Contains(err.Error(), "inspect or back up") {
 					t.Fatalf("expected actionable error naming %s and %s, got: %v", dirPath, statePath, err)
 				}
-				if a.has("/srv/qits/workspaces/" + a.wsKey("ws-7")) {
+				if a.has(workspacefill.Directory(a.wsKey("ws-7"))) {
 					t.Fatal("scoped directory should not have been created")
 				}
 				if _, statErr := os.Stat(filepath.Join(filepath.Dir(statePath), a.wsKey("ws-7")+".json")); !os.IsNotExist(statErr) {
@@ -1054,7 +1055,7 @@ func TestUnknownLegacyRecordRefusesRestoreAndAllowsFresh(t *testing.T) {
 			!strings.Contains(err.Error(), platA) || !strings.Contains(err.Error(), "docker volume rm "+prefix+"ws-7-files "+prefix+"ws-7-home") {
 			t.Fatalf("expected actionable error naming %s and %s, got: %v", prefix+"ws-7-files", statePath, err)
 		}
-		if a.has("/srv/qits/workspaces/" + a.wsKey("ws-7")) {
+		if a.has(workspacefill.Directory(a.wsKey("ws-7"))) {
 			t.Fatal("scoped directory should not have been created")
 		}
 		if _, statErr := os.Stat(filepath.Join(filepath.Dir(statePath), a.wsKey("ws-7")+".json")); !os.IsNotExist(statErr) {
@@ -1092,7 +1093,7 @@ func TestUnknownLegacyRecordRefusesRestoreAndAllowsFresh(t *testing.T) {
 			t.Fatal(err)
 		}
 
-		if !b.has("/srv/qits/workspaces/" + b.wsKey("ws-7") + "/base/qits") {
+		if !b.has(workspacefill.Directory(b.wsKey("ws-7")) + "/base/qits") {
 			t.Fatal("expected platform B scoped directory to be created")
 		}
 		if !a.has(dirPathA + "/base/qits/work") {
@@ -1126,7 +1127,7 @@ func TestUnknownLegacyRecordRefusesRestoreAndAllowsFresh(t *testing.T) {
 			t.Fatal(err)
 		}
 
-		if !b.has("/srv/qits/workspaces/" + b.wsKey("ws-7") + "/base/qits") {
+		if !b.has(workspacefill.Directory(b.wsKey("ws-7")) + "/base/qits") {
 			t.Fatal("fresh scoped directory was not created")
 		}
 		if _, err := os.Stat(legState); err != nil {
@@ -1176,7 +1177,7 @@ func TestClearSkippedCrossPlatformDoesNotClaimDeleted(t *testing.T) {
 			if !strings.Contains(b.errs.String(), "agent-b was the last agent of workspace ws-7: both are removed.") {
 				t.Errorf("unexpected output: %s", b.errs.String())
 			}
-			if !a.has("/srv/qits/workspaces/ws-7/base/qits/work") {
+			if !a.has(workspacefill.Directory("ws-7") + "/base/qits/work") {
 				t.Fatal("other platform's files were deleted")
 			}
 			if kind == "container" && a.docker.box(prefix+"ws-7") == nil {
@@ -1215,7 +1216,7 @@ func TestClearSkippedCrossPlatformDoesNotClaimDeleted(t *testing.T) {
 		if strings.Contains(b.errs.String(), "its container and its files on this machine are deleted") {
 			t.Errorf("clearAll falsely claimed local deletion: %s", b.errs.String())
 		}
-		if a.docker.box(prefix+"ws-7") == nil || !a.has("/srv/qits/workspaces/ws-7/base/qits/work") {
+		if a.docker.box(prefix+"ws-7") == nil || !a.has(workspacefill.Directory("ws-7")+"/base/qits/work") {
 			t.Fatal("other platform's container or files were deleted")
 		}
 	})

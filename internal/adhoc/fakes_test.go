@@ -68,14 +68,16 @@ type docker struct {
 	host      string                       // the file system of the machine that Docker runs on
 	named     map[string]string            // the directory that a volume names
 	volLabels map[string]map[string]string // the labels of each volume
-	helped    []string                     // the containers that ran as root
+	helped    []string                     // the helper containers that ran
+	helpUser  map[string]string            // container name -> User
+	helpMount map[string][]string          // container name -> mounted host device paths
 	exits     []int                        // of the next fillings, which then do nothing
-	real      bool                         // host has a mirror; else what runs as root only succeeds
+	real      bool                         // host has a mirror; else what runs as helper only succeeds
 }
 
 func newDocker(t *testing.T) (*docker, string) {
 	t.Helper()
-	d := &docker{boxes: map[string]*box{}, volumes: map[string]map[string][]byte{}, images: map[string]bool{testImage: true}, refuse: map[string]string{}, port: "1", loose: map[string][]byte{}, host: t.TempDir(), named: map[string]string{}, volLabels: map[string]map[string]string{}}
+	d := &docker{boxes: map[string]*box{}, volumes: map[string]map[string][]byte{}, images: map[string]bool{testImage: true}, refuse: map[string]string{}, port: "1", loose: map[string][]byte{}, host: t.TempDir(), named: map[string]string{}, volLabels: map[string]map[string]string{}, helpUser: map[string]string{}, helpMount: map[string][]string{}}
 	d.mirror()
 	folder, err := os.MkdirTemp("", "adhoc") // a socket's path is short
 	if err != nil {
@@ -110,6 +112,11 @@ func mountsOf(b *box) (out []map[string]any) {
 	return out
 }
 
+func isHelper(b *box) bool {
+	host, _ := b.body["HostConfig"].(map[string]any)
+	return host["NetworkMode"] == "none"
+}
+
 // help runs the command of a container that has directories of the machine,
 // for real, on those of the test. It says what Docker does when one is missing.
 func (d *docker) help(name string, b *box) string {
@@ -123,14 +130,16 @@ func (d *docker) help(name string, b *box) string {
 	for _, word := range b.body["Entrypoint"].([]any) {
 		words = append(words, word.(string))
 	}
-	var swap []string
+	var swap, devices []string
 	for _, m := range mountsOf(b) {
 		options, _ := m["VolumeOptions"].(map[string]any)
 		driver, _ := options["DriverConfig"].(map[string]any)
 		of, _ := driver["Options"].(map[string]any)
-		path := d.host + of["device"].(string)
+		device := of["device"].(string)
+		devices = append(devices, device)
+		path := d.host + device
 		if _, err := os.Stat(path); err != nil {
-			return "error while mounting volume '/v': failed to mount local volume: mount " + of["device"].(string) + ":/v, flags: 0x1000: no such file or directory"
+			return "error while mounting volume '/v': failed to mount local volume: mount " + device + ":/v, flags: 0x1000: no such file or directory"
 		}
 		swap = append(swap, m["Target"].(string), path)
 	}
@@ -138,12 +147,13 @@ func (d *docker) help(name string, b *box) string {
 		words[i] = strings.NewReplacer(swap...).Replace(words[i])
 	}
 	d.helped = append(d.helped, name)
+	d.helpUser[name], _ = b.body["User"].(string)
+	d.helpMount[name] = devices
 	if strings.HasSuffix(name, "-fill") && len(d.exits) > 0 {
 		b.exit, d.exits = d.exits[0], d.exits[1:]
 		return ""
 	}
 	command := exec.Command(words[0], words[1:]...)
-	command.Env = append(os.Environ(), fmt.Sprintf("QITS_FILL_OWNER=%d:%d", os.Getuid(), os.Getgid()))
 	said, _ := command.CombinedOutput()
 	b.said, b.exit = string(said), command.ProcessState.ExitCode()
 	return ""
@@ -238,7 +248,7 @@ func (d *docker) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		b := &box{ip: "172.17.0.9"}
 		_ = json.NewDecoder(r.Body).Decode(&b.body)
 		d.boxes[name] = b
-		if b.body["User"] != "0:0" {
+		if !isHelper(b) {
 			d.at(b, workspaceFolder)
 			d.at(b, claudeHome)
 		}
@@ -280,7 +290,7 @@ func (d *docker) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		answer(map[string]any{"Id": idOf(parts[1], b), "State": map[string]any{"Running": b.running, "ExitCode": b.exit, "OOMKilled": b.oom}, "Config": map[string]any{"Image": b.body["Image"], "Labels": labels, "Env": b.body["Env"]}, "HostConfig": map[string]any{"Memory": size("Memory"), "MemorySwap": size("MemorySwap")},
 			"NetworkSettings": map[string]any{"Networks": map[string]any{"bridge": map[string]string{"IPAddress": b.ip}},
 				"Ports": map[string]any{daemonPort: []any{map[string]string{"HostIp": "127.0.0.1", "HostPort": d.port}}}}})
-	case verb == "start" && b.body["User"] == "0:0":
+	case verb == "start" && isHelper(b):
 		if refused := d.help(parts[1], b); refused != "" {
 			fail(500, refused)
 		}

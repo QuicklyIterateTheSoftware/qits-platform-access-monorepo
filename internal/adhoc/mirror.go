@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/rand"
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"net/url"
@@ -150,13 +151,19 @@ func directory(volume, path, target string, readOnly bool) any {
 // asRoot runs a command as root in a container of its own, without a network
 // and with these mounts only.
 func (e *engine) asRoot(ctx context.Context, limit time.Duration, name, image string, mounts []any, command ...string) (exit int, said string, err error) {
+	return e.runHelper(ctx, limit, name, image, "0:0", mounts, command...)
+}
+
+// runHelper runs a command as user in a container of its own, without a network
+// and with these mounts only.
+func (e *engine) runHelper(ctx context.Context, limit time.Duration, name, image, user string, mounts []any, command ...string) (exit int, said string, err error) {
 	gone := func() {
 		// v=true removes the volumes without a name. The directories stay.
 		_ = e.call(context.WithoutCancel(ctx), http.MethodDelete, "/containers/"+name+"?force=true&v=true", nil, nil)
 	}
 	gone()
 	defer gone()
-	err = e.create(ctx, name, map[string]any{"Image": image, "User": "0:0", "Entrypoint": command, "WorkingDir": "/",
+	err = e.create(ctx, name, map[string]any{"Image": image, "User": user, "Entrypoint": command, "WorkingDir": "/",
 		"HostConfig": map[string]any{"Mounts": mounts, "NetworkMode": "none", "Memory": fillMemory}})
 	if err == nil {
 		err = e.start(ctx, name)
@@ -251,11 +258,12 @@ func (w *workspace) prepareFiles(ctx context.Context, call *handwritten.Call, s 
 		return err
 	}
 	call.Warn("Linking the repositories from the git mirror of this machine.")
+	fillUser := fmt.Sprintf("%d:%d", s.uid, s.gid)
 	var exit int
 	var said string
 	for try := 1; ; try++ {
 		if err := w.alive(ctx, func() (err error) {
-			exit, said, err = w.engine.asRoot(ctx, fillLimit, w.fillBox(), s.image, []any{directory("", workspacefill.Root, workspacefill.Root, false)}, command...)
+			exit, said, err = w.engine.runHelper(ctx, fillLimit, w.fillBox(), s.image, fillUser, []any{directory("", workspacefill.Root, workspacefill.Root, false)}, command...)
 			return err
 		}); err != nil {
 			return failed(err)
