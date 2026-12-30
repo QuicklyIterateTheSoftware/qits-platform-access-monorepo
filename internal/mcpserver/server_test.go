@@ -19,7 +19,9 @@ import (
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/command"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/handwritten"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/index"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/nodes"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/platform"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/work"
 )
 
 func names(t *testing.T, session *mcp.ClientSession) string {
@@ -228,8 +230,8 @@ func TestTheMaintenanceOfNodesIsATool(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	nodes := shipped.Services[slices.IndexFunc(shipped.Services, func(p index.Part) bool { return p.Service == "nodes" })]
-	w := newWorldOf(t, []index.Part{nodes})
+	part := shipped.Services[slices.IndexFunc(shipped.Services, func(p index.Part) bool { return p.Service == "nodes" })]
+	w := newWorldOf(t, []index.Part{part}, nodes.Commands...)
 	alice := w.alice()
 	reader := " " + names(t, w.connect("/mcp?agentReadOnly=true", w.token("alice", "qits-platform"), "")) + " "
 	const window = "/nodes/api/nodes/laptop/maintenance"
@@ -253,8 +255,20 @@ func TestTheMaintenanceOfNodesIsATool(t *testing.T) {
 			t.Errorf("%s %s: sent %q, said %q", c.tool, c.arguments, got, said)
 		}
 	}
+	// An agent reads what a stop would stop before it says yes (qits-5915).
+	w.answer = func(rw http.ResponseWriter, _ *http.Request) {
+		fmt.Fprint(rw, `{"running":[{"consumer":"qits-workspaces","reference":"workspace 17","memoryMb":2048}]}`)
+	}
+	said, failed := call(t, alice, "nodes_maintenance_start", `{"node":"laptop","containers":"stop"}`)
+	if got := w.seen(); got != "alice GET "+window || !failed || !strings.Contains(said, "qits-workspaces, workspace 17 (2048 MiB)") || !strings.Contains(said, "pass --yes") {
+		t.Errorf("a stop without yes: sent %q, said %q", got, said)
+	}
+	said, failed = call(t, alice, "nodes_maintenance_start", `{"node":"laptop","containers":"stop","yes":true}`)
+	if got := w.seen(); got != "alice PUT "+window+` {"containers":"stop"}` || failed {
+		t.Errorf("a stop with yes: sent %q, said %q", got, said)
+	}
 	w.answer = func(rw http.ResponseWriter, _ *http.Request) { rw.WriteHeader(http.StatusForbidden) }
-	said, failed := call(t, alice, "nodes_maintenance_end", `{"node":"laptop"}`)
+	said, failed = call(t, alice, "nodes_maintenance_end", `{"node":"laptop"}`)
 	if !failed || !strings.Contains(said, "It takes one of the roles qits:admin, qits:admin-agent, qits:desk-admin.") {
 		t.Errorf("refused: %q", said)
 	}
@@ -545,5 +559,31 @@ func TestEnvironment(t *testing.T) {
 	want := platform.Env{"QITS_PLATFORM": "true", "QITS_DOMAIN": "d.e", "QITS_PARTS_URL": "http://p", "QITS_URL_PARTS": "http://q"}
 	if !reflect.DeepEqual(got, want) {
 		t.Error(got)
+	}
+}
+
+func TestWorkDossierListMCP(t *testing.T) {
+	w := newWorld(t, work.Commands...)
+	w.answer = func(rw http.ResponseWriter, r *http.Request) {
+		fmt.Fprint(rw, `{"pages":[{"id":"p1","slug":"scope","title":"Scope","position":0,"body":"should not appear","size":139,"large":false,"attachmentId":"att-1","version":1,"updatedAt":"2026-01-01T00:00:00Z"}]}`)
+	}
+	readOnly := w.connect("/mcp?agentReadOnly=true", w.token("alice", "qits-platform"), "")
+	if !strings.Contains(names(t, readOnly), "work_dossier_list") {
+		t.Fatal("work_dossier_list must be exposed to read-only MCP sessions")
+	}
+	said, failed := call(t, w.alice(), "work_dossier_list", `{"entity":"qits-1"}`)
+	if failed {
+		t.Fatalf("work_dossier_list failed: %s", said)
+	}
+	if got := w.seen(); got != "alice GET /projects/api/work/qits-1/dossier?includeBody=false" {
+		t.Errorf("unexpected request: %q", got)
+	}
+	for _, want := range []string{`"slug" : "scope"`, `"size" : 139`, `"large" : false`, `"attachmentId" : "att-1"`} {
+		if !strings.Contains(said, want) {
+			t.Errorf("MCP output missing %q:\n%s", want, said)
+		}
+	}
+	if strings.Contains(said, `"body"`) || strings.Contains(said, "should not appear") {
+		t.Errorf("MCP output must omit page body:\n%s", said)
 	}
 }

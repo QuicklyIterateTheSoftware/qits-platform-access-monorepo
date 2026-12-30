@@ -3,7 +3,13 @@ state a node in maintenance, asked by an admin
 $ qits nodes maintenance show --node laptop
 # What a window with stop would stop is in running, and what it has stopped in stopped.
 $ qits nodes maintenance show --node laptop -o json | tail -n 12
+# A stop asks first, and names what it stops: here nothing runs any more. A script or an agent passes --yes.
 $ qits nodes maintenance start --node laptop --until 2h --reason "kernel upgrade" --containers stop
+see Type yes to go on
+type yes
+press Enter
+$ qits nodes maintenance start --node laptop --until 2h --containers stop < /dev/null
+$ qits nodes maintenance start --node laptop --starts-at 2020-01-01T00:00:00Z --until 2h
 $ qits nodes maintenance end --node laptop
 $ qits nodes maintenance schedule list --node laptop
 $ qits nodes maintenance schedule add --node laptop --days SAT,SUN --start 22:00 --end 06:00 --zone Europe/Berlin --reason backups

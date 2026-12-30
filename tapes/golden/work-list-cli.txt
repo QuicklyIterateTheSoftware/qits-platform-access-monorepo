@@ -44,22 +44,22 @@
       "position" : null,
 
 ==== $ qits work details --entity contract-00000001-1 (exit 0)
-  created     2026-01-01 00:00:00 UTC
-  updated     2026-01-01 00:00:00 UTC
-  Description:
-    ## Why
-    Accounting copies every invoice into their tool by hand, about 400 a quarter.
-
-    ## What
-    - a **CSV export** of a date range, in the column order the tool imports
-    - a **PDF export** of one invoice, for the audit folder
-
-    ## Example
-    ```
-    GET /billing/api/invoices/export?from=2026-10-01&to=2026-12-31&format=csv
     ```
   Acceptance criteria:
     1. It does what it says.
+  Attachments (4):
+    00000000-0000-4000-8000-000000000012  scope.md  text/markdown  139 B
+      download: qits work attachments download --entity contract-00000001-1 --attachment 00000000-0000-4000-8000
+  -000000000012 --output <file>
+    00000000-0000-4000-8000-000000000007  Export data flow.png  image/png  70 B
+      download: qits work attachments download --entity contract-00000001-1 --attachment 00000000-0000-4000-8000
+  -000000000007 --output <file>
+    00000000-0000-4000-8000-000000000013  data-flow.md  text/markdown  301 B
+      download: qits work attachments download --entity contract-00000001-1 --attachment 00000000-0000-4000-8000
+  -000000000013 --output <file>
+    00000000-0000-4000-8000-000000000014  rollout.md  text/markdown  91 B
+      download: qits work attachments download --entity contract-00000001-1 --attachment 00000000-0000-4000-8000
+  -000000000014 --output <file>
   Comments (3):
     2026-01-01 00:00:00 UTC  dana.weber
       Accounting needs the export before the Q4 close on 15 December.
