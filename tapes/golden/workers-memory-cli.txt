@@ -1,0 +1,129 @@
+==== $ qits workers memory show (exit 0)
+    "initialMemoryMb" : 10240,
+    "ruleMemoryMb" : 4096,
+    "grantMemoryMb" : 0,
+    "usedMemoryMb" : 3072,
+    "node" : "lab",
+    "nodeFreeMemoryMb" : 32768,
+    "waitingForRoom" : false,
+    "activeGrants" : [ ],
+    "recentRequests" : [ {
+      "id" : "00000000-0000-4000-8000-0000000000d1",
+      "agentId" : "00000000-0000-4000-8000-0000000000a7",
+      "workerName" : "worker-1",
+      "itemQualifiedId" : "contract-00000001-10",
+      "askedMb" : 9216,
+      "requestedMb" : 9216,
+      "grantedMb" : null,
+      "reason" : "running full integration suite",
+      "state" : "PENDING",
+      "decidedBy" : null,
+      "decidedAt" : null,
+      "decisionReason" : null,
+      "waitingForRoom" : false,
+      "roomNotifiedAt" : null,
+      "appliedAt" : null,
+      "endedAt" : null,
+      "endedReason" : null,
+      "createdAt" : "2026-01-01T00:00:00Z"
+    } ]
+  }
+
+==== $ qits workers memory list (exit 0)
+  $ qits workers memory list
+  ID                                    WORKER NA…  ITEM QUALIFIED…  REQUESTED…  GRANTED MB  STATE    WAITING F…
+  00000000-0000-4000-8000-0000000000d1  worker-1    contract-00000…  9216        -           PENDING  no
+  Not shown, for the terminal is too narrow: CREATED AT.
+
+==== $ qits workers memory request --gb 8 --item contract-00000001-9 --reason "running full suite" (exit 0)
+  {
+    "request" : {
+      "id" : "00000000-0000-4000-8000-000000000100",
+      "agentId" : "00000000-0000-4000-8000-0000000000a7",
+      "workerName" : "worker-1",
+      "itemQualifiedId" : "contract-00000001-9",
+      "askedMb" : 8192,
+      "requestedMb" : 8192,
+      "grantedMb" : null,
+      "reason" : "running full suite",
+      "state" : "PENDING",
+      "decidedBy" : null,
+      "decidedAt" : null,
+      "decisionReason" : null,
+      "waitingForRoom" : false,
+      "roomNotifiedAt" : null,
+      "appliedAt" : null,
+      "endedAt" : null,
+      "endedReason" : null,
+      "createdAt" : "2026-01-01T00:00:00Z"
+    },
+    "currentMemoryMb" : 8192,
+    "usedMemoryMb" : 3072,
+    "initialMemoryMb" : 10240,
+    "node" : "lab",
+    "nodeFreeMemoryMb" : 32768,
+    "cappedToInitial" : false,
+    "message" : "<fixed by the Java recorder>"
+  }
+
+==== $ qits workers memory grant --id 00000000-0000-4000-8000-0000000000d1 --reason "node has room" (exit 0)
+  $ qits workers memory grant --id 00000000-0000-4000-8000-0000000000d1 --reason "node has room"
+  {
+    "request" : {
+      "id" : "00000000-0000-4000-8000-0000000000d1",
+      "agentId" : "00000000-0000-4000-8000-0000000000a7",
+      "workerName" : "worker-1",
+      "itemQualifiedId" : "contract-00000001-10",
+      "askedMb" : 9216,
+      "requestedMb" : 9216,
+      "grantedMb" : 9216,
+      "reason" : "running full integration suite",
+      "state" : "GRANTED",
+      "decidedBy" : "dev",
+      "decidedAt" : "2026-01-01T00:00:00Z",
+      "decisionReason" : "node has room",
+      "waitingForRoom" : false,
+      "roomNotifiedAt" : null,
+      "appliedAt" : "2026-01-01T00:00:00Z",
+      "endedAt" : null,
+      "endedReason" : null,
+      "createdAt" : "2026-01-01T00:00:00Z"
+    },
+    "applied" : true,
+    "waitingForRoom" : false,
+    "currentMemoryMb" : 9216,
+    "targetMemoryMb" : 9216,
+    "message" : "Granted 9 GB (9216 MiB) for contract-00000001-10 and applied live (container limit is now 9 GB
+  (9216 MiB))."
+  }
+
+==== $ qits workers memory refuse --id 00000000-0000-4000-8000-0000000000d1 --reason "serialize with flock first" (exit 0)
+  $ qits workers memory refuse --id 00000000-0000-4000-8000-0000000000d1 --reason "serialize with flock first"
+  {
+    "id" : "00000000-0000-4000-8000-0000000000d1",
+    "agentId" : "00000000-0000-4000-8000-0000000000a7",
+    "workerName" : "worker-1",
+    "itemQualifiedId" : "contract-00000001-10",
+    "askedMb" : 9216,
+    "requestedMb" : 9216,
+    "grantedMb" : null,
+    "reason" : "running full integration suite",
+    "state" : "REFUSED",
+    "decidedBy" : "dev",
+    "decidedAt" : "2026-01-01T00:00:00Z",
+    "decisionReason" : "serialize with flock first",
+    "waitingForRoom" : false,
+    "roomNotifiedAt" : null,
+    "appliedAt" : null,
+    "endedAt" : "2026-01-01T00:00:00Z",
+    "endedReason" : "refused",
+    "createdAt" : "2026-01-01T00:00:00Z"
+  }
+
+==== $ qits workers memory release --item contract-00000001-10 (exit 0)
+  $ qits workers memory release --item contract-00000001-10
+  {
+    "released" : 1,
+    "message" : "Released 1 memory request; container memory target reconciled."
+  }
+

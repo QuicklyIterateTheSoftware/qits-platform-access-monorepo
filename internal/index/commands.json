@@ -1,26 +1,26 @@
 {
  "format": 4,
- "madeAt": "2026-12-30T00:58:32Z",
+ "madeAt": "2026-12-30T01:25:16Z",
  "services": [
   {
    "service": "certificates",
    "specVersion": "0",
    "etag": "\"1ae7efa21f440f169bf824034c1af382525b0a9833a9c4664f76d91bc884da71\"",
-   "madeAt": "2026-12-30T00:49:28Z",
+   "madeAt": "2026-12-30T01:25:16Z",
    "commands": []
   },
   {
    "service": "database",
    "specVersion": "1",
    "etag": "\"9ffeae3b22b4ca6e4d2c18fe2c43d0760e02676461f4ce8a742f8ee9de9cfd34\"",
-   "madeAt": "2026-12-30T00:49:28Z",
+   "madeAt": "2026-12-30T01:25:16Z",
    "commands": []
   },
   {
    "service": "deployments",
    "specVersion": "2026.1219.215302",
-   "etag": "\"fa7bccee0737e302dd1b162f0a84613a761624ff0ce12d10ffa3834041711b5a\"",
-   "madeAt": "2026-12-30T00:49:28Z",
+   "etag": "\"c4e8f159e9a23c7d52c92a2603872468e03532489718c0c6e9ac34d61e596e7e\"",
+   "madeAt": "2026-12-30T01:25:16Z",
    "groups": {
     "deployments": {
      "summary": "The deployer, qits-deployments.",
@@ -35,7 +35,7 @@
      "summary": "The public endpoints of the applications: the paths they declare and the ports they publish. Each is public with the deployment of its release, unless another application has it or a limit is reached."
     },
     "deployments homes": {
-     "summary": "Who updates each service of the platform: the deployer with Docker, or nodes-control for it, and the move from one to the other.",
+     "summary": "Which services of the platform nodes-control has, and the move of one that it does not have.",
      "notes": [
       "`list` shows them, `compare` says what a move to nodes-control would change, and `move` moves one application."
      ]
@@ -243,10 +243,10 @@
      "notes": [
       "STATE: allowed is what a release declares. It is reviewed on its release request, and public once it is deployed. undeclared is what is open or served and declared no more.",
       "REFUSED says why the application does not have the endpoint, for example because another one has it, or because the public hosts would have too many cookie names or the credential of the service cannot state it beside its others. It gets it by itself once that has changed.",
-      "OPEN is what docker reports of a port. One that no deployed release publishes is listed too, with an id that begins with undeclared: deploying or retiring its application closes it.",
+      "OPEN is what the swarm reports of a port. One that no deployed release publishes is listed too, with an id that begins with undeclared: deploying or retiring its application closes it.",
       "STILL SERVED: the path is live at the public ingress although the application does not have it, by what the ingress last said. It ends with the process that registered it. A path that no deployed release declares is listed for that time.",
       "NOTE says when a public path serves a longer one of the same application that is refused.",
-      "-o json also has openPortsKnown, false when docker did not say which ports are open, and the files that are invalid or could not be read: refusedFiles. Such an application keeps the endpoints it had."
+      "-o json also has openPortsKnown, false when it is not known which ports are open, and the files that are invalid or could not be read: refusedFiles. Such an application keeps the endpoints it had."
      ],
      "examples": [
       "qits deployments endpoints list",
@@ -323,7 +323,7 @@
       "`blocked` says why the move is refused, and is empty when it may go ahead. A service whose settings changed since its last deployment is blocked by that: redeploy it first.",
       "A service that nodes-control has already is compared with its live deployment.",
       "A service that was started by hand has nothing to compare before its first deployment.",
-      "HTTP 409: nothing live to compare, a deployment is in flight, or this deployer has no nodes-control. HTTP 502: Docker or nodes-control did not answer."
+      "HTTP 409: nothing live to compare, a deployment is in flight, or this deployer has no nodes-control. HTTP 502: nodes-control did not answer, or it is not known what runs."
      ],
      "examples": [
       "qits deployments homes compare --application qits-stt-goservice --environment dev"
@@ -377,7 +377,7 @@
     },
     {
      "command": "deployments homes list",
-     "summary": "List every service of the platform with its home: docker, where the deployer updates it itself, or nodes, where nodes-control does so for the deployer.",
+     "summary": "List every service of the platform with its home: nodes, where nodes-control updates it for the deployer. docker says that nodes-control does not have the service, so the deployer cannot change it before `qits deployments homes move --to nodes`.",
      "notes": [
       "taking-over, handing-back and removing are moves that have not ended: the deployer goes on with them by itself, and deployments of that application wait.",
       "problem is what became of the last move when it did not go as planned. nodesId is the service's id at nodes-control: `qits nodes services show` takes it."
@@ -411,18 +411,17 @@
     },
     {
      "command": "deployments homes move",
-     "summary": "Move the service of one application to its other home: `nodes`, where nodes-control updates it for the deployer, or `docker`, where the deployer does so itself. The running tasks stay. A move to nodes compares first and is refused when it would replace a task or when that is not known.",
+     "summary": "Have nodes-control take over the service of one application that it does not have. The running tasks stay. It compares first and is refused when it would replace a task or when that is not known.",
      "notes": [
       "Run `qits deployments homes compare` first: it shows what the move would change, and changes nothing.",
       "The deployer does the work after it answers, so the answer has the home of before. `qits deployments homes list` shows how far it is: taking-over, then nodes, or docker with the problem.",
       "A move that breaks off is finished or undone by the deployer itself, also after a restart. While nodes-control does not answer it stays taking-over or handing-back, and deployments of this application wait.",
-      "Asked for the home that the service has, nothing happens.",
+      "When nodes-control has the service already, nothing happens. When somebody removed the label qits.nodes.id by hand, it is taken over again.",
       "A service that was started by hand, before its first deployment, moves too. There is nothing to compare: it only gets labels, and its first deployment brings its definition. It has to have the label qits.platform.deployments.application with <environment>:<application>.",
-      "HTTP 400: neither nodes nor docker, or no --environment. HTTP 404: no such application there. HTTP 409: the comparison forbids it, a deployment is in flight, the service is in another move, it was started by hand and its label is missing or on two services, nodes-control still has the service of before, or this deployer has no nodes-control. HTTP 502: Docker or nodes-control did not answer. Each is exit 1, and nothing was changed."
+      "HTTP 400: neither nodes nor docker, or no --environment. HTTP 409 for docker: the deployer has no access to Docker any more. HTTP 404: no such application there. HTTP 409 for nodes: the comparison forbids it, a deployment is in flight, the service is in another move, it was started by hand and its label is missing or on two services, nodes-control still has the service of before, or this deployer has no nodes-control. HTTP 502: nodes-control did not answer, or it is not known what runs. Each is exit 1, and nothing was changed."
      ],
      "examples": [
-      "qits deployments homes move --application qits-stt-goservice --environment dev --to nodes",
-      "qits deployments homes move --application qits-stt-goservice --environment dev --to docker"
+      "qits deployments homes move --application qits-stt-goservice --environment dev --to nodes"
      ],
      "operationId": "moveServiceHome",
      "method": "PUT",
@@ -455,7 +454,7 @@
         "--to"
        ],
        "type": "string",
-       "description": "Where to: nodes, or back to docker",
+       "description": "nodes. docker is refused: the deployer has no access to Docker any more",
        "enum": [
         "nodes",
         "docker"
@@ -962,7 +961,7 @@
       "-o json adds the resolver applications the deployer prefers and the --dns list it hands out.",
       "Verdicts: match (nothing to do), rolling (the next deployment moves the resolvers by a rolling update), recreate (the next deployment recreates the service), none (no --dns at all: a resolver such as qits-dns, or created while no resolver was found), unreadable (the inspect failed), unknown (no list to compare with; `why` says why).",
       "A container gets its resolvers when it is created or updated, so a changed resolver setting reaches each service only with its own next deployment; this shows which still wait for it. `align` moves the rolling ones now.",
-      "HTTP 503: this deployer hands out no resolvers (it does not run on swarm)."
+      "HTTP 503: the deployer does not know what runs or what the resolver is."
      ],
      "examples": [
       "qits deployments resolver-drift",
@@ -996,7 +995,7 @@
      "notes": [
       "Services with another verdict are left as they are: a recreate still waits for its own deployment.",
       "The move is queued on the deploy worker, so the answer is the report as it stood before the move, printed like `qits deployments resolver-drift`: the services marked rolling are the ones it moves. Run `qits deployments resolver-drift` again later to see them match.",
-      "HTTP 503: this deployer hands out no resolvers (it does not run on swarm); nothing was queued."
+      "HTTP 503: the deployer does not know what runs or what the resolver is; nothing was queued."
      ],
      "examples": [
       "qits deployments resolver-drift align",
@@ -1423,7 +1422,7 @@
    "service": "dns",
    "specVersion": "1",
    "etag": "\"5e92df90e0cce7f3dd03fdbfb1f959cceb3685c9cb57a9365b35daa9f69590e1\"",
-   "madeAt": "2026-12-30T00:49:28Z",
+   "madeAt": "2026-12-30T01:25:16Z",
    "groups": {
     "dns": {
      "summary": "The platform's DNS records in qits-dns: every name with what it answers in the public zone and in its two views, and the shadow report of what it would change.",
@@ -1488,7 +1487,7 @@
    "service": "egress",
    "specVersion": "0",
    "etag": "\"d2c5a2060d9332447586fb93f1714e4b4c606d2307b377b697aa54d7e9d2a62a\"",
-   "madeAt": "2026-12-30T00:49:28Z",
+   "madeAt": "2026-12-30T01:25:16Z",
    "commands": [
     {
      "command": "egress secrets list",
@@ -1543,7 +1542,7 @@
    "service": "events",
    "specVersion": "2026.1208.151428",
    "etag": "\"4fff06ea599e21814cca237d227e174872628120ff0dee2f30ae79df5db35b06\"",
-   "madeAt": "2026-12-30T00:49:28Z",
+   "madeAt": "2026-12-30T01:25:16Z",
    "commands": [
     {
      "command": "events names",
@@ -1613,7 +1612,7 @@
    "service": "githost",
    "specVersion": "2026.1026.181411",
    "etag": "\"3542211e33d1eb5448987a6dd479517cf7f9e7077b3d9a7add881d2e3b413f8e\"",
-   "madeAt": "2026-12-30T00:49:28Z",
+   "madeAt": "2026-12-30T01:25:16Z",
    "groups": {
     "repositories": {
      "summary": "The repositories of one project: list shows them, create stands a new one up, archive retires one, delete removes an archived one (or one with no history) for good, reconcile brings the rows in line with the wrapper.",
@@ -2759,7 +2758,7 @@
    "service": "idp",
    "specVersion": "2026.1209.162656",
    "etag": "\"8af7fdf8b23d58f7d47c84536fa9aa57838263234bc821d3308bd5aa0196adf3\"",
-   "madeAt": "2026-12-30T00:49:28Z",
+   "madeAt": "2026-12-30T01:25:16Z",
    "groups": {
     "remembered-devices": {
      "summary": "Your remembered browsers at the idp: the browsers that sign back in without a password. list shows them, and revoke forgets one and ends every session it opened.",
@@ -3036,7 +3035,7 @@
    "service": "maintenance",
    "specVersion": "2026.1216.170033",
    "etag": "\"8e209d7db455d81067ad6e8ee2b2be52a43452766cd073cfd6f47fca9bde756e\"",
-   "madeAt": "2026-12-30T00:49:28Z",
+   "madeAt": "2026-12-30T01:25:16Z",
    "groups": {
     "maintenance": {
      "summary": "Jobs of qits-maintenance.",
@@ -3738,7 +3737,7 @@
    "service": "network-access",
    "specVersion": "0",
    "etag": "\"48bccbae07624bf95b0915a41a888115177b303679432d84460a2db1eac35edd\"",
-   "madeAt": "2026-12-30T00:49:28Z",
+   "madeAt": "2026-12-30T01:25:16Z",
    "groups": {
     "network-access": {
      "summary": "Reach the platform's private apps from this workstation: `up` runs the network-access companion in Docker, a WireGuard tunnel to the platform's WireGuard gateway (qits-gateway) with a proxy on 127.0.0.1:47813, and from then on every qits command, and a browser too, dials the platform's hosts through it.",
@@ -4013,7 +4012,7 @@
    "service": "nodes",
    "specVersion": "0",
    "etag": "\"6bdc54b87b3f0a0c4e4fee2e36b900d1dfeb391c9c1b50bcfffd9cb047be1e32\"",
-   "madeAt": "2026-12-30T00:49:28Z",
+   "madeAt": "2026-12-30T01:25:16Z",
    "groups": {
     "devices": {
      "summary": "Phones and WireGuard clients in the network of the project nodes: add, list and remove them. Not used yet: they connect once an admin opens the entrance.",
@@ -8380,7 +8379,7 @@
    "service": "observability",
    "specVersion": "2026.1210.140655",
    "etag": "\"e7ef6abaf3910aa2b3f3e5205cfb59520fd25debf5055f5b90968db778a94b2a\"",
-   "madeAt": "2026-12-30T00:49:28Z",
+   "madeAt": "2026-12-30T01:25:16Z",
    "groups": {
     "observe issues": {
      "summary": "Stored error issues: every ERROR log of a platform service, folded by its fingerprint into one issue with a count, hourly counts, versions and a sample stack trace.",
@@ -9017,7 +9016,7 @@
    "service": "orchestrator",
    "specVersion": "2026.1121.75621",
    "etag": "\"26fe0039705265ab7831edc8ac9fe3fa983c9dc85118507ce8958729ef9e50fe\"",
-   "madeAt": "2026-12-30T00:49:28Z",
+   "madeAt": "2026-12-30T01:25:16Z",
    "commands": [
     {
      "command": "orchestrator processes",
@@ -9226,7 +9225,7 @@
    "service": "projects",
    "specVersion": "0",
    "etag": "\"d915321286df2f29a70128f6887984d5bcc8e9d525c3b095b870544b4527b378\"",
-   "madeAt": "2026-12-30T00:58:32Z",
+   "madeAt": "2026-12-30T01:25:16Z",
    "groups": {
     "agent-mcp": {
      "summary": "The catalog of MCP servers the platform gives its agents, in qits-projects.",
@@ -9540,7 +9539,7 @@
         "type": "string"
        },
        "enabledBy": {
-        "description": "The one idea of the same project enabling this one, by its id or its logical id (<project slug>-i-<n>); it must not itself be enabled by another.",
+        "description": "The one idea of the same project enabling this one, by its id or its logical id (\u003cproject slug\u003e-i-\u003cn\u003e); it must not itself be enabled by another.",
         "type": "string"
        },
        "project": {
@@ -9865,7 +9864,7 @@
         ]
        },
        "enabledBy": {
-        "description": "The enabling idea, by its id or its logical id (<project slug>-i-<n>); null clears it.",
+        "description": "The enabling idea, by its id or its logical id (\u003cproject slug\u003e-i-\u003cn\u003e); null clears it.",
         "type": [
          "string",
          "null"
@@ -13141,7 +13140,7 @@
         "type": "string"
        },
        "assignee": {
-        "description": "Who holds an epic or a ticket: the name of a user or of a live agent, of the item's project first and else of any; user:<name> or agent:<name> where both have the name. The present holder restated is never refused.",
+        "description": "Who holds an epic or a ticket: the name of a user or of a live agent, of the item's project first and else of any; user:\u003cname\u003e or agent:\u003cname\u003e where both have the name. The present holder restated is never refused.",
         "type": "string"
        },
        "assigneeId": {
@@ -13161,7 +13160,7 @@
         "type": "string"
        },
        "expectedAssignee": {
-        "description": "Who holds the item now, by name, as you know it; user:<name> and agent:<name> say which of the two. For a holder without an id; else state expectedAssigneeId. Null is nobody. Ignored when the write does not change the assignee. When both are stated, both must fit.",
+        "description": "Who holds the item now, by name, as you know it; user:\u003cname\u003e and agent:\u003cname\u003e say which of the two. For a holder without an id; else state expectedAssigneeId. Null is nobody. Ignored when the write does not change the assignee. When both are stated, both must fit.",
         "type": [
          "string",
          "null"
@@ -13431,7 +13430,7 @@
      "bodyType": "application/merge-patch+json",
      "bodyRequired": true,
      "bodySchema": {
-      "description": "A JSON merge patch (RFC 7396) of one work item. The fields differ for each type: `qits work details --entity <id>` shows the item's type, and `qits work schema --archetype <type> --for update` its fields. An absent property is left as it is; an explicit null clears it. At least one property must be named. status, archetype, membership, supersededBy and blocked are refused with the API that moves them; slug and createdBy are server-owned; any other property is refused as unknown. A property the entity's archetype has no slot for is refused (impetus on an epic).",
+      "description": "A JSON merge patch (RFC 7396) of one work item. The fields differ for each type: `qits work details --entity \u003cid\u003e` shows the item's type, and `qits work schema --archetype \u003ctype\u003e --for update` its fields. An absent property is left as it is; an explicit null clears it. At least one property must be named. status, archetype, membership, supersededBy and blocked are refused with the API that moves them; slug and createdBy are server-owned; any other property is refused as unknown. A property the entity's archetype has no slot for is refused (impetus on an epic).",
       "properties": {
        "acceptanceCriteria": {
         "description": "An epic's or ticket's acceptance criteria, the whole list in order; null or an empty list clears them. Each item is one line of Markdown: not blank, no line break, at most one '.', and fewer than 20 whitespace characters. Editable at REFINED (outside an epic's scope freeze); from READY_FOR_DEV on a changed list is a 409, and restating the same list passes.",
@@ -13444,7 +13443,7 @@
         ]
        },
        "assignee": {
-        "description": "Who holds an epic or a ticket: the name of a user or of a live agent, of the item's project first and else of any; user:<name> or agent:<name> where both have the name. Null or blank clears the assignee. The present holder restated is never refused.",
+        "description": "Who holds an epic or a ticket: the name of a user or of a live agent, of the item's project first and else of any; user:\u003cname\u003e or agent:\u003cname\u003e where both have the name. Null or blank clears the assignee. The present holder restated is never refused.",
         "type": [
          "string",
          "null"
@@ -13486,7 +13485,7 @@
         ]
        },
        "expectedAssignee": {
-        "description": "Who holds the item now, by name, as you know it; user:<name> and agent:<name> say which of the two. For a holder without an id; else state expectedAssigneeId. Null is nobody. Ignored when the write does not change the assignee. When both are stated, both must fit.",
+        "description": "Who holds the item now, by name, as you know it; user:\u003cname\u003e and agent:\u003cname\u003e say which of the two. For a holder without an id; else state expectedAssigneeId. Null is nobody. Ignored when the write does not change the assignee. When both are stated, both must fit.",
         "type": [
          "string",
          "null"
@@ -13526,7 +13525,7 @@
         "x-qits-raw": true
        },
        "inspiredBy": {
-        "description": "The work's inspiration, on every archetype: the id or the logical id (<project slug>-i-<n>) of an idea of the same project; null clears it. Editable at every status. Setting, changing or clearing it re-derives the ideas' status.",
+        "description": "The work's inspiration, on every archetype: the id or the logical id (\u003cproject slug\u003e-i-\u003cn\u003e) of an idea of the same project; null clears it. Editable at every status. Setting, changing or clearing it re-derives the ideas' status.",
         "type": [
          "string",
          "null"
@@ -13764,7 +13763,7 @@
    "service": "registry",
    "specVersion": "2026.1207.43722",
    "etag": "\"55615e0efdfcfdff226f42b58df87e85ddd3a7e42f3bf0b913e02b2687e74273\"",
-   "madeAt": "2026-12-30T00:49:28Z",
+   "madeAt": "2026-12-30T01:25:16Z",
    "groups": {
     "artifacts": {
      "summary": "The platform's artifacts store, qits-artifacts."
@@ -14292,7 +14291,7 @@
    "service": "release",
    "specVersion": "planned",
    "etag": "\"d4e8773acbaf6e4d4eead4d3a01867d84f7617163593d6a92ce577fb25193386\"",
-   "madeAt": "2026-12-30T00:49:28Z",
+   "madeAt": "2026-12-30T01:25:16Z",
    "groups": {
     "parity": {
      "summary": "CLI/landing feature parity: the operations one of the two mirrored apps (qits-platform-access-monorepo and qits-landing-app) makes and the other does not.",
@@ -17659,14 +17658,14 @@
    "service": "stt",
    "specVersion": "2026.812.171728",
    "etag": "\"d17e53562e4bf9c5e7c62b2af27190308da8814b0a9f40df50674b904e67f6c6\"",
-   "madeAt": "2026-12-30T00:49:28Z",
+   "madeAt": "2026-12-30T01:25:16Z",
    "commands": []
   },
   {
    "service": "system",
    "specVersion": "2026.1217.114945",
    "etag": "\"084dded0d187fb00475ee2ad3b49240a8c62232c54c6717d14d92de9367c937a\"",
-   "madeAt": "2026-12-30T00:49:28Z",
+   "madeAt": "2026-12-30T01:25:16Z",
    "groups": {
     "swarm": {
      "summary": "The platform's own docker swarm, read by qits-system: its nodes, services, configs and secrets, and the containers, images, networks and volumes of one node.",
@@ -20737,7 +20736,7 @@
    "service": "toggles",
    "specVersion": "0",
    "etag": "\"98908c80c722c66f3423dd6639a8c66e946ac7758f8dda710daccaacb6200cae\"",
-   "madeAt": "2026-12-30T00:49:28Z",
+   "madeAt": "2026-12-30T01:25:16Z",
    "groups": {
     "toggles": {
      "summary": "The platform's feature toggles in qits-toggles: list them, show one with its ordered rules, and replace a toggle's rules.",
@@ -20920,8 +20919,8 @@
   {
    "service": "workspaces",
    "specVersion": "0",
-   "etag": "\"211dcc7ac84d84bd9205651407f3472087e62799af8312037bd5b4839a8b442e\"",
-   "madeAt": "2026-12-30T00:49:28Z",
+   "etag": "\"13fa0893198bebf53124f186aab46a3bba8e47e39c8346196221bb70fb5768b1\"",
+   "madeAt": "2026-12-30T01:25:16Z",
    "groups": {
     "agents": {
      "summary": "The platform's agents: list them, show one, prompt, interrupt, stop or restart it, read its sessions, its chat and its worktree, attach to its terminal, keep its prompt draft, and discard it.",
@@ -20936,6 +20935,9 @@
     },
     "agents files": {
      "summary": "The agent's worktree, as its Files tab shows it: the tree, one file, and the frameworks and test links the tab draws."
+    },
+    "workers memory": {
+     "summary": "Temporary per-item worker memory grants: inspect present memory, request more up to the worker's initial allotment, grant or refuse requests, and release grants."
     },
     "workspaces": {
      "summary": "The workspaces of qits-workspaces, with every action the landing app's workspace pages offer: the slots and their containers, and a container's sign-in and plugins (agents).",
@@ -22331,6 +22333,317 @@
       ],
       "text": "note"
      }
+    },
+    {
+     "command": "workers memory grant",
+     "summary": "Grant a pending worker memory request (full or reduced) and apply it live.",
+     "examples": [
+      "qits workers memory grant --id 00000000-0000-4000-8000-000000000001",
+      "qits workers memory grant --id 00000000-0000-4000-8000-000000000001 --gb 6 --reason \"node is busy\""
+     ],
+     "operationId": "grantWorkerMemoryRequest",
+     "method": "POST",
+     "path": "/workspaces/api/workers/memory/requests/{id}/grant",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:desk-admin",
+      "qits:system"
+     ],
+     "args": [
+      {
+       "key": "body.gb",
+       "in": "body",
+       "name": "gb",
+       "options": [
+        "--gb"
+       ],
+       "type": "integer",
+       "description": "Granted memory size in GiB (defaults to the requested size; must not exceed the worker's initial allotment size).",
+       "minimum": 1,
+       "maximum": 2147483647
+      },
+      {
+       "key": "body.reason",
+       "in": "body",
+       "name": "reason",
+       "options": [
+        "--reason"
+       ],
+       "type": "string",
+       "description": "Optional note from the desk or owner."
+      },
+      {
+       "key": "id",
+       "in": "path",
+       "name": "id",
+       "options": [
+        "--id"
+       ],
+       "type": "string",
+       "description": "UUID of the worker memory request.",
+       "required": true
+      }
+     ],
+     "bodyType": "application/json",
+     "answerType": "application/json"
+    },
+    {
+     "command": "workers memory list",
+     "summary": "List worker memory requests (PENDING and GRANTED by default; --all includes closed ones).",
+     "examples": [
+      "qits workers memory list",
+      "qits workers memory list --state PENDING",
+      "qits workers memory list --worker worker-16 --all"
+     ],
+     "operationId": "listWorkerMemoryRequests",
+     "method": "GET",
+     "path": "/workspaces/api/workers/memory/requests",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:agent",
+      "qits:desk",
+      "qits:desk-admin",
+      "qits:system"
+     ],
+     "args": [
+      {
+       "key": "all",
+       "in": "query",
+       "name": "all",
+       "options": [
+        "--all"
+       ],
+       "type": "boolean",
+       "description": "Include recent REFUSED, RELEASED, and ENDED requests."
+      },
+      {
+       "key": "state",
+       "in": "query",
+       "name": "state",
+       "options": [
+        "--state"
+       ],
+       "type": "string",
+       "description": "PENDING: waiting for the delivery desk or owner. GRANTED: active temporary memory floor. REFUSED: declined with a reason. RELEASED: returned by the worker or revoked. ENDED: automatically closed when the item finished, moved away, was superseded, or the worker ended.",
+       "enum": [
+        "PENDING",
+        "GRANTED",
+        "REFUSED",
+        "RELEASED",
+        "ENDED"
+       ]
+      },
+      {
+       "key": "worker",
+       "in": "query",
+       "name": "worker",
+       "options": [
+        "--worker"
+       ],
+       "type": "string",
+       "description": "Worker UUID or name (e.g. worker-16)."
+      }
+     ],
+     "answerType": "application/json",
+     "output": {
+      "rows": "requests",
+      "columns": [
+       "id",
+       "workerName",
+       "itemQualifiedId",
+       "requestedMb",
+       "grantedMb",
+       "state",
+       "waitingForRoom",
+       "createdAt"
+      ]
+     }
+    },
+    {
+     "command": "workers memory refuse",
+     "summary": "Refuse a pending worker memory request with a reason.",
+     "examples": [
+      "qits workers memory refuse --id 00000000-0000-4000-8000-000000000001 --reason \"serialize tests with flock first\""
+     ],
+     "operationId": "refuseWorkerMemoryRequest",
+     "method": "POST",
+     "path": "/workspaces/api/workers/memory/requests/{id}/refuse",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:desk-admin",
+      "qits:system"
+     ],
+     "args": [
+      {
+       "key": "body.reason",
+       "in": "body",
+       "name": "reason",
+       "options": [
+        "--reason"
+       ],
+       "type": "string",
+       "description": "Why the request was refused.",
+       "required": true
+      },
+      {
+       "key": "id",
+       "in": "path",
+       "name": "id",
+       "options": [
+        "--id"
+       ],
+       "type": "string",
+       "description": "UUID of the worker memory request.",
+       "required": true
+      }
+     ],
+     "bodyType": "application/json",
+     "bodyRequired": true,
+     "answerType": "application/json"
+    },
+    {
+     "command": "workers memory release",
+     "summary": "Release active or pending worker memory grant(s) so container memory drops back to its rule target.",
+     "examples": [
+      "qits workers memory release --item qits-5869",
+      "qits workers memory release --id 00000000-0000-4000-8000-000000000001"
+     ],
+     "operationId": "releaseWorkerMemory",
+     "method": "POST",
+     "path": "/workspaces/api/workers/memory/release",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:agent",
+      "qits:desk-admin",
+      "qits:system"
+     ],
+     "args": [
+      {
+       "key": "body.id",
+       "in": "body",
+       "name": "id",
+       "options": [
+        "--id"
+       ],
+       "type": "string",
+       "description": "UUID of a specific memory request to release."
+      },
+      {
+       "key": "body.item",
+       "in": "body",
+       "name": "item",
+       "options": [
+        "--item"
+       ],
+       "type": "string",
+       "description": "Qualified id of the work item whose grant or pending request should be released."
+      },
+      {
+       "key": "body.worker",
+       "in": "body",
+       "name": "worker",
+       "options": [
+        "--worker"
+       ],
+       "type": "string",
+       "description": "Worker UUID or name (defaults to the calling worker for qits:agent)."
+      }
+     ],
+     "bodyType": "application/json",
+     "answerType": "application/json"
+    },
+    {
+     "command": "workers memory request",
+     "summary": "Ask the platform delivery desk for more memory for one open work item you hold.",
+     "notes": [
+      "Only live workers may request memory; requests cap at the worker's initial allotment size.",
+      "Serialize heavy builds or tests with flock /tmp/heavy.lock before requesting more memory."
+     ],
+     "examples": [
+      "qits workers memory request --gb 8 --item qits-5869 --reason \"full integration suite\""
+     ],
+     "operationId": "requestWorkerMemory",
+     "method": "POST",
+     "path": "/workspaces/api/workers/memory/requests",
+     "roles": [
+      "qits:agent"
+     ],
+     "args": [
+      {
+       "key": "body.gb",
+       "in": "body",
+       "name": "gb",
+       "options": [
+        "--gb"
+       ],
+       "type": "integer",
+       "description": "Requested memory size in GiB (capped at the worker's initial allotment size).",
+       "minimum": 1,
+       "maximum": 2147483647,
+       "required": true
+      },
+      {
+       "key": "body.item",
+       "in": "body",
+       "name": "item",
+       "options": [
+        "--item"
+       ],
+       "type": "string",
+       "description": "Qualified id of the open work item held by the worker (e.g. qits-5869).",
+       "required": true
+      },
+      {
+       "key": "body.reason",
+       "in": "body",
+       "name": "reason",
+       "options": [
+        "--reason"
+       ],
+       "type": "string",
+       "description": "Why the worker needs more memory for this item.",
+       "required": true
+      }
+     ],
+     "bodyType": "application/json",
+     "bodyRequired": true,
+     "answerType": "application/json"
+    },
+    {
+     "command": "workers memory show",
+     "summary": "Show a worker's present memory size, target, active grants, and recent requests.",
+     "examples": [
+      "qits workers memory show",
+      "qits workers memory show --worker worker-16"
+     ],
+     "operationId": "getWorkerMemoryStatus",
+     "method": "GET",
+     "path": "/workspaces/api/workers/memory/status",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:agent",
+      "qits:desk",
+      "qits:desk-admin",
+      "qits:system"
+     ],
+     "args": [
+      {
+       "key": "worker",
+       "in": "query",
+       "name": "worker",
+       "options": [
+        "--worker"
+       ],
+       "type": "string",
+       "description": "Worker UUID or name (defaults to the calling worker for qits:agent)."
+      }
+     ],
+     "answerType": "application/json"
     },
     {
      "command": "workspaces active-process",

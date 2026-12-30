@@ -10,13 +10,13 @@ A test holds the verdicts and their numbers to the commands `qits` has.
 
 | Verdict | Meaning | Commands |
 |---|---|---|
-| generated | One operation. Its options are parameters or body fields, and the JSON passes through. | 369 |
+| generated | One operation. Its options are parameters or body fields, and the JSON passes through. | 375 |
 | hand-written | Needs logic, a local file, a program, a terminal, a secret on stdout, or more than a plain stream. | 95 |
 | hand-written, "until ..." | Generated once the service has the named change. S: a parameter, a name beside an id, or a returned field (0). M: one new combined operation (2). L: more (2). Or its spec only lacks the command (2). | 6 |
 | change S, M, L | Not there yet: generated once the service has the named change. | 10 |
 | planned | Not there yet: will be hand-written. | 2 |
 
-`qits` has 470 commands, 12 more are planned, and 17 [left it](#commands-that-leave-qits).
+`qits` has 476 commands, 12 more are planned, and 17 [left it](#commands-that-leave-qits).
 
 The verdict judges `-o json`. Tables may get plainer. "Table only" marks a change that just keeps a fact in the table.
 
@@ -439,6 +439,12 @@ The holder is `--agent`, `--desk` (a slug, name or id), else the one the caller'
 | `workers list` | `GET /projects/api/workers` | - | none | no | the open items of each worker are in the JSON | read | generated | - |
 | `workers create` | `POST /projects/api/workers` | - | none | no | - | write | generated | `--request-key` makes a repeated call answer the same worker |
 | `workers end` | `POST /projects/api/workers/{workerId}/end` | `--worker` is workerId | none | no | the items that become unassigned are in the JSON | write | generated | - |
+| `workers memory show` | `GET /workspaces/api/workers/memory/status` | - | none | no | - | read | generated | - |
+| `workers memory list` | `GET /workspaces/api/workers/memory/requests` | - | none | no | - | read | generated | - |
+| `workers memory request` | `POST /workspaces/api/workers/memory/requests` | - | none | no | - | write | generated | - |
+| `workers memory grant` | `POST /workspaces/api/workers/memory/requests/{id}/grant` | - | none | no | - | write | generated | - |
+| `workers memory refuse` | `POST /workspaces/api/workers/memory/requests/{id}/refuse` | - | none | no | - | write | generated | - |
+| `workers memory release` | `POST /workspaces/api/workers/memory/release` | - | none | no | - | write | generated | - |
 
 ## targets
 

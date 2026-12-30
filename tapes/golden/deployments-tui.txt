@@ -27,7 +27,7 @@
    │   decommissions         List every decommission run of one application in one environment, oldest first:  │
    │   endpoints             The public endpoints of the applications: the paths they declare and the ports th │
    │   environments          List the environments the deployer deploys into: name, network, whether it is the │
-   │   homes                 Who updates each service of the platform: the deployer with Docker, or nodes-cont │
+   │   homes                 Which services of the platform nodes-control has, and the move of one that it doe │
    │   list                  List one environment's deployments: each application's deployments with their ver │
    │   public-edge           What the public ingress, which serves the declared public paths of every project, │
    │   redeploy              Deploy one application in one environment again at the version it is serving, wit │
