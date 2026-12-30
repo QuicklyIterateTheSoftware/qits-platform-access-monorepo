@@ -30,6 +30,17 @@ func TestInvitePrintsALinkThatConnects(t *testing.T) {
 	}
 }
 
+func TestInvitePrintsCLIDownloadSHA256OnStderr(t *testing.T) {
+	const withCLI = `201 {"id":"7","token":"secret-token","expiresAt":"2026-12-30T08:00:00Z","privateUrl":"https://idp.x/idp/join/#t=secret-token","publicUrl":"https://public.x/connect/?k=key#t=secret-token","publicOpen":true,"cliDownloads":[{"platform":"linux-amd64","version":"2026.1230.120000","sha256":"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"}]}`
+	w := clitest.New(t, Commands, mintRoute, withCLI, mintRoute, withCLI)
+	w.Want("", "users invite", 0, "https://public.x/connect/?k=key#t=secret-token\n", "CLI SHA-256 (linux-amd64 2026.1230.120000): 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef")
+	// stdout stays strictly the link; hash is on stderr only.
+	out, notes, _ := w.Run("", "users invite")
+	if out != "https://public.x/connect/?k=key#t=secret-token\n" || !strings.Contains(notes, "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef") {
+		t.Error(out, notes)
+	}
+}
+
 func TestInviteWithoutALink(t *testing.T) {
 	w := clitest.New(t, Commands, mintRoute, `201 {"id":"7","token":"secret-token"}`)
 	if asked := w.Want("", "users invite --no-connect", 0, "secret-token\n", "worth an admin account", "one person only", "!older than"); asked[0] != mintRoute+" {}" {
