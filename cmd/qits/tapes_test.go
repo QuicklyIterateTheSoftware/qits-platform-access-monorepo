@@ -21,14 +21,13 @@ var unrecorded = map[string]string{
 
 	"projects desk harness": "the golden masters of qits-projects from before qits-5859 have no answer: its tape comes with their next version",
 
-	"agents adhoc new":        "runs a container and Claude Code",
-	"agents open":             "shows a live terminal of an agent",
-	"agents adhoc list":       "it lists what is on this machine too: internal/adhoc tests it",
-	"agents adhoc restore":    "runs a container and Claude Code",
-	"agents adhoc stop":       "needs a container",
-	"agents adhoc remove":     "needs a container",
-	"agents adhoc transition": "it is for the caller's ad-hoc agents: internal/adhoc tests it",
-	"agents adhoc hold":       "`qits agents adhoc` runs it",
+	"agents adhoc new":     "runs a container and Claude Code",
+	"agents open":          "shows a live terminal of an agent",
+	"agents adhoc list":    "it lists what is on this machine too: internal/adhoc tests it",
+	"agents adhoc restore": "runs a container and Claude Code",
+	"agents adhoc stop":    "needs a container",
+	"agents adhoc remove":  "needs a container",
+	"agents adhoc hold":    "`qits agents adhoc` runs it",
 
 	"login":                  onTheMachine,
 	"git-login":              onTheMachine,
@@ -51,7 +50,8 @@ var unrecorded = map[string]string{
 
 	"users register": "it calls without a token, which a tape's platform refuses; internal/users tests it",
 
-	"workers transition": "the golden masters of qits-projects from before qits-5988 have no answer: its tape comes with their next version",
+	"workers transition":      "the golden masters of qits-projects from before qits-5988 have no answer: its tape comes with their next version",
+	"agents adhoc transition": "it is for the caller's ad-hoc agents: internal/adhoc tests it",
 }
 
 const onTheMachine = "it needs a browser, git, Docker or keys of its own: machine_test.go and git_scenes_test.go test it"
