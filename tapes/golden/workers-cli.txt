@@ -65,7 +65,6 @@
   Not shown, for the terminal is too narrow: HELD BECAUSE, CREATED AT.
 
 ==== $ qits workers create (exit 0)
-  $ qits workers create
   {
     "id" : "00000000-0000-4000-8000-000000000003",
     "name" : "worker-2",
@@ -91,6 +90,8 @@
     "memoryGrantMb" : null,
     "memoryGrantItem" : null,
     "waitsForQuota" : null,
+    "transitionTarget" : null,
+    "transitionStatus" : null,
     "openItems" : [ ]
   }
 
@@ -126,8 +127,6 @@
     qits workers end --worker <id> --force --reason 'It does not answer.'
 
 ==== $ qits workers end --worker 00000000-0000-4000-8000-000000000002 --reason "It is not needed." (exit 0)
-    "createdAt" : "2026-01-01T00:00:00Z",
-    "createdBy" : null,
     "endingAt" : "2026-01-01T00:00:00Z",
     "endingBy" : "dev",
     "heldBecause" : null,
@@ -143,6 +142,8 @@
     "memoryGrantMb" : null,
     "memoryGrantItem" : null,
     "waitsForQuota" : null,
+    "transitionTarget" : null,
+    "transitionStatus" : null,
     "openItems" : [ {
       "qualifiedId" : "contract-00000001-1",
       "archetype" : "TICKET",
