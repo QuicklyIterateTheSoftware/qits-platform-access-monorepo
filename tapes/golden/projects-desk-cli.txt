@@ -138,7 +138,7 @@
 
   Items in work without a holder: none.
 
-  Targets in maintenance: 1 (contract-target). List them with: qits targets list
+  Nodes in maintenance: 1 (contract-node). List them with: qits nodes list
 
   Read the ticket behind a line before you act on it. A hold stays until its ticket says that it may go. Then do
    one whole pass of the delivery loop.
