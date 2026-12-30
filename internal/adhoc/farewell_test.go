@@ -57,29 +57,34 @@ func TestDeleteInTheList(t *testing.T) {
 		p.types("\x1bOR" + strings.Repeat("\x1b[A", up) + "\x1b[3~")
 	}
 	// Another one than that which is shown. Esc keeps it, and no key gets
-	// past the question.
+	// past the submenu.
 	ask(1)
-	eventually(t, "the question", func() bool {
-		return p.sees("Remove Ad hoc 1 (adhoc-one) with its checkout") && p.sees("qits-1 (IMPLEMENTING)") && p.sees("qits-4 (IMPLEMENTED)")
+	eventually(t, "the delete submenu", func() bool {
+		return p.reads("Remove Ad hoc 1 (adhoc-one)") && p.reads("qits-1 (IMPLEMENTING)") && p.reads("qits-4 (IMPLEMENTED)") && p.sees("▸ Remove") && p.sees("Stop only")
 	})
 	if p.sees("qits-2 (") || p.sees("qits-3 (") {
 		t.Error("finished work is named")
 	}
 	p.types("zz")
-	p.shuts(t, "Esc keep it")
+	p.shuts(t, "▸ Remove")
 	if there, runs := b.there("agent-adhoc-one"); !there || !runs || strings.Contains(strings.Join(b.inside.data(), ""), "zz") {
 		t.Error(there, runs, b.inside.data())
 	}
+	p.shuts(t, "choose action")
 	p.shuts(t, "Delete removes it")
 
-	// Work that would be lost needs another answer than Enter.
+	// Work that would be lost offers resolve first, and never force-removes on Enter.
 	ask(1)
-	eventually(t, "the question again", func() bool { return p.sees("Remove Ad hoc 1 (adhoc-one) with its checkout") })
+	eventually(t, "the delete submenu again", func() bool { return p.reads("Remove Ad hoc 1 (adhoc-one)") && p.sees("▸ Remove") })
 	p.types("\r")
-	eventually(t, "the refusal", func() bool {
-		return p.sees("Ad hoc 1 (adhoc-one) is not removed: it has work that is not pushed") && p.sees("f remove anyway")
+	eventually(t, "the refusal submenu", func() bool {
+		return p.reads("Ad hoc 1 (adhoc-one) is not removed: it has work that is not pushed") && p.sees("▸ Resolve work, then remove") && p.sees("Force remove (lose work)")
 	})
-	p.types("\r")
+	p.types("\r") // attempts resolve, which this older fake refuses -> safe Cancel default
+	eventually(t, "the non-resolvable refusal submenu", func() bool {
+		return p.sees("▸ Cancel") && p.sees("Force remove (lose work)")
+	})
+	p.types("\r") // default is Cancel, not Force remove
 	time.Sleep(50 * time.Millisecond)
 	if there, _ := b.there("agent-adhoc-one"); !there {
 		t.Error("Enter lost the work")
@@ -89,7 +94,14 @@ func TestDeleteInTheList(t *testing.T) {
 			t.Error("the platform unassigns the items, not qits:", b.cloud.patched)
 		}
 	})
-	p.types("f")
+	// Re-open Delete -> Remove -> refused -> pick Force remove (lose work).
+	p.forget()
+	p.types("\r") // Delete › is still selected in level-1 actions
+	eventually(t, "the delete submenu for force", func() bool { return p.sees("▸ Remove") })
+	p.forget()
+	p.types("\r")
+	eventually(t, "the refusal submenu again", func() bool { return p.sees("▸ Resolve work, then remove") && p.sees("Force remove (lose work)") })
+	p.types("\x1b[B\r") // Resolve work, then remove -> Force remove (lose work)
 	eventually(t, "that it is gone", func() bool { there, _ := b.there("agent-adhoc-one"); return !there && p.sees("Ad hoc 1 is removed") })
 	b.cloud.do(func() {
 		if len(b.cloud.patched) > 0 {
@@ -103,7 +115,7 @@ func TestDeleteInTheList(t *testing.T) {
 	// The last one takes the workspace along, and qits closes.
 	b.cloud.do(func() { b.cloud.leftover = false })
 	ask(0)
-	eventually(t, "the last question", func() bool { return p.sees("and workspace ws-7") })
+	eventually(t, "the last delete submenu", func() bool { return p.reads("and workspace ws-7") && p.sees("▸ Remove") })
 	p.types("\r")
 	if err := <-done; err != nil || !strings.Contains(b.errs.String(), "No agent runs any more") {
 		t.Error(err, b.errs)
@@ -120,8 +132,8 @@ func TestDeleteTheOneThatIsShown(t *testing.T) {
 	p.types("\x1bOR")
 	eventually(t, "the list", func() bool { return p.shows("2 made-up ◂") })
 	p.types("\x1b[3~")
-	eventually(t, "the question", func() bool { return p.sees("Remove made-up with its checkout") })
-	p.types("y")
+	eventually(t, "the delete submenu", func() bool { return p.reads("Remove made-up with its checkout") && p.sees("▸ Remove") })
+	p.types("\r")
 	eventually(t, "the other agent", func() bool {
 		b.inside.mu.Lock()
 		defer b.inside.mu.Unlock()
@@ -153,9 +165,9 @@ func TestQuittingOneOfSeveral(t *testing.T) {
 	p.types("\x1bOR")
 	eventually(t, "the list", func() bool { return p.shows("1 adhoc-one ◂") && p.shows("stopped") })
 	p.types("\x1b[3~")
-	eventually(t, "the question", func() bool { return p.sees("s only stop it") })
+	eventually(t, "the delete submenu", func() bool { return p.sees("▸ Remove") && p.sees("Stop only") })
 	b.cloud.do(func() { delete(b.cloud.commands, "agent-adhoc-one") })
-	p.types("s")
+	p.types("\x1b[B\r") // down to Stop only, Enter
 	eventually(t, "that it is stopped too", func() bool { there, runs := b.there("agent-adhoc-one"); return there && !runs })
 	if err := result(t, done); err != nil {
 		t.Error(err)
@@ -236,7 +248,7 @@ func TestDeleteHitsItsOwnWorkspace(t *testing.T) {
 	a.part(t.Context(), 0)
 	c.w, c.at, a.source = other, placed{ID: "z", Workspace: "ws-8"}, source{}
 	a.parted(t.Context(), <-c.partings)
-	a.reply(t.Context(), token{raw: []byte("\r"), key: "enter"})
+	a.applyDeleteChoice(t.Context(), "remove")
 	if out := <-c.partings; out.err != nil || out.left != nil || !out.last {
 		t.Fatalf("%+v", out)
 	}

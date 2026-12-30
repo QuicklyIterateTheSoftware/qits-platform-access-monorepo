@@ -129,34 +129,48 @@ func (c *crew) past(e *errand) bool {
 	return e.past
 }
 
-// reply takes a key while the question is open.
-func (a *agent) reply(ctx context.Context, t token) {
+// pickDeleteAction executes one choice from the F3 Delete confirmation submenu.
+func (a *agent) pickDeleteAction(ctx context.Context, idx int) {
+	if a.head.sub2 == nil || idx < 0 || idx >= len(a.head.sub2.items) {
+		return
+	}
+	choice := a.head.sub2.items[idx]
+	if choice.info {
+		return
+	}
+	a.applyDeleteChoice(ctx, choice.id)
+}
+
+func (a *agent) applyDeleteChoice(ctx context.Context, id string) {
 	c, q := a.crew, a.crew.asks
-	if q.update {
-		a.replyUpdate(ctx, t)
+	if q == nil || q.update {
 		return
 	}
 	stop, remove, resolve := false, false, false
-	switch {
-	case t.key == "escape" || isKey(t.raw, 'n'):
-		c.parting = ""
-	case q.leaves && t.key == "enter":
-		c.parting, c.asks, a.head.question = "", nil, ""
+	switch id {
+	case "cancel":
+		a.cancelPendingQuestion()
+		a.head.closeSub2()
+		return
+	case "keep":
+		c.parting, c.asks = "", nil
+		a.head.closeSub()
 		a.keeps(ctx, q.of, "")
 		return
-	case q.solves && t.key == "enter":
+	case "resolve":
 		remove, resolve = true, true
-	case !q.lost && (t.key == "enter" || isKey(t.raw, 'y')), q.lost && isKey(t.raw, 'f'):
+	case "remove":
 		remove = true
-	case isKey(t.raw, 's') && q.of.Running && !q.leaves:
+	case "force":
+		q.lost = true
+		remove = true
+	case "stop":
 		stop = true
 	default:
 		return
 	}
-	c.asks, a.head.question = nil, ""
-	if !stop && !remove {
-		return
-	}
+	c.asks = nil
+	a.head.closeSub()
 	a.head.news = "removing " + q.of.called() + " … "
 	if stop {
 		a.head.news = "stopping " + q.of.called() + " … "
@@ -247,26 +261,71 @@ func (q *question) hint() string {
 	return out + "\nRemove it anyway, and lose that work, with: qits agents adhoc remove " + q.of.Name + " --force"
 }
 
-func (a *agent) asks(q *question) { a.crew.asks, a.head.question = q, q.text+"  "+q.keys() }
-
-// keys says which ones answer the question.
-func (q *question) keys() string {
-	if q.update {
-		return "Enter update · Esc keep it"
+// asks opens the F3 Delete confirmation submenu for q (replacing the old red banner).
+func (a *agent) asks(q *question) {
+	c := a.crew
+	c.asks = q
+	a.head.open = agentTile
+	idx := slices.IndexFunc(c.agents, func(one placed) bool { return one.ID == q.of.ID })
+	if idx < 0 {
+		idx = max(0, min(len(a.head.crew)-1, a.head.selected))
 	}
-	out := "Enter remove"
+	actions := c.actionsFor(q.of)
+	if len(actions) == 0 {
+		actions = []subItem{{id: "delete", label: "Delete ›"}}
+	}
+	delIdx := slices.IndexFunc(actions, func(it subItem) bool { return it.id == "delete" })
+	if delIdx < 0 {
+		delIdx = len(actions) - 1
+	}
+	a.head.selected = idx
+	a.head.subKind = subActions
+	a.head.subAgentID = q.of.ID
+	a.head.sub1 = &subPane{
+		anchor:   idx,
+		selected: delIdx,
+		items:    actions,
+		hint:     " ↑↓ choose action · → or Enter opens it · ← or Esc back ",
+	}
+	items := []subItem{{label: q.text, info: true, warn: q.lost || strings.Contains(q.text, "Not verified yet")}}
 	switch {
 	case q.leaves:
-		return "Enter keep it, the removal is called off · f remove it now, work that is not pushed is lost · Esc go on"
-	case q.solves:
-		out = "Enter the agent resolves it, then it is removed · f remove anyway, that work is lost"
+		items = append(items,
+			subItem{id: "keep", label: "Keep agent (cancel removal)"},
+			subItem{id: "force", label: "Force remove now (lose work)"},
+			subItem{id: "cancel", label: "Let it continue"},
+		)
+	case q.lost && q.solves:
+		items = append(items,
+			subItem{id: "resolve", label: "Resolve work, then remove"},
+			subItem{id: "force", label: "Force remove (lose work)"},
+		)
+		if q.of.Running {
+			items = append(items, subItem{id: "stop", label: "Stop only"})
+		}
+		items = append(items, subItem{id: "cancel", label: "Cancel"})
 	case q.lost:
-		out = "f remove anyway, that work is lost"
+		// Safe default: Cancel is highlighted first so Enter never loses unpushed work.
+		items = append(items, subItem{id: "cancel", label: "Cancel"})
+		if q.of.Running {
+			items = append(items, subItem{id: "stop", label: "Stop only"})
+		}
+		items = append(items, subItem{id: "force", label: "Force remove (lose work)"})
+	default:
+		items = append(items, subItem{id: "remove", label: "Remove"})
+		if q.of.Running {
+			items = append(items, subItem{id: "stop", label: "Stop only"})
+		}
+		items = append(items, subItem{id: "cancel", label: "Cancel"})
 	}
-	if q.of.Running {
-		out += " · s only stop it"
+	pane := &subPane{
+		anchor: delIdx,
+		items:  items,
+		hint:   " ↑↓ choose · Enter or click does it · ← or Esc back ",
 	}
-	return out + " · Esc keep it"
+	pane.clamp()
+	a.head.sub2Kind = sub2Delete
+	a.head.sub2 = pane
 }
 
 // parted goes on after an answer. It says whether qits has nobody left to show.

@@ -104,7 +104,7 @@ func TestTheRealProgramUpdatesItself(t *testing.T) {
 	p.types("\x1b[24~")
 	eventually(t, "the list", func() bool { return p.sees("Update the workspace and qits") })
 	p.types("\r")
-	eventually(t, "the question", func() bool { return p.sees("Before that, qits goes to " + next) })
+	eventually(t, "the update submenu", func() bool { return p.reads("Before that, qits goes to "+next) && p.sees("▸ Update workspace and qits") })
 	p.types("\r")
 	eventually(t, "the agent in the new container", func() bool { return p.sees("ready-resumed-a") })
 	eventually(t, "the new lease runs", func() bool { return b.cloud.state("lease-2") == stateRunning })

@@ -69,8 +69,8 @@ func TestTheSystemList(t *testing.T) {
 					t.Error("asks:", a.crew.asks)
 				}
 				a.press(t.Context(), []token{{raw: []byte("x")}, {raw: []byte("\x1b"), key: "escape"}})
-				if a.crew.asks != nil || a.head.question != "" || len(a.input) != 0 {
-					t.Error("Esc does not end the question, or a key got past it")
+				if a.crew.asks != nil || a.head.sub1 != nil || len(a.input) != 0 {
+					t.Error("Esc does not end the submenu, or a key got past it")
 				}
 			}
 			a.head.open = systemTile
@@ -113,16 +113,23 @@ func TestTheQuestionBeforeAnUpdate(t *testing.T) {
 	other := one
 	other.ID, other.Name = "b", "adhoc-b"
 	a.gather([]placed{one, other}, true)
-	a.askUpdate()
-	if q := a.head.question; !strings.Contains(q, "Update workspace ws-7 from 1.5 to 2.5?") || !strings.Contains(q, "Files and conversations stay") ||
-		!strings.Contains(q, "Enter update · Esc keep it") || strings.Contains(q, "lost") || strings.Contains(q, "Working") || strings.Contains(q, "Lost") {
+	a.openUpdateMenu()
+	if a.head.sub1 == nil {
+		t.Fatal("expected F12 update submenu to open")
+	}
+	q := a.head.sub1.items[0].label
+	if !strings.Contains(q, "Update workspace ws-7 from 1.5 to 2.5?") || !strings.Contains(q, "Files and conversations stay") ||
+		strings.Contains(q, "lost") || strings.Contains(q, "Working") || strings.Contains(q, "Lost") {
 		t.Error(q)
+	}
+	if rendered := plainText(a.head.render(160, 30)); !strings.Contains(rendered, "▸ Update workspace") || !strings.Contains(rendered, "Cancel") {
+		t.Error(rendered)
 	}
 	other.Activity, c.asks = "BUSY", nil
 	c.drafts["a"] = c.w
 	a.gather([]placed{one, other}, true)
-	a.askUpdate()
-	if q := a.head.question; !strings.Contains(q, "Working now: adhoc-b. The current step is lost, and what runs in the background") ||
+	a.openUpdateMenu()
+	if q := a.head.sub1.items[0].label; !strings.Contains(q, "Working now: adhoc-b. The current step is lost, and what runs in the background") ||
 		!strings.Contains(q, "did not send to adhoc-a.") {
 		t.Error(q)
 	}
@@ -153,7 +160,7 @@ func (b *bench) confirm(t *testing.T, p *person) {
 	p.types("\x1b[24~")
 	eventually(t, "the list", func() bool { return p.sees("also while its agents work") })
 	p.types("\r")
-	eventually(t, "the question", func() bool { return p.sees("Update workspace ws-7 from 1 to 2?") })
+	eventually(t, "the update submenu", func() bool { return p.sees("▸ Update workspace") })
 	p.types("\r")
 }
 
@@ -200,8 +207,9 @@ func TestAnUpdateWhileTheAgentsWork(t *testing.T) {
 	p.types("\x1b[24~")
 	eventually(t, "the list", func() bool { return p.sees("also while its agents work") })
 	p.types("\r")
-	eventually(t, "the question", func() bool { return p.sees("Working now:") && p.sees("adhoc-one") && p.sees("Esc keep it") })
-	p.shuts(t, "Esc keep it")
+	eventually(t, "the update submenu", func() bool { return p.reads("Working now:") && p.sees("adhoc-one") && p.sees("▸ Update workspace") })
+	p.shuts(t, "▸ Update workspace")
+	p.shuts(t, "also while its agents work")
 	if n := b.asked(); n != 0 || b.docker.box(b.boxName("ws-7")) == nil {
 		t.Fatal("Esc updates")
 	}

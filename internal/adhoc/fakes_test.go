@@ -437,6 +437,8 @@ type cloud struct {
 	machine       string                                                       // the name of the target of the platform's workspaces
 	before        bool                                                         // qits-workspaces is that of before qits-5065
 	harnesses     []map[string]any                                             // served at /projects/api/agent-capabilities when non-empty
+	quotas        []map[string]any                                             // served at /workspaces/api/quotas
+	quotaHarnesses []map[string]any                                            // harnesses[] served at /workspaces/api/quotas
 	created       []string                                                     // harnesses requested on POST adhocPath
 	agyEgressHeld bool                                                         // served at /egress/api/agy-credential
 	first         func(w http.ResponseWriter, r *http.Request) (answered bool) // sees each request first; set before the first one
@@ -644,6 +646,16 @@ func (c *cloud) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		answer(200, map[string]string{"id": id, "state": c.leases[id]})
 	case r.URL.Path == "/projects/api/agent-capabilities":
 		answer(200, map[string]any{"harnesses": c.harnesses})
+	case r.URL.Path == "/workspaces/api/quotas":
+		quotas := c.quotas
+		if quotas == nil {
+			quotas = []map[string]any{}
+		}
+		harnesses := c.quotaHarnesses
+		if harnesses == nil {
+			harnesses = []map[string]any{}
+		}
+		answer(200, map[string]any{"quotas": quotas, "harnesses": harnesses})
 	case r.URL.Path == adhocPath && r.Method == http.MethodPost:
 		var body struct {
 			ProjectID, Name, WorkspaceID, WorkID, Harness string

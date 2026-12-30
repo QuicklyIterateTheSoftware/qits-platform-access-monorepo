@@ -9,6 +9,8 @@ import (
 	"time"
 
 	"github.com/coder/websocket"
+
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/answer"
 )
 
 func (b *bench) dials() int {
@@ -361,14 +363,17 @@ func TestHeadRendersHarnessSubmenuToTheRight(t *testing.T) {
 			{id: "2 new agent ›", text: "starts one with a checkout of its own"},
 		},
 		selected: 1,
-		harnesses: []harnessOption{
-			{ID: "AGY", Label: "Antigravity"},
-			{ID: "CLAUDE", Label: "Claude Code"},
-			{ID: "KIMI", Label: "Kimi Code"},
+		subKind:  subHarness,
+		sub1: &subPane{
+			anchor:   1,
+			selected: 1,
+			items: []subItem{
+				{id: "AGY", label: "Antigravity"},
+				{id: "CLAUDE", label: "Claude Code"},
+				{id: "KIMI", label: "Kimi Code"},
+			},
+			hint: " ↑↓ choose harness · Enter or click starts it · ← or Esc back ",
 		},
-		subOpen:     true,
-		subAnchor:   1,
-		subSelected: 1,
 	}
 	lines := h.render(100, 30)
 	stripANSI := func(s string) string {
@@ -490,6 +495,247 @@ func TestNewAgentHarnessSubmenuOpensToTheRightAndRemembersSelection(t *testing.T
 		return seesSince(at, "1–9, 0 or Enter shows the agent") && !seesSince(at, "▸ Antigravity")
 	})
 	p.types("q")
+	if err := <-done; err != nil {
+		t.Error(err)
+	}
+}
+
+func TestParseQuotasAndSuffix(t *testing.T) {
+	now := time.Date(2026, 12, 30, 14, 0, 0, 0, time.UTC)
+	raw := `{
+		"quotas": [
+			{"harness": "CLAUDE", "group": null, "window": "FIVE_HOUR", "usedPercent": 42.6, "resetsAt": "2026-12-30T16:00:00Z", "reportedAt": "2026-12-30T13:55:00Z"},
+			{"harness": "CLAUDE", "group": null, "window": "WEEKLY", "usedPercent": 97.1, "resetsAt": "2027-01-03T12:00:00Z", "reportedAt": "2026-12-30T13:55:00Z"},
+			{"harness": "AGY", "group": "gemini", "window": "FIVE_HOUR", "usedPercent": 12, "resetsAt": "2026-12-30T18:00:00Z", "reportedAt": "2026-12-30T13:50:00Z"},
+			{"harness": "AGY", "group": "gemini", "window": "WEEKLY", "usedPercent": 28, "resetsAt": "2027-01-02T12:00:00Z", "reportedAt": "2026-12-30T13:50:00Z"},
+			{"harness": "AGY", "group": "3p", "window": "FIVE_HOUR", "usedPercent": 88, "resetsAt": "2026-12-30T18:00:00Z", "reportedAt": "2026-12-30T13:50:00Z"},
+			{"harness": "AGY", "group": "3p", "window": "WEEKLY", "usedPercent": 91, "resetsAt": "2027-01-02T12:00:00Z", "reportedAt": "2026-12-30T13:50:00Z"},
+			{"harness": "KIMI", "group": null, "window": "FIVE_HOUR", "usedPercent": 50, "resetsAt": "2026-12-30T13:00:00Z", "reportedAt": "2026-12-30T10:00:00Z"},
+			{"harness": "KIMI", "group": null, "window": "WEEKLY", "usedPercent": 15, "resetsAt": null, "reportedAt": "2026-12-29T14:00:00Z"}
+		],
+		"harnesses": [
+			{"harness": "CLAUDE", "group": null},
+			{"harness": "AGY", "group": "gemini"}
+		]
+	}`
+	val, err := answer.Parse([]byte(raw))
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := parseQuotas(val, now)
+	if s := got["CLAUDE"].suffix(); s != " (5H 43% / W 97%)" {
+		t.Errorf("CLAUDE suffix: want %q, got %q", " (5H 43% / W 97%)", s)
+	}
+	if s := got["AGY"].suffix(); s != " (5H 12% / W 28%)" {
+		t.Errorf("AGY suffix (prefers gemini group): want %q, got %q", " (5H 12% / W 28%)", s)
+	}
+	if s := got["KIMI"].suffix(); s != " (W 15%)" {
+		t.Errorf("KIMI suffix (5H expired, W active by reportedAt): want %q, got %q", " (W 15%)", s)
+	}
+	if s := (harnessQuota{}).suffix(); s != "" {
+		t.Errorf("empty quota suffix: want empty, got %q", s)
+	}
+}
+
+func TestHeadRendersNestedAgentActionAndTransitionSubmenus(t *testing.T) {
+	stripANSI := func(s string) string {
+		var out strings.Builder
+		for i := 0; i < len(s); {
+			if s[i] == '\x1b' && i+1 < len(s) && s[i+1] == '[' {
+				i += 2
+				for i < len(s) && (s[i] < 0x40 || s[i] > 0x7e) {
+					i++
+				}
+				if i < len(s) {
+					i++
+				}
+				continue
+			}
+			out.WriteByte(s[i])
+			i++
+		}
+		return out.String()
+	}
+	h := &head{
+		name:   "adhoc-one",
+		number: 1,
+		agents: 1,
+		open:   agentTile,
+		crew: []entry{
+			{id: "1 adhoc-one ◂", status: "working"},
+			{id: "2 new agent ›", text: "starts one with a checkout of its own"},
+		},
+		selected: 0,
+		subKind:  subActions,
+		sub1: &subPane{
+			anchor:   0,
+			selected: 0,
+			items: []subItem{
+				{id: "transition", label: "Transition ›"},
+				{id: "delete", label: "Delete ›"},
+			},
+			hint: " ↑↓ choose action · → or Enter opens it · ← or Esc back ",
+		},
+		sub2Kind: sub2Transition,
+		sub2: &subPane{
+			anchor:   0,
+			selected: 0,
+			items: []subItem{
+				{id: "AGY", label: "Antigravity (5H 12% / W 28%)"},
+				{id: "KIMI", label: "Kimi Code"},
+			},
+			hint: " ↑↓ choose harness · Enter or click transitions it · ← or Esc back ",
+		},
+	}
+	lines := h.render(120, 30)
+	var plain []string
+	for _, l := range lines {
+		plain = append(plain, stripANSI(l))
+	}
+	joined := strings.Join(plain, "\n")
+	for _, want := range []string{"1 adhoc-one ◂", "│ ▸ Transition ›", "│   Delete ›", "│ ▸ Antigravity (5H 12% / W 28%)", "│   Kimi Code", "transitions it"} {
+		if !strings.Contains(joined, want) {
+			t.Errorf("missing %q in rendered heading:\n%s", want, joined)
+		}
+	}
+	level1, level2 := 0, 0
+	for _, sp := range h.links {
+		if sp.sub && sp.subLevel == 1 {
+			level1++
+		}
+		if sp.sub && sp.subLevel == 2 {
+			level2++
+		}
+	}
+	if level1 != 2 || level2 != 2 {
+		t.Errorf("want 2 level-1 and 2 level-2 submenu spots, got %d and %d", level1, level2)
+	}
+}
+
+func TestF3AgentMenuTransitionCancelDeleteAndQuotas(t *testing.T) {
+	b := newBench(t, echo)
+	future5h := time.Now().Add(3 * time.Hour).UTC().Format(time.RFC3339)
+	futureW := time.Now().Add(72 * time.Hour).UTC().Format(time.RFC3339)
+	b.cloud.do(func() {
+		b.cloud.harnesses = []map[string]any{
+			{"harness": "KIMI", "displayName": "Kimi Code"},
+			{"harness": "CLAUDE", "displayName": "Claude Code"},
+			{"harness": "AGY", "displayName": "Antigravity"},
+		}
+		b.cloud.quotas = []map[string]any{
+			{"harness": "CLAUDE", "group": nil, "window": "FIVE_HOUR", "usedPercent": 64, "resetsAt": future5h, "reportedAt": time.Now().UTC().Format(time.RFC3339)},
+			{"harness": "CLAUDE", "group": nil, "window": "WEEKLY", "usedPercent": 97, "resetsAt": futureW, "reportedAt": time.Now().UTC().Format(time.RFC3339)},
+			{"harness": "AGY", "group": "gemini", "window": "FIVE_HOUR", "usedPercent": 12, "resetsAt": future5h, "reportedAt": time.Now().UTC().Format(time.RFC3339)},
+			{"harness": "AGY", "group": "gemini", "window": "WEEKLY", "usedPercent": 28, "resetsAt": futureW, "reportedAt": time.Now().UTC().Format(time.RFC3339)},
+			{"harness": "AGY", "group": "3p", "window": "FIVE_HOUR", "usedPercent": 80, "resetsAt": future5h, "reportedAt": time.Now().UTC().Format(time.RFC3339)},
+			{"harness": "AGY", "group": "3p", "window": "WEEKLY", "usedPercent": 90, "resetsAt": futureW, "reportedAt": time.Now().UTC().Format(time.RFC3339)},
+		}
+		b.cloud.quotaHarnesses = []map[string]any{
+			{"harness": "CLAUDE", "group": nil},
+			{"harness": "AGY", "group": "gemini"},
+		}
+	})
+	p := newPerson(t, b)
+	mark := func() int {
+		p.mu.Lock()
+		defer p.mu.Unlock()
+		return p.seen.Len()
+	}
+	seesSince := func(at int, text string) bool {
+		p.mu.Lock()
+		defer p.mu.Unlock()
+		all := p.seen.String()
+		if at > len(all) {
+			return false
+		}
+		return strings.Contains(all[at:], text)
+	}
+	b.line(map[string]any{"name": "adhoc-one", "project": "qits"})
+	done := make(chan error, 1)
+	go func() { done <- start(t.Context(), b.call) }()
+	eventually(t, "the first agent", func() bool { return p.sees("ready-command-agent-adhoc-one") && p.sees("F3 agent 1 ") })
+
+	// 1. Open F3 and check that `new agent` harness picker shows (5H / W) quota suffixes.
+	p.types("\x1bOR")
+	eventually(t, "new agent chevron", func() bool { return p.sees("2 new agent ›") })
+	at := mark()
+	p.types("\x1b[B\x1b[C") // down to `2 new agent ›`, right arrow to open harness picker
+	eventually(t, "create harness submenu shows quotas", func() bool {
+		return seesSince(at, "Antigravity (5H 12% / W 28%)") &&
+			seesSince(at, "Claude Code (5H 64% / W 97%)") &&
+			seesSince(at, "Kimi Code")
+	})
+
+	// 2. Step back to F3 list, highlight `1 adhoc-one`, press right arrow -> action submenu.
+	at = mark()
+	p.types("\x1b[D\x1b[A\x1b[C") // left (close sub), up (to 1 adhoc-one), right (open agent actions)
+	eventually(t, "agent action submenu opens", func() bool {
+		return seesSince(at, "▸ Transition ›") && seesSince(at, "  Delete ›") && seesSince(at, "choose action")
+	})
+
+	// 3. Press right arrow on `Transition ›` -> nested harness picker excluding CLAUDE, with quotas.
+	at = mark()
+	p.types("\x1b[C")
+	eventually(t, "transition harness picker opens without current harness", func() bool {
+		return seesSince(at, "▸ Antigravity (5H 12% / W 28%)") &&
+			seesSince(at, "  Kimi Code") &&
+			seesSince(at, "transitions it") &&
+			!seesSince(at, "Claude Code")
+	})
+
+	// 4. Esc steps back only one level (to agent actions); right arrow opens harness picker again; Enter transitions to AGY.
+	at = mark()
+	p.types("\x1b")
+	eventually(t, "Esc returns to agent actions", func() bool {
+		return seesSince(at, "choose action") && seesSince(at, "▸ Transition ›")
+	})
+	at = mark()
+	p.types("\x1b[C\r")
+	eventually(t, "transition started", func() bool {
+		return seesSince(at, "adhoc-one transitions to Antigravity (handover)")
+	})
+	b.cloud.do(func() {
+		tr := b.cloud.agents["agent-adhoc-one"].Transition
+		if tr == nil || tr.Status != "HANDOVER" || tr.TargetHarness != "AGY" {
+			t.Errorf("want HANDOVER -> AGY, got %+v", tr)
+		}
+	})
+
+	// 5. Reopen F3: agent shows transitioning state, right arrow offers Cancel transition, Enter cancels it.
+	at = mark()
+	p.types("\x1bOR")
+	eventually(t, "F3 shows transitioning state", func() bool {
+		return seesSince(at, "transitioning to Antigravity (handover)")
+	})
+	at = mark()
+	p.types("\x1b[C")
+	eventually(t, "Cancel transition shown in submenu", func() bool {
+		return seesSince(at, "▸ Cancel transition") && seesSince(at, "  Delete ›")
+	})
+	at = mark()
+	p.types("\r")
+	eventually(t, "transition cancelled", func() bool {
+		return seesSince(at, "transition cancelled for adhoc-one")
+	})
+	b.cloud.do(func() {
+		tr := b.cloud.agents["agent-adhoc-one"].Transition
+		if tr == nil || tr.Status != "CANCELLED" {
+			t.Errorf("want CANCELLED, got %+v", tr)
+		}
+	})
+
+	// 6. From F3 action submenu, pressing right arrow on Delete › opens the delete confirmation submenu.
+	at = mark()
+	p.types("\x1b[C\x1b[B\x1b[C") // right -> down to Delete › -> right
+	eventually(t, "delete confirmation submenu opens", func() bool {
+		return seesSince(at, "▸ Remove") && seesSince(at, "  Stop only") && seesSince(at, "  Cancel")
+	})
+	at = mark()
+	p.types("\x1b[D") // left steps back from delete submenu to agent actions
+	eventually(t, "left returns to agent actions", func() bool {
+		return seesSince(at, "choose action")
+	})
+	p.types("q") // close qits
 	if err := <-done; err != nil {
 		t.Error(err)
 	}

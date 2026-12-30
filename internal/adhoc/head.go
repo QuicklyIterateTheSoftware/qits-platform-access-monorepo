@@ -20,6 +20,104 @@ const (
 	systemTile
 )
 
+// The first-level submenu kinds.
+const (
+	subNone = iota
+	subHarness // F3 `new agent` / `new agent (admin)` -> harness picker directly
+	subActions // F3 existing agent -> action menu (Transition ›, Cancel transition, Delete ›)
+	subUpdate  // F12 `Update … ›` -> update confirmation / options
+)
+
+// The second-level submenu kinds (to the right of subActions).
+const (
+	sub2None = iota
+	sub2Transition // F3 agent -> Transition › -> harness picker
+	sub2Delete     // F3 agent -> Delete › -> delete / stop / resolve confirmation
+)
+
+// subItem is one row inside a right-hand submenu.
+// When info is true, it is a non-selectable detail or warning line above the choices.
+type subItem struct {
+	id    string
+	label string
+	info  bool
+	warn  bool
+}
+
+// subPane is one right-hand submenu level attached to the main list (level 1)
+// or to the previous submenu (level 2).
+type subPane struct {
+	anchor   int
+	selected int
+	items    []subItem
+	hint     string
+}
+
+func (p *subPane) firstSelectable() int {
+	for i, it := range p.items {
+		if !it.info {
+			return i
+		}
+	}
+	return -1
+}
+
+func (p *subPane) clamp() {
+	if p == nil || len(p.items) == 0 {
+		return
+	}
+	if p.selected < 0 || p.selected >= len(p.items) || p.items[p.selected].info {
+		if first := p.firstSelectable(); first >= 0 {
+			p.selected = first
+		} else {
+			p.selected = 0
+		}
+	}
+}
+
+func (p *subPane) move(by int) {
+	if p == nil || len(p.items) == 0 {
+		return
+	}
+	p.clamp()
+	if by < -1 { // Home -> first selectable
+		if first := p.firstSelectable(); first >= 0 {
+			p.selected = first
+		}
+		return
+	}
+	if by > 1 { // End -> last selectable
+		for i := len(p.items) - 1; i >= 0; i-- {
+			if !p.items[i].info {
+				p.selected = i
+				return
+			}
+		}
+		return
+	}
+	step := sign(by)
+	if step == 0 {
+		return
+	}
+	for next := p.selected + step; next >= 0 && next < len(p.items); next += step {
+		if !p.items[next].info {
+			p.selected = next
+			return
+		}
+	}
+}
+
+func (p *subPane) current() (subItem, bool) {
+	if p == nil {
+		return subItem{}, false
+	}
+	p.clamp()
+	if p.selected < 0 || p.selected >= len(p.items) || p.items[p.selected].info {
+		return subItem{}, false
+	}
+	return p.items[p.selected], true
+}
+
 // head is the heading over the harness: a line with the names, one with the
 // tiles, and below them the list of the tile that is on.
 type head struct {
@@ -39,7 +137,6 @@ type head struct {
 	old        string  // that the workspace's daemon is outdated, and what comes of it
 	brief      string  // the same in a few words
 	stuck      bool    // it is not replaced by itself: the person has to do something
-	question   string  // that the next key answers
 	pending    bool    // the agent is not there yet: nothing is known of its work
 	news       string  // of an agent that is to be shown, until the next key
 	crew       []entry // the agents of the workspace
@@ -56,14 +153,15 @@ type head struct {
 	place      string  // the machine of the one that is shown
 	alarm      bool    // an agent in another workspace needs somebody
 
-	open        int // the tile, whose list has the keys while it is open
-	selected    int
-	top         int
-	harnesses   []harnessOption // options for the `new agent` harness submenu
-	subOpen     bool            // harness submenu is open to the right of `new agent`
-	subSelected int             // highlighted index in `harnesses`
-	subAnchor   int             // entry index in `crew` that owns the submenu
-	subAdmin    bool            // and it is the one for an admin agent
+	open       int // the tile, whose list has the keys while it is open
+	selected   int
+	top        int
+	sub1       *subPane // first-level right-hand submenu (F3 or F12)
+	sub2       *subPane // second-level right-hand submenu (F3 Transition or Delete)
+	subKind    int      // subHarness, subActions, or subUpdate
+	sub2Kind   int      // sub2Transition or sub2Delete
+	subAdmin   bool     // for subHarness: it is the one for an admin agent
+	subAgentID string   // for subActions: the agent that owns the submenu
 
 	spots  []spot // where the tiles are on the menu bar
 	links  []spot // where the ids are, below it
@@ -75,7 +173,8 @@ type spot struct {
 	row, from, to int
 	tile, entry   int
 	menu          bool // true for a tile on the menu bar, false for an entry in its list
-	sub           bool // true for rows inside the `new agent` harness submenu
+	sub           bool // true for rows inside a right-hand submenu
+	subLevel      int  // 1 for the first-level submenu, 2 for the nested submenu
 }
 
 // mostReason is how many lines the removal of the agent may take in a high window.
@@ -121,9 +220,20 @@ func (h *head) entries() []entry {
 	return nil
 }
 
+// closeSub closes all open submenus.
+func (h *head) closeSub() {
+	h.sub1, h.sub2 = nil, nil
+	h.subKind, h.sub2Kind, h.subAgentID = subNone, sub2None, ""
+}
+
+// closeSub2 closes only the second-level submenu.
+func (h *head) closeSub2() {
+	h.sub2, h.sub2Kind = nil, sub2None
+}
+
 // toggle opens the tile's list, or closes it.
 func (h *head) toggle(tile int) {
-	h.subOpen = false
+	h.closeSub()
 	if h.open == tile {
 		h.open = noTile
 		return
@@ -143,8 +253,12 @@ func (e entry) named() bool {
 }
 
 func (h *head) move(by int) {
-	if h.subOpen {
-		h.subSelected = max(0, min(len(h.harnesses)-1, h.subSelected+by))
+	if h.sub2 != nil {
+		h.sub2.move(by)
+		return
+	}
+	if h.sub1 != nil {
+		h.sub1.move(by)
 		return
 	}
 	list := h.entries()
@@ -160,6 +274,39 @@ func (h *head) scroll(by int) { h.top += by } // render bounds it
 
 // rows is how many entries fit: the harness keeps most of the screen.
 func rows(height int) int { return max(1, min(12, height/3)) }
+
+type renderedSubRow struct {
+	itemIdx int
+	text    string
+	info    bool
+	warn    bool
+}
+
+// layoutPane turns a subPane's items into wrapped visual rows bounded by maxW,
+// returning the rows, the pane's width, and a map from item index to first visual row.
+func layoutPane(p *subPane, maxW int) (out []renderedSubRow, paneW int, itemRow []int) {
+	p.clamp()
+	itemRow = make([]int, len(p.items))
+	infoMax := max(12, maxW-2) // " " + text + " "
+	for idx, it := range p.items {
+		itemRow[idx] = len(out)
+		if it.info {
+			lines := wrapped(it.label, infoMax)
+			for _, l := range lines {
+				if l == "" {
+					continue
+				}
+				out = append(out, renderedSubRow{itemIdx: idx, text: l, info: true, warn: it.warn})
+				paneW = max(paneW, cells(l)+2)
+			}
+			continue
+		}
+		out = append(out, renderedSubRow{itemIdx: idx, text: it.label})
+		paneW = max(paneW, cells(it.label)+4) // "▸ " + label + " "
+	}
+	paneW = min(maxW, paneW)
+	return out, paneW, itemRow
+}
 
 // render makes the lines, exactly as wide as the terminal.
 func (h *head) render(width, height int) []string {
@@ -310,14 +457,6 @@ func (h *head) render(width, height int) []string {
 			out = append(out, line.end())
 		}
 	}
-	if h.question != "" {
-		for _, text := range wrapped(h.question, width-2) {
-			line := &strip{width: width}
-			line.put("\x1b[48;5;88;38;5;231m", " "+text)
-			line.fill("", 0)
-			out = append(out, line.end())
-		}
-	}
 	if h.open == noTile {
 		h.height = len(out)
 		return out
@@ -353,28 +492,76 @@ func (h *head) render(width, height int) []string {
 		line.put(reset+faint, "  "+text)
 		out = append(out, line.end())
 	}
-	showSub := h.open == agentTile && h.subOpen && len(h.harnesses) > 0 && h.subAnchor >= h.top && h.subAnchor < last
-	subCol, subWidth, anchorRow := 0, 0, -1
-	if showSub {
-		h.subSelected = max(0, min(len(h.harnesses)-1, h.subSelected))
-		for _, opt := range h.harnesses {
-			subWidth = max(subWidth, cells(opt.Label)+4) // "▸ " + label + " "
+
+	showSub1 := (h.open == agentTile || h.open == systemTile) && h.sub1 != nil && len(h.sub1.items) > 0 && h.sub1.anchor >= h.top && h.sub1.anchor < last
+	showSub2 := showSub1 && h.sub2 != nil && len(h.sub2.items) > 0
+	var rows1, rows2 []renderedSubRow
+	var itemRow1 []int
+	sub1Col, sub1W, sub2W, anchor1Row, anchor2Row := 0, 0, 0, -1, -1
+	if showSub1 {
+		anchor1Row = h.sub1.anchor - h.top
+		preferredCol := 2 + ids[0] + 4
+		if showSub2 {
+			max1W := max(16, min(28, width/3))
+			rows1, sub1W, itemRow1 = layoutPane(h.sub1, max1W)
+			roomFor2 := max(24, width-min(preferredCol, 26)-2-sub1W-2)
+			max2W := min(width-sub1W-4, max(roomFor2, 24))
+			if max2W < 16 {
+				max2W = max(12, width-sub1W-4)
+			}
+			rows2, sub2W, _ = layoutPane(h.sub2, max2W)
+			sub2Anchor := max(0, min(len(itemRow1)-1, h.sub2.anchor))
+			anchor2Row = anchor1Row + itemRow1[sub2Anchor]
+			sub1Col = min(preferredCol, max(0, width-sub1W-2-sub2W-2))
+		} else {
+			max1W := min(width-2, max(24, width-min(preferredCol, width/2)-2))
+			rows1, sub1W, _ = layoutPane(h.sub1, max1W)
+			sub1Col = min(preferredCol, max(0, width-sub1W-2))
 		}
-		anchorRow = h.subAnchor - h.top
-		// Place the submenu right beside the id column of `new agent`, clamping so it fits in width.
-		subCol = min(2+ids[0]+4, max(0, width-subWidth-2))
 	}
 	totalRows := last - h.top
-	if showSub {
-		totalRows = max(totalRows, anchorRow+len(h.harnesses))
+	if showSub1 {
+		totalRows = max(totalRows, anchor1Row+len(rows1))
 	}
+	if showSub2 {
+		totalRows = max(totalRows, anchor2Row+len(rows2))
+	}
+	drawSubRow := func(line *strip, rr renderedSubRow, paneW, selectedIdx int, active bool, level int) {
+		line.put(reset+faint, "│ ")
+		if rr.info {
+			style := reset + "\x1b[48;5;236;38;5;244m"
+			if rr.warn {
+				style = reset + "\x1b[48;5;236;38;5;203m"
+			}
+			cell := " " + rr.text
+			pad := max(1, paneW-cells(cell))
+			line.put(style, cell+strings.Repeat(" ", pad))
+			return
+		}
+		subBase, subMark := reset+"\x1b[48;5;236;38;5;252m", "  "
+		if rr.itemIdx == selectedIdx {
+			if active {
+				subBase, subMark = reset+"\x1b[48;5;111;38;5;234m", "▸ "
+			} else {
+				subBase, subMark = reset+"\x1b[48;5;238;38;5;255m", "▸ "
+			}
+		}
+		from := line.used + 1
+		cell := subMark + rr.text
+		pad := max(1, paneW-cells(cell))
+		line.put(subBase, cell+strings.Repeat(" ", pad))
+		to := line.used
+		h.links = append(h.links, spot{row: len(out) + 1, from: from, to: to, tile: h.open, entry: rr.itemIdx, sub: true, subLevel: level})
+	}
+
 	for r := 0; r < totalRows; r++ {
 		i := h.top + r
-		hasSub := showSub && r >= anchorRow && r < anchorRow+len(h.harnesses)
+		hasSub1 := showSub1 && r >= anchor1Row && r < anchor1Row+len(rows1)
+		hasSub2 := showSub2 && r >= anchor2Row && r < anchor2Row+len(rows2)
 		line := &strip{width: width}
 		var left *strip
-		if hasSub {
-			left = &strip{width: subCol}
+		if hasSub1 || hasSub2 {
+			left = &strip{width: sub1Col}
 		} else {
 			left = line
 		}
@@ -415,36 +602,33 @@ func (h *head) render(width, height int) []string {
 		} else {
 			left.fill(reset, 0)
 		}
-		if hasSub {
-			// Composite the left column and the right-hand harness submenu.
-			j := r - anchorRow
-			opt := h.harnesses[j]
-			subBase, subMark := reset+"\x1b[48;5;236;38;5;252m", "  "
-			if j == h.subSelected {
-				subBase, subMark = reset+"\x1b[48;5;111;38;5;234m", "▸ "
-			}
+		if hasSub1 || hasSub2 {
 			line.out.WriteString(left.out.String())
 			line.used = left.used
-			line.put(reset+faint, "│ ")
-			from := line.used + 1
-			cell := subMark + opt.Label
-			pad := max(1, subWidth-cells(cell))
-			line.put(subBase, cell+strings.Repeat(" ", pad))
-			to := line.used
-			h.links = append(h.links, spot{row: len(out) + 1, from: from, to: to, tile: agentTile, entry: j, sub: true})
+			if hasSub1 {
+				drawSubRow(line, rows1[r-anchor1Row], sub1W, h.sub1.selected, !showSub2, 1)
+			} else if hasSub2 {
+				line.put(reset, strings.Repeat(" ", 2+sub1W))
+			}
+			if hasSub2 {
+				drawSubRow(line, rows2[r-anchor2Row], sub2W, h.sub2.selected, true, 2)
+			}
 			line.fill(reset, 0)
 		}
 		out = append(out, line.end())
 	}
 	hint := " ↑↓ choose · Enter or a click opens it · Space puts the id into the prompt · Esc back "
-	if h.open == agentTile && showSub {
-		hint = " ↑↓ choose harness · Enter or click starts it · ← or Esc back "
-	} else if h.open == agentTile {
-		hint = " 1–9, 0 or Enter shows the agent, the others go on · Delete removes it · q closes qits · Esc back "
-	} else if h.open == placeTile {
+	switch {
+	case showSub2 && h.sub2.hint != "":
+		hint = h.sub2.hint
+	case showSub1 && h.sub1.hint != "":
+		hint = h.sub1.hint
+	case h.open == agentTile:
+		hint = " 1–9, 0 or Enter shows the agent, the others go on · → actions · Delete removes it · q closes qits · Esc back "
+	case h.open == placeTile:
 		hint = " 1–9, 0 or Enter goes there · q closes qits, all agents go on working · Esc back "
-	} else if h.open == systemTile {
-		hint = " ↑↓ choose · Enter or a click does it · Esc back "
+	case h.open == systemTile:
+		hint = " ↑↓ choose · → or Enter opens/does it · Esc back "
 	}
 	if hidden := len(list) - (last - h.top); hidden > 0 {
 		hint = fmt.Sprintf(" %d–%d of %d ·%s", h.top+1, last, len(list), hint)

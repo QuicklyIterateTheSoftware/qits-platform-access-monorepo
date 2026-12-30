@@ -16,6 +16,7 @@ import (
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/failure"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/handwritten"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/platform"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/safetext"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/signin"
 )
 
@@ -236,6 +237,7 @@ func (a *agent) loop(ctx context.Context) {
 	}
 	a.crew.look(ctx)
 	a.crew.loadHarnesses(ctx)
+	a.crew.loadQuotas(ctx, false)
 	a.crew.askNewest(ctx)
 	tick := time.NewTicker(500 * time.Millisecond)
 	defer tick.Stop()
@@ -335,6 +337,24 @@ func (a *agent) loop(ctx context.Context) {
 		case harnesses := <-a.crew.harnessesLoaded():
 			a.crew.harnesses = harnesses
 			a.gather(a.crew.all, false)
+			paint()
+		case quotas := <-a.crew.quotasLoaded():
+			a.crew.quotasAsking = false
+			if quotas != nil {
+				a.crew.quotas = quotas
+				a.refreshSubmenu()
+				paint()
+			}
+		case tr := <-a.crew.transitioned():
+			switch {
+			case tr.err != nil:
+				a.head.news = safetext.Line(tr.err.Error()) + " "
+			case tr.cancel:
+				a.head.news = "transition cancelled for " + tr.agent.called() + " "
+			default:
+				a.head.news = tr.agent.called() + " transitions to " + tr.target + " (handover) "
+			}
+			a.crew.look(ctx)
 			paint()
 		case next := <-a.crew.opened():
 			if next.restart != nil {
@@ -508,22 +528,21 @@ var listKeys = map[string]int{"f1": workTile, "ctrl-f1": workTile, "f2": request
 func (a *agent) press(ctx context.Context, tokens []token) {
 	for _, t := range tokens {
 		switch {
-		case a.crew != nil && a.crew.asks != nil:
-			if t.mouse == nil {
-				a.reply(ctx, t)
-			}
 		case t.mouse != nil:
 			a.mouse(ctx, *t.mouse)
 		case a.head.pending && listKeys[t.key] != noTile: // nothing is known yet
 		case listKeys[t.key] != noTile && (listKeys[t.key] < waitTile || a.head.number > 0):
+			a.cancelPendingQuestion()
 			a.head.toggle(listKeys[t.key])
 			if a.head.open == systemTile { // what it says may be old
 				a.crew.look(ctx)
 				a.crew.askNewest(ctx)
 			}
 		case t.key == "f3" && a.crew != nil:
+			a.cancelPendingQuestion()
 			a.showCrew(ctx)
 		case t.key == "f4" && a.crew != nil:
+			a.cancelPendingQuestion()
 			a.showPlaces(ctx)
 		case t.key == "f6" && a.crew != nil:
 			a.boxOpen, a.boxNote = !a.boxOpen, ""
@@ -531,9 +550,16 @@ func (a *agent) press(ctx context.Context, tokens []token) {
 			a.detached = true
 			return
 		case t.key == "ctrl-z": // no shell is there to wake it again
-		case t.key == "escape" && a.head.subOpen: // closes the harness submenu back to the agent list
-			a.head.subOpen = false
+		case t.key == "escape" && a.head.sub2 != nil: // steps back from level-2 submenu to level-1
+			if a.head.sub2Kind == sub2Delete {
+				a.cancelPendingQuestion()
+			}
+			a.head.closeSub2()
+		case t.key == "escape" && a.head.sub1 != nil: // closes the first-level submenu back to the list
+			a.cancelPendingQuestion()
+			a.head.closeSub()
 		case t.key == "escape" && a.head.open != noTile: // it closes the list, and does not interrupt the harness
+			a.cancelPendingQuestion()
 			a.head.open = noTile
 		case a.head.open != noTile:
 			a.choose(ctx, t)
@@ -584,7 +610,7 @@ func (a *agent) tellDrafts() {
 
 // choose takes a key for the list.
 func (a *agent) choose(ctx context.Context, t token) {
-	if a.head.open == agentTile && a.head.subOpen {
+	if a.head.sub2 != nil {
 		switch t.key {
 		case "up":
 			a.head.move(-1)
@@ -595,9 +621,48 @@ func (a *agent) choose(ctx context.Context, t token) {
 		case "end":
 			a.head.move(1 << 20)
 		case "left":
-			a.head.subOpen = false
+			if a.head.sub2Kind == sub2Delete {
+				a.cancelPendingQuestion()
+			}
+			a.head.closeSub2()
 		case "enter":
-			a.pickHarness(ctx, a.head.subSelected)
+			switch a.head.sub2Kind {
+			case sub2Transition:
+				a.pickTransitionHarness(ctx, a.head.sub2.selected)
+			case sub2Delete:
+				a.pickDeleteAction(ctx, a.head.sub2.selected)
+			}
+		}
+		return
+	}
+	if a.head.sub1 != nil {
+		switch t.key {
+		case "up":
+			a.head.move(-1)
+		case "down":
+			a.head.move(1)
+		case "home":
+			a.head.move(-1 << 20)
+		case "end":
+			a.head.move(1 << 20)
+		case "left":
+			a.cancelPendingQuestion()
+			a.head.closeSub()
+		case "right":
+			if a.head.subKind == subActions {
+				if cur, ok := a.head.sub1.current(); ok && (cur.id == "transition" || cur.id == "delete") {
+					a.pickAgentAction(ctx, a.head.sub1.selected)
+				}
+			}
+		case "enter":
+			switch a.head.subKind {
+			case subHarness:
+				a.pickHarness(ctx, a.head.sub1.selected)
+			case subActions:
+				a.pickAgentAction(ctx, a.head.sub1.selected)
+			case subUpdate:
+				a.pickUpdateAction(ctx, a.head.sub1.selected)
+			}
 		}
 		return
 	}
@@ -606,14 +671,24 @@ func (a *agent) choose(ctx context.Context, t token) {
 			a.pick(ctx, n-1)
 			return
 		}
-		if t.key == "right" && a.head.selected >= len(a.crew.agents) && a.head.selected < len(a.head.crew) && len(a.crew.harnesses) > 0 {
-			a.openHarnessMenu(a.head.selected)
-			return
+		if t.key == "right" {
+			if a.head.selected < len(a.crew.agents) {
+				a.openAgentMenu(a.head.selected)
+				return
+			}
+			if a.head.selected < len(a.head.crew) && len(a.crew.harnesses) > 0 {
+				a.openHarnessMenu(a.head.selected)
+				return
+			}
 		}
 		if t.key == "delete" {
 			a.part(ctx, a.head.selected)
 			return
 		}
+	}
+	if a.head.open == systemTile && t.key == "right" && a.head.selected == 1 {
+		a.act(1)
+		return
 	}
 	if a.head.open == placeTile {
 		if n := digit(t.raw); n > 0 {
@@ -687,16 +762,37 @@ func (a *agent) mouse(ctx context.Context, m mouse) {
 	case m.press() && above:
 		if spot, ok := a.head.at(m); ok && m.button&3 == 0 {
 			if spot.menu && spot.tile == placeTile {
+				a.cancelPendingQuestion()
 				a.showPlaces(ctx)
 			} else if spot.tile == placeTile {
+				a.cancelPendingQuestion()
 				a.enter(ctx, spot.entry)
 			} else if spot.menu && spot.tile == agentTile {
+				a.cancelPendingQuestion()
 				a.showCrew(ctx)
-			} else if spot.tile == agentTile && spot.sub {
-				a.pickHarness(ctx, spot.entry)
+			} else if spot.sub {
+				if spot.subLevel == 2 {
+					switch a.head.sub2Kind {
+					case sub2Transition:
+						a.pickTransitionHarness(ctx, spot.entry)
+					case sub2Delete:
+						a.pickDeleteAction(ctx, spot.entry)
+					}
+				} else {
+					switch a.head.subKind {
+					case subHarness:
+						a.pickHarness(ctx, spot.entry)
+					case subActions:
+						a.pickAgentAction(ctx, spot.entry)
+					case subUpdate:
+						a.pickUpdateAction(ctx, spot.entry)
+					}
+				}
 			} else if spot.tile == agentTile {
+				a.cancelPendingQuestion()
 				a.pick(ctx, spot.entry)
 			} else if spot.menu {
+				a.cancelPendingQuestion()
 				a.head.toggle(spot.tile)
 			} else if spot.tile == systemTile {
 				a.act(spot.entry)

@@ -307,16 +307,15 @@ func TestEscapeClosesTheList(t *testing.T) {
 }
 
 func TestMouseClicksOnBarAndEntries(t *testing.T) {
-	// Active agent: title on row 1, F1-F12 bar on row 2, overflow/removal/question/dropdown below row 2.
+	// Active agent: title on row 1, F1-F12 bar on row 2, overflow/removal/dropdown below row 2.
 	a := &agent{
 		screen: newScreen(80, 20),
 		head: head{
-			name:     "adhoc-a",
-			loaded:   true,
-			news:     "a very long status line that overflows below the menu bar when narrow",
-			removal:  "stopping the agent",
-			question: "confirm?",
-			lists:    lists{work: []entry{item("qits-1", "IMPLEMENTING", false, false)}},
+			name:    "adhoc-a",
+			loaded:  true,
+			news:    "a very long status line that overflows below the menu bar when narrow",
+			removal: "stopping the agent",
+			lists:   lists{work: []entry{item("qits-1", "IMPLEMENTING", false, false)}},
 		},
 	}
 	defer a.screen.Close()
@@ -328,9 +327,8 @@ func TestMouseClicksOnBarAndEntries(t *testing.T) {
 		t.Errorf("row 2 should be F1-F12 bar: %q", safetext.Line(lines[1]))
 	}
 	if !strings.Contains(safetext.Line(lines[2]), "overflows") ||
-		!strings.Contains(safetext.Line(lines[3]), "stopping the agent") ||
-		!strings.Contains(safetext.Line(lines[4]), "confirm?") {
-		t.Errorf("overflow, removal, and question should render below row 2: %q", lines)
+		!strings.Contains(safetext.Line(lines[3]), "stopping the agent") {
+		t.Errorf("overflow and removal should render below row 2: %q", lines)
 	}
 
 	// Click on row 1 does nothing; click on F1 tile on row 2 toggles workTile.
@@ -346,7 +344,7 @@ func TestMouseClicksOnBarAndEntries(t *testing.T) {
 	if a.head.open != workTile {
 		t.Fatalf("click on row 2 F1 did not open workTile: %d", a.head.open)
 	}
-	a.head.news, a.head.removal, a.head.question = "", "", ""
+	a.head.news, a.head.removal = "", ""
 	lines = a.head.render(60, 30)
 	if len(a.head.links) != 1 || a.head.links[0].row != 3 || a.head.links[0].menu {
 		t.Fatalf("unexpected dropdown link spot: %+v", a.head.links)

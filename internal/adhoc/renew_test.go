@@ -50,8 +50,17 @@ func TestTheSystemListOffersANewerQits(t *testing.T) {
 				t.Error(got)
 			}
 			a.act(1)
-			if !strings.Contains(a.head.question, c.ask) || (a.head.question == "") != (c.ask == "") {
-				t.Error("asks:", a.head.question)
+			var info string
+			if a.head.sub1 != nil && len(a.head.sub1.items) > 0 {
+				info = a.head.sub1.items[0].label
+			}
+			if !strings.Contains(info, c.ask) || (info == "") != (c.ask == "") {
+				t.Error("asks:", info)
+			}
+			if name == "both" {
+				if rendered := plainText(a.head.render(200, 30)); !strings.Contains(rendered, "▸ Update workspace and qits") || !strings.Contains(rendered, "  Update qits only") {
+					t.Error("expected both update options in F12 submenu:", rendered)
+				}
 			}
 		})
 	}
@@ -63,7 +72,7 @@ func asksFor(t *testing.T, p *person, line, question string) {
 	p.types("\x1b[24~")
 	eventually(t, "the list", func() bool { return p.sees(line) })
 	p.types("\r")
-	eventually(t, "the question", func() bool { return p.sees(question) })
+	eventually(t, "the submenu", func() bool { return p.reads(question) && p.sees("▸ Update workspace and qits") })
 	p.types("\r")
 }
 
@@ -115,11 +124,27 @@ func TestOnlyQitsIsUpdated(t *testing.T) {
 	p.types("\x1b[24~") // it asks again who is there
 	eventually(t, "the list", func() bool { return p.sees("its agents go on") })
 	p.types("\r")
-	eventually(t, "the question", func() bool { return p.sees("The agents go on.") })
+	eventually(t, "the submenu", func() bool { return p.reads("The agents go on.") && p.sees("▸ Update qits") })
 	p.types("\r")
 	restarts(t, <-done, "agents", "adhoc", "restore", "made-up")
 	if box := b.docker.box(b.boxName("ws-7")); b.asked() != 0 || box == nil || !box.running {
 		t.Error("the workspace was touched")
+	}
+}
+
+func TestUpdateQitsOnlyFromSubmenuWhenWorkspaceAlsoOutdated(t *testing.T) {
+	newerQits(t, "9.1", nil)
+	b, p, done := updatingBench(t)
+	p.types("\x1b[24~")
+	eventually(t, "the list", func() bool { return p.sees("Update the workspace and qits ›") })
+	p.types("\x1b[C") // right arrow opens the update submenu
+	eventually(t, "both update choices", func() bool {
+		return p.sees("▸ Update workspace and qits") && p.sees("  Update qits only")
+	})
+	p.types("\x1b[B\r") // down to `Update qits only`, Enter
+	restarts(t, <-done, "agents", "adhoc", "restore", "made-up")
+	if box := b.docker.box(b.boxName("ws-7")); b.asked() != 0 || box == nil || !box.running {
+		t.Error("the workspace was touched when only updating qits")
 	}
 }
 

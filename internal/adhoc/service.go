@@ -4,9 +4,12 @@ import (
 	"cmp"
 	"context"
 	"errors"
+	"fmt"
+	"math"
 	"net/http"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -92,6 +95,26 @@ type harnessOption struct {
 	Label string // display name from the backend, such as Antigravity
 }
 
+// harnessQuota holds the active 5-hour and weekly usage percentages for one harness.
+type harnessQuota struct {
+	FiveHour *int // nil when unreported or reset has passed
+	Weekly   *int // nil when unreported or reset has passed
+}
+
+// suffix formats the active quota windows for display behind a harness name.
+func (q harnessQuota) suffix() string {
+	switch {
+	case q.FiveHour != nil && q.Weekly != nil:
+		return fmt.Sprintf(" (5H %d%% / W %d%%)", *q.FiveHour, *q.Weekly)
+	case q.FiveHour != nil:
+		return fmt.Sprintf(" (5H %d%%)", *q.FiveHour)
+	case q.Weekly != nil:
+		return fmt.Sprintf(" (W %d%%)", *q.Weekly)
+	default:
+		return ""
+	}
+}
+
 // title is what people see the agent called.
 func (one placed) title() string { return cmp.Or(one.Title, one.Name) }
 
@@ -168,6 +191,12 @@ type workspaces interface {
 	replace(ctx context.Context, agent string, force bool) (placed, error)
 	// harnesses returns the platform's available coding-agent harnesses, sorted alphabetically.
 	harnesses(ctx context.Context) ([]harnessOption, error)
+	// quotas returns active 5-hour and weekly usage percentages by upper-case harness ID.
+	quotas(ctx context.Context) (map[string]harnessQuota, error)
+	// transition starts a harness transition (or handover-only decommission when harness is "").
+	transition(ctx context.Context, agent, harness, reason string) (*answer.Value, error)
+	// cancelTransition cancels a transition that is still in HANDOVER.
+	cancelTransition(ctx context.Context, agent string) (*answer.Value, error)
 }
 
 // The refusals that the callers know.
@@ -346,4 +375,108 @@ func (s service) harnesses(ctx context.Context) ([]harnessOption, error) {
 		return strings.Compare(a.ID, b.ID)
 	})
 	return out, nil
+}
+
+func (s service) quotas(ctx context.Context) (map[string]harnessQuota, error) {
+	said, err := s.call(ctx, http.MethodGet, "/workspaces/api/quotas", nil)
+	if err != nil {
+		return nil, err
+	}
+	return parseQuotas(said, time.Now()), nil
+}
+
+// parseQuotas reads GET /workspaces/api/quotas at now, ignoring expired windows
+// and preferring each harness's active group reported in harnesses[].
+func parseQuotas(said *answer.Value, now time.Time) map[string]harnessQuota {
+	if said == nil || said.Null() {
+		return nil
+	}
+	preferred := map[string]string{}
+	for _, h := range said.Items("harnesses") {
+		id := strings.ToUpper(strings.TrimSpace(safetext.Line(h.Text("harness"))))
+		if id == "" {
+			continue
+		}
+		preferred[id] = strings.ToLower(strings.TrimSpace(safetext.Line(h.Text("group"))))
+	}
+	type row struct {
+		group string
+		pct   int
+	}
+	byKey := map[string]map[string][]row{} // harness -> window -> active rows
+	for _, item := range said.Items("quotas") {
+		harness := strings.ToUpper(strings.TrimSpace(safetext.Line(item.Text("harness"))))
+		window := strings.ToUpper(strings.TrimSpace(safetext.Line(item.Text("window"))))
+		if harness == "" || (window != "FIVE_HOUR" && window != "WEEKLY") {
+			continue
+		}
+		var duration time.Duration
+		if window == "FIVE_HOUR" {
+			duration = 5 * time.Hour
+		} else {
+			duration = 7 * 24 * time.Hour
+		}
+		active := false
+		if resetText := strings.TrimSpace(item.Text("resetsAt")); resetText != "" {
+			if resetAt, err := time.Parse(time.RFC3339, resetText); err == nil {
+				active = resetAt.After(now)
+			}
+		} else if reportedText := strings.TrimSpace(item.Text("reportedAt")); reportedText != "" {
+			if reportedAt, err := time.Parse(time.RFC3339, reportedText); err == nil {
+				active = reportedAt.Add(duration).After(now)
+			}
+		}
+		if !active {
+			continue
+		}
+		pctFloat, err := strconv.ParseFloat(strings.TrimSpace(item.Text("usedPercent")), 64)
+		if err != nil {
+			continue
+		}
+		pct := max(0, min(100, int(math.Round(pctFloat))))
+		group := strings.ToLower(strings.TrimSpace(safetext.Line(item.Text("group"))))
+		if byKey[harness] == nil {
+			byKey[harness] = map[string][]row{}
+		}
+		byKey[harness][window] = append(byKey[harness][window], row{group: group, pct: pct})
+	}
+	pick := func(harness string, rows []row) *int {
+		if len(rows) == 0 {
+			return nil
+		}
+		wantGroup, hasPref := preferred[harness]
+		if hasPref {
+			for _, r := range rows {
+				if r.group == wantGroup {
+					v := r.pct
+					return &v
+				}
+			}
+		}
+		// Fall back to ungrouped row if present, else highest active usage.
+		for _, r := range rows {
+			if r.group == "" {
+				v := r.pct
+				return &v
+			}
+		}
+		best := rows[0].pct
+		for _, r := range rows[1:] {
+			if r.pct > best {
+				best = r.pct
+			}
+		}
+		return &best
+	}
+	out := make(map[string]harnessQuota, len(byKey))
+	for harness, windows := range byKey {
+		q := harnessQuota{
+			FiveHour: pick(harness, windows["FIVE_HOUR"]),
+			Weekly:   pick(harness, windows["WEEKLY"]),
+		}
+		if q.FiveHour != nil || q.Weekly != nil {
+			out[harness] = q
+		}
+	}
+	return out
 }
