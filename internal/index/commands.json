@@ -19,8 +19,8 @@
   {
    "service": "deployments",
    "specVersion": "2026.1219.215302",
-   "etag": "\"9e01724b9918eb0f92de19f118f54b205d00763ec1a3184e38491302bba5e4db\"",
-   "madeAt": "2026-12-30T16:14:00Z",
+   "etag": "\"5b05a144df60efde7fbca24dc326bbdb2d578456e34fcdfd0e58b20b4262b717\"",
+   "madeAt": "2026-12-30T18:31:57Z",
    "groups": {
     "deployments": {
      "summary": "The deployer, qits-deployments.",
@@ -406,6 +406,8 @@
        "environmentName",
        "home",
        "node",
+       "storage",
+       "unmovedVolumes",
        "nodesId",
        "problem"
       ]
@@ -733,6 +735,16 @@
        "description": "The application's name, qits-ci, together with the environment.",
        "required": true,
        "completes": "deployments applications"
+      },
+      {
+       "key": "cutoverStorage",
+       "in": "query",
+       "name": "cutoverStorage",
+       "options": [
+        "--cutover-storage"
+       ],
+       "type": "boolean",
+       "description": "Switch any private Docker named volumes currently mounted by the live service to managed directories under /srv/<project>/<component>/<name>. Use only after copying data on the node."
       },
       {
        "key": "environment",

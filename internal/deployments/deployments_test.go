@@ -278,3 +278,58 @@ func TestApplicationsShowRollbackFloor(t *testing.T) {
 		t.Errorf("help: %s", help)
 	}
 }
+
+// `deployments homes list` shows storage layout and unmoved Docker volumes so
+// services not yet moved to /srv/<project>/<component>/ stand out (qits-5999).
+func TestHomesListShowsStorageAndUnmovedVolumes(t *testing.T) {
+	s := testkit.NewServices(t, "GET /deployments/api/service-homes", `{"services":[
+		{"service":"dev-qits-artifacts","applicationName":"qits-artifacts","environmentName":"dev","home":"nodes","node":"n1","storage":"docker-volume","unmovedVolumes":["qits-artifacts-goservice-data"],"nodesId":"00000000-0000-4000-8000-000000000001","problem":null,"changedAt":"2026-12-30T18:00:00Z","changedBy":"op"},
+		{"service":"dev-qits-certs","applicationName":"qits-certs","environmentName":"dev","home":"nodes","node":"n1","storage":"directory","nodesId":"00000000-0000-4000-8000-000000000002","problem":null,"changedAt":"2026-12-30T18:00:00Z","changedBy":"op"},
+		{"service":"dev-qits-ci","applicationName":"qits-ci","environmentName":"dev","home":"nodes","node":"n1","nodesId":"00000000-0000-4000-8000-000000000003","problem":null,"changedAt":"2026-12-30T18:00:00Z","changedBy":"op"}
+	]}`)
+	table := generated(t, s, "deployments homes list")
+	if table.Exit != 0 {
+		t.Fatalf("table exit=%d err=%q", table.Exit, table.Err)
+	}
+	for _, want := range []string{"STORAGE", "UNMOVED VOLUMES", "docker-volume", "qits-artifacts-goservice-data", "directory"} {
+		if !strings.Contains(table.Out, want) {
+			t.Errorf("table missing %q:\n%s", want, table.Out)
+		}
+	}
+	raw := generated(t, s, "deployments homes list -o json")
+	if raw.Exit != 0 {
+		t.Fatalf("json exit=%d err=%q", raw.Exit, raw.Err)
+	}
+	for _, want := range []string{`"storage" : "docker-volume"`, `"unmovedVolumes" : [ "qits-artifacts-goservice-data" ]`, `"storage" : "directory"`} {
+		if !strings.Contains(raw.Out, want) {
+			t.Errorf("json missing %q:\n%s", want, raw.Out)
+		}
+	}
+}
+
+// `deployments redeploy --cutover-storage` sends cutoverStorage=true (qits-5999).
+func TestRedeployCutoverStorage(t *testing.T) {
+	const post = "POST /deployments/api/applications/a/redeploy"
+	s := testkit.NewServices(t, post, `{"applicationName":"a","environmentName":"dev","version":"2026.1230.180000","deploymentId":"00000000-0000-4000-8000-000000000002"}`)
+
+	got := generated(t, s, "deployments redeploy --application a --environment dev")
+	if got.Exit != 0 {
+		t.Fatalf("plain redeploy: %+v", got)
+	}
+	if asked := s.Asked(); len(asked) != 1 || asked[0] != post+"?environment=dev" {
+		t.Errorf("plain redeploy asked=%q", asked)
+	}
+
+	got = generated(t, s, "deployments redeploy --application a --environment dev --cutover-storage")
+	if got.Exit != 0 {
+		t.Fatalf("cutover redeploy: %+v", got)
+	}
+	if asked := s.Asked(); len(asked) != 1 || asked[0] != post+"?cutoverStorage=true&environment=dev" {
+		t.Errorf("cutover redeploy asked=%q", asked)
+	}
+
+	help := strings.Join(strings.Fields(generated(t, s, "deployments redeploy --help").Out), " ")
+	if !strings.Contains(help, "--cutover-storage") {
+		t.Errorf("help missing --cutover-storage: %s", help)
+	}
+}

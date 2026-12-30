@@ -1,9 +1,9 @@
 ==== $ qits deployments homes list (exit 0)
   # services at home in Docker and at nodes-control
   $ qits deployments homes list
-  SERVICE             APPLICATION NAME  ENVIRONMENT NAME  HOME    NODE  NODES ID                         PROBLEM
-  dev-contract-app    contract-app      dev               docker  n1    -                                -
-  dev-contract-moved  contract-moved    dev               nodes   n1    00000000-0000-4000-8000-000000…  -
+  SERVICE             APPLICATION N…  ENVIRONMENT N…  HOME    NODE  STORAGE  UNMOVED VOLUM…  NODES ID    PROBLEM
+  dev-contract-app    contract-app    dev             docker  n1    -        -               -           -
+  dev-contract-moved  contract-moved  dev             nodes   n1    -        -               00000000-…  -
 
 ==== $ qits deployments homes compare --application contract-app --environment dev (exit 0)
   $ qits deployments homes compare --application contract-app --environment dev
