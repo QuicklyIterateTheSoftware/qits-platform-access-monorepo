@@ -11,6 +11,9 @@ import (
 	"testing"
 	"time"
 
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/command"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/handwritten"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/platform"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/stream"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/testkit"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/testkit/commandtest"
@@ -91,6 +94,46 @@ func TestASilentStreamIsLeft(t *testing.T) {
 	defer server.Close()
 	if got, _ := follow(t, server.URL, "not even a keepalive, for 50 ms; reconnecting"); got.Exit != 0 || !strings.Contains(got.Err, "the stream sent nothing") {
 		t.Errorf("%+v", got)
+	}
+}
+
+// A quiet event stream is not cut short by platform.Platform.Silence.
+func TestAStreamMayBeSilent(t *testing.T) {
+	fast(t, 5*time.Second)
+	var calls atomic.Int32
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		calls.Add(1)
+		say := func(text string) { fmt.Fprint(w, text); w.(http.Flusher).Flush() }
+		say("data: {\"name\":\"A\",\"payload\":\"{\\\"n\\\":1}\"}\n\n")
+		select {
+		case <-time.After(150 * time.Millisecond):
+		case <-r.Context().Done():
+			return
+		}
+		say("data: {\"name\":\"B\",\"payload\":\"{\\\"n\\\":2}\"}\n\n")
+		<-r.Context().Done()
+	}))
+	defer server.Close()
+
+	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
+	defer cancel()
+	var out, errs commandtest.Text
+	go func() {
+		for ctx.Err() == nil && !strings.Contains(out.String(), `{"n":2}`) && calls.Load() <= 1 {
+			time.Sleep(time.Millisecond)
+		}
+		cancel()
+	}()
+	err := live(ctx, &handwritten.Call{
+		Line:     &command.Line{Values: map[string]any{"filter": "*"}},
+		In:       strings.NewReader(""),
+		Out:      &out,
+		Err:      &errs,
+		Platform: &platform.Platform{Env: platform.Env{"QITS_TOKEN": "made-up", "QITS_EVENTS_URL": server.URL}, Err: &errs, Silence: 20 * time.Millisecond},
+	})
+	want := "{\"name\":\"A\",\"payload\":{\"n\":1}}\n{\"name\":\"B\",\"payload\":{\"n\":2}}\n"
+	if err != nil || calls.Load() != 1 || out.String() != want || strings.Contains(errs.String(), "reconnecting") || strings.Contains(errs.String(), "nothing more came") {
+		t.Errorf("err=%v calls=%d out=%q errOut=%q", err, calls.Load(), out.String(), errs.String())
 	}
 }
 

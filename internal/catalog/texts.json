@@ -376,13 +376,12 @@
  },
  "targets docker gc": {
   "description": [
-   "Free a target's disk: remove its unused images, its unused volumes or prune its build cache, as far as the target's host cleanup scope allows (OWN: dangling images and build cache only; NODE: also unused, unpinned tagged images and anonymous unused volumes; `qits targets update --host-cleanup OWN|NODE`).",
+   "Free a target's disk: remove its unused images or prune its build cache, as far as the target's host cleanup scope allows (OWN: dangling images and build cache only; NODE: also unused, unpinned tagged images; `qits targets update --host-cleanup OWN|NODE`).",
    "Every command is a DRY RUN unless given --no-dry-run: it reports what would go and removes nothing."
   ],
   "notes": [
    "  qits targets docker gc images --target localhost",
    "  qits targets docker gc images --target localhost --no-dry-run --min-age PT6H",
-   "  qits targets docker gc volumes --target localhost --no-dry-run",
    "  qits targets docker gc build-cache --target localhost --keep-storage-bytes 10737418240",
    "",
    "- It needs qits:admin, qits:admin-agent or qits:desk-admin, which a person's token or the delivery desk's carries. qits:agent alone and qits:system are refused (HTTP 403) by design. Every call is a target_audit row (DOCKER_<op>), written before it answers, refusals and timeouts included; `qits targets docker audit` reads them back. An inspect's environment and label values, and a log's or an exec's output, whose key looks like a secret are ***; the runner redacts its own answer and the service redacts inspect and listing JSON again. The runner only touches its own target's containers and volumes."

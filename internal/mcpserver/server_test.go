@@ -156,7 +156,7 @@ func TestACleanUpIsADryRun(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, kind := range []string{"images", "volumes", "build-cache"} {
+	for _, kind := range []string{"images", "build-cache"} {
 		name := "targets_docker_gc_" + kind
 		i := slices.IndexFunc(list.Tools, func(tool *mcp.Tool) bool { return tool.Name == name })
 		if i < 0 {
