@@ -59,13 +59,12 @@
    └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
    $ qits toggles list
    ┌ output ─────────────────────────────────────────────────────────────────────────────────────────── exit 0 ┐
-   │ SLUG                               DECLARED DEFAULT  VERSION  RULES  LAST USED AT  REMOVAL TICKET         │
-   │ toggles-smoke                      no                0        1      -             -                      │
-   │ workspaces-agy-terms-accepted      no                0        1      -             -                      │
-   │ workspaces-fill-from-mirror        no                0        1      -             -                      │
-   │ workspaces-tokens-without-project  no                0        1      -             -                      │
+   │ SLUG                           DECLARED DEFAULT  VERSION  RULES  LAST USED AT  REMOVAL TICKET             │
+   │ toggles-smoke                  no                0        1      -             -                          │
+   │ workspaces-agy-terms-accepted  no                0        1      -             -                          │
+   │ workspaces-fill-from-mirror    no                0        1      -             -                          │
    │                                                                                                           │
-  (7 more rows like this)
+  (8 more rows like this)
    └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
 
 ==== type q (exit 0)
