@@ -10,7 +10,7 @@ import (
 )
 
 // harnessNames are the names of the harnesses for people, as the web app says them.
-var harnessNames = map[string]string{"CLAUDE": "Claude Code", "KIMI": "Kimi Code", "AGY": "Antigravity"}
+var harnessNames = map[string]string{"CLAUDE": "Claude Code", "AGY": "Antigravity"}
 
 func harnessName(harness string) string {
 	if name := harnessNames[harness]; name != "" {

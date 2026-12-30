@@ -16,8 +16,8 @@ func TestTheNextWorker(t *testing.T) {
 	const next = `"next":[{"qualifiedId":"shop-1"}]`
 	for name, c := range map[string]struct{ operation, answer, out string }{
 		"several in turn, one passed over": {operation,
-			`{"mode":"ON","waiting":1,"settings":{"harnesses":["CLAUDE","KIMI","AGY"]},"nextWorker":{"harness":"AGY","itemsLeft":3,"passedOver":[{"harness":"KIMI","reason":"nobody is signed in"}],"reason":null},` + next + `}`,
-			"QUALIFIED ID\nshop-1\n\nHarness of new workers, in turn: CLAUDE, KIMI, AGY\nNext worker: Antigravity, after 3 more items are finished\nPassed over: Kimi Code, nobody is signed in\n"},
+			`{"mode":"ON","waiting":1,"settings":{"harnesses":["CLAUDE","AGY"]},"nextWorker":{"harness":"AGY","itemsLeft":3,"passedOver":[{"harness":"CLAUDE","reason":"nobody is signed in"}],"reason":null},` + next + `}`,
+			"QUALIFIED ID\nshop-1\n\nHarness of new workers, in turn: CLAUDE, AGY\nNext worker: Antigravity, after 3 more items are finished\nPassed over: Claude Code, nobody is signed in\n"},
 		"after one": {operation,
 			`{"mode":"ON","waiting":1,"nextWorker":{"harness":"CLAUDE","itemsLeft":1,"passedOver":[],"reason":null}}`,
 			"Next worker: Claude Code, after 1 more item is finished\n"},

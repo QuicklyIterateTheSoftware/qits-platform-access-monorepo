@@ -219,8 +219,9 @@ func Services(ctx context.Context, p *platform.Platform) ([]string, error) {
 		if r.Name == platform.Nodes { // its host is nodes.<domain>
 			app, ok = r.Name, true
 		}
-		// The public host never gets a token; network-access is retired (qits-4989).
-		if ok && r.Exposure == "private" && r.Application != nil && !strings.ContainsAny(app, "./") && app != "network-access" {
+		// The public host never gets a token; network-access is retired (qits-4989),
+		// and postgres is a TCP database rather than an HTTP service.
+		if ok && r.Exposure == "private" && r.Application != nil && !strings.ContainsAny(app, "./") && app != "network-access" && app != "postgres" {
 			services = append(services, app)
 		}
 	}

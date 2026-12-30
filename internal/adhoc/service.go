@@ -29,7 +29,7 @@ type placed struct {
 	Title      string           // what the platform calls it for people, as in the landing app; "" is its name
 	Shown      string           // what people see it called, `Ad hoc 1`; "" is its name
 	Project    string           // slug
-	Harness    string           // coding-agent harness (e.g. CLAUDE, AGY, KIMI)
+	Harness    string           // coding-agent harness (e.g. CLAUDE, AGY)
 	Session    string           // of its harness, "" before the first one
 	Workspace  string           // its label, such as ws-18
 	Lease      string           // to claim; "" for a stopped workspace
@@ -91,7 +91,7 @@ type wanted struct {
 
 // harnessOption is one coding-agent harness offered by the backend.
 type harnessOption struct {
-	ID    string // wire value, such as AGY, CLAUDE, KIMI
+	ID    string // wire value, such as AGY, CLAUDE
 	Label string // display name from the backend, such as Antigravity
 }
 
