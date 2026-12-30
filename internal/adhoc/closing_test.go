@@ -125,15 +125,20 @@ func (b *bench) lacks(t *testing.T, err error, wrongs ...string) {
 	}
 }
 
-// answersInTheList opens the question about the agent that is shown, and
-// answers it. The next key closes qits.
+// answersInTheList opens the delete submenu about the agent that is shown, and
+// chooses Remove ("y") or Stop only ("s"). The next key closes qits.
 func answersInTheList(t *testing.T, p *person, key string) {
 	t.Helper()
 	p.types("\x1bOR")
 	eventually(t, "the list", func() bool { return p.sees("adhoc-two ◂") })
 	p.types("\x1b[3~")
-	eventually(t, "the question", func() bool { return p.sees("Remove adhoc-two with its checkout") && p.sees("s only stop it") })
-	p.types(key)
+	eventually(t, "the delete submenu", func() bool { return p.reads("Remove adhoc-two") && p.sees("▸ Remove") && p.sees("Stop only") })
+	switch key {
+	case "s":
+		p.types("\x1b[B\r")
+	default:
+		p.types("\r")
+	}
 }
 
 const stopTwo = "qits agents adhoc stop adhoc-two"
@@ -279,8 +284,8 @@ func TestAStopThatWorksAtTheSecondTry(t *testing.T) {
 				b.cloud.do(func() { b.cloud.agents["agent-one"].Running = false })
 			}
 			p.types("\x1b[B\x1b[3~")
-			eventually(t, "the question", func() bool { return p.sees("Remove adhoc-two with") && p.sees("s only stop it") })
-			p.types("s")
+			eventually(t, "the delete submenu", func() bool { return p.reads("Remove adhoc-two") && p.sees("▸ Remove") && p.sees("Stop only") })
+			p.types("\x1b[B\r")
 			eventually(t, "the stop", func() bool { _, runs := b.there("agent-two"); return !runs })
 			time.Sleep(50 * time.Millisecond)
 			if len(done) == 0 {
@@ -909,7 +914,7 @@ func TestAFailureThatTheListHasShown(t *testing.T) {
 	c.looking = true
 	c.asks = &question{of: c.at, w: c.w}
 	c.asks.of.Running = true
-	p.a.reply(t.Context(), token{raw: []byte("s")})
+	p.a.applyDeleteChoice(t.Context(), "stop")
 	h.asked(t)
 	c.mu.Lock() // so it cannot be kept yet
 	h.answers()

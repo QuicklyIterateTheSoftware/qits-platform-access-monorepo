@@ -33,13 +33,13 @@ func (a *agent) laySystem(one placed) {
 		update.text = "it is current"
 	default:
 		about.text = "the current version is " + one.Image
-		update.off, update.text = false, "to "+one.Image+", also while its agents work; asks first"
+		update.id, update.off, update.text = "Update the workspace ›", false, "to "+one.Image+", also while its agents work"
 	}
 	if newest := a.crew.newest; newest != "" && a.crew.w != nil && !one.Platform {
 		if update.off {
-			update.id, update.text = "Update qits", "to "+newest+"; its agents go on; asks first"
+			update.id, update.text = "Update qits ›", "to "+newest+"; its agents go on"
 		} else {
-			update.id, update.text = "Update the workspace and qits", "to "+one.Image+" and "+newest+", also while its agents work; asks first"
+			update.id, update.text = "Update the workspace and qits ›", "to "+one.Image+" and "+newest+", also while its agents work"
 		}
 		update.off = false
 	}
@@ -122,16 +122,53 @@ func (a *agent) act(line int) {
 		}
 		a.head.open = noTile
 	default:
-		a.askUpdate()
+		a.openUpdateMenu()
 	}
 }
 
-// askUpdate asks whether the workspace and qits are to be updated now.
-func (a *agent) askUpdate() {
-	if q := a.updateQuestion(); q != nil {
-		a.head.open = noTile
-		a.asks(q)
+// openUpdateMenu opens the F12 right-hand submenu with the update summary,
+// warnings, and dedicated choices (including `Update qits only` when both
+// workspace and qits have updates, with `Update workspace and qits` selected by default).
+func (a *agent) openUpdateMenu() {
+	q := a.updateQuestion()
+	if q == nil {
+		return
 	}
+	a.cancelPendingQuestion()
+	a.crew.asks = q
+	a.head.open = systemTile
+	a.head.selected = 1
+
+	var items []subItem
+	items = append(items, subItem{label: q.text, info: true, warn: strings.Contains(q.text, "Working now:") || strings.Contains(q.text, "Lost too:")})
+	switch {
+	case q.box && q.qits != "":
+		items = append(items,
+			subItem{id: "update-both", label: "Update workspace and qits"},
+			subItem{id: "update-qits", label: "Update qits only"},
+			subItem{id: "cancel", label: "Cancel"},
+		)
+	case q.box:
+		items = append(items,
+			subItem{id: "update-workspace", label: "Update workspace"},
+			subItem{id: "cancel", label: "Cancel"},
+		)
+	default:
+		items = append(items,
+			subItem{id: "update-qits", label: "Update qits"},
+			subItem{id: "cancel", label: "Cancel"},
+		)
+	}
+	pane := &subPane{
+		anchor: 1,
+		items:  items,
+		hint:   " ↑↓ choose · Enter or click updates · ← or Esc back ",
+	}
+	pane.clamp()
+	a.head.subKind = subUpdate
+	a.head.sub2Kind = sub2None
+	a.head.sub1 = pane
+	a.head.sub2 = nil
 }
 
 // updateQuestion is nil when there is nothing to update, or not now.
@@ -173,14 +210,27 @@ func (a *agent) updateQuestion() *question {
 	return q
 }
 
-func (a *agent) replyUpdate(ctx context.Context, t token) {
+func (a *agent) pickUpdateAction(ctx context.Context, idx int) {
 	q := a.crew.asks
-	yes := t.key == "enter" || isKey(t.raw, 'y')
-	if !yes && t.key != "escape" && !isKey(t.raw, 'n') {
+	if q == nil || !q.update || a.head.sub1 == nil || idx < 0 || idx >= len(a.head.sub1.items) {
 		return
 	}
-	a.crew.asks, a.head.question = nil, ""
-	if yes {
+	choice := a.head.sub1.items[idx]
+	if choice.info {
+		return
+	}
+	a.crew.asks = nil
+	a.head.closeSub()
+	switch choice.id {
+	case "cancel":
+		return
+	case "update-qits":
+		a.head.open = noTile
+		only := *q
+		only.box = false
+		a.update(ctx, &only)
+	case "update-both", "update-workspace":
+		a.head.open = noTile
 		a.update(ctx, q)
 	}
 }

@@ -179,7 +179,7 @@ func TestAnotherAgentWasStartedAgainWhenQitsCloses(t *testing.T) {
 	b.elsewhere("agent-one")
 	c.asks = &question{of: one, w: c.w}
 	c.asks.of.Running = true
-	p.a.reply(t.Context(), token{raw: []byte("s")})
+	p.a.applyDeleteChoice(t.Context(), "stop")
 	if err := p.closed(t.Context(), true); err != nil || len(p.bad) != 0 {
 		t.Error(err, p.bad)
 	}
@@ -414,7 +414,7 @@ func TestALockThatIsHeldWhenQitsCloses(t *testing.T) {
 		ctx, closes := context.WithCancel(t.Context())
 		defer closes()
 		c.asks = &question{of: c.at, w: c.w}
-		p.a.reply(ctx, token{raw: []byte("y")})
+		p.a.applyDeleteChoice(ctx, "remove")
 		eventually(t, "that only the lock is missing", func() bool {
 			all := c.under()
 			return len(all) == 1 && all[0].step == clearing && all[0].hand != ""
@@ -447,9 +447,9 @@ func TestTheLastAgentWasDeletedElsewhere(t *testing.T) {
 	p.types("\x1bOR")
 	eventually(t, "the list", func() bool { return p.sees("adhoc-two ◂") })
 	p.types("\x1b[3~")
-	eventually(t, "the question", func() bool { return p.sees("and workspace ws-7 with it") })
+	eventually(t, "the delete submenu", func() bool { return p.reads("and workspace ws-7 with it") && p.sees("▸ Remove") })
 	b.cloud.do(func() { delete(b.cloud.agents, "agent-two") })
-	p.types("y")
+	p.types("\r")
 	err := result(t, done) // nobody is left to show
 	name := b.boxName("ws-7")
 	b.contains(t, err, "adhoc-two is removed, but this machine still has something of it. Its workspace ws-7 was removed elsewhere. This deletes its files here: docker volume rm "+name+"-files "+name+"-home && docker run --rm ")

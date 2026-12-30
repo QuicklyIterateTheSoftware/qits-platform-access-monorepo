@@ -47,10 +47,10 @@ func TestTheAgentResolvesItsWorkBeforeItGoes(t *testing.T) {
 	b, p, done := parting(t, func(b *bench) { b.cloud.leftover, b.cloud.resolves = true, true })
 	p.forget()
 	p.deletes(0)
-	eventually(t, "the question", func() bool { return p.sees("Remove made-up with its checkout") })
+	eventually(t, "the delete submenu", func() bool { return p.reads("Remove made-up with its checkout") && p.sees("▸ Remove") })
 	p.types("\r")
 	eventually(t, "the choice", func() bool {
-		return p.reads("Enter the agent resolves it, then it is removed · f remove anyway, that work is lost · s only stop it · Esc keep it")
+		return p.sees("▸ Resolve work, then remove") && p.sees("Force remove (lose work)") && p.sees("Stop only") && p.sees("Cancel")
 	})
 	p.types("\r")
 	eventually(t, "that it goes on", func() bool { return b.goes("agent-made-up") && p.sees("is removed once nothing is left to push") })
@@ -74,19 +74,19 @@ func TestTheRemovalIsCalledOff(t *testing.T) {
 		t.Helper()
 		p.shuts(t, "Delete removes it")
 		p.deletes(0)
-		eventually(t, "the question", func() bool { return p.sees("Remove made-up with its checkout") })
+		eventually(t, "the delete submenu", func() bool { return p.reads("Remove made-up with its checkout") && p.sees("▸ Remove") })
 		p.types("\r")
-		eventually(t, "the choice", func() bool { return p.reads("Enter the agent resolves it") })
+		eventually(t, "the choice", func() bool { return p.sees("▸ Resolve work, then remove") })
 		p.types("\r")
 		eventually(t, "that it goes on", func() bool { return b.goes("agent-made-up") })
-		p.shuts(t, "Enter the agent resolves it")
+		p.shuts(t, "▸ Resolve work, then remove")
 	}
 	// In the list.
 	ask()
 	p.forget()
 	p.deletes(0)
-	eventually(t, "the other question", func() bool {
-		return p.reads("made-up resolves what is not pushed") && p.reads("Enter keep it, the removal is called off")
+	eventually(t, "the other submenu", func() bool {
+		return p.reads("made-up resolves what is not pushed") && p.sees("▸ Keep agent (cancel removal)")
 	})
 	p.types("\r")
 	eventually(t, "that it stays", func() bool { return !b.goes("agent-made-up") && p.sees("made-up stays: its removal is called off") })
@@ -110,16 +110,16 @@ func TestTheRemovalIsCalledOff(t *testing.T) {
 func TestAnOlderPlatformResolvesNothing(t *testing.T) {
 	b, p, done := parting(t, func(b *bench) { b.cloud.leftover = true })
 	p.deletes(0)
-	eventually(t, "the question", func() bool { return p.sees("Remove made-up with its checkout") })
+	eventually(t, "the delete submenu", func() bool { return p.reads("Remove made-up with its checkout") && p.sees("▸ Remove") })
 	p.types("\r")
-	eventually(t, "the choice", func() bool { return p.reads("Enter the agent resolves it") })
+	eventually(t, "the choice", func() bool { return p.sees("▸ Resolve work, then remove") })
 	p.forget()
 	p.types("\r")
 	eventually(t, "the refusal", func() bool {
-		return p.reads("cannot have the agent resolve its work before the removal yet") && p.reads("f remove anyway, that work is lost · s only stop it · Esc keep it")
+		return p.reads("cannot have the agent resolve its work before the removal yet") && p.sees("▸ Cancel") && p.sees("Force remove (lose work)") && p.sees("Stop only")
 	})
-	p.types("\r")
-	p.shuts(t, "Esc keep it")
+	p.types("\r") // default is Cancel
+	eventually(t, "back to agent actions", func() bool { return p.sees("choose action") })
 	if there, runs := b.there("agent-made-up"); !there || !runs {
 		t.Error(there, runs)
 	}
@@ -259,9 +259,9 @@ func TestARemovedAgentIsNotCalledStopped(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			b, p, done := parting(t, func(b *bench) { b.cloud.leftover, b.cloud.resolves = true, true })
 			p.deletes(0)
-			eventually(t, "the question", func() bool { return p.sees("Remove made-up with its checkout") })
+			eventually(t, "the delete submenu", func() bool { return p.reads("Remove made-up with its checkout") && p.sees("▸ Remove") })
 			p.types("\r")
-			eventually(t, "the choice", func() bool { return p.reads("Enter the agent resolves it") })
+			eventually(t, "the choice", func() bool { return p.sees("▸ Resolve work, then remove") })
 			p.types("\r")
 			eventually(t, "that it goes on", func() bool { return b.goes("agent-made-up") && p.shows("is removed once nothing is left to push") })
 			b.cloud.do(func() { delete(b.cloud.agents, "agent-made-up") })
@@ -378,9 +378,9 @@ func TestAKeepThatComesTooLateSaysThatTheAgentIsRemoved(t *testing.T) {
 			})
 			defer h.answers()
 			p.deletes(0)
-			eventually(t, "the question", func() bool { return p.sees("Remove made-up with its checkout") })
+			eventually(t, "the delete submenu", func() bool { return p.reads("Remove made-up with its checkout") && p.sees("▸ Remove") })
 			p.types("\r")
-			eventually(t, "the choice", func() bool { return p.reads("Enter the agent resolves it") })
+			eventually(t, "the choice", func() bool { return p.sees("▸ Resolve work, then remove") })
 			p.types("\r")
 			eventually(t, "that it goes on", func() bool { return b.goes("agent-made-up") && p.shows("is removed once nothing is left to push") })
 			p.types("w")

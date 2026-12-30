@@ -198,7 +198,7 @@ func TestARemovalInTheListDoesNotWaitForLong(t *testing.T) {
 	hinders(t, b, w, nil)
 	c.leave = func() {} // no terminal is open
 	c.asks, c.looking = &question{of: c.at, w: c.w, last: true}, true
-	p.a.reply(t.Context(), token{raw: []byte("y")})
+	p.a.applyDeleteChoice(t.Context(), "remove")
 	eventually(t, "what it waits for", func() bool { return len(c.waits) > 0 })
 	if got := <-c.waits; got.agent != "agent-two" || got.text != "adhoc-two is removed. Waiting for another qits process that has workspace ws-7. " || len(c.partings) > 0 {
 		t.Error(got)
@@ -261,7 +261,7 @@ func TestAnAgentThatWasNotRemovedRunsOn(t *testing.T) {
 		return r.Method == http.MethodDelete
 	}
 	c.asks, c.looking = &question{of: c.at, w: c.w, last: true}, true
-	p.a.reply(t.Context(), token{raw: []byte("y")})
+	p.a.applyDeleteChoice(t.Context(), "remove")
 	p.a.parted(t.Context(), <-c.partings)
 	if err := p.closed(t.Context(), true); err != nil || len(p.bad) != 0 {
 		t.Error(err, p.bad)

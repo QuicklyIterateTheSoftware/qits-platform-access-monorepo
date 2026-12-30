@@ -72,6 +72,13 @@ type crew struct {
 	harnessesAsked bool
 	lastHarness    string // last harness created in this qits session
 
+	quotas       map[string]harnessQuota      // active 5H/W usage percentages by harness ID
+	quotasCh     chan map[string]harnessQuota // receives loaded quotas
+	quotasAsking bool
+	quotasAt     time.Time
+
+	transitions chan transitioned // results of ad-hoc transition / cancel calls
+
 	// What has to be over before qits closes, see closing.go.
 	holds   sync.WaitGroup // background processes that are replaced
 	calls   sync.WaitGroup // stops and deletions
@@ -104,9 +111,17 @@ type opened struct {
 	restart *handwritten.Restart // instead of an agent
 }
 
+// transitioned is the outcome of a transition or cancellation requested from F3.
+type transitioned struct {
+	agent  placed
+	target string
+	cancel bool
+	err    error
+}
+
 func newCrew(ctx context.Context, l *local) *crew {
 	cut, hurry := context.WithCancel(context.WithoutCancel(ctx))
-	return &crew{cut: cut, hurry: hurry, known: map[string]time.Time{}, last: map[string]string{}, drafts: map[string]*workspace{}, marked: map[string]time.Time{}, hosts: &hosts{}, records: map[string]*record{}, partings: make(chan parted, 4), waits: make(chan waited, 1), gone: map[string]bool{}, ctx: ctx, l: l, looks: make(chan []placed, 1), opens: make(chan opened, mostAgents), harnessesCh: make(chan []harnessOption, 1), newests: make(chan string, 1)}
+	return &crew{cut: cut, hurry: hurry, known: map[string]time.Time{}, last: map[string]string{}, drafts: map[string]*workspace{}, marked: map[string]time.Time{}, hosts: &hosts{}, records: map[string]*record{}, partings: make(chan parted, 4), waits: make(chan waited, 1), gone: map[string]bool{}, ctx: ctx, l: l, looks: make(chan []placed, 1), opens: make(chan opened, mostAgents), harnessesCh: make(chan []harnessOption, 1), quotasCh: make(chan map[string]harnessQuota, 1), transitions: make(chan transitioned, 4), newests: make(chan string, 1)}
 }
 
 // Of the released qits.
@@ -147,6 +162,20 @@ func (c *crew) harnessesLoaded() <-chan []harnessOption {
 	return c.harnessesCh
 }
 
+func (c *crew) quotasLoaded() <-chan map[string]harnessQuota {
+	if c == nil {
+		return nil
+	}
+	return c.quotasCh
+}
+
+func (c *crew) transitioned() <-chan transitioned {
+	if c == nil {
+		return nil
+	}
+	return c.transitions
+}
+
 // loadHarnesses asks the backend for the available coding-agent harnesses once.
 func (c *crew) loadHarnesses(ctx context.Context) {
 	if c == nil || c.harnessesAsked || c.l == nil || c.l.all == nil {
@@ -163,6 +192,56 @@ func (c *crew) loadHarnesses(ctx context.Context) {
 		default:
 		}
 	}()
+}
+
+// loadQuotas fetches active provider quotas from qits-workspaces.
+func (c *crew) loadQuotas(ctx context.Context, force bool) {
+	if c == nil || c.quotasAsking || c.l == nil || c.l.all == nil {
+		return
+	}
+	if !force && !c.quotasAt.IsZero() && time.Since(c.quotasAt) < lookEvery {
+		return
+	}
+	c.quotasAsking, c.quotasAt = true, time.Now()
+	go func() {
+		got, err := c.l.all.quotas(ctx)
+		if err != nil {
+			got = nil
+		}
+		select {
+		case c.quotasCh <- got:
+		default:
+		}
+	}()
+}
+
+// harnessOptions returns the available harnesses formatted with active 5H/W quota
+// suffixes, optionally omitting one harness ID (e.g. an agent's current harness).
+func (c *crew) harnessOptions(exclude string) []harnessOption {
+	if c == nil {
+		return nil
+	}
+	var out []harnessOption
+	for _, opt := range c.harnesses {
+		if exclude != "" && strings.EqualFold(opt.ID, exclude) {
+			continue
+		}
+		label := opt.Label
+		if q, ok := c.quotas[opt.ID]; ok {
+			label += q.suffix()
+		}
+		out = append(out, harnessOption{ID: opt.ID, Label: label})
+	}
+	return out
+}
+
+func (c *crew) harnessLabel(id string) string {
+	for _, opt := range c.harnesses {
+		if strings.EqualFold(opt.ID, id) {
+			return opt.Label
+		}
+	}
+	return id
 }
 
 // defaultHarnessIndex picks the initially highlighted harness in the `new agent` submenu:
@@ -508,10 +587,24 @@ func (a *agent) gather(all []placed, now bool) {
 			e.status, e.alarm = "a message waits", true
 		}
 		switch {
+		case one.Transition != nil && one.Transition.Status == "HANDOVER":
+			note := "handover before removal"
+			if one.Transition.TargetHarness != "" {
+				note = "transitioning to " + c.harnessLabel(one.Transition.TargetHarness) + " (handover)"
+			}
+			e.text = joined(note, e.text)
+		case one.Transition != nil && one.Transition.Status == "REPLACING":
+			note := "replacing"
+			if one.Transition.TargetHarness != "" {
+				note = "replacing with " + c.harnessLabel(one.Transition.TargetHarness)
+			}
+			e.text = joined(note, e.text)
 		case one.leaving():
 			e.text = joined("is removed once nothing is left to push", e.text)
 		case one.Kept != "":
 			e.text = joined("stays: "+one.Kept, e.text)
+		case one.Transition != nil && one.Transition.Status == "FAILED" && one.Transition.FailureReason != "":
+			e.text = joined("transition failed: "+one.Transition.FailureReason, e.text)
 		}
 		if one.ID == c.at.ID {
 			a.head.number, a.head.unheard = i+1, one.unheard()
@@ -550,6 +643,7 @@ func (a *agent) gather(all []placed, now bool) {
 	if now {
 		a.calledOffSince()
 	}
+	a.refreshSubmenu()
 }
 
 // joined is what there is of the texts.
@@ -608,6 +702,7 @@ func (a *agent) showCrew(ctx context.Context) {
 		a.head.selected = max(0, a.head.number-1)
 		a.crew.look(ctx)
 		a.crew.loadHarnesses(ctx)
+		a.crew.loadQuotas(ctx, true)
 	}
 }
 
@@ -722,7 +817,7 @@ func (a *agent) pick(ctx context.Context, line int) {
 		return
 	}
 	if line < len(c.agents) {
-		a.head.subOpen = false
+		a.head.closeSub()
 		a.open(ctx, c.agents[line], "", false)
 		return
 	}
@@ -733,27 +828,275 @@ func (a *agent) pick(ctx context.Context, line int) {
 	a.open(ctx, placed{Workspace: c.at.Workspace, Admin: line > len(c.agents)}, "", false)
 }
 
+func harnessSubItems(opts []harnessOption) []subItem {
+	out := make([]subItem, len(opts))
+	for i, opt := range opts {
+		out[i] = subItem{id: opt.ID, label: opt.Label}
+	}
+	return out
+}
+
 func (a *agent) openHarnessMenu(line int) {
 	c := a.crew
 	if c == nil || len(c.harnesses) == 0 {
 		return
 	}
+	a.cancelPendingQuestion()
+	opts := c.harnessOptions("")
 	a.head.selected = line
-	a.head.harnesses = c.harnesses
-	a.head.subAnchor = line
+	a.head.subKind = subHarness
+	a.head.sub2Kind = sub2None
 	a.head.subAdmin = line > len(c.agents)
-	a.head.subSelected = c.defaultHarnessIndex(c.harnesses)
-	a.head.subOpen = true
+	a.head.subAgentID = ""
+	a.head.sub1 = &subPane{
+		anchor:   line,
+		selected: c.defaultHarnessIndex(opts),
+		items:    harnessSubItems(opts),
+		hint:     " ↑↓ choose harness · Enter or click starts it · ← or Esc back ",
+	}
+	a.head.sub2 = nil
 }
 
 func (a *agent) pickHarness(ctx context.Context, idx int) {
 	c := a.crew
-	if c == nil || idx < 0 || idx >= len(a.head.harnesses) {
+	if c == nil || a.head.sub1 == nil || idx < 0 || idx >= len(a.head.sub1.items) {
 		return
 	}
-	chosen := a.head.harnesses[idx]
-	c.lastHarness = chosen.ID
-	a.head.subOpen = false
-	want := placed{Workspace: c.at.Workspace, Admin: a.head.subAdmin, Harness: chosen.ID}
+	chosen := a.head.sub1.items[idx]
+	if chosen.info {
+		return
+	}
+	c.lastHarness = chosen.id
+	admin := a.head.subAdmin
+	a.head.closeSub()
+	want := placed{Workspace: c.at.Workspace, Admin: admin, Harness: chosen.id}
 	a.open(ctx, want, "", false)
+}
+
+// actionsFor builds the F3 right-arrow submenu actions for an ad-hoc agent.
+func (c *crew) actionsFor(one placed) []subItem {
+	if one.Platform {
+		return nil
+	}
+	var actions []subItem
+	switch {
+	case one.Transition != nil && one.Transition.Status == "HANDOVER":
+		actions = append(actions, subItem{id: "cancel-transition", label: "Cancel transition"})
+	case one.Running && !one.leaving() && (one.Transition == nil || one.Transition.Status != "REPLACING") && len(c.harnessOptions(one.Harness)) > 0:
+		actions = append(actions, subItem{id: "transition", label: "Transition ›"})
+	}
+	actions = append(actions, subItem{id: "delete", label: "Delete ›"})
+	return actions
+}
+
+func (a *agent) openAgentMenu(line int) {
+	c := a.crew
+	if c == nil || line < 0 || line >= len(c.agents) {
+		return
+	}
+	one := c.agents[line]
+	actions := c.actionsFor(one)
+	if len(actions) == 0 {
+		return
+	}
+	a.cancelPendingQuestion()
+	a.head.selected = line
+	a.head.subKind = subActions
+	a.head.sub2Kind = sub2None
+	a.head.subAgentID = one.ID
+	a.head.sub1 = &subPane{
+		anchor:   line,
+		selected: 0,
+		items:    actions,
+		hint:     " ↑↓ choose action · → or Enter opens it · ← or Esc back ",
+	}
+	a.head.sub2 = nil
+}
+
+func (a *agent) anchoredAgent() (int, placed, bool) {
+	c := a.crew
+	if c == nil {
+		return -1, placed{}, false
+	}
+	if a.head.subAgentID != "" {
+		if idx := slices.IndexFunc(c.agents, func(one placed) bool { return one.ID == a.head.subAgentID }); idx >= 0 {
+			return idx, c.agents[idx], true
+		}
+		return -1, placed{}, false
+	}
+	if a.head.sub1 != nil && a.head.sub1.anchor >= 0 && a.head.sub1.anchor < len(c.agents) {
+		return a.head.sub1.anchor, c.agents[a.head.sub1.anchor], true
+	}
+	return -1, placed{}, false
+}
+
+func (a *agent) openTransitionHarnessMenu() {
+	c := a.crew
+	if c == nil || a.head.sub1 == nil {
+		return
+	}
+	_, one, ok := a.anchoredAgent()
+	if !ok {
+		a.head.closeSub()
+		return
+	}
+	opts := c.harnessOptions(one.Harness)
+	if len(opts) == 0 {
+		return
+	}
+	a.cancelPendingQuestion()
+	a.head.sub2Kind = sub2Transition
+	a.head.sub2 = &subPane{
+		anchor:   a.head.sub1.selected,
+		selected: 0,
+		items:    harnessSubItems(opts),
+		hint:     " ↑↓ choose harness · Enter or click transitions it · ← or Esc back ",
+	}
+}
+
+func (a *agent) pickAgentAction(ctx context.Context, idx int) {
+	if a.head.sub1 == nil || idx < 0 || idx >= len(a.head.sub1.items) {
+		return
+	}
+	item := a.head.sub1.items[idx]
+	if item.info {
+		return
+	}
+	a.head.sub1.selected = idx
+	line, one, ok := a.anchoredAgent()
+	if !ok {
+		a.head.closeSub()
+		return
+	}
+	switch item.id {
+	case "transition":
+		a.openTransitionHarnessMenu()
+	case "cancel-transition":
+		a.cancelPendingQuestion()
+		a.head.closeSub()
+		a.cancelAgentTransition(ctx, one)
+	case "delete":
+		a.part(ctx, line)
+	}
+}
+
+func (a *agent) pickTransitionHarness(ctx context.Context, idx int) {
+	if a.head.sub2 == nil || idx < 0 || idx >= len(a.head.sub2.items) {
+		return
+	}
+	chosen := a.head.sub2.items[idx]
+	if chosen.info {
+		return
+	}
+	_, one, ok := a.anchoredAgent()
+	if !ok {
+		a.head.closeSub()
+		return
+	}
+	a.head.closeSub()
+	a.head.open = noTile // let the person watch the handover turn
+	a.startAgentTransition(ctx, one, harnessOption{ID: chosen.id, Label: chosen.label})
+}
+
+func (a *agent) startAgentTransition(ctx context.Context, one placed, chosen harnessOption) {
+	c := a.crew
+	if c == nil || c.l == nil || c.l.all == nil {
+		return
+	}
+	targetName := c.harnessLabel(chosen.ID)
+	a.head.news = "transitioning " + one.called() + " to " + targetName + " … "
+	go func() {
+		_, err := c.l.all.transition(ctx, one.ID, chosen.ID, "")
+		c.transitions <- transitioned{agent: one, target: targetName, err: err}
+	}()
+}
+
+func (a *agent) cancelAgentTransition(ctx context.Context, one placed) {
+	c := a.crew
+	if c == nil || c.l == nil || c.l.all == nil {
+		return
+	}
+	a.head.news = "cancelling transition for " + one.called() + " … "
+	go func() {
+		_, err := c.l.all.cancelTransition(ctx, one.ID)
+		c.transitions <- transitioned{agent: one, cancel: true, err: err}
+	}()
+}
+
+// cancelPendingQuestion clears any open confirmation submenu's backing question
+// so parting or update state is never left behind when the person steps back.
+func (a *agent) cancelPendingQuestion() {
+	if a.crew == nil || a.crew.asks == nil {
+		return
+	}
+	if !a.crew.asks.update {
+		a.crew.parting = ""
+	}
+	a.crew.asks = nil
+}
+
+// refreshSubmenu updates any open submenu labels when harnesses, quotas, or
+// agents change in the background.
+func (a *agent) refreshSubmenu() {
+	c := a.crew
+	if c == nil || a.head.sub1 == nil {
+		return
+	}
+	switch a.head.subKind {
+	case subHarness:
+		if a.head.sub1.anchor >= len(a.head.crew) || len(c.harnesses) == 0 {
+			a.head.closeSub()
+			return
+		}
+		a.head.sub1.items = harnessSubItems(c.harnessOptions(""))
+		a.head.sub1.clamp()
+	case subActions:
+		idx, one, ok := a.anchoredAgent()
+		if !ok {
+			a.cancelPendingQuestion()
+			a.head.closeSub()
+			return
+		}
+		a.head.selected = idx
+		a.head.sub1.anchor = idx
+		actions := c.actionsFor(one)
+		if len(actions) == 0 {
+			a.cancelPendingQuestion()
+			a.head.closeSub()
+			return
+		}
+		var prevID string
+		if cur, ok := a.head.sub1.current(); ok {
+			prevID = cur.id
+		}
+		a.head.sub1.items = actions
+		if prevID != "" {
+			if found := slices.IndexFunc(actions, func(it subItem) bool { return it.id == prevID }); found >= 0 {
+				a.head.sub1.selected = found
+			}
+		}
+		a.head.sub1.clamp()
+		if a.head.sub2 != nil && a.head.sub2Kind == sub2Transition {
+			opts := c.harnessOptions(one.Harness)
+			trIdx := slices.IndexFunc(actions, func(it subItem) bool { return it.id == "transition" })
+			if trIdx < 0 || len(opts) == 0 {
+				a.head.closeSub2()
+				return
+			}
+			a.head.sub2.anchor = trIdx
+			a.head.sub2.items = harnessSubItems(opts)
+			a.head.sub2.clamp()
+		} else if a.head.sub2 != nil && a.head.sub2Kind == sub2Delete {
+			delIdx := slices.IndexFunc(actions, func(it subItem) bool { return it.id == "delete" })
+			if delIdx >= 0 {
+				a.head.sub2.anchor = delIdx
+				a.head.sub1.selected = delIdx
+			}
+		}
+	case subUpdate:
+		if a.head.open != systemTile {
+			a.cancelPendingQuestion()
+			a.head.closeSub()
+		}
+	}
 }
