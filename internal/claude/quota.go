@@ -175,15 +175,26 @@ func (r quotaReport) usesUp(before quotaReport) bool {
 	})
 }
 
+// omitsWindowFrom: prev has a limit of group whose window is absent from r.
+func (r quotaReport) omitsWindowFrom(group string, prev []limit) bool {
+	return slices.ContainsFunc(prev, func(o limit) bool {
+		return o.Group == group && !slices.ContainsFunc(r.Limits, func(l limit) bool {
+			return l.Group == group && l.Window == o.Window
+		})
+	})
+}
+
 // date notes when each limit's value was first said. That is now for one that
 // the session did not say before. A new session may repeat what another one was
-// told, as after /clear, so its value is as old as there.
+// told, as after /clear, so its value is as old as there. When a window of a
+// group disappears, the remaining limits of that group are dated now so the
+// service treats the report as newer than the omitted window.
 func (r quotaReport) date(session string, all map[string]quotaEntry, now int64) {
 	for i, l := range r.Limits {
 		own := func(o limit) bool { return o.Group == l.Group && o.Window == l.Window }
 		before := all[session].Said.Limits
 		if at := slices.IndexFunc(before, own); at >= 0 {
-			if l.repeats(before[at]) {
+			if l.repeats(before[at]) && !r.omitsWindowFrom(l.Group, before) {
 				r.Limits[i].SeenAt = before[at].SeenAt
 			} else {
 				r.Limits[i].SeenAt = &now
@@ -192,6 +203,9 @@ func (r quotaReport) date(session string, all map[string]quotaEntry, now int64) 
 		}
 		known := false
 		for _, entry := range all {
+			if r.omitsWindowFrom(l.Group, entry.Said.Limits) {
+				continue
+			}
 			for _, o := range entry.Said.Limits {
 				if !l.repeats(o) {
 					continue
