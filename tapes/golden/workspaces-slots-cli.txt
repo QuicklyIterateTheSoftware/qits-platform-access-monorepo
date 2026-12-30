@@ -54,6 +54,15 @@
   $ qits workspaces placement-nodes clear
   Nothing to show.
 
+==== $ qits workspaces placement-nodes same-machine nas gone (exit 0)
+  # a placement node that joined again
+  $ qits workspaces placement-nodes same-machine nas gone
+  {
+    "node" : "nas",
+    "before" : "gone",
+    "changed" : 1
+  }
+
 ==== $ qits workspaces capacity (exit 0)
   # workspace capacity on a placement node and lease targets
   $ qits workspaces capacity

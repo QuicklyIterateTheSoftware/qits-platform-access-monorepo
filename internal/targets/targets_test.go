@@ -52,12 +52,12 @@ func TestRequests(t *testing.T) {
 		"docker logs --target box c":              `GET ` + path + `/docker/containers/c/logs`,
 		"docker exec --target box c -- sh -c a,b": `POST ` + path + `/docker/containers/c/exec {"argv":["sh","-c","a,b"]}`,
 		"docker volumes --target box":             `GET ` + path + `/docker/volumes`,
-		"update --target box --max-desk none --max-workspace 3 --slots 0 --git-mirror ON --image-mirror off --release-memory none --node-memory-reserve NONE --host-cleanup own": `PATCH ` + path +
-			` {"gitMirror":true,"hostCleanup":"OWN","imageMirror":false,"maximums":{"desk":null,"workspace":3},"nodeMemoryReserve":null,"releaseMemory":null,"slots":0}`,
+		"update --target box --max-desk none --max-workspace 3 --slots 0 --git-mirror ON --image-mirror off --node-memory-reserve NONE --host-cleanup own": `PATCH ` + path +
+			` {"gitMirror":true,"hostCleanup":"OWN","imageMirror":false,"maximums":{"desk":null,"workspace":3},"nodeMemoryReserve":null,"slots":0}`,
 		"update --target box --name build-box":                                      `PATCH ` + path + ` {"name":"build-box"}`,
 		"update --target box --max-desk= --slots 007 --host-cleanup= --git-mirror=": `PATCH ` + path + ` {"slots":7}`, // a blank one is not given
-		"update --target box --artifacts-mirror TRUE --image-mirror=False --node-memory-reserve 10g --release-memory 0 --reserved-workspace 2 --reserved-desk 0": `PATCH ` + path +
-			` {"artifactsMirror":true,"imageMirror":false,"nodeMemoryReserve":"10g","releaseMemory":0,"reservations":{"desk":0,"workspace":2}}`,
+		"update --target box --artifacts-mirror TRUE --image-mirror=False --node-memory-reserve 10g --reserved-workspace 2 --reserved-desk 0": `PATCH ` + path +
+			` {"artifactsMirror":true,"imageMirror":false,"nodeMemoryReserve":"10g","reservations":{"desk":0,"workspace":2}}`,
 		"update --target " + id + " --description=": `PATCH /system/api/targets/` + id + ` {"description":""}`,
 	} {
 		s := testkit.NewServices(t)
@@ -72,22 +72,21 @@ func TestRequests(t *testing.T) {
 func TestRefusals(t *testing.T) {
 	on := " --target " + id
 	for line, want := range map[string]string{
-		"update" + on:                          "Nothing to change: give --artifacts-mirror, --description, ",
-		"update" + on + " --slots 1025":        "--slots must be a whole number from 0 to 1024, or `none`, not '1025'.",
-		"update" + on + " --max-workspace x":   "--max-workspace must be",
-		"update" + on + " --release-memory=-1": "--release-memory must be",
-		"update" + on + " --git-mirror x":      "--git-mirror must be on, off, true or false, not 'x'.",
-		"update" + on + " --host-cleanup x":    "Invalid value for option '--host-cleanup': expected one of [OWN, NODE] (case-insensitive) but was 'x'",
-		"docker logs" + on:                     "Name the container",
-		"docker logs x":                        "Give --target",
-		"docker logs --lease x":                "Name the lease by its id",
-		"docker logs --lease " + id + " x":     "--lease reads its own container",
-		"docker exec" + on + " x":              "Name the command to run, after --",
-		"sign-in --code 1":                     "--code needs --sign-in",
-		"sign-in --sign-in 1":                  "--sign-in needs --target",
-		"sign-in --harness=":                   "--harness needs a value.",
-		"sign-in" + on + " --timeout x":        "--timeout 'x' is not a duration",
-		"sign-in" + on + " --timeout 0s":       "--timeout must be longer than nothing",
+		"update" + on:                        "Nothing to change: give --artifacts-mirror, --description, ",
+		"update" + on + " --slots 1025":      "--slots must be a whole number from 0 to 1024, or `none`, not '1025'.",
+		"update" + on + " --max-workspace x": "--max-workspace must be",
+		"update" + on + " --git-mirror x":    "--git-mirror must be on, off, true or false, not 'x'.",
+		"update" + on + " --host-cleanup x":  "Invalid value for option '--host-cleanup': expected one of [OWN, NODE] (case-insensitive) but was 'x'",
+		"docker logs" + on:                   "Name the container",
+		"docker logs x":                      "Give --target",
+		"docker logs --lease x":              "Name the lease by its id",
+		"docker logs --lease " + id + " x":   "--lease reads its own container",
+		"docker exec" + on + " x":            "Name the command to run, after --",
+		"sign-in --code 1":                   "--code needs --sign-in",
+		"sign-in --sign-in 1":                "--sign-in needs --target",
+		"sign-in --harness=":                 "--harness needs a value.",
+		"sign-in" + on + " --timeout x":      "--timeout 'x' is not a duration",
+		"sign-in" + on + " --timeout 0s":     "--timeout must be longer than nothing",
 	} {
 		s := testkit.NewServices(t)
 		if got := run(s, line); got.Exit != 2 || !strings.HasPrefix(got.Err, want) || got.Out != "" || len(s.Asked()) > 0 {
@@ -126,14 +125,14 @@ func TestTheTokenIsPrintedOnce(t *testing.T) {
 
 func TestUpdateSaysWhatIsSet(t *testing.T) {
 	set := `{"name":"box","description":"d","used":{"workspace":1,"release":2},"reservations":{"workspace":2},"maximums":{"workspace":4,"desk":null},` +
-		`"slotsTotal":8,"releaseMemory":{"total":8000,"used":4000}}`
+		`"slotsTotal":8}`
 	const names = "name description used.workspace used.desk reservations.workspace reservations.desk maximums.workspace maximums.desk slotsTotal slots.setting" +
-		" memory.nodeMemoryReserveBytes releaseMemory.total releaseMemory.used gitMirror artifactsMirror imageMirror hostCleanup"
+		" memory.nodeMemoryReserveBytes gitMirror artifactsMirror imageMirror hostCleanup"
 	s := testkit.NewServices(t, "PATCH "+path, set, "PATCH "+path, set, "PATCH "+path, `{"name":"box"}`)
 	for _, c := range [][2]string{
-		{"--slots 8", "box d 1 - 2 - 4 - 8 - - 8000 4000 - - - -"},
-		{"--release-memory 5", "box d 1 - 2 - 4 - 8 - - 8000 4000 - - - -"},
-		{"--release-memory none", "box - - - - - - - - - - - - - - - -"},
+		{"--slots 8", "box d 1 - 2 - 4 - 8 - - - - - -"},
+		{"--reserved-desk 5", "box d 1 - 2 - 4 - 8 - - - - - -"},
+		{"--slots none", "box - - - - - - - - - - - - - -"},
 	} {
 		got, want := run(s, "update --target box "+c[0]), ""
 		for i, name := range strings.Fields(names) {

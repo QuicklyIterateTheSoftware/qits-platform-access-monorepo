@@ -59,3 +59,12 @@
   transitions       2
   points            60
 
+==== $ qits observe containers (exit 0)
+  # containers of a deployment, a workspace and nobody
+  $ qits observe containers
+  KIND        ID          USE RUNNI…  USE WORKI…  USE USAGE…  USE LIMIT…   USE WORKIN…  USE OOM KI…  USE CPU CO…
+  deployment  qits-exam…  1           120000000   180000000   268435456    130000000    0            0.5
+  release     qits-1      0           -           -           -            310000000    0            -
+  unknown     somebodys   1           5000000     65000000    -            15000000     0            0.5
+  workspace   ws-7        1           900000000   960000000   4294967296   910000000    1            0.5
+

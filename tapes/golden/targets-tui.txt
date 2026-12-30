@@ -28,8 +28,8 @@
    │   docker                A target's own docker containers and volumes: list and inspect them, read a conta │
    │   greenlight            Lift a target's quarantine. The service quarantines a target itself, after a fail │
    │   healthcheck           Ask a connected target for a health check now. The result arrives with a later `q │
-   │   leases                Leases, oldest first: filter by target, slot type (workspace, release or image_bu │
-   │   list                  Every target, by name: its connection, version, slots, release memory, login, qua │
+   │   leases                Leases, oldest first: filter by target, slot type (workspace or image_build) or s │
+   │   list                  Every target, by name: its connection, version, slots, login, quarantine and main │
    │   login-check           Check the logins of the targets now: each target's runner reads its claude, kimi  │
    │   maintenance           A target's maintenance windows. While a window holds a target, it is granted no n │
 .  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                                  │
@@ -64,12 +64,11 @@
    └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
    $ qits targets usage
    ┌ output ─────────────────────────────────────────────────────────────────────────────────────────── exit 0 ┐
-   │ NAME  ONLINE  CONNECTION…  CPU BUSY P…  CPU CORES  MEMORY USED…  MEMORY TOTA…  RELEASE MEM…  RELEASE MEM… │
-   │ lab   yes     CONNECTED    42.5         16         12884901888   34359738368   4000          8000         │
-   │ Not shown, for the terminal is too narrow: STORAGE USED BYTES, STORAGE TOTAL BYTES, LEASES RUNNING, LEASE │
-   │ S QUEUED, SAMPLED AT.                                                                                     │
+   │ NAME  ONLINE  CONNECTION…  CPU BUSY P…  CPU CORES  MEMORY USED…  MEMORY TOTA…  STORAGE USE…  STORAGE TOT… │
+   │ lab   yes     CONNECTED    42.5         16         12884901888   34359738368   214748364800  549755813888 │
+   │ Not shown, for the terminal is too narrow: LEASES RUNNING, LEASES QUEUED, SAMPLED AT.                     │
    │                                                                                                           │
-  (8 more rows like this)
+  (9 more rows like this)
    └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
 
 ==== type q (exit 0)

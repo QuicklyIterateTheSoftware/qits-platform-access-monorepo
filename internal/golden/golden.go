@@ -60,8 +60,14 @@ func Read(dir fs.FS) ([]*Recording, error) {
 		}
 		same := func(text string) string { return text }
 		for _, op := range state.Operations {
+			// Some services write the query into the path.
+			template, inPath, _ := strings.Cut(op.Path, "?")
+			query, err := url.ParseQuery(fill(inPath, url.QueryEscape))
+			if err != nil {
+				return nil, fmt.Errorf("the path %s: %w", op.Path, err)
+			}
 			r := &Recording{State: state.Name, Operation: op.OperationID, Method: op.Method, Status: op.Status,
-				Template: op.Path, Path: fill(op.Path, url.PathEscape), Query: url.Values{}, Headers: map[string]string{}}
+				Template: template, Path: fill(template, url.PathEscape), Query: query, Headers: map[string]string{}}
 			for name, value := range op.Query {
 				list, ok := value.([]any)
 				if !ok {

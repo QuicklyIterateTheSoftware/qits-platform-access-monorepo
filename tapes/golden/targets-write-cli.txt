@@ -25,8 +25,6 @@
   slotsTotal                     4
   slots.setting                  -
   memory.nodeMemoryReserveBytes  9663676416
-  releaseMemory.total            -
-  releaseMemory.used             -
   gitMirror                      no
   artifactsMirror                no
   imageMirror                    no
@@ -45,8 +43,6 @@
   slotsTotal                     4
   slots.setting                  -
   memory.nodeMemoryReserveBytes  9663676416
-  releaseMemory.total            -
-  releaseMemory.used             -
   gitMirror                      no
   artifactsMirror                no
   imageMirror                    no

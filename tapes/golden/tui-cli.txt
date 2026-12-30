@@ -1,4 +1,6 @@
 ==== $ qits targets leases --help (exit 0)
+    -h, --help               Show this help message and exit.
+    -o, --output=table|json  table (the default) is for people. json: the
                                service's answer, pretty-printed.
         --state=<state>      Only the leases in this state. One of: QUEUED,
                                GRANTED, RUNNING, EXITED, FAILED, ENDING, ENDED.
@@ -26,8 +28,6 @@
     qits targets leases
     qits targets leases --target localhost
     qits targets leases --type workspace --state RUNNING
-    qits targets leases --type release
-    qits targets leases --type release --state QUEUED
 
 ==== $ qits targets leases show --help (exit 0)
   $ qits targets leases show --help

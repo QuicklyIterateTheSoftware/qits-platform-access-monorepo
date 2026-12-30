@@ -1,16 +1,16 @@
 ==== $ qits targets list (exit 0)
   # a connected target with leases
   $ qits targets list
-  NAME  CONNECTION…  RUNNER VERSION  USED WORKS…  USED DESK  SLOTS TOTAL  RELEASE ME…  RELEASE ME…  LOGIN CLAUDE
-  lab   CONNECTED    frozen-token-1  1            1          6            -            -            PRESENT
-  Not shown, for the terminal is too narrow: LOGIN KIMI, LOGIN AGY, QUARANTINED, MAINTENANCE ACTIVE.
+  NAME  CONNECTIO…  RUNNER VE…  USED WORK…  USED DESK  SLOTS TOT…  LOGIN CLA…  LOGIN KIMI  LOGIN AGY  QUARANTIN…
+  lab   CONNECTED   frozen-to…  1           1          6           PRESENT     ABSENT      UNKNOWN    no
+  Not shown, for the terminal is too narrow: MAINTENANCE ACTIVE.
 
 ==== $ qits targets leases (exit 0)
   $ qits targets leases
-  ID                                    SLOT TYPE  OWNER APP      OWNER REF       WORK KEY  STATE    TARGET NAME
-  00000000-0000-4000-8000-000000000003  WORKSPACE  qits-workspa…  00000000-0000…  -         RUNNING  lab
-  00000000-0000-4000-8000-000000000005  WORKSPACE  qits-workspa…  00000000-0000…  ws-17     RUNNING  lab
-  Not shown, for the terminal is too narrow: RELEASE MEMORY, DETAIL, RESOLVERS, RESOLVERS STALE, REQUESTED AT.
+  ID                                    SLOT TYPE  OWNER APP   OWNER REF   WORK KEY  STATE    TARGET NA…  DETAIL
+  00000000-0000-4000-8000-000000000003  WORKSPACE  qits-work…  00000000-…  -         RUNNING  lab         -
+  00000000-0000-4000-8000-000000000005  WORKSPACE  qits-work…  00000000-…  ws-17     RUNNING  lab         -
+  Not shown, for the terminal is too narrow: RESOLVERS, RESOLVERS STALE, REQUESTED AT.
 
 ==== $ qits targets show --target lab (exit 0)
   imageMirror                    no
@@ -45,9 +45,9 @@
 
 ==== $ qits targets leases --target lab (exit 0)
   $ qits targets leases --target lab
-  ID                                    SLOT TYPE  OWNER APP      OWNER REF       WORK KEY  STATE    TARGET NAME
-  00000000-0000-4000-8000-000000000003  WORKSPACE  qits-workspa…  00000000-0000…  ws-17     RUNNING  lab
-  Not shown, for the terminal is too narrow: RELEASE MEMORY, DETAIL, RESOLVERS, RESOLVERS STALE, REQUESTED AT.
+  ID                                    SLOT TYPE  OWNER APP   OWNER REF   WORK KEY  STATE    TARGET NA…  DETAIL
+  00000000-0000-4000-8000-000000000003  WORKSPACE  qits-work…  00000000-…  ws-17     RUNNING  lab         -
+  Not shown, for the terminal is too narrow: RESOLVERS, RESOLVERS STALE, REQUESTED AT.
 
 ==== $ qits targets work-volumes list --target lab (exit 0)
   $ qits targets work-volumes list --target lab

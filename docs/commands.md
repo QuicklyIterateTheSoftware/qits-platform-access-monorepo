@@ -10,13 +10,13 @@ A test holds the verdicts and their numbers to the commands `qits` has.
 
 | Verdict | Meaning | Commands |
 |---|---|---|
-| generated | One operation. Its options are parameters or body fields, and the JSON passes through. | 362 |
+| generated | One operation. Its options are parameters or body fields, and the JSON passes through. | 368 |
 | hand-written | Needs logic, a local file, a program, a terminal, a secret on stdout, or more than a plain stream. | 93 |
 | hand-written, "until ..." | Generated once the service has the named change. S: a parameter, a name beside an id, or a returned field (0). M: one new combined operation (2). L: more (2). Or its spec only lacks the command (2). | 6 |
 | change S, M, L | Not there yet: generated once the service has the named change. | 10 |
 | planned | Not there yet: will be hand-written. | 1 |
 
-`qits` has 461 commands, 11 more are planned, and 17 [left it](#commands-that-leave-qits).
+`qits` has 467 commands, 11 more are planned, and 17 [left it](#commands-that-leave-qits).
 
 The verdict judges `-o json`. Tables may get plainer. "Table only" marks a change that just keeps a fact in the table.
 
@@ -396,6 +396,7 @@ A project's image store (qits-5210): PNG, JPEG, GIF and WebP up to 5 MiB, readab
 | `observe rules list` | `GET /observability/api/rules` | - | none | no | - | read | generated | `project` takes the slug or name, `repositoryId` the repository's name |
 | `observe rules show` | `GET /observability/api/rules/{repositoryId}/{ruleId}` | - | none | no | table: three blocks | read | generated | `repositoryId` takes the repository's name or id, `project` tells two of one name apart |
 | `observe memory` | `GET /observability/api/memory`; with `--limits` `GET /maintenance/api/memory-limits` | `--limits` (chooses the service), `--service` (filters `decisions` here with `--limits`), `--repository` (only with `--limits`), `--days` (not with `--limits`) | none | yes with `--limits` and `--service`: other decisions removed | table: it computes percentages and unknown values | read | hand-written | `--limits` reads another service. The spec has the command without it, and `maintenance memory-limits` is the other half: once `--limits` may go, delete the hand-written command |
+| `observe containers` | `GET /observability/api/memory/containers` | - | none | no | - | read | generated | - |
 
 ## wait
 
@@ -420,6 +421,7 @@ The holder is `--agent`, `--desk` (a slug, name or id), else the one the caller'
 | `workspaces placement-nodes show` | `GET /workspaces/api/placement-nodes` | - | none | no | - | read | generated | - |
 | `workspaces placement-nodes set` | `PUT /workspaces/api/placement-nodes` | - | none | no | - | write | generated | - |
 | `workspaces placement-nodes clear` | `PUT /workspaces/api/placement-nodes` | - | none | no | sends no nodes | write | generated | - |
+| `workspaces placement-nodes same-machine` | `POST /workspaces/api/placement-nodes/same-machine` | - | none | no | - | write | generated | - |
 | `workspaces active-process` | `GET /workspaces/api/workspaces/{id}/active-process` | - | none | no | - | read | generated | - |
 | `workspaces start` | `POST /workspaces/api/workspaces/{id}/ensure-container` | - | none | no | the text depends on whether a process was started | write | generated | - |
 | `workspaces stop` | `POST /workspaces/api/workspaces/{id}/stop-container` | - | none | no | - | write | generated | - |
@@ -507,10 +509,14 @@ The service answers at nodes.<domain>, not below qits.<domain>.
 |---|---|---|---|---|---|---|---|---|
 | `nodes invite` | `POST /nodes/api/join-tokens` | - | none | no, but it holds the token | prints the line that joins the machine, with a one-time token, on stdout, a note on stderr | no tool | hand-written | a secret on stdout |
 | `nodes list` | `GET /nodes/api/nodes` | - | none | no | - | read | generated | - |
+| `nodes create` | `POST /nodes/api/nodes` | - | none | no | - | write | generated | - |
 | `nodes show` | `GET /nodes/api/nodes/{node}` | - | none | no | - | read | generated | - |
 | `nodes paths` | `GET /nodes/api/nodes/{node}/paths` | - | none | no | - | read | generated | - |
 | `nodes resources` | `GET /nodes/api/resources` | - | none | no | the table has a row for each file system of each node, sizes in GiB and MiB | read | hand-written | the spec asks for no command (`x-qits-no-action`); one table of nested lists |
+| `nodes disk-history` | `GET /nodes/api/nodes/{node}/disk-history` | - | none | no | - | read | generated | - |
+| `nodes rename` | `PUT /nodes/api/nodes/{node}/name` | - | none | no | - | write | generated | - |
 | `nodes remove` | `DELETE /nodes/api/nodes/{node}` | - | none | no | - | write | generated | - |
+| `nodes delete` | `DELETE /nodes/api/nodes/{node}/entry` | - | none | no | asks for confirmation | no tool | generated | - |
 | `nodes revoke-invite` | `DELETE /nodes/api/nodes/{node}/join-token` | - | none | no | - | write | generated | - |
 | `nodes address` | `PUT /nodes/api/nodes/{node}/public-addresses` | - | JSON body, the whole list; schema when empty | no | - | write | generated | - |
 | `nodes ports` | `PUT /nodes/api/nodes/{node}/allowed-ports` | - | JSON body, the whole list; schema when empty | no | - | write | generated | - |

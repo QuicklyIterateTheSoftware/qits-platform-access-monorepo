@@ -1,26 +1,26 @@
 {
  "format": 4,
- "madeAt": "2026-12-30T14:56:59Z",
+ "madeAt": "2026-12-30T16:14:00Z",
  "services": [
   {
    "service": "certificates",
    "specVersion": "0",
    "etag": "\"1ae7efa21f440f169bf824034c1af382525b0a9833a9c4664f76d91bc884da71\"",
-   "madeAt": "2026-12-30T09:25:59Z",
+   "madeAt": "2026-12-30T16:14:00Z",
    "commands": []
   },
   {
    "service": "database",
    "specVersion": "1",
    "etag": "\"9ffeae3b22b4ca6e4d2c18fe2c43d0760e02676461f4ce8a742f8ee9de9cfd34\"",
-   "madeAt": "2026-12-30T09:25:59Z",
+   "madeAt": "2026-12-30T16:14:00Z",
    "commands": []
   },
   {
    "service": "deployments",
    "specVersion": "2026.1219.215302",
-   "etag": "\"4d31e5cc35158f12dbfc5ead11d99741261044af307659c78c52b7052a2214fb\"",
-   "madeAt": "2026-12-30T09:25:59Z",
+   "etag": "\"9e01724b9918eb0f92de19f118f54b205d00763ec1a3184e38491302bba5e4db\"",
+   "madeAt": "2026-12-30T16:14:00Z",
    "groups": {
     "deployments": {
      "summary": "The deployer, qits-deployments.",
@@ -1546,7 +1546,7 @@
    "service": "dns",
    "specVersion": "1",
    "etag": "\"5e92df90e0cce7f3dd03fdbfb1f959cceb3685c9cb57a9365b35daa9f69590e1\"",
-   "madeAt": "2026-12-30T09:25:59Z",
+   "madeAt": "2026-12-30T16:14:00Z",
    "groups": {
     "dns": {
      "summary": "The platform's DNS records in qits-dns: every name with what it answers in the public zone and in its two views, and the shadow report of what it would change.",
@@ -1611,7 +1611,7 @@
    "service": "egress",
    "specVersion": "0",
    "etag": "\"8cc8bd24831e72987ff283f8e3259d387e017b1835fb7c2f752d90552556e49a\"",
-   "madeAt": "2026-12-30T09:25:59Z",
+   "madeAt": "2026-12-30T16:14:00Z",
    "commands": [
     {
      "command": "egress secrets list",
@@ -1666,7 +1666,7 @@
    "service": "events",
    "specVersion": "2026.1208.151428",
    "etag": "\"4fff06ea599e21814cca237d227e174872628120ff0dee2f30ae79df5db35b06\"",
-   "madeAt": "2026-12-30T09:25:59Z",
+   "madeAt": "2026-12-30T16:14:00Z",
    "commands": [
     {
      "command": "events names",
@@ -1736,7 +1736,7 @@
    "service": "githost",
    "specVersion": "2026.1026.181411",
    "etag": "\"3542211e33d1eb5448987a6dd479517cf7f9e7077b3d9a7add881d2e3b413f8e\"",
-   "madeAt": "2026-12-30T09:25:59Z",
+   "madeAt": "2026-12-30T16:14:00Z",
    "groups": {
     "repositories": {
      "summary": "The repositories of one project: list shows them, create stands a new one up, archive retires one, delete removes an archived one (or one with no history) for good, reconcile brings the rows in line with the wrapper.",
@@ -2882,7 +2882,7 @@
    "service": "idp",
    "specVersion": "2026.1209.162656",
    "etag": "\"8af7fdf8b23d58f7d47c84536fa9aa57838263234bc821d3308bd5aa0196adf3\"",
-   "madeAt": "2026-12-30T09:25:59Z",
+   "madeAt": "2026-12-30T16:14:00Z",
    "groups": {
     "remembered-devices": {
      "summary": "Your remembered browsers at the idp: the browsers that sign back in without a password. list shows them, and revoke forgets one and ends every session it opened.",
@@ -3159,7 +3159,7 @@
    "service": "maintenance",
    "specVersion": "2026.1216.170033",
    "etag": "\"8e209d7db455d81067ad6e8ee2b2be52a43452766cd073cfd6f47fca9bde756e\"",
-   "madeAt": "2026-12-30T09:25:59Z",
+   "madeAt": "2026-12-30T16:14:00Z",
    "groups": {
     "maintenance": {
      "summary": "Jobs of qits-maintenance.",
@@ -3860,8 +3860,8 @@
   {
    "service": "nodes",
    "specVersion": "0",
-   "etag": "\"da5d45a2d16433da3f1ecd1b660943d58ce4e29d30bbddbc1765f6b07a517a1e\"",
-   "madeAt": "2026-12-30T09:25:59Z",
+   "etag": "\"3a5d180b885c233738e49c4bce4b8862678ab8348c0daa6f8251428be2b14fe9\"",
+   "madeAt": "2026-12-30T16:14:00Z",
    "groups": {
     "devices": {
      "summary": "Phones and WireGuard clients in the network of the project nodes: add, list and remove them. Not used yet: they connect once an admin opens the entrance.",
@@ -4351,6 +4351,7 @@
        "allotmentsApply",
        "maintenance.since",
        "maintenance.until",
+       "health.reason",
        "report.agentVersion",
        "joinTokenExpiresAt",
        "id"
@@ -4599,6 +4600,7 @@
        "allotmentsApply",
        "maintenance.since",
        "maintenance.until",
+       "health.reason",
        "report.agentVersion",
        "joinTokenExpiresAt",
        "id"
@@ -5188,6 +5190,105 @@
      }
     },
     {
+     "command": "nodes create",
+     "summary": "Create a node, which no machine is yet.",
+     "notes": [
+      "`qits nodes invite` makes the line with which a machine becomes it."
+     ],
+     "examples": [
+      "qits nodes create --name buildbox"
+     ],
+     "operationId": "createNode",
+     "method": "POST",
+     "path": "/nodes/api/nodes",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:desk-admin"
+     ],
+     "args": [
+      {
+       "key": "body.name",
+       "in": "body",
+       "name": "name",
+       "options": [
+        "--name"
+       ],
+       "type": "string",
+       "description": "The name of the node: a DNS label, so 1 to 63 characters of a-z, 0-9 and -, with none of - at its ends. It is no id.",
+       "required": true
+      }
+     ],
+     "bodyType": "application/json",
+     "bodyRequired": true,
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "target",
+       "name",
+       "nameProblem",
+       "id"
+      ]
+     }
+    },
+    {
+     "command": "nodes delete",
+     "summary": "Delete a node from the list, with its settings. `qits nodes remove` only takes it out of the network.",
+     "notes": [
+      "It is refused while the node has containers, swarm services, allotments, or a shared network that others use.",
+      "Nothing on the machine is removed. What is known to be there is shown; `sudo nodes-agent uninstall` on the machine takes the agent away.",
+      "Delete a node without `qits nodes remove` before it: afterwards it is not known which volumes are on the machine, and only --leave-behind deletes it.",
+      "With --leave-behind it goes although volumes of the platform are still on the machine: for one that is lost, or whose data somebody still wants.",
+      "Its target in qits-system stays, and does not bring the node back."
+     ],
+     "examples": [
+      "qits nodes delete --node buildbox",
+      "qits nodes delete --node buildbox --leave-behind"
+     ],
+     "operationId": "deleteNode",
+     "method": "DELETE",
+     "path": "/nodes/api/nodes/{node}/entry",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:desk-admin"
+     ],
+     "args": [
+      {
+       "key": "leaveBehind",
+       "in": "query",
+       "name": "leaveBehind",
+       "options": [
+        "--leave-behind"
+       ],
+       "type": "boolean",
+       "description": "Delete it although volumes or ended containers of the platform are still on the machine, or nobody knows whether."
+      },
+      {
+       "key": "node",
+       "in": "path",
+       "name": "node",
+       "options": [
+        "--node"
+       ],
+       "type": "string",
+       "description": "The node, by its name or its id.",
+       "required": true,
+       "completes": "nodes list"
+      }
+     ],
+     "confirm": "Delete {node} from the list of nodes, with its settings? What is on the machine stays there.",
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "target",
+       "id",
+       "volumes",
+       "containers"
+      ]
+     }
+    },
+    {
      "command": "nodes direct delete",
      "summary": "Delete the direct connection of two nodes, whichever of them dials. They go through a gateway again; without one they lose each other.",
      "notes": [
@@ -5352,6 +5453,64 @@
        "adminOnly",
        "definedBy",
        "definedAt"
+      ]
+     }
+    },
+    {
+     "command": "nodes disk-history",
+     "summary": "Show the free disk of a node over the last hours, oldest first: one row for every five minutes, with the fewest bytes free in them on the disk backing /var/lib/docker, and its size.",
+     "notes": [
+      "`at` is when the five minutes start. Five minutes in which the node sent nothing have no row.",
+      "The newest row may still say up to 1 GiB too much.",
+      "nodes-control keeps 10 days. `qits nodes resources` has the disk as it is now."
+     ],
+     "examples": [
+      "qits nodes disk-history --node buildbox",
+      "qits nodes disk-history --node buildbox --hours 240 -o json"
+     ],
+     "operationId": "getNodeDiskHistory",
+     "method": "GET",
+     "path": "/nodes/api/nodes/{node}/disk-history",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:agent",
+      "qits:desk",
+      "qits:desk-admin"
+     ],
+     "args": [
+      {
+       "key": "hours",
+       "in": "query",
+       "name": "hours",
+       "options": [
+        "--hours"
+       ],
+       "type": "integer",
+       "description": "How many hours back, 1 to 240. Default 24.",
+       "minimum": 1,
+       "maximum": 240
+      },
+      {
+       "key": "node",
+       "in": "path",
+       "name": "node",
+       "options": [
+        "--node"
+       ],
+       "type": "string",
+       "description": "The node's target, by its name in qits-system or its id.",
+       "required": true,
+       "completes": "nodes list"
+      }
+     ],
+     "answerType": "application/json",
+     "output": {
+      "rows": "points",
+      "columns": [
+       "at",
+       "lowestFreeBytes",
+       "totalBytes"
       ]
      }
     },
@@ -6000,6 +6159,7 @@
        "allotmentsApply",
        "maintenance.since",
        "maintenance.until",
+       "health.reason",
        "report.agentVersion",
        "joinTokenExpiresAt",
        "id"
@@ -6549,6 +6709,7 @@
        "allotmentsApply",
        "maintenance.since",
        "maintenance.until",
+       "health.reason",
        "report.agentVersion",
        "joinTokenExpiresAt",
        "id"
@@ -6616,6 +6777,7 @@
        "allotmentsApply",
        "maintenance.since",
        "maintenance.until",
+       "health.reason",
        "report.agentVersion",
        "joinTokenExpiresAt",
        "id"
@@ -6626,7 +6788,7 @@
      "command": "nodes remove",
      "summary": "Take a node out of the network at once: it loses its key, address, allowed ports, memory limit and join token.",
      "notes": [
-      "No other node reaches it any more. Its target and its public addresses stay.",
+      "No other node reaches it any more. It stays in the list with its public addresses and its containers: `qits nodes delete` deletes it there.",
       "To bring it back, invite it again: it then joins as a new node and can get another address."
      ],
      "examples": [
@@ -6670,6 +6832,75 @@
        "allotmentsApply",
        "maintenance.since",
        "maintenance.until",
+       "health.reason",
+       "report.agentVersion",
+       "joinTokenExpiresAt",
+       "id"
+      ]
+     }
+    },
+    {
+     "command": "nodes rename",
+     "summary": "Give a node another name. Its id, address, containers and services stay.",
+     "notes": [
+      "Its names in the DNS change with it: `<name>.nodes.<domain>` of before is gone within minutes.",
+      "Its target in qits-system keeps its name, and a new name of the target does not reach the node any more."
+     ],
+     "examples": [
+      "qits nodes rename --node buildbox --name builder"
+     ],
+     "operationId": "putNodeName",
+     "method": "PUT",
+     "path": "/nodes/api/nodes/{node}/name",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:desk-admin"
+     ],
+     "args": [
+      {
+       "key": "body.name",
+       "in": "body",
+       "name": "name",
+       "options": [
+        "--name"
+       ],
+       "type": "string",
+       "description": "The name of the node: a DNS label, so 1 to 63 characters of a-z, 0-9 and -, with none of - at its ends. It is no id.",
+       "required": true
+      },
+      {
+       "key": "node",
+       "in": "path",
+       "name": "node",
+       "options": [
+        "--node"
+       ],
+       "type": "string",
+       "description": "The node, by its name or its id.",
+       "required": true,
+       "completes": "nodes list"
+      }
+     ],
+     "bodyType": "application/json",
+     "bodyRequired": true,
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "target",
+       "name",
+       "nameProblem",
+       "address",
+       "joinedAt",
+       "lastContactAt",
+       "publicAddresses",
+       "allowedPorts",
+       "memoryLimitMb",
+       "usableMemoryMb",
+       "allotmentsApply",
+       "maintenance.since",
+       "maintenance.until",
+       "health.reason",
        "report.agentVersion",
        "joinTokenExpiresAt",
        "id"
@@ -6723,6 +6954,7 @@
        "allotmentsApply",
        "maintenance.since",
        "maintenance.until",
+       "health.reason",
        "report.agentVersion",
        "joinTokenExpiresAt",
        "id"
@@ -7520,12 +7752,41 @@
         "type": "string"
        },
        "ports": {
-        "description": "The TCP ports of the services that can be reached. Left out: 443.",
+        "description": "The TCP ports of the services that every user may reach. Left out: 443.",
         "items": {
          "format": "int32",
          "maximum": 65535,
          "minimum": 1,
          "type": "integer"
+        },
+        "maxItems": 16,
+        "type": "array"
+       },
+       "restrictedPorts": {
+        "description": "TCP ports of the services that only named nodes may reach. Port 443 is refused.",
+        "items": {
+         "properties": {
+          "nodes": {
+           "description": "The nodes that may reach this port, by target or id.",
+           "items": {
+            "type": "string"
+           },
+           "minItems": 1,
+           "type": "array"
+          },
+          "port": {
+           "description": "The TCP port. Port 443 is refused because devices reach it through the entrance.",
+           "format": "int32",
+           "maximum": 65535,
+           "minimum": 1,
+           "type": "integer"
+          }
+         },
+         "required": [
+          "port",
+          "nodes"
+         ],
+         "type": "object"
         },
         "maxItems": 16,
         "type": "array"
@@ -8226,7 +8487,8 @@
        "agentVersion",
        "updatedBy",
        "askedAt",
-       "updaterAskedAt"
+       "updaterAskedAt",
+       "behindSince"
       ],
       "text": "summary"
      }
@@ -8263,7 +8525,8 @@
        "agentVersion",
        "updatedBy",
        "askedAt",
-       "updaterAskedAt"
+       "updaterAskedAt",
+       "behindSince"
       ],
       "text": "summary"
      }
@@ -8312,6 +8575,7 @@
        "allotmentsApply",
        "maintenance.since",
        "maintenance.until",
+       "health.reason",
        "report.agentVersion",
        "joinTokenExpiresAt",
        "id"
@@ -8384,6 +8648,7 @@
        "allotmentsApply",
        "maintenance.since",
        "maintenance.until",
+       "health.reason",
        "report.agentVersion",
        "joinTokenExpiresAt",
        "id"
@@ -8437,8 +8702,8 @@
   {
    "service": "observability",
    "specVersion": "2026.1210.140655",
-   "etag": "\"e7ef6abaf3910aa2b3f3e5205cfb59520fd25debf5055f5b90968db778a94b2a\"",
-   "madeAt": "2026-12-30T09:25:59Z",
+   "etag": "\"2a45008ad8cef1374567f4b154255c1d99a4e9581a6f28757a80ef64189e1ba9\"",
+   "madeAt": "2026-12-30T16:14:00Z",
    "groups": {
     "observe issues": {
      "summary": "Stored error issues: every ERROR log of a platform service, folded by its fingerprint into one issue with a count, hourly counts, versions and a sample stack trace.",
@@ -8456,6 +8721,68 @@
     }
    },
    "commands": [
+    {
+     "command": "observe containers",
+     "summary": "What containers use now: memory, processor and disk of each, with what it belongs to (a deployment, a workspace, a release, or something else), and summed. nodes-control reads it on every node once a minute.",
+     "notes": [
+      "-o json also has each container, the sums per node and the sum of all. An amount that is not known is null, such as disk use on ZFS.",
+      "An agent works in the container of its workspace, maybe with others: ask for the workspace.",
+      "A container is told of for 24 hours after its end.",
+      "`qits observe memory` has the last days, of the deployments."
+     ],
+     "examples": [
+      "qits observe containers",
+      "qits observe containers --kind deployment --id qits-ci",
+      "qits observe containers --kind workspace --id ws-1000364 -o json"
+     ],
+     "operationId": "getContainerUsage",
+     "method": "GET",
+     "path": "/observability/api/memory/containers",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:agent",
+      "qits:desk-admin",
+      "qits:system"
+     ],
+     "args": [
+      {
+       "key": "id",
+       "in": "query",
+       "name": "id",
+       "options": [
+        "--id"
+       ],
+       "type": "string",
+       "description": "Only this one of its kind, such as an application or ws-<number>. It needs a kind."
+      },
+      {
+       "key": "kind",
+       "in": "query",
+       "name": "kind",
+       "options": [
+        "--kind"
+       ],
+       "type": "string",
+       "description": "Only what is of this kind: deployment, workspace, release, other or unknown."
+      }
+     ],
+     "answerType": "application/json",
+     "output": {
+      "rows": "owners",
+      "columns": [
+       "kind",
+       "id",
+       "use.running",
+       "use.workingSetBytes",
+       "use.usageBytes",
+       "use.limitBytes",
+       "use.workingSetPeakBytes",
+       "use.oomKills",
+       "use.cpuCores"
+      ]
+     }
+    },
     {
      "command": "observe errors",
      "summary": "Recent errors in one bucket, grouped by trace: spans with an error status, their exception events with stack traces, and ERROR logs. Start here when a failure needs explaining; follow a trace with `qits observe query --filter 'trace=<id>'`.",
@@ -9075,7 +9402,7 @@
    "service": "orchestrator",
    "specVersion": "2026.1121.75621",
    "etag": "\"26fe0039705265ab7831edc8ac9fe3fa983c9dc85118507ce8958729ef9e50fe\"",
-   "madeAt": "2026-12-30T09:25:59Z",
+   "madeAt": "2026-12-30T16:14:00Z",
    "commands": [
     {
      "command": "orchestrator processes",
@@ -9284,7 +9611,7 @@
    "service": "projects",
    "specVersion": "0",
    "etag": "\"fa63c9abd441f10efb710617e2a98d6d3a42cb9641c4981d09b4c28ecd9c46a9\"",
-   "madeAt": "2026-12-30T14:56:59Z",
+   "madeAt": "2026-12-30T16:14:00Z",
    "groups": {
     "agent-mcp": {
      "summary": "The catalog of MCP servers the platform gives its agents, in qits-projects.",
@@ -13919,8 +14246,8 @@
   {
    "service": "registry",
    "specVersion": "2026.1207.43722",
-   "etag": "\"2731f4d86e2c644e631098dcecf0c189fadc8dbfcf4572044dc377293ac64840\"",
-   "madeAt": "2026-12-30T09:25:59Z",
+   "etag": "\"c6b4dbcc257d23435db208440494ca4b9ad86c62c25555d5550d9e4a5ab822c3\"",
+   "madeAt": "2026-12-30T16:14:00Z",
    "groups": {
     "artifacts": {
      "summary": "The platform's artifacts store, qits-artifacts."
@@ -14447,8 +14774,8 @@
   {
    "service": "release",
    "specVersion": "planned",
-   "etag": "\"c14d3d397ec6e2e9bfc03a5b7f5bfa570b6d3e7466136762e7d56aeb370d8ac6\"",
-   "madeAt": "2026-12-30T09:25:59Z",
+   "etag": "\"169ad79ab98217b37ea233586517923f53785615421d1e5e87966da92dc4baf7\"",
+   "madeAt": "2026-12-30T16:14:00Z",
    "groups": {
     "parity": {
      "summary": "CLI/landing feature parity: the operations one of the two mirrored apps (qits-platform-access-monorepo and qits-landing-app) makes and the other does not.",
@@ -15005,7 +15332,7 @@
      "command": "release-request cancel-step",
      "summary": "Stop a release step that is queued or running, then show it.",
      "notes": [
-      "Its lease or command ends, the step FAILS with the failure CANCELLED and your name and --reason in its detail, and the rest of its pipeline is skipped, as for any failed step. The fold's build turns red; `rerun-step` starts it again.",
+      "Its command ends, the step FAILS with the failure CANCELLED and your name and --reason in its detail, and the rest of its pipeline is skipped, as for any failed step. The fold's build turns red; `rerun-step` starts it again.",
       "A step that has ended answers HTTP 409, and so does a publish step (staging or publishing artifacts, an automation's publish): it may have pushed part of its output, so it is left to finish.",
       "HTTP 503 means the request's checkout was busy for longer than 15 seconds. Ask again.",
       "-o json prints the step as the service answers it after the cancel."
@@ -16163,7 +16490,7 @@
      "command": "release-request image-builders list",
      "summary": "List the nodes with a shared image builder, how each is, and what its last clean-up did.",
      "notes": [
-      "A node that is not listed builds images as before: in the builder of qits-system's runner, or in the release request's own container.",
+      "A node that is not listed builds images in the release request's own container.",
       "on and not usable: builds go where they went before, until detail is empty and it runs."
      ],
      "examples": [
@@ -16786,7 +17113,7 @@
     },
     {
      "command": "release-request placement-nodes clear",
-     "summary": "Empty the list: every new release request gets leases of qits-system again. Those at nodes-control end where they are.",
+     "summary": "Empty the list: no node takes a new release request, and they wait until one is listed. Those that have a place end where they are.",
      "notes": [
       "It needs qits:admin, qits:admin-agent or qits:desk-admin (the platform's delivery desk)."
      ],
@@ -16819,7 +17146,7 @@
      "summary": "Set the nodes where new release requests get their containers from nodes-control.",
      "notes": [
       "The whole list, by the names of `qits nodes list`. A name that nodes-control does not have is refused (HTTP 400), and nothing changes.",
-      "`qits release-request placement-nodes clear` is the way back to leases.",
+      "With no node on the list every new release request waits.",
       "It needs qits:admin, qits:admin-agent or qits:desk-admin (the platform's delivery desk)."
      ],
      "examples": [
@@ -16842,7 +17169,7 @@
        "position": 1,
        "type": "array",
        "items": "string",
-       "description": "The nodes, by their names at nodes-control. Empty or left out: every new release request gets leases of qits-system.",
+       "description": "The nodes, by their names at nodes-control. Empty or left out: no node takes a release, and every request that has no place yet waits.",
        "required": true,
        "label": "nodes",
        "completes": "nodes list"
@@ -16863,7 +17190,7 @@
     },
     {
      "command": "release-request placement-nodes show",
-     "summary": "Show the nodes where new release requests get their containers from nodes-control. Every other node gives them leases of qits-system.",
+     "summary": "Show the nodes that take release requests. No other node takes one.",
      "notes": [
       "Requests that already have a place on a node end where they began, whatever the list says now.",
       "`qits release-request nodes` shows of every node which of the two it has, and how many requests fit."
@@ -17816,14 +18143,14 @@
    "service": "stt",
    "specVersion": "2026.812.171728",
    "etag": "\"d17e53562e4bf9c5e7c62b2af27190308da8814b0a9f40df50674b904e67f6c6\"",
-   "madeAt": "2026-12-30T09:25:59Z",
+   "madeAt": "2026-12-30T16:14:00Z",
    "commands": []
   },
   {
    "service": "system",
    "specVersion": "2026.1217.114945",
-   "etag": "\"42a097620e1899e60e258f523f1f3b73019c041c167860c3c75c89542b407846\"",
-   "madeAt": "2026-12-30T09:25:59Z",
+   "etag": "\"84df69ac7c4b61a8469f48c6ab5195a3d17bd96b110c2811728132fcd9affa0b\"",
+   "madeAt": "2026-12-30T16:14:00Z",
    "groups": {
     "targets": {
      "summary": "The execution targets qits-system-runner runs on, their leases, their docker resources and their maintenance windows.",
@@ -18588,16 +18915,14 @@
     },
     {
      "command": "targets leases",
-     "summary": "Leases, oldest first: filter by target, slot type (workspace, release or image_build) or state. Each lease shows its work key and, for a release lease, the MB of release memory it takes (a QUEUED one: the MB it waits for). show reads one lease; end ends one.",
+     "summary": "Leases, oldest first: filter by target, slot type (workspace or image_build) or state. Each lease shows its work key. show reads one lease; end ends one.",
      "notes": [
       "qits:system reads only its own leases."
      ],
      "examples": [
       "qits targets leases",
       "qits targets leases --target localhost",
-      "qits targets leases --type workspace --state RUNNING",
-      "qits targets leases --type release",
-      "qits targets leases --type release --state QUEUED"
+      "qits targets leases --type workspace --state RUNNING"
      ],
      "operationId": "listLeases",
      "method": "GET",
@@ -18666,7 +18991,6 @@
        "workKey",
        "state",
        "targetName",
-       "releaseMemory",
        "detail",
        "resolvers",
        "resolversStale",
@@ -18680,10 +19004,10 @@
      "notes": [
       "A queued lease, or one with no target, is ENDED at once. A granted or running one goes ENDING: its runner removes the container and reports it gone, and then it is ENDED.",
       "A lease already ENDING that an operator ends goes ENDED at once. That is the way out for a lease stuck in ENDING because its runner never reported.",
-      "The owning service (qits-release, qits-workspaces) hears of it from the lease's change event and lets go of its run or slot.",
+      "The owning service, such as qits-workspaces, hears of it from the lease's change event and lets go of its run or slot.",
       "It needs qits:admin, qits:admin-agent or qits:desk-admin, which end any lease, or qits:system, which ends only its own (HTTP 403 NOT_YOUR_LEASE). qits:agent alone is refused (HTTP 403).",
       "An operator's end is audited (target_audit, LEASE_END).",
-      "Ending a lease stops what runs in it: a release step, or an agent's workspace container."
+      "Ending a lease stops what runs in it, such as an agent's workspace container."
      ],
      "examples": [
       "qits targets leases end 3f2a9c1e-0000-4000-8000-000000000001",
@@ -18734,7 +19058,6 @@
        "targetName",
        "projectSlug",
        "workKey",
-       "releaseMemory",
        "priority",
        "exitCode",
        "oomKills",
@@ -18795,7 +19118,6 @@
        "targetName",
        "projectSlug",
        "workKey",
-       "releaseMemory",
        "priority",
        "exitCode",
        "oomKills",
@@ -18811,11 +19133,10 @@
     },
     {
      "command": "targets list",
-     "summary": "Every target, by name: its connection, version, slots, release memory, login, quarantine and maintenance.",
+     "summary": "Every target, by name: its connection, version, slots, login, quarantine and maintenance.",
      "notes": [
       "CONNECTION STATE UPGRADING: its runner takes no new leases, finishes its running ones, then restarts at the new version.",
-      "Release memory is the MB a target offers to release work, and what its release leases take of it.",
-      "`qits targets show` and -o json have the rest: reservations, the release leases that wait for memory, until when a maintenance lasts, and the host cleanup scope."
+      "`qits targets show` and -o json have the rest: reservations, until when a maintenance lasts, and the host cleanup scope."
      ],
      "examples": [
       "qits targets list",
@@ -18840,8 +19161,6 @@
        "used.workspace",
        "used.desk",
        "slotsTotal",
-       "releaseMemory.used",
-       "releaseMemory.total",
        "login.claude",
        "login.kimi",
        "login.agy",
@@ -19408,10 +19727,6 @@
        "memory.memoryMaxBytes",
        "memory.reportedAt",
        "memory.nodeMemoryReserveBytes",
-       "releaseMemory.total",
-       "releaseMemory.used",
-       "releaseMemory.free",
-       "releaseMemory.queued",
        "gitMirror",
        "artifactsMirror",
        "imageMirror",
@@ -19610,11 +19925,10 @@
     },
     {
      "command": "targets show",
-     "summary": "Show one target in full: its connection, slots, logins, quarantine, health, memory, release memory, node mirrors, host cleanup scope, maintenance, runner image and node mirror image.",
+     "summary": "Show one target in full: its connection, slots, logins, quarantine, health, memory, node mirrors, host cleanup scope, maintenance, runner image and node mirror image.",
      "notes": [
       "The slots total is the smaller of the slots setting and what the memory holds, else what the runner reported; slots.source says which.",
       "loginCommand, kimiLoginCommand and agyLoginCommand sign its credential volume in. They are empty until a login state has arrived on its current connection: `qits targets sign-in` names that.",
-      "releaseMemory.queued are the release leases that wait for release memory on any target, not on this one.",
       "maintenanceSchedules is their number: `qits targets maintenance schedule list` lists them."
      ],
      "examples": [
@@ -19690,10 +20004,6 @@
        "memory.memoryMaxBytes",
        "memory.reportedAt",
        "memory.nodeMemoryReserveBytes",
-       "releaseMemory.total",
-       "releaseMemory.used",
-       "releaseMemory.free",
-       "releaseMemory.queued",
        "gitMirror",
        "artifactsMirror",
        "imageMirror",
@@ -19832,15 +20142,13 @@
     },
     {
      "command": "targets update",
-     "summary": "Change a target's name, description, slot reservations, slot maximums, node memory reserve, slots setting, node mirror, release memory or host cleanup. Only what is given is sent and changes.",
+     "summary": "Change a target's name, description, slot reservations, slot maximums, node memory reserve, slots setting, node mirror or host cleanup. Only what is given is sent and changes.",
      "notes": [
       "A reservation is a floor, not a limit: a type may use more while shared slots are free. A maximum is the limit: a type never runs more leases than that there. The slots setting is your ceiling on the target's slots total: the total is the smaller of it and what the target's memory holds.",
-      "--release-memory is the memory, in MB, the target offers to release work; the memory of every other lease there is that much smaller.",
-      "`none` clears a maximum or the slots setting, puts the node memory reserve back on the global one, and stops offering release memory.",
+      "`none` clears a maximum or the slots setting, and puts the node memory reserve back on the global one.",
       "The node mirror only serves reads: publishing goes straight to qits-artifacts, and a built image straight to the registry.",
       "--name renames the target. Its id stays, and with it its runner, leases, sign-ins and settings, and nothing on its machine changes. The old name is unknown from then on: a script that uses it fails. HTTP 400: the name is malformed or reserved. HTTP 409 TARGET_NAME_TAKEN: another target has it.",
-      "A blank --description clears it. HTTP 409 RESERVATIONS_EXCEED_TOTAL: their sum is above the target's slots total as the update leaves it. HTTP 409 MAXIMUM_BELOW_RESERVATION: a maximum would be below that type's reservation. HTTP 400 SLOTS_EXCEED_MEMORY: the target's reported memory can never hold the maximum or the reservations; the message names the limit. HTTP 400 on --node-memory-reserve: the service could not read the size. HTTP 400 RELEASE_MEMORY_EXCEEDS_MEMORY: the release memory is above the target's memory less its node memory reserve; the message names the most it can offer.",
-      "--release-memory none sends an explicit null; 0 is sent as 0. The service reads both as \"offers none\".",
+      "A blank --description clears it. HTTP 409 RESERVATIONS_EXCEED_TOTAL: their sum is above the target's slots total as the update leaves it. HTTP 409 MAXIMUM_BELOW_RESERVATION: a maximum would be below that type's reservation. HTTP 400 SLOTS_EXCEED_MEMORY: the target's reported memory can never hold the maximum or the reservations; the message names the limit. HTTP 400 on --node-memory-reserve: the service could not read the size.",
       "`qits targets show` prints the slots total with where it comes from; `qits targets recalculate` works it out again at once.",
       "Turning --git-mirror on commissions the mirror's client at qits-idp first: HTTP 502 IDP_REFUSED when qits-idp refuses it, HTTP 503 COMMISSIONING_OFF when this service commissions nothing. Turning it off gives the client back.",
       "Turning --artifacts-mirror off keeps what it has already cached: `qits targets reset-mirror --mirror artifacts` deletes it.",
@@ -19857,9 +20165,7 @@
       "qits targets update --target localhost --git-mirror on",
       "qits targets update --target localhost --artifacts-mirror on",
       "qits targets update --target localhost --image-mirror on",
-      "qits targets update --target localhost --host-cleanup NODE",
-      "qits targets update --target localhost --release-memory 8000",
-      "qits targets update --target localhost --release-memory none"
+      "qits targets update --target localhost --host-cleanup NODE"
      ],
      "operationId": "patchTarget",
      "method": "PATCH",
@@ -19992,21 +20298,6 @@
        }
       },
       {
-       "key": "body.releaseMemory",
-       "in": "body",
-       "name": "releaseMemory",
-       "options": [
-        "--release-memory"
-       ],
-       "type": "integer",
-       "description": "The memory this target offers to release work, in MB: 8000 is about 8 GB. At most the target's memory less its node memory reserve; the memory of every other lease is that much smaller. `none` (null) or 0 offers none. A target that starts offering it turns its git and artifacts node mirrors on too, unless the same call turns one off, which is refused. Left out, it is unchanged.",
-       "minimum": 0,
-       "maximum": 2147483647,
-       "values": {
-        "none": null
-       }
-      },
-      {
        "key": "body.reservations.desk",
        "in": "body",
        "name": "reservations.desk",
@@ -20075,8 +20366,6 @@
        "slotsTotal",
        "slots.setting",
        "memory.nodeMemoryReserveBytes",
-       "releaseMemory.total",
-       "releaseMemory.used",
        "gitMirror",
        "artifactsMirror",
        "imageMirror",
@@ -20086,10 +20375,10 @@
     },
     {
      "command": "targets usage",
-     "summary": "Every target's live use, one row per node: whether its runner is online, CPU busy, memory, release memory (MB) and storage used of total (the disk docker keeps its data on), its running and queued leases, and when its runner sent the figures.",
+     "summary": "Every target's live use, one row per node: whether its runner is online, CPU busy, memory and storage used of total (the disk docker keeps its data on), its running and queued leases, and when its runner sent the figures.",
      "notes": [
       "Each runner sends them every 5 seconds; an offline target shows its last.",
-      "Running leases are its granted, running and ending ones, its standing release preparer left out. Queued leases are the ones that can only run there. `unplacedQueued` in -o json counts the queued leases any target may take.",
+      "Running leases are its granted, running and ending ones. Queued leases are the ones that can only run there. `unplacedQueued` in -o json counts the queued leases any target may take.",
       "An empty figure is one the runner could not read or has not sent since qits-system started.",
       "Any credential may call it, qits:agent included."
      ],
@@ -20118,8 +20407,6 @@
        "cpu.cores",
        "memory.usedBytes",
        "memory.totalBytes",
-       "releaseMemory.used",
-       "releaseMemory.total",
        "storage.usedBytes",
        "storage.totalBytes",
        "leases.running",
@@ -20296,7 +20583,7 @@
    "service": "toggles",
    "specVersion": "0",
    "etag": "\"98908c80c722c66f3423dd6639a8c66e946ac7758f8dda710daccaacb6200cae\"",
-   "madeAt": "2026-12-30T09:25:59Z",
+   "madeAt": "2026-12-30T16:14:00Z",
    "groups": {
     "toggles": {
      "summary": "The platform's feature toggles in qits-toggles: list them, show one with its ordered rules, and replace a toggle's rules.",
@@ -20479,8 +20766,8 @@
   {
    "service": "workspaces",
    "specVersion": "0",
-   "etag": "\"7ad2e5acccaef0c876da1902e9fbeeeb8b3a7636a721ebad80675d7c6a153cd8\"",
-   "madeAt": "2026-12-30T09:25:59Z",
+   "etag": "\"e6110e3979f3c91598b76e237f1bf900ea8b593ae08e21d8285ef747c17ea18a\"",
+   "madeAt": "2026-12-30T16:14:00Z",
    "groups": {
     "agents": {
      "summary": "The platform's agents: list them, show one, prompt, interrupt, stop or restart it, read its sessions, its chat and its worktree, attach to its terminal, keep its prompt draft, and discard it.",
@@ -22616,6 +22903,34 @@
      }
     },
     {
+     "command": "workspaces logins",
+     "summary": "Shared Claude and Antigravity login status from qits-egress.",
+     "operationId": "listLogins",
+     "method": "GET",
+     "path": "/workspaces/api/logins",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:agent",
+      "qits:desk-admin",
+      "qits:system"
+     ],
+     "answerType": "application/json",
+     "output": {
+      "rows": "logins",
+      "columns": [
+       "harness",
+       "state",
+       "held",
+       "usable",
+       "expiresAt",
+       "refreshExpiresAt",
+       "idTokenEmail",
+       "activeSignInId"
+      ]
+     }
+    },
+    {
      "command": "workspaces placement-nodes clear",
      "summary": "Empty the list of placement nodes: every new workspace gets a lease of qits-system again. Workspaces placed on a node stay there until their placement is given up or they end.",
      "notes": [
@@ -22645,6 +22960,53 @@
        "addedBy"
       ]
      }
+    },
+    {
+     "command": "workspaces placement-nodes same-machine",
+     "summary": "Say that a node is the same machine as one that was deleted and joined again, so that its workspaces find their directories.",
+     "notes": [
+      "The second name is the one in the reason of the refused start: '<name> (before: <id>)'.",
+      "Only for the same machine with its disk: on another one the directories are not there.",
+      "It needs qits:admin, qits:admin-agent or qits:desk-admin (the platform's delivery desk)."
+     ],
+     "examples": [
+      "qits workspaces placement-nodes same-machine ws-proof 'ws-proof (before: 7e000000-0000-4000-8000-000000000007)'"
+     ],
+     "operationId": "sayNodeIsSameMachine",
+     "method": "POST",
+     "path": "/workspaces/api/placement-nodes/same-machine",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:desk-admin",
+      "qits:system"
+     ],
+     "args": [
+      {
+       "key": "body.node",
+       "in": "body",
+       "name": "node",
+       "position": 1,
+       "type": "string",
+       "description": "The node as nodes-control names it now.",
+       "required": true,
+       "label": "node",
+       "completes": "nodes list"
+      },
+      {
+       "key": "body.before",
+       "in": "body",
+       "name": "before",
+       "position": 2,
+       "type": "string",
+       "description": "What the waiting workspaces call the machine, as the reason of their refused start says: `<name> (before: <id>)`, or the earlier name alone.",
+       "required": true,
+       "label": "before"
+      }
+     ],
+     "bodyType": "application/json",
+     "bodyRequired": true,
+     "answerType": "application/json"
     },
     {
      "command": "workspaces placement-nodes set",

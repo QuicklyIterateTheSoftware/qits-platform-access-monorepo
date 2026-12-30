@@ -14,5 +14,7 @@ state two placement nodes
 $ qits workspaces placement-nodes show
 $ qits workspaces placement-nodes set ws-proof
 $ qits workspaces placement-nodes clear
+state a placement node that joined again
+$ qits workspaces placement-nodes same-machine nas gone
 state workspace capacity on a placement node and lease targets
 $ qits workspaces capacity

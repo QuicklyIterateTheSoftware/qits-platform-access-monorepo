@@ -334,7 +334,7 @@ func TestWordsForValues(t *testing.T) {
 	raw, _ := json.Marshal(list.Tools[i].InputSchema)
 	var schema struct{ Properties map[string]map[string]any }
 	_ = json.Unmarshal(raw, &schema)
-	for name, want := range map[string]string{"slots": "string", "git-mirror": "string", "max-desk": "string", "release-memory": "string", "name": "string", "reserved-desk": "integer"} {
+	for name, want := range map[string]string{"slots": "string", "git-mirror": "string", "max-desk": "string", "name": "string", "reserved-desk": "integer"} {
 		if got := schema.Properties[name]["type"]; got != want {
 			t.Errorf("%s is %v, want %s", name, got, want)
 		}

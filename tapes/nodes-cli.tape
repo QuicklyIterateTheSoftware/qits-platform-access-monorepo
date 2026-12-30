@@ -2,6 +2,8 @@ state nodes, asked by an admin
 $ qits nodes list
 $ qits nodes show --node laptop
 $ qits nodes paths --node laptop
+$ qits nodes disk-history --node laptop
+$ qits nodes disk-history --node laptop --hours 240 -o json
 $ qits nodes direct list
 state a node whose health check fails, asked by an admin
 $ qits nodes list

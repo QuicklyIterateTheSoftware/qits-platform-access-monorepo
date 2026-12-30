@@ -24,7 +24,7 @@
   $ qits observe
   Missing required option: '--filter=<conditions>'
   Usage: qits observe [-hV] --filter=<conditions> [-o=table|json] [COMMAND]
-  Commands: errors, issues, memory, metrics, query, rules, slow-spans, sources,
-    store
+  Commands: containers, errors, issues, memory, metrics, query, rules, slow-spans,
+    sources, store
   `qits observe --help` says more.
 

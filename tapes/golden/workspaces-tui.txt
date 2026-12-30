@@ -30,8 +30,8 @@
    │   items                 The work items that have an ACTIVE workspace: the Workspace links on the work pag │
    │   list                  The ACTIVE workspace slots of all projects, or of one with --project or of one re │
    │   log                   Follow a technical process's log, such as a container's start, until the process  │
-   │   placement-nodes       Commands: clear, set, show.                                                       │
-   │   recreate              Replace a slot's container with a new one.                                        │
+   │   logins                Shared Claude and Antigravity login status from qits-egress.                      │
+   │   placement-nodes       Commands: clear, same-machine, set, show.                                         │
 .  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                                  │
    └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
    $ qits workspaces

@@ -26,7 +26,14 @@ state nodes, asked by an admin
 $ qits nodes direct set --node laptop --to platform --address 192.168.1.5 --port 27813
 $ qits nodes direct delete --node laptop --to platform
 $ qits nodes revoke-invite --node laptop
+$ qits nodes rename --node laptop --name buildbox
 $ qits nodes remove --node laptop
+$ qits nodes delete --node laptop --leave-behind --yes
+# What is still on the machine keeps the node on the list.
+state a container that was given up, asked by an admin
+$ qits nodes delete --node laptop --yes
+state nodes without the one that is to be created, asked by an admin
+$ qits nodes create --name buildbox
 state a suggested direct connection, asked by an admin
 $ qits nodes suggestions accept 00000000-0000-4000-8000-000000000001
 $ qits nodes suggestions dismiss 00000000-0000-4000-8000-000000000001

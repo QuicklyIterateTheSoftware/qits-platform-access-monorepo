@@ -1,9 +1,9 @@
 ==== $ qits targets usage (exit 0)
   # a target reporting its usage
   $ qits targets usage
-  NAME  ONLINE  CONNECTIO…  CPU BUSY…   CPU CORES  MEMORY USE…  MEMORY TOT…  RELEASE M…  RELEASE M…  STORAGE US…
-  lab   yes     CONNECTED   42.5        16         12884901888  34359738368  4000        8000        2147483648…
-  Not shown, for the terminal is too narrow: STORAGE TOTAL BYTES, LEASES RUNNING, LEASES QUEUED, SAMPLED AT.
+  NAME  ONLINE  CONNECTIO…  CPU BUSY…   CPU CORES  MEMORY US…  MEMORY TOT…  STORAGE US…  STORAGE TO…  LEASES RU…
+  lab   yes     CONNECTED   42.5        16         128849018…  34359738368  2147483648…  5497558138…  1
+  Not shown, for the terminal is too narrow: LEASES QUEUED, SAMPLED AT.
 
 ==== $ qits targets usage -o json | head -n 25 (exit 0)
   $ qits targets usage -o json | head -n 25
@@ -70,7 +70,6 @@
   targetName       lab
   projectSlug      -
   workKey          ws-17
-  releaseMemory    -
   priority         0
   exitCode         -
   oomKills         -
@@ -95,7 +94,6 @@
   targetName       lab
   projectSlug      -
   workKey          ws-17
-  releaseMemory    -
   priority         0
   exitCode         -
   oomKills         -
