@@ -215,12 +215,13 @@ func (c *crew) loadQuotas(ctx context.Context, force bool) {
 	}()
 }
 
-// harnessOptions returns the available harnesses formatted with active 5H/W quota
-// suffixes, optionally omitting one harness ID (e.g. an agent's current harness).
+// harnessOptions returns the available harnesses formatted with active quota
+// reset/usage suffixes, optionally omitting one harness ID (e.g. an agent's current harness).
 func (c *crew) harnessOptions(exclude string) []harnessOption {
 	if c == nil {
 		return nil
 	}
+	now := time.Now()
 	var out []harnessOption
 	for _, opt := range c.harnesses {
 		if exclude != "" && strings.EqualFold(opt.ID, exclude) {
@@ -228,7 +229,7 @@ func (c *crew) harnessOptions(exclude string) []harnessOption {
 		}
 		label := opt.Label
 		if q, ok := c.quotas[opt.ID]; ok {
-			label += q.suffix()
+			label += q.suffix(now)
 		}
 		out = append(out, harnessOption{ID: opt.ID, Label: label})
 	}

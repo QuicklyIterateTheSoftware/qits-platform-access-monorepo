@@ -95,24 +95,49 @@ type harnessOption struct {
 	Label string // display name from the backend, such as Antigravity
 }
 
-// harnessQuota holds the active 5-hour and weekly usage percentages for one harness.
-type harnessQuota struct {
-	FiveHour *int // nil when unreported or reset has passed
-	Weekly   *int // nil when unreported or reset has passed
+// quotaWindow is one active usage window for a harness.
+type quotaWindow struct {
+	Percent   int
+	ResetsAt  time.Time // zero when the provider did not report a reset time
+	ExpiresAt time.Time // ResetsAt when known, else reportedAt + window duration
 }
 
-// suffix formats the active quota windows for display behind a harness name.
-func (q harnessQuota) suffix() string {
-	switch {
-	case q.FiveHour != nil && q.Weekly != nil:
-		return fmt.Sprintf(" (5H %d%% / W %d%%)", *q.FiveHour, *q.Weekly)
-	case q.FiveHour != nil:
-		return fmt.Sprintf(" (5H %d%%)", *q.FiveHour)
-	case q.Weekly != nil:
-		return fmt.Sprintf(" (W %d%%)", *q.Weekly)
-	default:
+// harnessQuota holds the active 5-hour and weekly usage windows for one harness.
+type harnessQuota struct {
+	FiveHour *quotaWindow // nil when unreported or expired
+	Weekly   *quotaWindow // nil when unreported or expired
+}
+
+// suffix formats the active quota windows at now for display behind a harness name:
+// - 5-hour window shows the remaining time until reset as H:MMh (e.g. "4:30h 42%"), falling back to "5H".
+// - Weekly window shows lowercase day-of-week when reset is >12h away (e.g. "sun 97%"),
+//   or local HH:MM when <=12h away (e.g. "22:30 97%"), falling back to "W".
+func (q harnessQuota) suffix(now time.Time) string {
+	var parts []string
+	if w := q.FiveHour; w != nil && w.ExpiresAt.After(now) {
+		label := "5H"
+		if !w.ResetsAt.IsZero() {
+			mins := max(1, int(math.Round(w.ResetsAt.Sub(now).Minutes())))
+			label = fmt.Sprintf("%d:%02dh", mins/60, mins%60)
+		}
+		parts = append(parts, fmt.Sprintf("%s %d%%", label, w.Percent))
+	}
+	if w := q.Weekly; w != nil && w.ExpiresAt.After(now) {
+		label := "W"
+		if !w.ResetsAt.IsZero() {
+			localReset := w.ResetsAt.In(now.Location())
+			if w.ResetsAt.Sub(now) > 12*time.Hour {
+				label = strings.ToLower(localReset.Format("Mon"))
+			} else {
+				label = localReset.Format("15:04")
+			}
+		}
+		parts = append(parts, fmt.Sprintf("%s %d%%", label, w.Percent))
+	}
+	if len(parts) == 0 {
 		return ""
 	}
+	return " (" + strings.Join(parts, " / ") + ")"
 }
 
 // title is what people see the agent called.
@@ -401,7 +426,7 @@ func parseQuotas(said *answer.Value, now time.Time) map[string]harnessQuota {
 	}
 	type row struct {
 		group string
-		pct   int
+		win   quotaWindow
 	}
 	byKey := map[string]map[string][]row{} // harness -> window -> active rows
 	for _, item := range said.Items("quotas") {
@@ -416,17 +441,17 @@ func parseQuotas(said *answer.Value, now time.Time) map[string]harnessQuota {
 		} else {
 			duration = 7 * 24 * time.Hour
 		}
-		active := false
+		var resetsAt, expiresAt time.Time
 		if resetText := strings.TrimSpace(item.Text("resetsAt")); resetText != "" {
-			if resetAt, err := time.Parse(time.RFC3339, resetText); err == nil {
-				active = resetAt.After(now)
+			if parsed, err := time.Parse(time.RFC3339, resetText); err == nil {
+				resetsAt, expiresAt = parsed, parsed
 			}
 		} else if reportedText := strings.TrimSpace(item.Text("reportedAt")); reportedText != "" {
 			if reportedAt, err := time.Parse(time.RFC3339, reportedText); err == nil {
-				active = reportedAt.Add(duration).After(now)
+				expiresAt = reportedAt.Add(duration)
 			}
 		}
-		if !active {
+		if !expiresAt.After(now) {
 			continue
 		}
 		pctFloat, err := strconv.ParseFloat(strings.TrimSpace(item.Text("usedPercent")), 64)
@@ -438,9 +463,12 @@ func parseQuotas(said *answer.Value, now time.Time) map[string]harnessQuota {
 		if byKey[harness] == nil {
 			byKey[harness] = map[string][]row{}
 		}
-		byKey[harness][window] = append(byKey[harness][window], row{group: group, pct: pct})
+		byKey[harness][window] = append(byKey[harness][window], row{
+			group: group,
+			win:   quotaWindow{Percent: pct, ResetsAt: resetsAt, ExpiresAt: expiresAt},
+		})
 	}
-	pick := func(harness string, rows []row) *int {
+	pick := func(harness string, rows []row) *quotaWindow {
 		if len(rows) == 0 {
 			return nil
 		}
@@ -448,22 +476,22 @@ func parseQuotas(said *answer.Value, now time.Time) map[string]harnessQuota {
 		if hasPref {
 			for _, r := range rows {
 				if r.group == wantGroup {
-					v := r.pct
-					return &v
+					w := r.win
+					return &w
 				}
 			}
 		}
 		// Fall back to ungrouped row if present, else highest active usage.
 		for _, r := range rows {
 			if r.group == "" {
-				v := r.pct
-				return &v
+				w := r.win
+				return &w
 			}
 		}
-		best := rows[0].pct
+		best := rows[0].win
 		for _, r := range rows[1:] {
-			if r.pct > best {
-				best = r.pct
+			if r.win.Percent > best.Percent {
+				best = r.win
 			}
 		}
 		return &best

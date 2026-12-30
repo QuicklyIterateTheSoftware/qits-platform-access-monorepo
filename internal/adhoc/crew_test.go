@@ -501,17 +501,19 @@ func TestNewAgentHarnessSubmenuOpensToTheRightAndRemembersSelection(t *testing.T
 }
 
 func TestParseQuotasAndSuffix(t *testing.T) {
-	now := time.Date(2026, 12, 30, 14, 0, 0, 0, time.UTC)
+	// Wednesday 2026-12-30 14:00 +01:00 (CET).
+	cet := time.FixedZone("CET", 3600)
+	now := time.Date(2026, 12, 30, 14, 0, 0, 0, cet)
 	raw := `{
 		"quotas": [
-			{"harness": "CLAUDE", "group": null, "window": "FIVE_HOUR", "usedPercent": 42.6, "resetsAt": "2026-12-30T16:00:00Z", "reportedAt": "2026-12-30T13:55:00Z"},
-			{"harness": "CLAUDE", "group": null, "window": "WEEKLY", "usedPercent": 97.1, "resetsAt": "2027-01-03T12:00:00Z", "reportedAt": "2026-12-30T13:55:00Z"},
-			{"harness": "AGY", "group": "gemini", "window": "FIVE_HOUR", "usedPercent": 12, "resetsAt": "2026-12-30T18:00:00Z", "reportedAt": "2026-12-30T13:50:00Z"},
-			{"harness": "AGY", "group": "gemini", "window": "WEEKLY", "usedPercent": 28, "resetsAt": "2027-01-02T12:00:00Z", "reportedAt": "2026-12-30T13:50:00Z"},
-			{"harness": "AGY", "group": "3p", "window": "FIVE_HOUR", "usedPercent": 88, "resetsAt": "2026-12-30T18:00:00Z", "reportedAt": "2026-12-30T13:50:00Z"},
-			{"harness": "AGY", "group": "3p", "window": "WEEKLY", "usedPercent": 91, "resetsAt": "2027-01-02T12:00:00Z", "reportedAt": "2026-12-30T13:50:00Z"},
-			{"harness": "KIMI", "group": null, "window": "FIVE_HOUR", "usedPercent": 50, "resetsAt": "2026-12-30T13:00:00Z", "reportedAt": "2026-12-30T10:00:00Z"},
-			{"harness": "KIMI", "group": null, "window": "WEEKLY", "usedPercent": 15, "resetsAt": null, "reportedAt": "2026-12-29T14:00:00Z"}
+			{"harness": "CLAUDE", "group": null, "window": "FIVE_HOUR", "usedPercent": 42.6, "resetsAt": "2026-12-30T18:30:00+01:00", "reportedAt": "2026-12-30T13:55:00+01:00"},
+			{"harness": "CLAUDE", "group": null, "window": "WEEKLY", "usedPercent": 97.1, "resetsAt": "2027-01-03T12:00:00+01:00", "reportedAt": "2026-12-30T13:55:00+01:00"},
+			{"harness": "AGY", "group": "gemini", "window": "FIVE_HOUR", "usedPercent": 12, "resetsAt": "2026-12-30T15:15:00+01:00", "reportedAt": "2026-12-30T13:50:00+01:00"},
+			{"harness": "AGY", "group": "gemini", "window": "WEEKLY", "usedPercent": 28, "resetsAt": "2026-12-30T22:30:00+01:00", "reportedAt": "2026-12-30T13:50:00+01:00"},
+			{"harness": "AGY", "group": "3p", "window": "FIVE_HOUR", "usedPercent": 88, "resetsAt": "2026-12-30T18:00:00+01:00", "reportedAt": "2026-12-30T13:50:00+01:00"},
+			{"harness": "AGY", "group": "3p", "window": "WEEKLY", "usedPercent": 91, "resetsAt": "2027-01-02T12:00:00+01:00", "reportedAt": "2026-12-30T13:50:00+01:00"},
+			{"harness": "KIMI", "group": null, "window": "FIVE_HOUR", "usedPercent": 50, "resetsAt": "2026-12-30T13:00:00+01:00", "reportedAt": "2026-12-30T10:00:00+01:00"},
+			{"harness": "KIMI", "group": null, "window": "WEEKLY", "usedPercent": 15, "resetsAt": null, "reportedAt": "2026-12-29T14:00:00+01:00"}
 		],
 		"harnesses": [
 			{"harness": "CLAUDE", "group": null},
@@ -523,16 +525,19 @@ func TestParseQuotasAndSuffix(t *testing.T) {
 		t.Fatal(err)
 	}
 	got := parseQuotas(val, now)
-	if s := got["CLAUDE"].suffix(); s != " (5H 43% / W 97%)" {
-		t.Errorf("CLAUDE suffix: want %q, got %q", " (5H 43% / W 97%)", s)
+	// CLAUDE: 4h30m left on 5H, weekly reset on Sunday (>12h away) -> "sun".
+	if s := got["CLAUDE"].suffix(now); s != " (4:30h 43% / sun 97%)" {
+		t.Errorf("CLAUDE suffix: want %q, got %q", " (4:30h 43% / sun 97%)", s)
 	}
-	if s := got["AGY"].suffix(); s != " (5H 12% / W 28%)" {
-		t.Errorf("AGY suffix (prefers gemini group): want %q, got %q", " (5H 12% / W 28%)", s)
+	// AGY (prefers gemini group): 1h15m left on 5H, weekly reset at 22:30 (8h30m <= 12h away) -> "22:30".
+	if s := got["AGY"].suffix(now); s != " (1:15h 12% / 22:30 28%)" {
+		t.Errorf("AGY suffix (prefers gemini group, weekly <=12h): want %q, got %q", " (1:15h 12% / 22:30 28%)", s)
 	}
-	if s := got["KIMI"].suffix(); s != " (W 15%)" {
-		t.Errorf("KIMI suffix (5H expired, W active by reportedAt): want %q, got %q", " (W 15%)", s)
+	// KIMI: 5H expired, weekly has no resetsAt (falls back to "W").
+	if s := got["KIMI"].suffix(now); s != " (W 15%)" {
+		t.Errorf("KIMI suffix (5H expired, W active without resetsAt): want %q, got %q", " (W 15%)", s)
 	}
-	if s := (harnessQuota{}).suffix(); s != "" {
+	if s := (harnessQuota{}).suffix(now); s != "" {
 		t.Errorf("empty quota suffix: want empty, got %q", s)
 	}
 }
@@ -581,7 +586,7 @@ func TestHeadRendersNestedAgentActionAndTransitionSubmenus(t *testing.T) {
 			anchor:   0,
 			selected: 0,
 			items: []subItem{
-				{id: "AGY", label: "Antigravity (5H 12% / W 28%)"},
+				{id: "AGY", label: "Antigravity (3:00h 12% / sun 28%)"},
 				{id: "KIMI", label: "Kimi Code"},
 			},
 			hint: " ↑↓ choose harness · Enter or click transitions it · ← or Esc back ",
@@ -593,7 +598,7 @@ func TestHeadRendersNestedAgentActionAndTransitionSubmenus(t *testing.T) {
 		plain = append(plain, stripANSI(l))
 	}
 	joined := strings.Join(plain, "\n")
-	for _, want := range []string{"1 adhoc-one ◂", "│ ▸ Transition ›", "│   Delete ›", "│ ▸ Antigravity (5H 12% / W 28%)", "│   Kimi Code", "transitions it"} {
+	for _, want := range []string{"1 adhoc-one ◂", "│ ▸ Transition ›", "│   Delete ›", "│ ▸ Antigravity (3:00h 12% / sun 28%)", "│   Kimi Code", "transitions it"} {
 		if !strings.Contains(joined, want) {
 			t.Errorf("missing %q in rendered heading:\n%s", want, joined)
 		}
@@ -614,8 +619,15 @@ func TestHeadRendersNestedAgentActionAndTransitionSubmenus(t *testing.T) {
 
 func TestF3AgentMenuTransitionCancelDeleteAndQuotas(t *testing.T) {
 	b := newBench(t, echo)
-	future5h := time.Now().Add(3 * time.Hour).UTC().Format(time.RFC3339)
-	futureW := time.Now().Add(72 * time.Hour).UTC().Format(time.RFC3339)
+	now := time.Now()
+	reset5h := now.Add(3*time.Hour + 30*time.Minute + 15*time.Second)
+	resetWFar := now.Add(72 * time.Hour)
+	resetWNear := now.Add(6 * time.Hour)
+	wantClaudeW := strings.ToLower(resetWFar.Format("Mon"))
+	wantAgyW := resetWNear.Format("15:04")
+	future5h := reset5h.UTC().Format(time.RFC3339)
+	futureWFar := resetWFar.UTC().Format(time.RFC3339)
+	futureWNear := resetWNear.UTC().Format(time.RFC3339)
 	b.cloud.do(func() {
 		b.cloud.harnesses = []map[string]any{
 			{"harness": "KIMI", "displayName": "Kimi Code"},
@@ -623,12 +635,12 @@ func TestF3AgentMenuTransitionCancelDeleteAndQuotas(t *testing.T) {
 			{"harness": "AGY", "displayName": "Antigravity"},
 		}
 		b.cloud.quotas = []map[string]any{
-			{"harness": "CLAUDE", "group": nil, "window": "FIVE_HOUR", "usedPercent": 64, "resetsAt": future5h, "reportedAt": time.Now().UTC().Format(time.RFC3339)},
-			{"harness": "CLAUDE", "group": nil, "window": "WEEKLY", "usedPercent": 97, "resetsAt": futureW, "reportedAt": time.Now().UTC().Format(time.RFC3339)},
-			{"harness": "AGY", "group": "gemini", "window": "FIVE_HOUR", "usedPercent": 12, "resetsAt": future5h, "reportedAt": time.Now().UTC().Format(time.RFC3339)},
-			{"harness": "AGY", "group": "gemini", "window": "WEEKLY", "usedPercent": 28, "resetsAt": futureW, "reportedAt": time.Now().UTC().Format(time.RFC3339)},
-			{"harness": "AGY", "group": "3p", "window": "FIVE_HOUR", "usedPercent": 80, "resetsAt": future5h, "reportedAt": time.Now().UTC().Format(time.RFC3339)},
-			{"harness": "AGY", "group": "3p", "window": "WEEKLY", "usedPercent": 90, "resetsAt": futureW, "reportedAt": time.Now().UTC().Format(time.RFC3339)},
+			{"harness": "CLAUDE", "group": nil, "window": "FIVE_HOUR", "usedPercent": 64, "resetsAt": future5h, "reportedAt": now.UTC().Format(time.RFC3339)},
+			{"harness": "CLAUDE", "group": nil, "window": "WEEKLY", "usedPercent": 97, "resetsAt": futureWFar, "reportedAt": now.UTC().Format(time.RFC3339)},
+			{"harness": "AGY", "group": "gemini", "window": "FIVE_HOUR", "usedPercent": 12, "resetsAt": future5h, "reportedAt": now.UTC().Format(time.RFC3339)},
+			{"harness": "AGY", "group": "gemini", "window": "WEEKLY", "usedPercent": 28, "resetsAt": futureWNear, "reportedAt": now.UTC().Format(time.RFC3339)},
+			{"harness": "AGY", "group": "3p", "window": "FIVE_HOUR", "usedPercent": 80, "resetsAt": future5h, "reportedAt": now.UTC().Format(time.RFC3339)},
+			{"harness": "AGY", "group": "3p", "window": "WEEKLY", "usedPercent": 90, "resetsAt": futureWFar, "reportedAt": now.UTC().Format(time.RFC3339)},
 		}
 		b.cloud.quotaHarnesses = []map[string]any{
 			{"harness": "CLAUDE", "group": nil},
@@ -655,14 +667,14 @@ func TestF3AgentMenuTransitionCancelDeleteAndQuotas(t *testing.T) {
 	go func() { done <- start(t.Context(), b.call) }()
 	eventually(t, "the first agent", func() bool { return p.sees("ready-command-agent-adhoc-one") && p.sees("F3 agent 1 ") })
 
-	// 1. Open F3 and check that `new agent` harness picker shows (5H / W) quota suffixes.
+	// 1. Open F3 and check that `new agent` harness picker shows reset-time quota suffixes.
 	p.types("\x1bOR")
 	eventually(t, "new agent chevron", func() bool { return p.sees("2 new agent ›") })
 	at := mark()
 	p.types("\x1b[B\x1b[C") // down to `2 new agent ›`, right arrow to open harness picker
 	eventually(t, "create harness submenu shows quotas", func() bool {
-		return seesSince(at, "Antigravity (5H 12% / W 28%)") &&
-			seesSince(at, "Claude Code (5H 64% / W 97%)") &&
+		return seesSince(at, "Antigravity (3:30h 12% / "+wantAgyW+" 28%)") &&
+			seesSince(at, "Claude Code (3:30h 64% / "+wantClaudeW+" 97%)") &&
 			seesSince(at, "Kimi Code")
 	})
 
@@ -677,7 +689,7 @@ func TestF3AgentMenuTransitionCancelDeleteAndQuotas(t *testing.T) {
 	at = mark()
 	p.types("\x1b[C")
 	eventually(t, "transition harness picker opens without current harness", func() bool {
-		return seesSince(at, "▸ Antigravity (5H 12% / W 28%)") &&
+		return seesSince(at, "▸ Antigravity (3:30h 12% / "+wantAgyW+" 28%)") &&
 			seesSince(at, "  Kimi Code") &&
 			seesSince(at, "transitions it") &&
 			!seesSince(at, "Claude Code")
