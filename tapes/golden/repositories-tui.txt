@@ -6,11 +6,11 @@
    │   artifacts             The platform's artifacts store, qits-artifacts.                                   │
    │   checkout              A workstation clone of a wrapper, every submodule on its own main: `sync` fast-fo │
    │   checkout-daemon       Holds a local checkout at what a repository released, and keeps it there: the roo │
+   │   data-backups          Platform data backups of every component's databases and files, managed by qits-o │
    │   deployments           The deployer, qits-deployments.                                                   │
    │   devices               Phones and WireGuard clients in the network of the project nodes: add, list and r │
    │   dns                   The platform's DNS records in qits-dns: every name with what it answers in the pu │
    │   docker-credential     Docker's credential helper for the platform's registry. Docker runs it, through t │
-   │   egress                Outbound access through qits-egress. grants reads the routes a repository has dec │
 .  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                                  │
    └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
    $ qits
@@ -23,7 +23,7 @@
    qits tui · qits.example.test · signed in as jordan
    ┌ repositories ─────────────────────────────────────────────────────────────────────────────────────────────┐
 >  │   archive             ▸ Archive a repository in the catalog: rename it to archived_<name> and hide it fro │
-   │   backup                The copies of a project's repositories on a forge outside of the platform: set sa │
+   │   backup                GitHub mirror copies of a project's git repositories on an external forge (not co │
    │   branches              List a repository's branches: each with its parent, how far it is ahead of and be │
    │   commit-changes        List the files one commit changed against its first parent, or against --parent:  │
    │   commit-diff           Print the unified diff of one file in one commit, against the same base as commit │

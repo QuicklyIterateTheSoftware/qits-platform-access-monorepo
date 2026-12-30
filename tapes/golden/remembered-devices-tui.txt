@@ -6,11 +6,11 @@
    │   artifacts             The platform's artifacts store, qits-artifacts.                                   │
    │   checkout              A workstation clone of a wrapper, every submodule on its own main: `sync` fast-fo │
    │   checkout-daemon       Holds a local checkout at what a repository released, and keeps it there: the roo │
+   │   data-backups          Platform data backups of every component's databases and files, managed by qits-o │
    │   deployments           The deployer, qits-deployments.                                                   │
    │   devices               Phones and WireGuard clients in the network of the project nodes: add, list and r │
    │   dns                   The platform's DNS records in qits-dns: every name with what it answers in the pu │
    │   docker-credential     Docker's credential helper for the platform's registry. Docker runs it, through t │
-   │   egress                Outbound access through qits-egress. grants reads the routes a repository has dec │
 .  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                                  │
    └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
    $ qits

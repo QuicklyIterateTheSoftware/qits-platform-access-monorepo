@@ -1,10 +1,12 @@
 ==== $ qits orchestrator processes (exit 0)
   # the scan process
   $ qits orchestrator processes
-  KIND        NAME                DRY RUNNABLE  STEPS
-  gc          Garbage collection  yes           22
-  sbom-check  SBOM check          no            1
-  scan        Manifest scan       no            4
+  KIND          NAME                DRY RUNNABLE  STEPS
+  backup        Backup              yes           6
+  gc            Garbage collection  yes           22
+  restore-test  Restore test        yes           2
+  sbom-check    SBOM check          no            1
+  scan          Manifest scan       no            4
 
 ==== $ qits orchestrator runs --kind scan (exit 0)
   # a finished scan run
