@@ -10,13 +10,13 @@ A test holds the verdicts and their numbers to the commands `qits` has.
 
 | Verdict | Meaning | Commands |
 |---|---|---|
-| generated | One operation. Its options are parameters or body fields, and the JSON passes through. | 375 |
+| generated | One operation. Its options are parameters or body fields, and the JSON passes through. | 363 |
 | hand-written | Needs logic, a local file, a program, a terminal, a secret on stdout, or more than a plain stream. | 95 |
 | hand-written, "until ..." | Generated once the service has the named change. S: a parameter, a name beside an id, or a returned field (0). M: one new combined operation (2). L: more (2). Or its spec only lacks the command (2). | 6 |
 | change S, M, L | Not there yet: generated once the service has the named change. | 10 |
-| planned | Not there yet: will be hand-written. | 2 |
+| planned | Not there yet: will be hand-written. | 1 |
 
-`qits` has 476 commands, 12 more are planned, and 17 [left it](#commands-that-leave-qits).
+`qits` has 464 commands, 11 more are planned, and 17 [left it](#commands-that-leave-qits).
 
 The verdict judges `-o json`. Tables may get plainer. "Table only" marks a change that just keeps a fact in the table.
 
@@ -752,21 +752,6 @@ The landing app calls these operations, and no command offers them (`contracts.m
 | qits-release-service | `getReleaseRequestSubmoduleChangeDiff` | `release-request changes submodule-diff` | `--request`, `--path`, `--file` | read | generated | without `--repository` it is the request's own |
 | qits-release-service | `setReleaseSourcePriority` | `release-request set-priority` | `--request`, `--branch`, `--priority` | write | generated | without `--repository` it is the request's own |
 | qits-release-service | `waiveReleaseRequestAutomations` | `release-request waive-automations` | `--request`, `--sha`, `--reason` | write | generated | asks for confirmation |
-| qits-system-goservice | `openTerminal` | `swarm attach` | `--container`, `--shell` | no tool | planned | one command opens, attaches and closes; needs a terminal; not a tool |
-| qits-system-goservice | `closeTerminal` | none | - | - | - | part of `swarm attach` |
-| qits-system-goservice | `getTerminal` | none | - | - | - | part of `swarm attach` |
-| qits-system-goservice | `getContainerLogs` | `swarm containers logs` | `--node`, `--container`, `--tail` | read | generated | prints the field `text` |
-| qits-system-goservice | `getSwarmConfig` | `swarm configs show` | `--config` | read | generated | - |
-| qits-system-goservice | `listSwarmConfigs` | `swarm configs list` | - | read | generated | - |
-| qits-system-goservice | `listSwarmNodes` | `swarm nodes list` | - | read | generated | - |
-| qits-system-goservice | `getSwarmNode` | `swarm nodes show` | `--node` | read | generated | - |
-| qits-system-goservice | `listSwarmNodeTasks` | `swarm nodes tasks` | `--node` | read | generated | - |
-| qits-system-goservice | `getSwarmService` | `swarm services show` | `--service` | read | generated | the list stays `targets swarm-services` |
-| qits-system-goservice | `listSwarmSecrets` | `swarm secrets list` | - | read | generated | names only |
-| qits-system-goservice | `listNodeContainers` | `swarm containers list` | `--node`, `--all` | read | generated | - |
-| qits-system-goservice | `listNodeImages` | `swarm images list` | `--node` | read | generated | - |
-| qits-system-goservice | `listNodeNetworks` | `swarm networks list` | `--node` | read | generated | - |
-| qits-system-goservice | `listNodeVolumes` | `swarm volumes list` | `--node` | read | generated | - |
 | qits-system-goservice | `getTargetHealth` | `targets health` | `--target` | read | change S | accept the target name; declare the answer in the spec |
 | qits-system-goservice | `getTargetInstallScript` | none | - | - | - | `targets create` prints the line that fetches and runs it |
 | qits-workspace-godaemon | `detect` | none | - | - | - | `agents files detect` exists |

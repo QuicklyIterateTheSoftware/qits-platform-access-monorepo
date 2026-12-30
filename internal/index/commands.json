@@ -1,26 +1,26 @@
 {
  "format": 4,
- "madeAt": "2026-12-30T01:25:16Z",
+ "madeAt": "2026-12-30T01:44:48Z",
  "services": [
   {
    "service": "certificates",
    "specVersion": "0",
    "etag": "\"1ae7efa21f440f169bf824034c1af382525b0a9833a9c4664f76d91bc884da71\"",
-   "madeAt": "2026-12-30T01:25:16Z",
+   "madeAt": "2026-12-30T01:44:48Z",
    "commands": []
   },
   {
    "service": "database",
    "specVersion": "1",
    "etag": "\"9ffeae3b22b4ca6e4d2c18fe2c43d0760e02676461f4ce8a742f8ee9de9cfd34\"",
-   "madeAt": "2026-12-30T01:25:16Z",
+   "madeAt": "2026-12-30T01:44:48Z",
    "commands": []
   },
   {
    "service": "deployments",
    "specVersion": "2026.1219.215302",
    "etag": "\"c4e8f159e9a23c7d52c92a2603872468e03532489718c0c6e9ac34d61e596e7e\"",
-   "madeAt": "2026-12-30T01:25:16Z",
+   "madeAt": "2026-12-30T01:44:48Z",
    "groups": {
     "deployments": {
      "summary": "The deployer, qits-deployments.",
@@ -1422,7 +1422,7 @@
    "service": "dns",
    "specVersion": "1",
    "etag": "\"5e92df90e0cce7f3dd03fdbfb1f959cceb3685c9cb57a9365b35daa9f69590e1\"",
-   "madeAt": "2026-12-30T01:25:16Z",
+   "madeAt": "2026-12-30T01:44:48Z",
    "groups": {
     "dns": {
      "summary": "The platform's DNS records in qits-dns: every name with what it answers in the public zone and in its two views, and the shadow report of what it would change.",
@@ -1487,7 +1487,7 @@
    "service": "egress",
    "specVersion": "0",
    "etag": "\"d2c5a2060d9332447586fb93f1714e4b4c606d2307b377b697aa54d7e9d2a62a\"",
-   "madeAt": "2026-12-30T01:25:16Z",
+   "madeAt": "2026-12-30T01:44:48Z",
    "commands": [
     {
      "command": "egress secrets list",
@@ -1542,7 +1542,7 @@
    "service": "events",
    "specVersion": "2026.1208.151428",
    "etag": "\"4fff06ea599e21814cca237d227e174872628120ff0dee2f30ae79df5db35b06\"",
-   "madeAt": "2026-12-30T01:25:16Z",
+   "madeAt": "2026-12-30T01:44:48Z",
    "commands": [
     {
      "command": "events names",
@@ -1612,7 +1612,7 @@
    "service": "githost",
    "specVersion": "2026.1026.181411",
    "etag": "\"3542211e33d1eb5448987a6dd479517cf7f9e7077b3d9a7add881d2e3b413f8e\"",
-   "madeAt": "2026-12-30T01:25:16Z",
+   "madeAt": "2026-12-30T01:44:48Z",
    "groups": {
     "repositories": {
      "summary": "The repositories of one project: list shows them, create stands a new one up, archive retires one, delete removes an archived one (or one with no history) for good, reconcile brings the rows in line with the wrapper.",
@@ -2758,7 +2758,7 @@
    "service": "idp",
    "specVersion": "2026.1209.162656",
    "etag": "\"8af7fdf8b23d58f7d47c84536fa9aa57838263234bc821d3308bd5aa0196adf3\"",
-   "madeAt": "2026-12-30T01:25:16Z",
+   "madeAt": "2026-12-30T01:44:48Z",
    "groups": {
     "remembered-devices": {
      "summary": "Your remembered browsers at the idp: the browsers that sign back in without a password. list shows them, and revoke forgets one and ends every session it opened.",
@@ -3035,7 +3035,7 @@
    "service": "maintenance",
    "specVersion": "2026.1216.170033",
    "etag": "\"8e209d7db455d81067ad6e8ee2b2be52a43452766cd073cfd6f47fca9bde756e\"",
-   "madeAt": "2026-12-30T01:25:16Z",
+   "madeAt": "2026-12-30T01:44:48Z",
    "groups": {
     "maintenance": {
      "summary": "Jobs of qits-maintenance.",
@@ -3737,7 +3737,7 @@
    "service": "network-access",
    "specVersion": "0",
    "etag": "\"48bccbae07624bf95b0915a41a888115177b303679432d84460a2db1eac35edd\"",
-   "madeAt": "2026-12-30T01:25:16Z",
+   "madeAt": "2026-12-30T01:44:48Z",
    "groups": {
     "network-access": {
      "summary": "Reach the platform's private apps from this workstation: `up` runs the network-access companion in Docker, a WireGuard tunnel to the platform's WireGuard gateway (qits-gateway) with a proxy on 127.0.0.1:47813, and from then on every qits command, and a browser too, dials the platform's hosts through it.",
@@ -4012,7 +4012,7 @@
    "service": "nodes",
    "specVersion": "0",
    "etag": "\"6bdc54b87b3f0a0c4e4fee2e36b900d1dfeb391c9c1b50bcfffd9cb047be1e32\"",
-   "madeAt": "2026-12-30T01:25:16Z",
+   "madeAt": "2026-12-30T01:44:48Z",
    "groups": {
     "devices": {
      "summary": "Phones and WireGuard clients in the network of the project nodes: add, list and remove them. Not used yet: they connect once an admin opens the entrance.",
@@ -8379,7 +8379,7 @@
    "service": "observability",
    "specVersion": "2026.1210.140655",
    "etag": "\"e7ef6abaf3910aa2b3f3e5205cfb59520fd25debf5055f5b90968db778a94b2a\"",
-   "madeAt": "2026-12-30T01:25:16Z",
+   "madeAt": "2026-12-30T01:44:48Z",
    "groups": {
     "observe issues": {
      "summary": "Stored error issues: every ERROR log of a platform service, folded by its fingerprint into one issue with a count, hourly counts, versions and a sample stack trace.",
@@ -9016,7 +9016,7 @@
    "service": "orchestrator",
    "specVersion": "2026.1121.75621",
    "etag": "\"26fe0039705265ab7831edc8ac9fe3fa983c9dc85118507ce8958729ef9e50fe\"",
-   "madeAt": "2026-12-30T01:25:16Z",
+   "madeAt": "2026-12-30T01:44:48Z",
    "commands": [
     {
      "command": "orchestrator processes",
@@ -9224,8 +9224,8 @@
   {
    "service": "projects",
    "specVersion": "0",
-   "etag": "\"d915321286df2f29a70128f6887984d5bcc8e9d525c3b095b870544b4527b378\"",
-   "madeAt": "2026-12-30T01:25:16Z",
+   "etag": "\"3d94647d510cbac5b4984652997491ed8b760d6ebbaad892676221cd76969283\"",
+   "madeAt": "2026-12-30T01:44:48Z",
    "groups": {
     "agent-mcp": {
      "summary": "The catalog of MCP servers the platform gives its agents, in qits-projects.",
@@ -13763,7 +13763,7 @@
    "service": "registry",
    "specVersion": "2026.1207.43722",
    "etag": "\"55615e0efdfcfdff226f42b58df87e85ddd3a7e42f3bf0b913e02b2687e74273\"",
-   "madeAt": "2026-12-30T01:25:16Z",
+   "madeAt": "2026-12-30T01:44:48Z",
    "groups": {
     "artifacts": {
      "summary": "The platform's artifacts store, qits-artifacts."
@@ -14291,7 +14291,7 @@
    "service": "release",
    "specVersion": "planned",
    "etag": "\"d4e8773acbaf6e4d4eead4d3a01867d84f7617163593d6a92ce577fb25193386\"",
-   "madeAt": "2026-12-30T01:25:16Z",
+   "madeAt": "2026-12-30T01:44:48Z",
    "groups": {
     "parity": {
      "summary": "CLI/landing feature parity: the operations one of the two mirrored apps (qits-platform-access-monorepo and qits-landing-app) makes and the other does not.",
@@ -17658,46 +17658,15 @@
    "service": "stt",
    "specVersion": "2026.812.171728",
    "etag": "\"d17e53562e4bf9c5e7c62b2af27190308da8814b0a9f40df50674b904e67f6c6\"",
-   "madeAt": "2026-12-30T01:25:16Z",
+   "madeAt": "2026-12-30T01:44:48Z",
    "commands": []
   },
   {
    "service": "system",
    "specVersion": "2026.1217.114945",
-   "etag": "\"084dded0d187fb00475ee2ad3b49240a8c62232c54c6717d14d92de9367c937a\"",
-   "madeAt": "2026-12-30T01:25:16Z",
+   "etag": "\"42a097620e1899e60e258f523f1f3b73019c041c167860c3c75c89542b407846\"",
+   "madeAt": "2026-12-30T01:44:48Z",
    "groups": {
-    "swarm": {
-     "summary": "The platform's own docker swarm, read by qits-system: its nodes, services, configs and secrets, and the containers, images, networks and volumes of one node.",
-     "notes": [
-      "Every command here only reads, and takes qits:admin, qits:admin-agent, qits:desk-admin, qits:system or qits:agent.",
-      "containers, images, networks and volumes read only the node qits-system runs on: `--node local`."
-     ]
-    },
-    "swarm configs": {
-     "summary": "The configs of the swarm."
-    },
-    "swarm containers": {
-     "summary": "The containers of one node, and their logs."
-    },
-    "swarm images": {
-     "summary": "The docker images of one node."
-    },
-    "swarm networks": {
-     "summary": "The docker networks of one node."
-    },
-    "swarm nodes": {
-     "summary": "The nodes of the swarm."
-    },
-    "swarm secrets": {
-     "summary": "The secrets of the swarm, by name."
-    },
-    "swarm services": {
-     "summary": "The services of the swarm."
-    },
-    "swarm volumes": {
-     "summary": "The docker volumes of one node."
-    },
     "targets": {
      "summary": "The execution targets qits-system-runner runs on, their leases, their docker resources and their maintenance windows.",
      "notes": [
@@ -17759,573 +17728,6 @@
     }
    },
    "commands": [
-    {
-     "command": "swarm configs list",
-     "summary": "List the swarm's configs: name, and when each was created and updated.",
-     "notes": [
-      "Any credential may call it, qits:agent included."
-     ],
-     "examples": [
-      "qits swarm configs list"
-     ],
-     "operationId": "listSwarmConfigs",
-     "method": "GET",
-     "path": "/system/api/swarm/configs",
-     "roles": [
-      "qits:admin",
-      "qits:admin-agent",
-      "qits:agent",
-      "qits:desk-admin",
-      "qits:system"
-     ],
-     "answerType": "application/json",
-     "output": {
-      "columns": [
-       "name",
-       "createdAt",
-       "updatedAt",
-       "id"
-      ]
-     }
-    },
-    {
-     "command": "swarm configs show",
-     "summary": "Show one swarm config with its content.",
-     "notes": [
-      "A config that holds binary data shows `binary` true and no content.",
-      "HTTP 404: no such config.",
-      "Any credential may call it, qits:agent included."
-     ],
-     "examples": [
-      "qits swarm configs show --config qits-edge-vhosts"
-     ],
-     "operationId": "getSwarmConfig",
-     "method": "GET",
-     "path": "/system/api/swarm/configs/{id}",
-     "roles": [
-      "qits:admin",
-      "qits:admin-agent",
-      "qits:agent",
-      "qits:desk-admin",
-      "qits:system"
-     ],
-     "args": [
-      {
-       "key": "id",
-       "in": "path",
-       "name": "id",
-       "options": [
-        "--config"
-       ],
-       "type": "string",
-       "description": "The config's name or id.",
-       "required": true,
-       "completes": "swarm configs list"
-      }
-     ],
-     "answerType": "application/json",
-     "output": {
-      "columns": [
-       "name",
-       "createdAt",
-       "updatedAt",
-       "binary",
-       "id"
-      ],
-      "text": "data"
-     }
-    },
-    {
-     "command": "swarm containers list",
-     "summary": "List the running containers of a node (docker ps).",
-     "notes": [
-      "HTTP 409 NODE_REMOTE: only the node qits-system runs on can be read.",
-      "A target's own containers are in `qits targets docker ps`.",
-      "Any credential may call it, qits:agent included."
-     ],
-     "examples": [
-      "qits swarm containers list --node local",
-      "qits swarm containers list --node local --all"
-     ],
-     "operationId": "listNodeContainers",
-     "method": "GET",
-     "path": "/system/api/nodes/{id}/containers",
-     "roles": [
-      "qits:admin",
-      "qits:admin-agent",
-      "qits:agent",
-      "qits:desk-admin",
-      "qits:system"
-     ],
-     "args": [
-      {
-       "key": "all",
-       "in": "query",
-       "name": "all",
-       "options": [
-        "--all"
-       ],
-       "type": "boolean",
-       "description": "Stopped containers too."
-      },
-      {
-       "key": "id",
-       "in": "path",
-       "name": "id",
-       "options": [
-        "--node"
-       ],
-       "type": "string",
-       "description": "The node's hostname, or local for the node qits-system runs on, the only one that can be read.",
-       "required": true,
-       "completes": "swarm nodes list"
-      }
-     ],
-     "answerType": "application/json",
-     "output": {
-      "columns": [
-       "name",
-       "image",
-       "state",
-       "status",
-       "health",
-       "ports",
-       "id"
-      ]
-     }
-    },
-    {
-     "command": "swarm containers logs",
-     "summary": "Print the end of one container's log.",
-     "notes": [
-      "HTTP 409 NODE_REMOTE: only the node qits-system runs on can be read.",
-      "HTTP 404: no such container.",
-      "Any credential may call it, qits:agent included."
-     ],
-     "examples": [
-      "qits swarm containers logs --node local --container qits-edge",
-      "qits swarm containers logs --node local --container qits-edge --tail 50"
-     ],
-     "operationId": "getContainerLogs",
-     "method": "GET",
-     "path": "/system/api/nodes/{id}/containers/{cid}/logs",
-     "roles": [
-      "qits:admin",
-      "qits:admin-agent",
-      "qits:agent",
-      "qits:desk-admin",
-      "qits:system"
-     ],
-     "args": [
-      {
-       "key": "cid",
-       "in": "path",
-       "name": "cid",
-       "options": [
-        "--container"
-       ],
-       "type": "string",
-       "description": "The container's name or id.",
-       "required": true,
-       "completes": "swarm containers list"
-      },
-      {
-       "key": "id",
-       "in": "path",
-       "name": "id",
-       "options": [
-        "--node"
-       ],
-       "type": "string",
-       "description": "The node's hostname, or local for the node qits-system runs on, the only one that can be read.",
-       "required": true,
-       "completes": "swarm nodes list"
-      },
-      {
-       "key": "tail",
-       "in": "query",
-       "name": "tail",
-       "options": [
-        "--tail"
-       ],
-       "type": "integer",
-       "description": "The newest lines to read. Default 200, at most 5000.",
-       "minimum": 1,
-       "maximum": 2147483647
-      }
-     ],
-     "answerType": "application/json",
-     "output": {
-      "text": "text",
-      "warn": {
-       "truncated": "The log was cut: it is larger than one answer holds. Ask for a smaller --tail."
-      }
-     }
-    },
-    {
-     "command": "swarm images list",
-     "summary": "List the docker images a node holds.",
-     "notes": [
-      "HTTP 409 NODE_REMOTE: only the node qits-system runs on can be read.",
-      "Any credential may call it, qits:agent included."
-     ],
-     "examples": [
-      "qits swarm images list --node local"
-     ],
-     "operationId": "listNodeImages",
-     "method": "GET",
-     "path": "/system/api/nodes/{id}/images",
-     "roles": [
-      "qits:admin",
-      "qits:admin-agent",
-      "qits:agent",
-      "qits:desk-admin",
-      "qits:system"
-     ],
-     "args": [
-      {
-       "key": "id",
-       "in": "path",
-       "name": "id",
-       "options": [
-        "--node"
-       ],
-       "type": "string",
-       "description": "The node's hostname, or local for the node qits-system runs on, the only one that can be read.",
-       "required": true,
-       "completes": "swarm nodes list"
-      }
-     ],
-     "answerType": "application/json",
-     "output": {
-      "columns": [
-       "repository",
-       "tag",
-       "size",
-       "createdSince",
-       "containers",
-       "id"
-      ]
-     }
-    },
-    {
-     "command": "swarm networks list",
-     "summary": "List the docker networks a node knows.",
-     "notes": [
-      "HTTP 409 NODE_REMOTE: only the node qits-system runs on can be read.",
-      "Any credential may call it, qits:agent included."
-     ],
-     "examples": [
-      "qits swarm networks list --node local"
-     ],
-     "operationId": "listNodeNetworks",
-     "method": "GET",
-     "path": "/system/api/nodes/{id}/networks",
-     "roles": [
-      "qits:admin",
-      "qits:admin-agent",
-      "qits:agent",
-      "qits:desk-admin",
-      "qits:system"
-     ],
-     "args": [
-      {
-       "key": "id",
-       "in": "path",
-       "name": "id",
-       "options": [
-        "--node"
-       ],
-       "type": "string",
-       "description": "The node's hostname, or local for the node qits-system runs on, the only one that can be read.",
-       "required": true,
-       "completes": "swarm nodes list"
-      }
-     ],
-     "answerType": "application/json",
-     "output": {
-      "columns": [
-       "name",
-       "driver",
-       "scope",
-       "internal",
-       "ipv6",
-       "createdAt",
-       "id"
-      ]
-     }
-    },
-    {
-     "command": "swarm nodes list",
-     "summary": "List the nodes of the platform's own swarm: role, status, availability, manager status and docker version.",
-     "notes": [
-      "`self` marks the node qits-system runs on.",
-      "Any credential may call it, qits:agent included."
-     ],
-     "examples": [
-      "qits swarm nodes list"
-     ],
-     "operationId": "listSwarmNodes",
-     "method": "GET",
-     "path": "/system/api/swarm/nodes",
-     "roles": [
-      "qits:admin",
-      "qits:admin-agent",
-      "qits:agent",
-      "qits:desk-admin",
-      "qits:system"
-     ],
-     "answerType": "application/json",
-     "output": {
-      "columns": [
-       "hostname",
-       "role",
-       "status",
-       "availability",
-       "managerStatus",
-       "engineVersion",
-       "self",
-       "id"
-      ]
-     }
-    },
-    {
-     "command": "swarm nodes show",
-     "summary": "Show one node of the swarm: its role and status, address, system, CPUs and memory.",
-     "notes": [
-      "-o json adds its labels.",
-      "HTTP 404: no such node.",
-      "Any credential may call it, qits:agent included."
-     ],
-     "examples": [
-      "qits swarm nodes show --node self"
-     ],
-     "operationId": "getSwarmNode",
-     "method": "GET",
-     "path": "/system/api/swarm/nodes/{id}",
-     "roles": [
-      "qits:admin",
-      "qits:admin-agent",
-      "qits:agent",
-      "qits:desk-admin",
-      "qits:system"
-     ],
-     "args": [
-      {
-       "key": "id",
-       "in": "path",
-       "name": "id",
-       "options": [
-        "--node"
-       ],
-       "type": "string",
-       "description": "The node's id or hostname, or self.",
-       "required": true,
-       "completes": "swarm nodes list"
-      }
-     ],
-     "answerType": "application/json",
-     "output": {
-      "columns": [
-       "id",
-       "hostname",
-       "role",
-       "status",
-       "availability",
-       "managerStatus",
-       "engineVersion",
-       "address",
-       "os",
-       "architecture",
-       "cpus",
-       "memoryBytes",
-       "self",
-       "createdAt",
-       "updatedAt"
-      ]
-     }
-    },
-    {
-     "command": "swarm nodes tasks",
-     "summary": "List the tasks swarm placed on one node, ended ones included: each task's state, wanted state, image and error.",
-     "notes": [
-      "HTTP 404: no such node.",
-      "Any credential may call it, qits:agent included."
-     ],
-     "examples": [
-      "qits swarm nodes tasks --node self"
-     ],
-     "operationId": "listSwarmNodeTasks",
-     "method": "GET",
-     "path": "/system/api/swarm/nodes/{id}/tasks",
-     "roles": [
-      "qits:admin",
-      "qits:admin-agent",
-      "qits:agent",
-      "qits:desk-admin",
-      "qits:system"
-     ],
-     "args": [
-      {
-       "key": "id",
-       "in": "path",
-       "name": "id",
-       "options": [
-        "--node"
-       ],
-       "type": "string",
-       "description": "The node's id or hostname, or self.",
-       "required": true,
-       "completes": "swarm nodes list"
-      }
-     ],
-     "answerType": "application/json",
-     "output": {
-      "columns": [
-       "name",
-       "state",
-       "desiredState",
-       "image",
-       "error",
-       "id"
-      ]
-     }
-    },
-    {
-     "command": "swarm secrets list",
-     "summary": "List the swarm's secrets by name, with the services that use each.",
-     "notes": [
-      "Names only: docker never gives a secret's value back.",
-      "Any credential may call it, qits:agent included."
-     ],
-     "examples": [
-      "qits swarm secrets list"
-     ],
-     "operationId": "listSwarmSecrets",
-     "method": "GET",
-     "path": "/system/api/swarm/secrets",
-     "roles": [
-      "qits:admin",
-      "qits:admin-agent",
-      "qits:agent",
-      "qits:desk-admin",
-      "qits:system"
-     ],
-     "answerType": "application/json",
-     "output": {
-      "columns": [
-       "name",
-       "usedBy",
-       "createdAt",
-       "updatedAt",
-       "id"
-      ]
-     }
-    },
-    {
-     "command": "swarm services show",
-     "summary": "Show one service of the swarm: its image, replicas, ports, update and restart rules, networks, mounts and tasks.",
-     "notes": [
-      "-o json lists its environment keys (never the values), networks, mounts and tasks in full.",
-      "HTTP 404: no such service.",
-      "Any credential may call it, qits:agent included."
-     ],
-     "examples": [
-      "qits swarm services show --service dev-qits-ci",
-      "qits swarm services show --service dev-qits-ci -o json"
-     ],
-     "operationId": "getSwarmService",
-     "method": "GET",
-     "path": "/system/api/swarm/services/{id}",
-     "roles": [
-      "qits:admin",
-      "qits:admin-agent",
-      "qits:agent",
-      "qits:desk-admin",
-      "qits:system"
-     ],
-     "args": [
-      {
-       "key": "id",
-       "in": "path",
-       "name": "id",
-       "options": [
-        "--service"
-       ],
-       "type": "string",
-       "description": "The service's name or id.",
-       "required": true,
-       "completes": "targets swarm-services"
-      }
-     ],
-     "answerType": "application/json",
-     "output": {
-      "columns": [
-       "name",
-       "image",
-       "mode",
-       "replicas",
-       "ports",
-       "updateOrder",
-       "updateParallelism",
-       "updateFailureAction",
-       "restartCondition",
-       "healthcheck",
-       "networks",
-       "mounts",
-       "tasks",
-       "createdAt",
-       "updatedAt",
-       "id"
-      ]
-     }
-    },
-    {
-     "command": "swarm volumes list",
-     "summary": "List the docker volumes a node holds, and whether each is unused.",
-     "notes": [
-      "HTTP 409 NODE_REMOTE: only the node qits-system runs on can be read.",
-      "Any credential may call it, qits:agent included."
-     ],
-     "examples": [
-      "qits swarm volumes list --node local"
-     ],
-     "operationId": "listNodeVolumes",
-     "method": "GET",
-     "path": "/system/api/nodes/{id}/volumes",
-     "roles": [
-      "qits:admin",
-      "qits:admin-agent",
-      "qits:agent",
-      "qits:desk-admin",
-      "qits:system"
-     ],
-     "args": [
-      {
-       "key": "id",
-       "in": "path",
-       "name": "id",
-       "options": [
-        "--node"
-       ],
-       "type": "string",
-       "description": "The node's hostname, or local for the node qits-system runs on, the only one that can be read.",
-       "required": true,
-       "completes": "swarm nodes list"
-      }
-     ],
-     "answerType": "application/json",
-     "output": {
-      "columns": [
-       "name",
-       "driver",
-       "scope",
-       "unused",
-       "mountpoint",
-       "createdAt"
-      ]
-     }
-    },
     {
      "command": "targets delete",
      "summary": "Decommission a target: retire its runner and give its credentials back.",
@@ -20736,7 +20138,7 @@
    "service": "toggles",
    "specVersion": "0",
    "etag": "\"98908c80c722c66f3423dd6639a8c66e946ac7758f8dda710daccaacb6200cae\"",
-   "madeAt": "2026-12-30T01:25:16Z",
+   "madeAt": "2026-12-30T01:44:48Z",
    "groups": {
     "toggles": {
      "summary": "The platform's feature toggles in qits-toggles: list them, show one with its ordered rules, and replace a toggle's rules.",
@@ -20920,7 +20322,7 @@
    "service": "workspaces",
    "specVersion": "0",
    "etag": "\"13fa0893198bebf53124f186aab46a3bba8e47e39c8346196221bb70fb5768b1\"",
-   "madeAt": "2026-12-30T01:25:16Z",
+   "madeAt": "2026-12-30T01:44:48Z",
    "groups": {
     "agents": {
      "summary": "The platform's agents: list them, show one, prompt, interrupt, stop or restart it, read its sessions, its chat and its worktree, attach to its terminal, keep its prompt draft, and discard it.",
