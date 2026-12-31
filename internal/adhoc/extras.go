@@ -85,6 +85,9 @@ func (w *workspace) addExtras(host map[string]any) {
 }
 
 func (w *workspace) lacks(asked extras) error {
+	if w.agent != "" {
+		return failure.Failedf("Workspace %s runs without %s, and only a new start can add it. Stop its agents (`qits agents adhoc stop %s`), then restore with `qits agents adhoc restore %s %s`.", w.id, asked.options(), w.agent, w.agent, asked.options())
+	}
 	return failure.Failedf("Workspace %s runs without %s, and only a new start can add it. Stop its agents (`qits agents adhoc stop <agent>`), then restore one with %s.", w.id, asked.options(), asked.options())
 }
 

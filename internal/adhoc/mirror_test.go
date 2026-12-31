@@ -521,3 +521,79 @@ func TestADirectoryThatGoesMeanwhile(t *testing.T) {
 		t.Error("something is left, and nobody says so")
 	}
 }
+
+// A workspace whose files volume still points to a pre-qits-5999 directory
+// (such as /srv/qits/workspaces/<key>) restores without losing its files and
+// cleans up that directory when removed.
+func TestLegacyBoundDirectoryRestoresAndErases(t *testing.T) {
+	b := newBench(t, nobody)
+	b.moved(t)
+	w := b.workspace(t, "ws-7", "l1")
+	legacyDir := "/srv/qits/workspaces/" + w.key
+	if err := os.MkdirAll(b.host(legacyDir+"/base/qits"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(b.host(legacyDir+"/base/qits/dirty.txt"), []byte("unpushed"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	b.docker.do(func() {
+		b.docker.volumes[w.filesVolume()] = map[string][]byte{}
+		b.docker.named[w.filesVolume()] = legacyDir
+		// Ensure no mirror is needed to restore an existing workspace.
+		delete(b.docker.boxes, mirrorBox)
+	})
+	if err := w.keep(kept{Lease: "l0", Filled: true}); err != nil {
+		t.Fatal(err)
+	}
+	if err := w.up(t.Context(), b.call, 0); err != nil {
+		t.Fatalf("restore of legacy bound workspace failed: %v", err)
+	}
+	if b.docker.named[w.filesVolume()] != legacyDir {
+		t.Fatalf("expected volume to stay bound to %s, got %s", legacyDir, b.docker.named[w.filesVolume()])
+	}
+	if !b.has(legacyDir + "/base/qits/dirty.txt") {
+		t.Fatal("legacy workspace files were lost")
+	}
+	if _, err := w.clearOwned(t.Context()); err != nil {
+		t.Fatalf("clearOwned failed: %v", err)
+	}
+	if b.has(legacyDir) {
+		t.Fatalf("expected legacy directory %s to be erased", legacyDir)
+	}
+}
+
+// When a workspace's files are gone during restore of a named agent, the
+// suggested recovery commands include that agent's name so they can be
+// copy-pasted directly.
+func TestFilesGoneSuggestsCopyPasteableCommands(t *testing.T) {
+	b := newBench(t, nobody)
+	newPerson(t, b)
+	b.line(map[string]any{})
+	l, err := localOf(t.Context(), b.call, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if l.store, err = storeOf(b.call.Platform.Env); err != nil {
+		t.Fatal(err)
+	}
+	w := b.workspace(t, "ws-7", "l1")
+	if err := w.keep(kept{Filled: true}); err != nil {
+		t.Fatal(err)
+	}
+	_, _, err = l.place(t.Context(), placed{ID: "a", Name: "adhoc-amber-fox", Workspace: "ws-7", Lease: "l1"}, false)
+	if err == nil {
+		t.Fatal("expected missing-files error")
+	}
+	msg := err.Error()
+	for _, want := range []string{
+		"qits agents adhoc restore adhoc-amber-fox --refill",
+		"qits agents adhoc remove adhoc-amber-fox --force",
+	} {
+		if !strings.Contains(msg, want) {
+			t.Errorf("error missing copy-pasteable command %q:\n%s", want, msg)
+		}
+	}
+	if strings.Contains(msg, "<agent>") {
+		t.Errorf("error still contains <agent> placeholder:\n%s", msg)
+	}
+}

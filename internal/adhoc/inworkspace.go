@@ -239,6 +239,7 @@ func (l *local) place(ctx context.Context, at placed, fresh bool) (*workspace, p
 				return nil, at, err
 			}
 			w.refill = l.refill
+			w.agent = at.Name
 			if err = w.up(ctx, l.call, l.memory); !errors.Is(err, errAgain) {
 				return w, at, err
 			}

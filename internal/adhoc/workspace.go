@@ -67,7 +67,8 @@ type workspace struct {
 	uid, gid int
 	daemon   daemon
 	has      extras
-	refill   bool // the person knows that the files are gone, and wants new ones
+	refill   bool   // the person knows that the files are gone, and wants new ones
+	agent    string // agent name for copy-pasteable hints, when known
 
 	// For the replacement of an outdated daemon; nil replaces nothing.
 	call *handwritten.Call
@@ -711,7 +712,7 @@ func (w *workspace) clearLocked(ctx context.Context) (bool, error) {
 		}
 	}
 	if filler != "" || path != "" {
-		if err := w.erase(ctx, filler); err != nil {
+		if err := w.erase(ctx, filler, path); err != nil {
 			return false, err
 		}
 	}
