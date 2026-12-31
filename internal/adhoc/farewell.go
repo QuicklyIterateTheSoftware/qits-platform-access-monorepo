@@ -421,7 +421,7 @@ func (a *agent) parted(ctx context.Context, p parted) (over bool) {
 	}
 	news := a.head.news
 	c.farewell = news
-	a.head = head{name: noAgent, landing: a.head.landing, login: a.head.login, news: news}
+	a.head = head{name: noAgent, web: a.web, landing: a.head.landing, login: a.head.login, news: news}
 	a.gather(c.all, false)
 	if next := slices.IndexFunc(c.agents, func(one placed) bool { return one.Running }); next >= 0 {
 		a.open(ctx, c.agents[next], news, false)

@@ -237,6 +237,9 @@ type pasted struct {
 // paste brings the clipboard's image into the prompt. What is typed meanwhile
 // waits, so that it comes behind the image.
 func (a *agent) paste(ctx context.Context, key []byte) {
+	if a.web {
+		return
+	}
 	if a.images == nil {
 		a.images = make(chan pasted, 1)
 	}
@@ -296,6 +299,8 @@ func (a *agent) keyed(ctx context.Context, raw []byte) {
 		a.put(raw)
 	case a.pasting:
 		a.waited = append(a.waited, raw)
+	case a.web:
+		a.put(raw)
 	case bytes.Equal(raw, pasteStart): // a terminal may paste an image as an empty text
 		a.began = true
 	case a.began && bytes.Equal(raw, pasteEnd):

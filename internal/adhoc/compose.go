@@ -119,7 +119,9 @@ func (a *agent) compose(ctx context.Context, b *draftBox, t token) {
 	case sends:
 		a.post(b)
 	case picks:
-		a.attach(ctx, b)
+		if !a.web {
+			a.attach(ctx, b)
+		}
 	case scrolls:
 		if !a.head.pending {
 			a.send(t.raw)
@@ -269,6 +271,9 @@ type gotten struct {
 
 // attach brings the clipboard's image to the agent. Its mark is there at once.
 func (a *agent) attach(ctx context.Context, b *draftBox) {
+	if a.web {
+		return
+	}
 	to, ok := a.term.(*remote)
 	if !ok || a.wait != nil {
 		a.boxNote = "no image: the agent is not ready yet"

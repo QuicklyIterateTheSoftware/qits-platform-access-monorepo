@@ -128,6 +128,9 @@ func (l *local) unsorted(ctx context.Context, hosts *hosts) ([]placed, error) {
 	}
 	said, failed := answer.Get(ctx, l.call.Platform, "workspaces", agentsPath+"?state=ACTIVE")
 	if failed != nil {
+		if l.web {
+			return all, cmp.Or(refusedOnly(err), refusedOnly(failed))
+		}
 		return all, cmp.Or(err, refusedOnly(failed))
 	}
 	for _, one := range said.Items("agents") {
@@ -163,6 +166,64 @@ func platformAgent(v *answer.Value) (placed, bool) {
 		Workspace: "ws-" + strconv.FormatInt(row, 10), Running: true, Command: "runs", Activity: line("activity"), Attention: attention(v.At("attention")),
 		Awaits: line("waitingOn"), Unheard: v.True("messageUnheard")}
 	if v.Text("kind") == "ADHOC" || v.Text("runState") != "RUNNING" || v.Text("phase") != "READY" || row <= 0 || at.ID == "" {
+		return at, false
+	}
+	if title := line("entityTitle"); title != "" {
+		at.Work = []string{title}
+	}
+	at.Created, _ = time.Parse(time.RFC3339, v.Text("createdAt"))
+	at.Waiting, _ = time.Parse(time.RFC3339, v.Text("waitingSince"))
+	at.Pushes, at.Waits, at.Heard = pushesOf(v), waitsOf(v), true
+	return at, true
+}
+
+// direct reads one running agent by id when the list omitted it (for example
+// while its phase is still STARTING, or when the caller cannot list all agents).
+func (l *local) direct(ctx context.Context, hosts *hosts, id string) (placed, bool, error) {
+	said, err := answer.Get(ctx, l.call.Platform, "workspaces", answer.Path(agentsPath+"/{}", id))
+	if err != nil {
+		return placed{}, false, err
+	}
+	at, ok := directAgent(said)
+	if !ok {
+		return placed{}, false, nil
+	}
+	if at.Host == "" {
+		at.Host = hosts.of(ctx, l.call.Platform, at.Workspace)
+	}
+	return at, true, nil
+}
+
+// directAgent accepts any running agent placed in a workspace, regardless of
+// phase (including STARTING) or kind (including ADHOC).
+func directAgent(v *answer.Value) (placed, bool) {
+	if one := v.At("agent"); one.Object() {
+		v = one
+	}
+	line := func(name string) string { return safetext.Line(v.Text(name)) }
+	row := v.Int("workspaceRowId")
+	adhoc := v.Text("kind") == "ADHOC" || v.True("adhoc")
+	at := placed{
+		ID:        line("agentId"),
+		Name:      cmp.Or(line("entityId"), line("name"), line("wrapperBranch"), "agent"),
+		Title:     cmp.Or(line("sessionName"), line("displayName")),
+		Shown:     line("displayName"),
+		Item:      line("entityId"),
+		Project:   line("projectSlug"),
+		Harness:   strings.ToUpper(line("harness")),
+		Admin:     v.True("admin"),
+		Platform:  !adhoc,
+		Session:   line("sessionId"),
+		Workspace: "ws-" + strconv.FormatInt(row, 10),
+		Host:      line("host"),
+		Running:   true,
+		Command:   "runs",
+		Activity:  line("activity"),
+		Attention: attention(v.At("attention")),
+		Awaits:    line("waitingOn"),
+		Unheard:   v.True("messageUnheard"),
+	}
+	if v.Text("runState") != "RUNNING" || row <= 0 || at.ID == "" {
 		return at, false
 	}
 	if title := line("entityTitle"); title != "" {

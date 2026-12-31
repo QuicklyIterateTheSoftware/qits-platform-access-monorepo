@@ -86,6 +86,7 @@ type remote struct {
 	at      site
 	agent   string
 	command string
+	web     bool
 
 	out     chan piece
 	mu      sync.Mutex
@@ -115,7 +116,11 @@ var (
 )
 
 func attachTo(ctx context.Context, at site, agent, command string, width, height int) *remote {
-	r := &remote{at: at, agent: agent, command: command, width: width, height: height, out: make(chan piece, 64)}
+	return attach(ctx, at, agent, command, width, height, false)
+}
+
+func attach(ctx context.Context, at site, agent, command string, width, height int, web bool) *remote {
+	r := &remote{at: at, agent: agent, command: command, web: web, width: width, height: height, out: make(chan piece, 64)}
 	go r.run(ctx)
 	return r
 }
@@ -291,8 +296,13 @@ func (r *remote) frame(socket *websocket.Conn, message map[string]any) {
 }
 
 // size says too that this is a terminal: its size goes before a browser's.
+// In --web mode the viewer is a browser tab, so it omits "viewer":"terminal".
 func (r *remote) size(socket *websocket.Conn, width, height int) {
-	r.frame(socket, map[string]any{"type": "resize", "cols": width, "rows": max(1, height), "viewer": "terminal"})
+	msg := map[string]any{"type": "resize", "cols": width, "rows": max(1, height)}
+	if !r.web {
+		msg["viewer"] = "terminal"
+	}
+	r.frame(socket, msg)
 }
 
 // resize does not wait for the network: the box resizes while the person types.

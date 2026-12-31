@@ -133,15 +133,18 @@ type transitioned struct {
 
 func newCrew(ctx context.Context, l *local) *crew {
 	cut, hurry := context.WithCancel(context.WithoutCancel(ctx))
-	var env platform.Env
-	if l != nil && l.call != nil && l.call.Platform != nil {
-		env = l.call.Platform.Env
+	var mic *micServer
+	if l == nil || !l.web {
+		var env platform.Env
+		if l != nil && l.call != nil && l.call.Platform != nil {
+			env = l.call.Platform.Env
+		}
+		mic = newMicServer(env)
+		go func() {
+			<-ctx.Done()
+			mic.close()
+		}()
 	}
-	mic := newMicServer(env)
-	go func() {
-		<-ctx.Done()
-		mic.close()
-	}()
 	return &crew{cut: cut, hurry: hurry, known: map[string]time.Time{}, last: map[string]string{}, drafts: map[string]*workspace{}, marked: map[string]time.Time{}, hosts: &hosts{}, records: map[string]*record{}, partings: make(chan parted, 4), waits: make(chan waited, 1), gone: map[string]bool{}, ctx: ctx, l: l, looks: make(chan lookResult, 1), opens: make(chan opened, mostAgents), harnessesCh: make(chan []harnessOption, 1), quotasCh: make(chan map[string]harnessQuota, 1), transitions: make(chan transitioned, 4), newests: make(chan string, 1), audio: mic, audioNews: make(chan string, 4)}
 }
 
@@ -186,7 +189,7 @@ func (c *crew) newestFound() <-chan string {
 // askNewest asks whether a newer qits is released. Without an answer the last
 // one stays.
 func (c *crew) askNewest(ctx context.Context) {
-	if c == nil || c.l == nil || c.l.call == nil || time.Since(c.newestAt) < newestEvery {
+	if c == nil || c.l == nil || c.l.call == nil || c.l.web || time.Since(c.newestAt) < newestEvery {
 		return
 	}
 	c.newestAt = time.Now()
@@ -369,14 +372,19 @@ func (c *crew) look(ctx context.Context) {
 	}
 	c.looking, c.looked = true, time.Now()
 	gen := c.lookGen
-	go func(before []placed) {
+	go func(before []placed, current placed) {
 		all, err := c.l.everyone(ctx, c.hosts)
 		if err != nil {
 			c.looks <- lookResult{all: before, gen: gen}
 			return
 		}
+		if c.l.web && current.ID != "" && !slices.ContainsFunc(all, func(one placed) bool { return one.ID == current.ID }) {
+			if direct, ok, err := c.l.direct(ctx, c.hosts, current.ID); err == nil && ok {
+				all = append(all, direct)
+			}
+		}
 		c.looks <- lookResult{all: all, gen: gen}
-	}(c.all)
+	}(c.all, c.at)
 }
 
 // siteOf finds the agent's workspace: on this machine, or anywhere else by way
@@ -531,7 +539,7 @@ func (a *agent) turn(next opened) {
 		c.keeps(c.w)
 	}
 	before := a.head
-	a.head = head{name: at.Name, title: at.Title, admin: at.Admin, landing: a.source.landing, login: a.head.login, number: max(1, a.head.number), news: cmp.Or(next.news, c.farewell), lists: one.lists, loaded: one.loaded}
+	a.head = head{name: at.Name, title: at.Title, admin: at.Admin, web: a.web, landing: a.source.landing, login: a.head.login, number: max(1, a.head.number), news: cmp.Or(next.news, c.farewell), lists: one.lists, loaded: one.loaded}
 	c.farewell = ""
 	a.owner, a.guard = false, guard{}
 	a.pasting, a.waited, a.began = false, nil, false
@@ -559,11 +567,14 @@ func (a *agent) turn(next opened) {
 		a.head.selected = max(0, a.head.number-1)
 	}
 	a.head.render(a.width, a.height)
+	a.emitOSC("agent", at.ID)
 	var ctx context.Context
 	ctx, c.leave = context.WithCancel(c.ctx)
-	c.term = attachTo(ctx, next.site, at.ID, at.Command, a.width, max(1, a.height-a.head.height-a.footHeight()))
+	c.term = attach(ctx, next.site, at.ID, at.Command, a.width, max(1, a.height-a.head.height-a.footHeight()), a.web)
 	a.term = c.term
-	attachAudio(ctx, next.site, at.ID, c.audio, c.reportAudioHint)
+	if !a.web {
+		attachAudio(ctx, next.site, at.ID, c.audio, c.reportAudioHint)
+	}
 }
 
 // ended says so, and shows where else to go.

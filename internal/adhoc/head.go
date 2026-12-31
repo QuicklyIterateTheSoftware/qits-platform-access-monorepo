@@ -125,6 +125,7 @@ type head struct {
 	name       string
 	title      string // what people see it called; "" is its name
 	admin      bool   // it is an admin agent
+	web        bool   // running inside a browser terminal (--web)
 	landing    string // the address of the landing app
 	lists      lists
 	loaded     bool
@@ -629,9 +630,17 @@ func (h *head) render(width, height int) []string {
 	case showSub1 && h.sub1.hint != "":
 		hint = h.sub1.hint
 	case h.open == agentTile:
-		hint = " 1–9, 0 or Enter shows the agent, the others go on · → actions · Delete removes it · q closes qits · Esc back "
+		if h.web {
+			hint = " 1–9, 0 or Enter shows the agent, the others go on · → actions · Delete removes it · Esc back "
+		} else {
+			hint = " 1–9, 0 or Enter shows the agent, the others go on · → actions · Delete removes it · q closes qits · Esc back "
+		}
 	case h.open == placeTile:
-		hint = " 1–9, 0 or Enter goes there · q closes qits, all agents go on working · Esc back "
+		if h.web {
+			hint = " 1–9, 0 or Enter goes there · Esc back "
+		} else {
+			hint = " 1–9, 0 or Enter goes there · q closes qits, all agents go on working · Esc back "
+		}
 	case h.open == systemTile:
 		hint = " ↑↓ choose · → or Enter opens/does it · Esc back "
 	}

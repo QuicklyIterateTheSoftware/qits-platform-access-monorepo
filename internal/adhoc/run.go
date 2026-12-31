@@ -1,6 +1,7 @@
 package adhoc
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -21,11 +22,13 @@ import (
 )
 
 const (
-	leastWidth, leastHeight = 60, 15
-	frameTime               = 8 * time.Millisecond
-	escapeTime              = 25 * time.Millisecond
-	reloadEvery             = time.Minute     // for the agent that is shown
-	reloadSoon              = 2 * time.Second // after an event: more may follow
+	leastWidth, leastHeight       = 60, 15
+	leastWebWidth, leastWebHeight = 20, 6
+	frameTime                     = 8 * time.Millisecond
+	escapeTime                    = 25 * time.Millisecond
+	reloadEvery                   = time.Minute     // for the agent that is shown
+	reloadSoon                    = 2 * time.Second // after an event: more may follow
+	webOSCCode                    = "5113"
 )
 
 // agent is one run of an ad-hoc agent.
@@ -50,6 +53,7 @@ type agent struct {
 	typedAt    time.Time // when the person's last key went to the harness
 
 	width, height int
+	web           bool // running inside a browser terminal (--web)
 	detached      bool
 	signalled     bool                 // one ended the terminal, not the harness
 	restart       *handwritten.Restart // a newer qits, which goes on here
@@ -121,9 +125,13 @@ func screenOf(call *handwritten.Call) (in, out *os.File, width, height int, err 
 	if !inOK || !outOK || !term.IsTerminal(int(in.Fd())) || !term.IsTerminal(int(out.Fd())) {
 		return nil, nil, 0, 0, failure.Usagef("An ad-hoc agent needs an interactive terminal.")
 	}
+	minW, minH := leastWidth, leastHeight
+	if call.Line != nil && call.On("web") {
+		minW, minH = leastWebWidth, leastWebHeight
+	}
 	width, height, err = term.GetSize(int(out.Fd()))
-	if err != nil || width < leastWidth || height < leastHeight {
-		return nil, nil, 0, 0, failure.Usagef("An ad-hoc agent needs a terminal of at least %dx%d.", leastWidth, leastHeight)
+	if err != nil || width < minW || height < minH {
+		return nil, nil, 0, 0, failure.Usagef("An ad-hoc agent needs a terminal of at least %dx%d.", minW, minH)
 	}
 	return in, out, width, height, nil
 }
@@ -475,10 +483,12 @@ func (a *agent) loop(ctx context.Context) {
 			if a.crew != nil && time.Since(a.crew.looked) > lookEvery {
 				a.crew.look(ctx)
 			}
-			viaEgress := a.crew.w != nil && a.crew.w.about().AgyLogin == agyEgressMark
-			if note := harnessLoginNote(a.call.Platform.Env, a.crew.at.Harness, viaEgress); note != a.head.login {
-				a.head.login = note
-				paint()
+			if !a.web {
+				viaEgress := a.crew.w != nil && a.crew.w.about().AgyLogin == agyEgressMark
+				if note := harnessLoginNote(a.call.Platform.Env, a.crew.at.Harness, viaEgress); note != a.head.login {
+					a.head.login = note
+					paint()
+				}
 			}
 			a.tellDrafts()
 			if a.layBlock() {
@@ -555,9 +565,10 @@ func (a *agent) press(ctx context.Context, tokens []token) {
 			a.showPlaces(ctx)
 		case t.key == "f6" && a.crew != nil:
 			a.toggleBox()
-		case t.key == "ctrl-]", (a.head.open == agentTile || a.head.open == placeTile) && isKey(t.raw, 'q'): // many keyboards have no key for ]
+		case !a.web && (t.key == "ctrl-]" || (a.head.open == agentTile || a.head.open == placeTile) && isKey(t.raw, 'q')): // many keyboards have no key for ]
 			a.detached = true
 			return
+		case a.web && t.key == "ctrl-]": // disabled in --web mode: closing the browser dialog/tab detaches
 		case t.key == "ctrl-z": // no shell is there to wake it again
 		case t.key == "escape" && a.head.sub2 != nil: // steps back from level-2 submenu to level-1
 			if a.head.sub2Kind == sub2Delete {
@@ -570,6 +581,15 @@ func (a *agent) press(ctx context.Context, tokens []token) {
 		case t.key == "escape" && a.head.open != noTile: // it closes the list, and does not interrupt the harness
 			a.cancelPendingQuestion()
 			a.head.open = noTile
+		case a.head.open != noTile && bytes.Equal(t.raw, pasteStart):
+			a.cancelPendingQuestion()
+			a.head.closeSub()
+			a.head.open = noTile
+			if a.box() != nil {
+				a.compose(ctx, a.box(), t)
+			} else if !a.head.pending {
+				a.keyed(ctx, t.raw)
+			}
 		case a.head.open != noTile:
 			a.choose(ctx, t)
 		case a.box() != nil:
@@ -756,8 +776,21 @@ func (a *agent) choose(ctx context.Context, t token) {
 
 func (a *agent) browse(entry int) {
 	if list := a.head.entries(); entry < len(list) && a.head.opens(list[entry]) {
+		if a.web {
+			a.emitOSC("open", list[entry].page)
+			return
+		}
 		go signin.Browse(a.call.Platform.Env, list[entry].page)
 	}
+}
+
+// emitOSC writes a private OSC 5113 control message directly to the terminal
+// for the browser wrapper (open;<url>, agent;<agentId>).
+func (a *agent) emitOSC(verb, value string) {
+	if !a.web || a.out == nil || value == "" || !harmless(value) {
+		return
+	}
+	_, _ = fmt.Fprintf(a.out, "\x1b]%s;%s;%s\x1b\\", webOSCCode, verb, value)
 }
 
 func (a *agent) mouse(ctx context.Context, m mouse) {

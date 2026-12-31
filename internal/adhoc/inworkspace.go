@@ -26,6 +26,7 @@ type local struct {
 	memory int64
 	asked  extras
 	wide   bool // the platform's own agents too
+	web    bool // running inside a browser terminal (--web)
 	refill bool // of the workspace that is opened first
 }
 
