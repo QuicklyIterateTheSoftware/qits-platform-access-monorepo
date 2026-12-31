@@ -277,6 +277,12 @@ func (f fakeAudioSite) dialAudio(ctx context.Context, agent string) (*websocket.
 	return f.dialFn(ctx, agent)
 }
 func (f fakeAudioSite) image(context.Context, string, []byte) (string, error) { return "", nil }
+func (f fakeAudioSite) listImages(context.Context, string) ([]agentImageMeta, error) {
+	return nil, nil
+}
+func (f fakeAudioSite) getImage(context.Context, string, string) ([]byte, string, error) {
+	return nil, "", nil
+}
 
 // TestAudioBridgeEndToEndSimultaneousMicAndSpeaker verifies full bidirectional synthetic audio
 // across daemon loopback TCP listener <-> WebSocket binary bridge <-> mock mic-serve server,

@@ -564,6 +564,7 @@ func (c *crew) moved(ctx context.Context, w *workspace, at placed, show *pending
 
 // turn shows this agent, which runs. The loop begins anew after it.
 func (a *agent) turn(next opened) {
+	a.closeImagePopup()
 	c, at := a.crew, next.at
 	if c.leave != nil {
 		c.leave()
@@ -626,6 +627,7 @@ func (a *agent) turn(next opened) {
 
 // ended says so, and shows where else to go.
 func (a *agent) ended(ctx context.Context) {
+	a.closeImagePopup()
 	c := a.crew
 	c.over = true
 	delete(c.drafts, c.at.ID)

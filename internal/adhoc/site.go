@@ -29,6 +29,10 @@ type site interface {
 	dialAudio(ctx context.Context, agent string) (*websocket.Conn, error)
 	// image puts an image where the agent can read it, and is its path.
 	image(ctx context.Context, agent string, image []byte) (string, error)
+	// listImages returns submitted images for the agent, newest first.
+	listImages(ctx context.Context, agent string) ([]agentImageMeta, error)
+	// getImage fetches the raw bytes and content type of a submitted image.
+	getImage(ctx context.Context, agent, imageID string) ([]byte, string, error)
 }
 
 func (w *workspace) dial(ctx context.Context, _, command string) (*websocket.Conn, error) {

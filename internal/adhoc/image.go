@@ -6,6 +6,7 @@ import (
 	"crypto/rand"
 	"encoding/base64"
 	"encoding/binary"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"image/png"
@@ -41,6 +42,22 @@ const (
 
 // noImage: the clipboard has a text, or nothing.
 var errNoImage = errors.New("there is no image in the clipboard")
+
+// errImagesUnsupported is returned when an older workspace daemon or proxy
+// does not yet support listing or reading submitted agent images.
+var errImagesUnsupported = errors.New("this workspace is too old to preview images; update via F12")
+
+// agentImageMeta describes a submitted PNG/JPEG screenshot stored for an agent.
+type agentImageMeta struct {
+	ID          string    `json:"id"`
+	Filename    string    `json:"filename"`
+	ContentType string    `json:"contentType"`
+	Size        int64     `json:"size"`
+	CreatedAt   time.Time `json:"createdAt"`
+	Width       int       `json:"width,omitempty"`
+	Height      int       `json:"height,omitempty"`
+	Path        string    `json:"path"`
+}
 
 // goodPath is a path that is safe to type: no byte of it is a key.
 var goodPath = regexp.MustCompile(`^(?:/[A-Za-z0-9._-]+)+$`)
@@ -224,6 +241,146 @@ func (a away) image(ctx context.Context, agent string, image []byte) (string, er
 		return "", err
 	}
 	return said.Text("path"), nil
+}
+
+func (w *workspace) listImages(ctx context.Context, agent string) ([]agentImageMeta, error) {
+	address, err := w.address(ctx)
+	if err != nil {
+		return nil, err
+	}
+	request, err := http.NewRequestWithContext(ctx, http.MethodGet, "http://"+address+w.daemon.base+"agent-worktrees/"+url.PathEscape(agent)+"/images", nil)
+	if err != nil {
+		return nil, errors.New("the daemon has no usable address")
+	}
+	request.Header.Set("Authorization", "Bearer "+w.daemon.token)
+	response, err := loopback.Do(request)
+	if err != nil {
+		return nil, errors.New("the daemon does not answer")
+	}
+	defer response.Body.Close()
+	raw, _ := io.ReadAll(io.LimitReader(response.Body, mostAnswer))
+	if response.StatusCode == http.StatusNotFound || response.StatusCode == http.StatusMethodNotAllowed {
+		return nil, errImagesUnsupported
+	}
+	if response.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("the daemon answered HTTP %d", response.StatusCode)
+	}
+	var body struct {
+		Images []agentImageMeta `json:"images"`
+	}
+	if err := json.Unmarshal(raw, &body); err != nil {
+		return nil, errors.New("the daemon returned an unreadable image list")
+	}
+	return body.Images, nil
+}
+
+func (w *workspace) getImage(ctx context.Context, agent, imageID string) ([]byte, string, error) {
+	address, err := w.address(ctx)
+	if err != nil {
+		return nil, "", err
+	}
+	request, err := http.NewRequestWithContext(ctx, http.MethodGet, "http://"+address+w.daemon.base+"agent-worktrees/"+url.PathEscape(agent)+"/images/"+url.PathEscape(imageID), nil)
+	if err != nil {
+		return nil, "", errors.New("the daemon has no usable address")
+	}
+	request.Header.Set("Authorization", "Bearer "+w.daemon.token)
+	response, err := loopback.Do(request)
+	if err != nil {
+		return nil, "", errors.New("the daemon does not answer")
+	}
+	defer response.Body.Close()
+	if response.StatusCode == http.StatusMethodNotAllowed {
+		return nil, "", errImagesUnsupported
+	}
+	if response.StatusCode == http.StatusNotFound {
+		raw, _ := io.ReadAll(io.LimitReader(response.Body, mostAnswer))
+		if said, err := answer.Parse(raw); err == nil && strings.Contains(said.Text("message"), "No such image") {
+			return nil, "", errors.New("image is no longer available")
+		}
+		return nil, "", errImagesUnsupported
+	}
+	if response.StatusCode != http.StatusOK {
+		return nil, "", fmt.Errorf("the daemon answered HTTP %d", response.StatusCode)
+	}
+	raw, err := io.ReadAll(io.LimitReader(response.Body, mostImage+1))
+	if err != nil {
+		return nil, "", errors.New("could not read image from daemon")
+	}
+	if len(raw) > mostImage {
+		return nil, "", fmt.Errorf("the image exceeds %d MB", mostImage>>20)
+	}
+	kind := kindOf(raw)
+	if kind == "" {
+		return nil, "", errors.New("the daemon did not return a PNG or JPEG image")
+	}
+	return raw, kind, nil
+}
+
+func (a away) listImages(ctx context.Context, agent string) ([]agentImageMeta, error) {
+	response, err := a.p.Do(ctx, platform.Request{
+		App:     "workspaces",
+		Method:  http.MethodGet,
+		Path:    answer.Path("/workspaces/agent/{}/images", agent),
+		Timeout: imageLimit,
+	})
+	if err != nil {
+		var refused *failure.Error
+		if errors.As(err, &refused) && (refused.Status == http.StatusMethodNotAllowed ||
+			(refused.Status == http.StatusNotFound && strings.Contains(refused.Message, "No such "))) {
+			return nil, errImagesUnsupported
+		}
+		return nil, err
+	}
+	defer response.Body.Close()
+	raw, err := io.ReadAll(io.LimitReader(response.Body, mostAnswer))
+	if err != nil {
+		return nil, errors.New("could not read image list")
+	}
+	var body struct {
+		Images []agentImageMeta `json:"images"`
+	}
+	if err := json.Unmarshal(raw, &body); err != nil {
+		return nil, errors.New("the workspace returned an unreadable image list")
+	}
+	return body.Images, nil
+}
+
+func (a away) getImage(ctx context.Context, agent, imageID string) ([]byte, string, error) {
+	response, err := a.p.Do(ctx, platform.Request{
+		App:     "workspaces",
+		Method:  http.MethodGet,
+		Path:    answer.Path("/workspaces/agent/{}/images/{}", agent, imageID),
+		Header:  http.Header{"Accept": {"image/png, image/jpeg, */*"}},
+		Timeout: imageLimit,
+		Stream:  true,
+	})
+	if err != nil {
+		var refused *failure.Error
+		if errors.As(err, &refused) {
+			switch {
+			case refused.Status == http.StatusMethodNotAllowed:
+				return nil, "", errImagesUnsupported
+			case refused.Status == http.StatusNotFound && strings.Contains(refused.Message, "No such image"):
+				return nil, "", errors.New("image is no longer available")
+			case refused.Status == http.StatusNotFound && strings.Contains(refused.Message, "No such "):
+				return nil, "", errImagesUnsupported
+			}
+		}
+		return nil, "", err
+	}
+	defer response.Body.Close()
+	raw, err := io.ReadAll(io.LimitReader(response.Body, mostImage+1))
+	if err != nil {
+		return nil, "", errors.New("could not read image")
+	}
+	if len(raw) > mostImage {
+		return nil, "", fmt.Errorf("the image exceeds %d MB", mostImage>>20)
+	}
+	kind := kindOf(raw)
+	if kind == "" {
+		return nil, "", errors.New("the workspace did not return a PNG or JPEG image")
+	}
+	return raw, kind, nil
 }
 
 // pasted is an image on its way into a prompt.

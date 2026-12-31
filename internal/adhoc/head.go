@@ -19,6 +19,7 @@ const (
 	placeTile
 	systemTile
 	messageTile
+	imageTile
 )
 
 // The first-level submenu kinds.
@@ -157,6 +158,7 @@ type head struct {
 
 	open       int  // the tile, whose list has the keys while it is open
 	boxOpen    bool // the compose box below the harness is open
+	imageOpen  bool // the F7 image preview popup is open
 	selected   int
 	top        int
 	sub1       *subPane // first-level right-hand submenu (F3 or F12)
@@ -341,7 +343,7 @@ func (h *head) render(width, height int) []string {
 			tiles.put(bar, " ")
 		}
 		style := "\x1b[48;5;239;38;5;252m"
-		if h.open == which || (which == messageTile && h.boxOpen) {
+		if h.open == which || (which == messageTile && h.boxOpen) || (which == imageTile && h.imageOpen) {
 			style = "\x1b[48;5;111;38;5;234m"
 		} else if alarm != "" {
 			style = alarm
@@ -400,8 +402,11 @@ func (h *head) render(width, height int) []string {
 		tile(waitTile, "F5", map[bool]string{true: "wait", false: "waits"}[len(h.waits) == 1], h.waits, h.heard)
 		if text := "F6 message"; tiles.used+3+len(text) <= width {
 			put(messageTile, text, "")
-			if text := "F12 system"; tiles.used+3+len(text) <= width { // the first to go
-				put(systemTile, text, "")
+			if text := "F7 image"; tiles.used+3+len(text) <= width {
+				put(imageTile, text, "")
+				if text := "F12 system"; tiles.used+3+len(text) <= width { // the first to go
+					put(systemTile, text, "")
+				}
 			}
 		}
 	}

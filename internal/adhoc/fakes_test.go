@@ -933,9 +933,10 @@ type inside struct {
 	*httptest.Server
 	c      *cloud
 	mu     sync.Mutex
-	serve      func(command string, s *websocket.Conn)
-	audioServe func(agent string, w http.ResponseWriter, r *http.Request)
-	frames []map[string]any
+	serve       func(command string, s *websocket.Conn)
+	audioServe  func(agent string, w http.ResponseWriter, r *http.Request)
+	imagesServe func(agent, imageID string, w http.ResponseWriter, r *http.Request)
+	frames      []map[string]any
 	dials  []string
 	open   []*websocket.Conn
 	sized  map[*websocket.Conn]bool
@@ -966,6 +967,16 @@ func (i *inside) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(status)
 		_, _ = io.WriteString(w, body)
 		return
+	}
+	if sub, ok := strings.CutPrefix(rest, "agent-worktrees/"); ok && i.imagesServe != nil {
+		if agent, ok := strings.CutSuffix(sub, "/images"); ok && !strings.Contains(agent, "/") {
+			i.imagesServe(agent, "", w, r)
+			return
+		}
+		if agent, imageID, ok := strings.Cut(sub, "/images/"); ok && !strings.Contains(agent, "/") && !strings.Contains(imageID, "/") {
+			i.imagesServe(agent, imageID, w, r)
+			return
+		}
 	}
 	if agent, ok := strings.CutPrefix(rest, "agent-worktrees/"); ok {
 		i.c.mu.Lock()
