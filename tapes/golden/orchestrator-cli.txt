@@ -4,7 +4,7 @@
   KIND          NAME                DRY RUNNABLE  STEPS
   backup        Backup              yes           7
   gc            Garbage collection  yes           22
-  restore-test  Restore test        yes           3
+  restore-test  Restore test        yes           4
   sbom-check    SBOM check          no            1
   scan          Manifest scan       no            4
 
