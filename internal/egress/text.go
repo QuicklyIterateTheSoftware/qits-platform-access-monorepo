@@ -8,19 +8,22 @@ var forwardText = index.Command{
 	Notes: []string{
 		"Each connection's upgrade carries this home's bearer (QITS_TOKEN in a workspace, else the session). A refused upgrade (401, 403) closes that connection and prints one line on stderr; the listener goes on. It dials through no proxy but the network-access companion, and that only on a workstation. Notes go to stderr. Runs until SIGINT or SIGTERM.",
 		"Any qits bearer may open a forward; what goes through it is decided per request by the proxy.",
+		"With --media-listen, also bind loopback UDP and TCP on that address and relay WebRTC media to /egress/api/voice-media over WebSockets.",
 	},
 	Examples: []string{
 		"qits egress forward",
 		"qits egress forward --listen 127.0.0.1:3128",
+		"qits egress forward --listen 127.0.0.1:3128 --media-listen 127.0.0.1:3129",
 		"curl -x http://127.0.0.1:3128 https://example.com",
 	},
 	ExitCodes: []string{
 		"Stopped by SIGINT or SIGTERM.",
 		"The listening address cannot be taken.",
-		"--listen cannot be read, not signed in, or the session ended.",
+		"--listen or --media-listen cannot be read, not signed in, or the session ended.",
 	},
 	Args: []index.Arg{
 		{Key: "listen", Name: "listen", Options: []string{"--listen"}, Type: "string", Label: "host:port", Default: "127.0.0.1:3128", Description: "The local address to listen on. Port 0 takes a free one, named on stderr."},
+		{Key: "media-listen", Name: "media-listen", Options: []string{"--media-listen"}, Type: "string", Label: "host:port", Description: "Optional loopback address for WebRTC UDP and TCP media (such as 127.0.0.1:3129). Port 0 takes a free one, named on stderr."},
 	},
 	NoOutput: true,
 }

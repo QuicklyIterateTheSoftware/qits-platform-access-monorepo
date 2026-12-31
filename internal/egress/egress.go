@@ -51,6 +51,10 @@ func forward(ctx context.Context, call *handwritten.Call) error {
 	if err != nil {
 		return err
 	}
+	mediaAddress, err := mediaListenAddress(call.Text("media-listen"))
+	if err != nil {
+		return err
+	}
 	// Without a credential it fails at once, not on the first connection.
 	if err := call.Platform.Ready(ctx, app); err != nil {
 		return err
@@ -59,9 +63,26 @@ func forward(ctx context.Context, call *handwritten.Call) error {
 	if err != nil {
 		return failure.Failedf("Cannot listen on %s: %v", address, err)
 	}
+	var mediaUDP net.PacketConn
+	var mediaTCP net.Listener
+	if mediaAddress != "" {
+		mediaUDP, mediaTCP, err = bindMedia(mediaAddress)
+		if err != nil {
+			listener.Close()
+			return failure.Failedf("Cannot listen for media on %s: %v", mediaAddress, err)
+		}
+	}
 	ctx, stop := stream.Stoppable(ctx)
 	defer stop()
-	defer context.AfterFunc(ctx, func() { listener.Close() })()
+	defer context.AfterFunc(ctx, func() {
+		listener.Close()
+		if mediaTCP != nil {
+			mediaTCP.Close()
+		}
+		if mediaUDP != nil {
+			mediaUDP.Close()
+		}
+	})()
 	var mu sync.Mutex
 	say := func(text string) {
 		mu.Lock()
@@ -70,6 +91,16 @@ func forward(ctx context.Context, call *handwritten.Call) error {
 	}
 	say("listening on " + listener.Addr().String() + ", forwarding to qits-egress")
 	var open sync.WaitGroup
+	if mediaTCP != nil && mediaUDP != nil {
+		say("listening for media on " + mediaTCP.Addr().String() + " (udp+tcp), forwarding to qits-egress")
+		udp := &udpForwarder{
+			platform: call.Platform,
+			conn:     mediaUDP,
+			say:      say,
+		}
+		open.Go(func() { serveMediaTCP(ctx, call.Platform, mediaTCP, &open, say) })
+		open.Go(func() { udp.serve(ctx, &open) })
+	}
 	for {
 		client, err := listener.Accept()
 		if errors.Is(err, net.ErrClosed) {
@@ -95,10 +126,15 @@ func forward(ctx context.Context, call *handwritten.Call) error {
 // carry copies both ways until one side ends. Its error is that no WebSocket
 // was opened.
 func carry(ctx context.Context, p *platform.Platform, client net.Conn) error {
+	return carryPath(ctx, p, client, "/egress/api/forward")
+}
+
+// carryPath splices a local TCP connection onto a binary WebSocket at path.
+func carryPath(ctx context.Context, p *platform.Platform, client net.Conn, path string) error {
 	defer client.Close()
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
-	socket, err := p.Socket(ctx, platform.Request{App: app, Path: "/egress/api/forward"})
+	socket, err := p.Socket(ctx, platform.Request{App: app, Path: path})
 	if err != nil {
 		if ctx.Err() != nil {
 			return nil
@@ -110,13 +146,18 @@ func carry(ctx context.Context, p *platform.Platform, client net.Conn) error {
 	socket.SetReadLimit(-1)
 	// Only binary messages are bytes of the connection; a text ends it.
 	remote := websocket.NetConn(ctx, socket, websocket.MessageBinary)
+	done := make(chan struct{})
 	go func() {
+		defer close(done)
 		_, _ = io.Copy(client, remote)
 		client.Close() // ends the copy below
 	}()
 	_, _ = io.Copy(remote, client)
 	timer := time.AfterFunc(grace, cancel)
-	defer timer.Stop()
 	_ = socket.Close(websocket.StatusNormalClosure, "")
+	timer.Stop()
+	_ = socket.CloseNow()
+	cancel()
+	<-done
 	return nil
 }
