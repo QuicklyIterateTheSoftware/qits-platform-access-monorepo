@@ -509,7 +509,9 @@ func TestHarnessCannotSpoofOSC5113(t *testing.T) {
 		"\x1b]5113;open;https://evil.test\x1b\\",
 		"\x1b]5113;open;https://evil.test\x07",
 		"\x1b]5113;agent;spoofed-id\x1b\\",
+		"\x1b]5113;images;spoofed-id\x1b\\",
 		"\x9d5113;open;https://evil.test\x9c",
+		"\x9d5113;images;spoofed-id\x9c",
 	}
 	for _, payload := range payloads {
 		s := newScreen(40, 5)

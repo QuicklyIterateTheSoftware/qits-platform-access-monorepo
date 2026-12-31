@@ -219,15 +219,15 @@ func TestShiftFKeysTranslationAndSuppression(t *testing.T) {
 		}
 	}
 
-	// Plain F7..F11 pass straight through unchanged.
-	for _, plain := range []string{"\x1b[18~", "\x1b[19~", "\x1b[20~", "\x1b[21~", "\x1b[23~"} {
+	// Plain F8..F11 pass straight through unchanged.
+	for _, plain := range []string{"\x1b[19~", "\x1b[20~", "\x1b[21~", "\x1b[23~"} {
 		a.press(t.Context(), (&reader{}).feed([]byte(plain)))
 		if got := drain(); len(got) != 1 || got[0] != plain {
 			t.Errorf("plain %q sent %q, want [%q]", plain, got, plain)
 		}
 	}
 
-	// Plain F1/F2/F5/F12 and Ctrl+F1/F2/F5 keep toggling qits lists; F6 keeps toggling compose box.
+	// Plain F1/F2/F5/F12 and Ctrl+F1/F2/F5 keep toggling qits lists; F6 keeps toggling compose box; F7 keeps toggling image popup.
 	for _, tc := range []struct {
 		raw  string
 		tile int
@@ -254,6 +254,14 @@ func TestShiftFKeysTranslationAndSuppression(t *testing.T) {
 	a.press(t.Context(), (&reader{}).feed([]byte("\x1b[17~")))
 	if a.boxOpen {
 		t.Errorf("second plain F6 did not close box")
+	}
+	a.press(t.Context(), (&reader{}).feed([]byte("\x1b[18~")))
+	if !a.imageView.open || len(a.input) != 0 {
+		t.Errorf("plain F7 did not open image popup: open=%v leaked=%d", a.imageView.open, len(a.input))
+	}
+	a.press(t.Context(), (&reader{}).feed([]byte("\x1b[18~")))
+	if a.imageView.open || len(a.input) != 0 {
+		t.Errorf("second plain F7 did not close image popup: open=%v leaked=%d", a.imageView.open, len(a.input))
 	}
 }
 
@@ -327,6 +335,20 @@ func TestShiftFKeysAbsorbedInMenusComposeAndPending(t *testing.T) {
 		if len(a.input) != 1 || string(<-a.input) != cpr {
 			t.Errorf("compose box blocked CPR %q", cpr)
 		}
+	}
+
+	// F7 image popup absorbs all Shift+F1..F12 (including Shift+F7) without closing or leaking.
+	imgAgent := &agent{
+		crew:      newCrew(t.Context(), nil),
+		input:     make(chan []byte, 32),
+		head:      head{name: "adhoc-a", number: 1, imageOpen: true},
+		imageView: imagePopup{open: true},
+	}
+	for _, seq := range allShifted {
+		imgAgent.press(t.Context(), (&reader{}).feed([]byte(seq)))
+	}
+	if !imgAgent.imageView.open || len(imgAgent.input) != 0 {
+		t.Errorf("image popup: open=%v leaked=%d", imgAgent.imageView.open, len(imgAgent.input))
 	}
 
 	// Pending screen absorbs all Shift+F1..F12.

@@ -385,6 +385,7 @@ func (a *agent) parted(ctx context.Context, p parted) (over bool) {
 	case p.stopped: // when it is the one that is shown, its terminal ends too
 		a.head.news = p.of.called() + " is stopped "
 		if c.at.ID == p.of.ID {
+			a.closeImagePopup()
 			if !c.others() {
 				c.over = true
 				return true
@@ -398,6 +399,7 @@ func (a *agent) parted(ctx context.Context, p parted) (over bool) {
 	c.all = slices.DeleteFunc(slices.Clone(c.all), func(one placed) bool { return one.ID == p.of.ID })
 	shown := c.at.ID == p.of.ID
 	if shown {
+		a.closeImagePopup()
 		c.leave()
 		a.wait = nil
 		c.at = placed{Workspace: p.of.Workspace, Host: p.of.Host, Admin: p.of.Admin}

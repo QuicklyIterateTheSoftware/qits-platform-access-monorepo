@@ -78,6 +78,10 @@ type agent struct {
 	steps       <-chan time.Time
 	dialog      bool // the harness asks something, as the daemon says
 	dialogKnown bool // it said something: an older one does not
+
+	// The F7 image preview popup, see image_popup.go.
+	imageView      imagePopup
+	imageTempFiles []string
 }
 
 // open is a new pseudo terminal: ours, and the harness's end of it.
@@ -139,6 +143,7 @@ func screenOf(call *handwritten.Call) (in, out *os.File, width, height int, err 
 // show takes over the person's terminal until the harness ends, the person
 // detaches, or a signal comes.
 func (a *agent) show(ctx context.Context) error {
+	defer a.cleanupImageTemps()
 	before, err := term.MakeRaw(int(a.in.Fd()))
 	if err != nil {
 		return failure.Failedf("Cannot put this terminal in raw mode: %v", err)
@@ -151,6 +156,7 @@ func (a *agent) show(ctx context.Context) error {
 	a.signalled = ctx.Err() != nil
 	cancel()
 	stop()
+	a.clearImageGraphics()
 	a.screen.left(a.out)
 	a.screen.Close()
 	if err := term.Restore(int(a.in.Fd()), before); err != nil {
@@ -235,6 +241,7 @@ func (a *agent) loop(ctx context.Context) {
 			return
 		}
 		if a.term != to {
+			a.closeImagePopup()
 			leave()
 			close(a.input)
 			a.term = to
@@ -410,6 +417,12 @@ func (a *agent) loop(ctx context.Context) {
 		case one := <-a.images:
 			a.pasted(one)
 			paint()
+		case res := <-a.imageView.listed:
+			a.onImagesListed(ctx, res)
+			paint()
+		case res := <-a.imageView.fetched:
+			a.onImageFetched(res)
+			paint()
 		case one := <-a.gets:
 			a.got(one)
 			paint()
@@ -519,6 +532,7 @@ func (a *agent) paint() {
 		return
 	}
 	a.head.boxOpen = a.box() != nil
+	a.head.imageOpen = a.imageView.open
 	lines := a.head.render(width, height)
 	a.screen.foot, a.screen.caret = nil, nil
 	if b := a.box(); b != nil {
@@ -532,9 +546,33 @@ func (a *agent) paint() {
 		a.draw() // the pending screen fits the size before
 		a.term.resize(width, h)
 	}
-	if width != a.width || height != a.height {
+	resized := width != a.width || height != a.height
+	if resized {
 		a.width, a.height, a.screen.lines = width, height, nil
+		if a.imageView.nativeDrawn && a.imageView.nativeProtocol == protoKitty {
+			a.imageView.deleteKitty = true
+			a.imageView.nativeDrawn = false
+		}
 		fmt.Fprint(a.out, "\x1b[2J")
+	}
+	if a.imageView.open {
+		a.paintImagePopup(lines, width, height, resized)
+		return
+	}
+	if a.imageView.deleteKitty || a.imageView.needsClear {
+		var pre strings.Builder
+		pre.WriteString("\x1b[?2026h")
+		if a.imageView.deleteKitty {
+			pre.WriteString(kittyDeleteSequence())
+			a.imageView.deleteKitty = false
+		}
+		if a.imageView.needsClear {
+			pre.WriteString("\x1b[2J")
+			a.screen.lines = nil
+			a.imageView.needsClear = false
+		}
+		pre.WriteString("\x1b[?2026l")
+		fmt.Fprint(a.out, pre.String())
 	}
 	a.screen.paint(a.out, lines, a.head.open != noTile)
 }
@@ -546,6 +584,10 @@ var listKeys = map[string]int{"f1": workTile, "ctrl-f1": workTile, "f2": request
 // press takes the tokens of the person: a few are for the heading.
 func (a *agent) press(ctx context.Context, tokens []token) {
 	for _, t := range tokens {
+		if a.imageView.open {
+			a.imageKey(ctx, t)
+			continue
+		}
 		switch {
 		case t.mouse != nil:
 			a.mouse(ctx, *t.mouse)
@@ -565,6 +607,8 @@ func (a *agent) press(ctx context.Context, tokens []token) {
 			a.showPlaces(ctx)
 		case t.key == "f6" && a.crew != nil:
 			a.toggleBox()
+		case (t.key == "f7" || t.key == "ctrl-f7") && a.crew != nil && a.crew.at.ID != "" && !a.head.pending:
+			a.triggerImages(ctx)
 		case !a.web && (t.key == "ctrl-]" || (a.head.open == agentTile || a.head.open == placeTile) && isKey(t.raw, 'q')): // many keyboards have no key for ]
 			a.detached = true
 			return
@@ -847,6 +891,10 @@ func (a *agent) mouse(ctx context.Context, m mouse) {
 			} else if spot.menu && spot.tile == messageTile {
 				if a.crew != nil {
 					a.toggleBox()
+				}
+			} else if spot.menu && spot.tile == imageTile {
+				if a.crew != nil && a.crew.at.ID != "" && !a.head.pending {
+					a.triggerImages(ctx)
 				}
 			} else if spot.menu {
 				a.cancelPendingQuestion()

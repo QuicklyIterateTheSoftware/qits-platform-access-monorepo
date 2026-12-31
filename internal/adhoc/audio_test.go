@@ -277,6 +277,12 @@ func (f fakeAudioSite) dialAudio(ctx context.Context, agent string) (*websocket.
 	return f.dialFn(ctx, agent)
 }
 func (f fakeAudioSite) image(context.Context, string, []byte) (string, error) { return "", nil }
+func (f fakeAudioSite) listImages(context.Context, string) ([]agentImageMeta, error) {
+	return nil, nil
+}
+func (f fakeAudioSite) getImage(context.Context, string, string) ([]byte, string, error) {
+	return nil, "", nil
+}
 
 // TestAudioBridgeEndToEndSimultaneousMicAndSpeaker verifies full bidirectional synthetic audio
 // across daemon loopback TCP listener <-> WebSocket binary bridge <-> mock mic-serve server,
@@ -1976,6 +1982,15 @@ func TestAdhocAudioSupersededHintAndF3Reclaim(t *testing.T) {
 		}
 	}
 
+	pickF3 := func(slot string) {
+		t.Helper()
+		p.types("\x1bOR")
+		eventually(t, "F3 list opened", func() bool {
+			return p.shows("new agent")
+		})
+		p.types(slot)
+	}
+
 	// Wait for agent-two's initial audio bridge.
 	eventually(t, "agent-two initial audio attached", func() bool {
 		return audioCount("agent-two") == 1
@@ -1985,9 +2000,9 @@ func TestAdhocAudioSupersededHintAndF3Reclaim(t *testing.T) {
 	}
 
 	// Selecting the already-active agent in F3 while audio is active must be a no-op.
-	p.types("\x1bOR2")
+	pickF3("2")
 	eventually(t, "F3 list closed after selecting active agent", func() bool {
-		return !p.sees("new agent")
+		return !p.shows("new agent")
 	})
 	if got := audioCount("agent-two"); got != 1 {
 		t.Fatalf("selecting active agent while bridge is live triggered extra dial: got %d, want 1", got)
@@ -1999,7 +2014,7 @@ func TestAdhocAudioSupersededHintAndF3Reclaim(t *testing.T) {
 	// Supersede agent-two's audio bridge: hint appears, no reconnect, terminal stays live.
 	supersede("agent-two")
 	eventually(t, "superseded hint in header", func() bool {
-		return p.sees("audio moved to another session")
+		return p.shows("audio moved to another session")
 	})
 	// Typing into the terminal still flows through the existing terminal session (undisrupted).
 	p.types("still-alive")
@@ -2014,18 +2029,18 @@ func TestAdhocAudioSupersededHintAndF3Reclaim(t *testing.T) {
 	}
 
 	// Selecting the active agent (slot 2) in F3 reclaims audio without restarting the terminal.
-	p.types("\x1bOR2")
+	pickF3("2")
 	eventually(t, "agent-two audio reclaimed via F3", func() bool {
-		return audioCount("agent-two") == 2
+		return !p.shows("new agent") && audioCount("agent-two") == 2
 	})
 	if got := termRuns(b, "command-agent-two"); got != 1 {
 		t.Fatalf("F3 reclaim restarted terminal: dials=%d, want 1", got)
 	}
 
 	// Selecting slot 2 again while the reclaimed bridge is active must remain a no-op.
-	p.types("\x1bOR2")
+	pickF3("2")
 	eventually(t, "F3 list closed after second select", func() bool {
-		return !p.sees("new agent")
+		return !p.shows("new agent")
 	})
 	if got := audioCount("agent-two"); got != 2 {
 		t.Fatalf("extra dial while reclaimed bridge is active: dials=%d, want 2", got)
@@ -2034,15 +2049,15 @@ func TestAdhocAudioSupersededHintAndF3Reclaim(t *testing.T) {
 	// Supersede a second time, then switch away to agent-one and back to agent-two via F3.
 	supersede("agent-two")
 	eventually(t, "second superseded hint in header", func() bool {
-		return p.sees("audio moved to another session")
+		return p.shows("audio moved to another session")
 	})
-	p.types("\x1bOR1")
+	pickF3("1")
 	eventually(t, "switched to agent-one with audio", func() bool {
-		return p.sees("ready-command-one") && audioCount("agent-one") == 1
+		return p.shows("ready-command-one") && audioCount("agent-one") == 1
 	})
-	p.types("\x1bOR2")
+	pickF3("2")
 	eventually(t, "switched back to agent-two with fresh audio bridge", func() bool {
-		return p.sees("ready-command-agent-two") && audioCount("agent-two") == 3
+		return p.shows("ready-command-agent-two") && audioCount("agent-two") == 3
 	})
 
 	p.types("\x1d")
