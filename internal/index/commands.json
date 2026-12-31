@@ -18146,13 +18146,6 @@
    ]
   },
   {
-   "service": "stt",
-   "specVersion": "2026.812.171728",
-   "etag": "\"d17e53562e4bf9c5e7c62b2af27190308da8814b0a9f40df50674b904e67f6c6\"",
-   "madeAt": "2026-12-30T16:14:00Z",
-   "commands": []
-  },
-  {
    "service": "system",
    "specVersion": "2026.1217.114945",
    "etag": "\"f8acb3d4ab112912fcc8523461687e65dec2c6f9da0485d2fb34924523768326\"",
