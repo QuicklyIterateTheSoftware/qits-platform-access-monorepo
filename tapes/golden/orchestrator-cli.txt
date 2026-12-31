@@ -3,7 +3,7 @@
   $ qits orchestrator processes
   KIND          NAME                DRY RUNNABLE  STEPS
   backup        Backup              yes           7
-  gc            Garbage collection  yes           22
+  gc            Garbage collection  yes           21
   restore-test  Restore test        yes           4
   sbom-check    SBOM check          no            1
   scan          Manifest scan       no            4
