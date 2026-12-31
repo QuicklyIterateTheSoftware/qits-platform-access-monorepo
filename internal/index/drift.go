@@ -79,7 +79,7 @@ func (c Command) behaviour() string {
 	c.Args = slices.Clone(c.Args)
 	for i := range c.Args {
 		// cmd/commandindex removes a Completes that lists nothing, the live parts keep it.
-		c.Args[i].Description, c.Args[i].Completes = "", ""
+		c.Args[i].Description, c.Args[i].Completes, c.Args[i].Column = "", "", ""
 	}
 	raw, err := json.Marshal(c)
 	if err != nil {

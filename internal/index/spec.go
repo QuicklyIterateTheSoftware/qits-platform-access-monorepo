@@ -83,7 +83,7 @@ func commandOf(doc map[string]any, a actions.Action) (Command, error) {
 			Key: key, In: arg.In, Name: arg.Name, Options: arg.Options(), Position: arg.Position,
 			Type: arg.Type, Description: arg.Description, Enum: arg.Schema.Enum(),
 			Required: arg.Required, Default: arg.Default, Fixed: arg.Fixed,
-			Negate: arg.Negate, Words: arg.Words, Label: arg.Label, Completes: arg.Completes, Values: arg.Values, Blank: arg.Blank,
+			Negate: arg.Negate, Words: arg.Words, Label: arg.Label, Completes: arg.Completes, Column: arg.Column, Values: arg.Values, Blank: arg.Blank,
 		}
 		if arg.Type == "array" {
 			out.Items, out.Enum = arg.Value().Type(), arg.Value().Enum()

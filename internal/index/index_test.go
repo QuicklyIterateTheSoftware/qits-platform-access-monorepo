@@ -178,22 +178,26 @@ func TestCheckCompletes(t *testing.T) {
 	parts := []Part{
 		{Service: "a", Commands: []Command{{Command: "a show", Args: []Arg{
 			option("project", "projects list"), option("ok", "b list"), option("other", "b by-repo"), option("gone", "nope"),
-			option("write", "b add"), option("bare", "b raw")}}}},
+			option("write", "b add"), option("bare", "b raw"),
+			{Key: "colok", Options: []string{"--colok"}, Completes: "b cols", Column: "SUBJECT"},
+			{Key: "colbad", Options: []string{"--colbad"}, Completes: "b cols", Column: "NOPE"}}}}},
 		{Service: "b", Commands: []Command{
 			{Command: "b list", Method: "GET", Output: Output{Columns: []string{"id"}}, Args: []Arg{option("project", "")}},
 			{Command: "b by-repo", Method: "GET", Output: Output{Columns: []string{"id"}}, Args: []Arg{option("repository", "")}},
+			{Command: "b cols", Method: "GET", Output: Output{Columns: []string{"username", "subject"}}},
 			{Command: "b add", Method: "POST"}, {Command: "b raw", Method: "GET"}}},
 	}
 	wrong := strings.Join(CheckCompletes(parts, []string{"projects list"}), "\n")
 	want := "a show: other completes `b by-repo`, which needs --repository\n" +
 		"a show: gone completes `nope`, which is no command\n" +
 		"a show: write completes `b add`, which does not read\n" +
-		"a show: bare completes `b raw`, which has no columns"
+		"a show: bare completes `b raw`, which has no columns\n" +
+		`a show: colbad completes ` + "`b cols`" + `, which has no column "NOPE"`
 	if wrong != want {
 		t.Error(wrong)
 	}
 	args := parts[0].Commands[0].Args
-	if args[0].Completes == "" || args[1].Completes == "" || args[2].Completes != "" {
+	if args[0].Completes == "" || args[1].Completes == "" || args[2].Completes != "" || args[6].Completes == "" || args[6].Column != "SUBJECT" || args[7].Completes != "" || args[7].Column != "" {
 		t.Error(args)
 	}
 }

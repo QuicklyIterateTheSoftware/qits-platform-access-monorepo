@@ -13,6 +13,7 @@ import (
 	"slices"
 	"strings"
 	"time"
+	"unicode"
 )
 
 // Format is raised when an older cache can no longer be read, or when a spec
@@ -114,6 +115,8 @@ type Arg struct {
 	Words       bool     `json:"words,omitempty"`
 	Label       string   `json:"label,omitempty"` // names a position in help and MCP
 	Completes   string   `json:"completes,omitempty"`
+	// Column is the heading of the values in the table of Completes; "" is the first.
+	Column string `json:"column,omitempty"`
 	// Words the caller may give in place of a value, and what each sends.
 	Values map[string]any `json:"values,omitempty"`
 	Blank  bool           `json:"blank,omitempty"` // a blank text is sent, else it is none
@@ -125,8 +128,6 @@ type Arg struct {
 	Filled bool `json:"-"`
 
 	// What TAB and the TUI offer. Written in Go only, beside Completes.
-	// Column is the heading of the values in the table of Completes; "" is the first.
-	Column string `json:"-"`
 	// Within is the option of Completes whose value begins each of the values,
 	// with a dash behind it: qits-12 is in --project qits.
 	Within string `json:"-"`
@@ -284,11 +285,11 @@ func CheckCompletes(parts []Part, handWritten []string) []string {
 				target, ok := commands[arg.Completes]
 				why := "is no command"
 				if ok {
-					why = target.cannotList(c)
+					why = target.cannotList(c, arg.Column)
 				}
 				if why != "" {
 					wrong = append(wrong, fmt.Sprintf("%s: %s completes `%s`, which %s", c.Command, arg.Key, arg.Completes, why))
-					arg.Completes = ""
+					arg.Completes, arg.Column = "", ""
 				}
 			}
 		}
@@ -298,12 +299,15 @@ func CheckCompletes(parts []Part, handWritten []string) []string {
 
 // cannotList is why the command cannot list values for an option of `of`, or
 // "". Options both have are passed on.
-func (c Command) cannotList(of Command) string {
+func (c Command) cannotList(of Command, column string) string {
 	if c.Method != "GET" {
 		return "does not read"
 	}
 	if len(c.Output.Columns) == 0 {
 		return "has no columns"
+	}
+	if column != "" && !slices.ContainsFunc(c.Output.Columns, func(path string) bool { return columnHeading(path) == column }) {
+		return fmt.Sprintf("has no column %q", column)
 	}
 	for _, arg := range c.Args {
 		shared := slices.ContainsFunc(of.Args, func(a Arg) bool {
@@ -314,6 +318,23 @@ func (c Command) cannotList(of Command) string {
 		}
 	}
 	return ""
+}
+
+// columnHeading is the table heading a client makes from an output column path
+// (matching internal/cli.heading).
+func columnHeading(path string) string {
+	var out strings.Builder
+	before := ' '
+	for _, r := range path {
+		if r == '.' {
+			r = ' '
+		} else if unicode.IsUpper(r) && !unicode.IsUpper(before) && before != ' ' {
+			out.WriteByte(' ')
+		}
+		out.WriteRune(unicode.ToUpper(r))
+		before = r
+	}
+	return out.String()
 }
 
 // Shown is the option's name, else what stands at the position: <slug>.
