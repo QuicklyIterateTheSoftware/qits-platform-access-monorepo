@@ -62,7 +62,8 @@ var Commands = []handwritten.Command{{NoMCP: "it prints a one-time token", Run: 
 	Examples: []string{"qits nodes resources", "qits nodes resources -o json"},
 	Method:   "GET", Path: "/nodes/api/resources",
 	Roles: []string{"qits:admin", "qits:admin-agent", "qits:desk-admin", "qits:desk", "qits:agent"},
-}, nil, resources), showMaintenance, startMaintenance, addSchedule, addPublicEndpoint, removeNode}
+}, nil, resources), showMaintenance, startMaintenance, addSchedule, addPublicEndpoint, removeNode,
+	backupShow, backupHostSet, backupHostOff, backupRestoreTestSet, backupRestoreTestOff}
 
 // resources is one table of all nodes: a row for each file system, and one for
 // a node that has none.

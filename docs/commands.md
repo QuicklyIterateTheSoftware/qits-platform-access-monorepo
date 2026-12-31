@@ -517,6 +517,11 @@ The service answers at nodes.<domain>, not below qits.<domain>.
 |---|---|---|---|---|---|---|---|---|
 | `nodes invite` | `POST /nodes/api/join-tokens` | - | none | no, but it holds the token | prints the line that joins the machine, with a one-time token, on stdout, a note on stderr | no tool | hand-written | a secret on stdout |
 | `nodes public-endpoint add` | `POST /nodes/api/public-endpoints` | - | none | no, but it holds the token | prints the one-line install command (or SSH fallback with `--outside=false`), with a one-time enrollment token, on stdout, a note on stderr | no tool | hand-written | a secret on stdout |
+| `nodes backup show` | `GET /nodes/api/backup` | - | none | no | prints the backup store host fields and a table of eligible restore-test nodes | read | hand-written | spec carries no `x-qits-action`; combines host summary and restore-test table |
+| `nodes backup host set` | `PUT /nodes/api/nodes/{node}/backup-store` | sends `{"enabled":true}` | none | no | - | write | hand-written | spec carries no `x-qits-action`; fixed boolean body |
+| `nodes backup host off` | `PUT /nodes/api/nodes/{node}/backup-store` | sends `{"enabled":false}` | none | no | - | write | hand-written | spec carries no `x-qits-action`; fixed boolean body |
+| `nodes backup restore-test set` | `PUT /nodes/api/nodes/{node}/restore-test` | sends `{"enabled":true}` | none | no | - | write | hand-written | spec carries no `x-qits-action`; fixed boolean body |
+| `nodes backup restore-test off` | `PUT /nodes/api/nodes/{node}/restore-test` | sends `{"enabled":false}` | none | no | - | write | hand-written | spec carries no `x-qits-action`; fixed boolean body |
 | `nodes list` | `GET /nodes/api/nodes` | - | none | no | - | read | generated | - |
 | `nodes create` | `POST /nodes/api/nodes` | - | none | no | - | write | generated | - |
 | `nodes show` | `GET /nodes/api/nodes/{node}` | - | none | no | - | read | generated | - |

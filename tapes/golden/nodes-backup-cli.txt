@@ -1,0 +1,97 @@
+==== $ qits nodes backup show (exit 0)
+  # a Docker node configured as backup host and restore-test node, asked by an admin
+  $ qits nodes backup show
+  target        laptop
+  nodeId        00000000-0000-4000-8000-000000000001
+  url           https://laptop.nodes.example.org/
+  path          /srv/qits/orchestrator/backup
+  state         running
+  certNotAfter  -
+  problem       -
+  reportedAt    2026-01-01 00:00:00 UTC
+
+  TARGET  ONLINE  DOCKER READY  NODE ID
+  laptop  yes     yes           00000000-0000-4000-8000-000000000001
+
+==== $ qits nodes backup show -o json | head -n 20 (exit 0)
+  $ qits nodes backup show -o json | head -n 20
+  {
+    "backupHost" : {
+      "nodeId" : "00000000-0000-4000-8000-000000000001",
+      "target" : "laptop",
+      "url" : "https://laptop.nodes.example.org/",
+      "path" : "/srv/qits/orchestrator/backup",
+      "state" : "running",
+      "certNotAfter" : null,
+      "problem" : null,
+      "reportedAt" : "2026-01-01T00:00:00Z"
+    },
+    "restoreTestNodes" : [ {
+      "nodeId" : "00000000-0000-4000-8000-000000000001",
+      "target" : "laptop",
+      "online" : true,
+      "dockerReady" : true
+    } ]
+  }
+
+==== $ qits nodes backup host set --node platform (exit 1)
+  $ qits nodes backup host set --node platform
+  PUT https://nodes.example.test/nodes/api/nodes/platform/backup-store answered HTTP 409: another node (laptop)
+  is already the backup store host: disable it first
+
+==== $ qits nodes backup host set --node laptop (exit 0)
+  # a Docker node ready for backup roles, asked by an admin
+  $ qits nodes backup host set --node laptop
+  target              laptop
+  kind                node
+  backup.store        yes
+  backup.restoreTest  no
+  id                  00000000-0000-4000-8000-000000000001
+
+==== $ qits nodes backup host off --node laptop (exit 0)
+  $ qits nodes backup host off --node laptop
+  target              laptop
+  kind                node
+  backup.store        yes
+  backup.restoreTest  no
+  id                  00000000-0000-4000-8000-000000000001
+
+==== $ qits nodes backup restore-test set --node laptop (exit 0)
+  $ qits nodes backup restore-test set --node laptop
+  target              laptop
+  kind                node
+  backup.store        no
+  backup.restoreTest  yes
+  id                  00000000-0000-4000-8000-000000000001
+
+==== $ qits nodes backup restore-test off --node laptop (exit 0)
+  $ qits nodes backup restore-test off --node laptop
+  target              laptop
+  kind                node
+  backup.store        no
+  backup.restoreTest  yes
+  id                  00000000-0000-4000-8000-000000000001
+
+==== $ qits nodes backup host set --node platform (exit 1)
+  # a node without Docker for backup roles, asked by an admin
+  $ qits nodes backup host set --node platform
+  PUT https://nodes.example.test/nodes/api/nodes/platform/backup-store answered HTTP 409: platform has no Docker
+   that answers
+
+==== $ qits nodes backup restore-test set --node platform (exit 1)
+  $ qits nodes backup restore-test set --node platform
+  PUT https://nodes.example.test/nodes/api/nodes/platform/restore-test answered HTTP 409: platform has no Docker
+   that answers
+
+==== $ qits nodes backup host set --node laptop (exit 1)
+  # a Docker node with port 443 in use for backup roles, asked by an admin
+  $ qits nodes backup host set --node laptop
+  PUT https://nodes.example.test/nodes/api/nodes/laptop/backup-store answered HTTP 409: port 443 on laptop is al
+  ready in use by prod-public-ingress
+
+==== $ qits nodes backup host set --node edge-eu (exit 1)
+  # an unpinned public-endpoint, asked by an admin
+  $ qits nodes backup host set --node edge-eu
+  PUT https://nodes.example.test/nodes/api/nodes/edge-eu/backup-store answered HTTP 409: this operation does not
+   apply to a public-endpoint node
+

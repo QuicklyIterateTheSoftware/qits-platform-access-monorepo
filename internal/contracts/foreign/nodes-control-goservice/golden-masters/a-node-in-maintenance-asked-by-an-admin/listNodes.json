@@ -49,6 +49,10 @@
       "dockerReportedAt": "2026-01-01T00:00:00Z",
       "kvm": false,
       "architecture": "amd64"
+    },
+    "backup": {
+      "store": false,
+      "restoreTest": false
     }
   },
   {
@@ -96,6 +100,10 @@
       "dockerReportedAt": null,
       "kvm": false,
       "architecture": ""
+    },
+    "backup": {
+      "store": false,
+      "restoreTest": false
     }
   },
   {
@@ -125,6 +133,10 @@
       "dockerReportedAt": null,
       "kvm": false,
       "architecture": ""
+    },
+    "backup": {
+      "store": false,
+      "restoreTest": false
     }
   }
 ]

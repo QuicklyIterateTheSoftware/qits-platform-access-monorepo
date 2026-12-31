@@ -8171,22 +8171,7 @@
             "sharedMemoryMb": 256,
             "stopTimeoutSeconds": 30,
             "dropCapabilities": true,
-            "noNewPrivileges": true,
-            "volumes": [
-              {
-                "name": "work",
-                "path": "/workspace",
-                "subpath": "tree"
-              }
-            ],
-            "sharedVolumes": [
-              {
-                "name": "maven",
-                "path": "/maven",
-                "readOnly": true,
-                "subpath": "repository"
-              }
-            ]
+            "noNewPrivileges": true
           },
           "status": 201,
           "file": "a-node-with-docker-asked-by-an-admin/putContainer.json",
@@ -8194,8 +8179,7 @@
             "ids": [
               "$.id",
               "$.node.id",
-              "$.requestedBy",
-              "$.volumes[*].id"
+              "$.requestedBy"
             ],
             "instants": [
               "$.requestedAt",
@@ -8319,21 +8303,6 @@
             "stopTimeoutSeconds": 30,
             "dropCapabilities": true,
             "noNewPrivileges": true,
-            "volumes": [
-              {
-                "name": "work",
-                "path": "/workspace",
-                "subpath": "tree"
-              }
-            ],
-            "sharedVolumes": [
-              {
-                "name": "maven",
-                "path": "/maven",
-                "readOnly": true,
-                "subpath": "repository"
-              }
-            ],
             "directories": [
               {
                 "source": "/srv/qits/workspaces/17",
@@ -8348,8 +8317,7 @@
           "frozen": {
             "ids": [
               "$.id",
-              "$.node.id",
-              "$.volumes[*].id"
+              "$.node.id"
             ],
             "instants": [
               "$.requestedAt",
@@ -8469,21 +8437,6 @@
             "stopTimeoutSeconds": 30,
             "dropCapabilities": true,
             "noNewPrivileges": true,
-            "volumes": [
-              {
-                "name": "work",
-                "path": "/workspace",
-                "subpath": "tree"
-              }
-            ],
-            "sharedVolumes": [
-              {
-                "name": "maven",
-                "path": "/maven",
-                "readOnly": true,
-                "subpath": "repository"
-              }
-            ],
             "directories": [
               {
                 "source": "/srv/other/data",
@@ -8667,22 +8620,7 @@
             "sharedMemoryMb": 256,
             "stopTimeoutSeconds": 30,
             "dropCapabilities": true,
-            "noNewPrivileges": true,
-            "volumes": [
-              {
-                "name": "work",
-                "path": "/workspace",
-                "subpath": "tree"
-              }
-            ],
-            "sharedVolumes": [
-              {
-                "name": "maven",
-                "path": "/maven",
-                "readOnly": true,
-                "subpath": "repository"
-              }
-            ]
+            "noNewPrivileges": true
           },
           "status": 200,
           "file": "a-running-container-asked-by-an-admin/putContainer.json",
@@ -9096,22 +9034,7 @@
             "sharedMemoryMb": 256,
             "stopTimeoutSeconds": 30,
             "dropCapabilities": true,
-            "noNewPrivileges": true,
-            "volumes": [
-              {
-                "name": "work",
-                "path": "/workspace",
-                "subpath": "tree"
-              }
-            ],
-            "sharedVolumes": [
-              {
-                "name": "maven",
-                "path": "/maven",
-                "readOnly": true,
-                "subpath": "repository"
-              }
-            ]
+            "noNewPrivileges": true
           },
           "status": 200,
           "file": "a-stopped-container-asked-by-an-admin/putContainer.json",
@@ -9304,8 +9227,7 @@
             "ids": [
               "$.id",
               "$.node.id",
-              "$.requestedBy",
-              "$.volumes[*].id"
+              "$.requestedBy"
             ],
             "instants": [
               "$.reportedAt",
@@ -9331,8 +9253,7 @@
             "ids": [
               "$.id",
               "$.node.id",
-              "$.requestedBy",
-              "$.volumes[*].id"
+              "$.requestedBy"
             ],
             "instants": [
               "$.requestedAt",
@@ -9368,8 +9289,7 @@
             "ids": [
               "$.id",
               "$.node.id",
-              "$.requestedBy",
-              "$.volumes[*].id"
+              "$.requestedBy"
             ],
             "instants": [
               "$.reportedAt",
@@ -9406,8 +9326,7 @@
             "ids": [
               "$.id",
               "$.node.id",
-              "$.requestedBy",
-              "$.volumes[*].id"
+              "$.requestedBy"
             ],
             "instants": [
               "$.requestedAt",
@@ -9579,22 +9498,7 @@
             "sharedMemoryMb": 256,
             "stopTimeoutSeconds": 30,
             "dropCapabilities": true,
-            "noNewPrivileges": true,
-            "volumes": [
-              {
-                "name": "work",
-                "path": "/workspace",
-                "subpath": "tree"
-              }
-            ],
-            "sharedVolumes": [
-              {
-                "name": "maven",
-                "path": "/maven",
-                "readOnly": true,
-                "subpath": "repository"
-              }
-            ]
+            "noNewPrivileges": true
           },
           "status": 409,
           "file": "a-container-that-was-given-up-asked-by-an-admin/putContainer.json",
@@ -9935,22 +9839,7 @@
             "sharedMemoryMb": 256,
             "stopTimeoutSeconds": 30,
             "dropCapabilities": true,
-            "noNewPrivileges": true,
-            "volumes": [
-              {
-                "name": "work",
-                "path": "/workspace",
-                "subpath": "tree"
-              }
-            ],
-            "sharedVolumes": [
-              {
-                "name": "maven",
-                "path": "/maven",
-                "readOnly": true,
-                "subpath": "repository"
-              }
-            ]
+            "noNewPrivileges": true
           },
           "status": 409,
           "file": "a-stopped-container-on-a-node-that-is-away-asked-by-an-admin/putContainer.json",
@@ -10033,22 +9922,7 @@
             "sharedMemoryMb": 256,
             "stopTimeoutSeconds": 30,
             "dropCapabilities": true,
-            "noNewPrivileges": true,
-            "volumes": [
-              {
-                "name": "work",
-                "path": "/workspace",
-                "subpath": "tree"
-              }
-            ],
-            "sharedVolumes": [
-              {
-                "name": "maven",
-                "path": "/maven",
-                "readOnly": true,
-                "subpath": "repository"
-              }
-            ]
+            "noNewPrivileges": true
           },
           "status": 409,
           "file": "a-node-whose-requests-for-containers-are-too-large-together-asked-by-an-admin/putContainer.json",
@@ -10116,22 +9990,7 @@
             "sharedMemoryMb": 256,
             "stopTimeoutSeconds": 30,
             "dropCapabilities": true,
-            "noNewPrivileges": true,
-            "volumes": [
-              {
-                "name": "work",
-                "path": "/workspace",
-                "subpath": "tree"
-              }
-            ],
-            "sharedVolumes": [
-              {
-                "name": "maven",
-                "path": "/maven",
-                "readOnly": true,
-                "subpath": "repository"
-              }
-            ]
+            "noNewPrivileges": true
           },
           "status": 409,
           "file": "a-running-container-on-a-node-without-free-memory-asked-by-an-admin/putContainer.json",
@@ -10510,21 +10369,6 @@
             "stopTimeoutSeconds": 30,
             "dropCapabilities": true,
             "noNewPrivileges": true,
-            "volumes": [
-              {
-                "name": "work",
-                "path": "/workspace",
-                "subpath": "tree"
-              }
-            ],
-            "sharedVolumes": [
-              {
-                "name": "maven",
-                "path": "/maven",
-                "readOnly": true,
-                "subpath": "repository"
-              }
-            ],
             "node": "{node}"
           },
           "status": 404,
@@ -10609,22 +10453,7 @@
             "sharedMemoryMb": 256,
             "stopTimeoutSeconds": 30,
             "dropCapabilities": true,
-            "noNewPrivileges": true,
-            "volumes": [
-              {
-                "name": "work",
-                "path": "/workspace",
-                "subpath": "tree"
-              }
-            ],
-            "sharedVolumes": [
-              {
-                "name": "maven",
-                "path": "/maven",
-                "readOnly": true,
-                "subpath": "repository"
-              }
-            ]
+            "noNewPrivileges": true
           },
           "status": 400,
           "file": "containers-asked-by-an-admin-with-wrong-values/putContainer.json",
@@ -10804,22 +10633,7 @@
             "sharedMemoryMb": 256,
             "stopTimeoutSeconds": 30,
             "dropCapabilities": true,
-            "noNewPrivileges": true,
-            "volumes": [
-              {
-                "name": "work",
-                "path": "/workspace",
-                "subpath": "tree"
-              }
-            ],
-            "sharedVolumes": [
-              {
-                "name": "maven",
-                "path": "/maven",
-                "readOnly": true,
-                "subpath": "repository"
-              }
-            ]
+            "noNewPrivileges": true
           },
           "status": 401,
           "file": "containers-asked-without-a-sign-in/putContainer.json",
@@ -11053,22 +10867,7 @@
             "sharedMemoryMb": 256,
             "stopTimeoutSeconds": 30,
             "dropCapabilities": true,
-            "noNewPrivileges": true,
-            "volumes": [
-              {
-                "name": "work",
-                "path": "/workspace",
-                "subpath": "tree"
-              }
-            ],
-            "sharedVolumes": [
-              {
-                "name": "maven",
-                "path": "/maven",
-                "readOnly": true,
-                "subpath": "repository"
-              }
-            ]
+            "noNewPrivileges": true
           },
           "status": 403,
           "file": null,
@@ -13712,13 +13511,6 @@
                 "mode": "host"
               }
             ],
-            "volumes": [
-              {
-                "name": "example-data",
-                "path": "/data",
-                "readOnly": false
-              }
-            ],
             "binds": [
               {
                 "source": "/etc/ssl/certs",
@@ -14014,13 +13806,6 @@
                 "published": 18080,
                 "protocol": "tcp",
                 "mode": "host"
-              }
-            ],
-            "volumes": [
-              {
-                "name": "example-data",
-                "path": "/data",
-                "readOnly": false
               }
             ],
             "binds": [
@@ -14416,13 +14201,6 @@
                 "mode": "host"
               }
             ],
-            "volumes": [
-              {
-                "name": "example-data",
-                "path": "/data",
-                "readOnly": false
-              }
-            ],
             "binds": [
               {
                 "source": "/etc/ssl/certs",
@@ -14721,13 +14499,6 @@
                 "published": 18080,
                 "protocol": "tcp",
                 "mode": "host"
-              }
-            ],
-            "volumes": [
-              {
-                "name": "example-data",
-                "path": "/data",
-                "readOnly": false
               }
             ],
             "binds": [
@@ -15051,13 +14822,6 @@
                 "published": 18080,
                 "protocol": "tcp",
                 "mode": "host"
-              }
-            ],
-            "volumes": [
-              {
-                "name": "example-data",
-                "path": "/data",
-                "readOnly": false
               }
             ],
             "binds": [
@@ -15398,13 +15162,6 @@
                 "mode": "host"
               }
             ],
-            "volumes": [
-              {
-                "name": "example-data",
-                "path": "/data",
-                "readOnly": false
-              }
-            ],
             "binds": [
               {
                 "source": "/etc/ssl/certs",
@@ -15660,13 +15417,6 @@
                 "mode": "host"
               }
             ],
-            "volumes": [
-              {
-                "name": "example-data",
-                "path": "/data",
-                "readOnly": false
-              }
-            ],
             "binds": [
               {
                 "source": "/etc/ssl/certs",
@@ -15835,13 +15585,6 @@
                 "mode": "host"
               }
             ],
-            "volumes": [
-              {
-                "name": "example-data",
-                "path": "/data",
-                "readOnly": false
-              }
-            ],
             "binds": [
               {
                 "source": "/etc/ssl/certs",
@@ -15984,13 +15727,6 @@
                 "published": 18080,
                 "protocol": "tcp",
                 "mode": "host"
-              }
-            ],
-            "volumes": [
-              {
-                "name": "example-data",
-                "path": "/data",
-                "readOnly": false
               }
             ],
             "binds": [
@@ -16341,13 +16077,6 @@
                 "mode": "host"
               }
             ],
-            "volumes": [
-              {
-                "name": "example-data",
-                "path": "/data",
-                "readOnly": false
-              }
-            ],
             "binds": [
               {
                 "source": "/etc/ssl/certs",
@@ -16601,13 +16330,6 @@
                 "published": 18080,
                 "protocol": "tcp",
                 "mode": "host"
-              }
-            ],
-            "volumes": [
-              {
-                "name": "example-data",
-                "path": "/data",
-                "readOnly": false
               }
             ],
             "binds": [
@@ -17193,13 +16915,6 @@
                 "mode": "host"
               }
             ],
-            "volumes": [
-              {
-                "name": "example-data",
-                "path": "/data",
-                "readOnly": false
-              }
-            ],
             "binds": [
               {
                 "source": "/etc/ssl/certs",
@@ -17542,13 +17257,6 @@
                 "mode": "host"
               }
             ],
-            "volumes": [
-              {
-                "name": "example-data",
-                "path": "/data",
-                "readOnly": false
-              }
-            ],
             "binds": [
               {
                 "source": "/etc/ssl/certs",
@@ -17779,13 +17487,6 @@
                 "mode": "host"
               }
             ],
-            "volumes": [
-              {
-                "name": "example-data",
-                "path": "/data",
-                "readOnly": false
-              }
-            ],
             "binds": [
               {
                 "source": "/etc/ssl/certs",
@@ -17930,13 +17631,6 @@
                 "published": 18080,
                 "protocol": "tcp",
                 "mode": "host"
-              }
-            ],
-            "volumes": [
-              {
-                "name": "example-data",
-                "path": "/data",
-                "readOnly": false
               }
             ],
             "binds": [
@@ -18111,13 +17805,6 @@
                 "mode": "host"
               }
             ],
-            "volumes": [
-              {
-                "name": "example-data",
-                "path": "/data",
-                "readOnly": false
-              }
-            ],
             "binds": [
               {
                 "source": "/etc/ssl/certs",
@@ -18264,13 +17951,6 @@
                 "published": 18080,
                 "protocol": "tcp",
                 "mode": "host"
-              }
-            ],
-            "volumes": [
-              {
-                "name": "example-data",
-                "path": "/data",
-                "readOnly": false
               }
             ],
             "binds": [
@@ -18525,13 +18205,6 @@
                 "mode": "host"
               }
             ],
-            "volumes": [
-              {
-                "name": "example-data",
-                "path": "/data",
-                "readOnly": false
-              }
-            ],
             "binds": [
               {
                 "source": "/etc/ssl/certs",
@@ -18702,13 +18375,6 @@
                 "mode": "host"
               }
             ],
-            "volumes": [
-              {
-                "name": "example-data",
-                "path": "/data",
-                "readOnly": false
-              }
-            ],
             "binds": [
               {
                 "source": "/etc/ssl/certs",
@@ -18869,13 +18535,6 @@
                 "mode": "host"
               }
             ],
-            "volumes": [
-              {
-                "name": "example-data",
-                "path": "/data",
-                "readOnly": false
-              }
-            ],
             "binds": [
               {
                 "source": "/etc/ssl/certs",
@@ -19005,13 +18664,6 @@
                 "published": 18080,
                 "protocol": "tcp",
                 "mode": "host"
-              }
-            ],
-            "volumes": [
-              {
-                "name": "example-data",
-                "path": "/data",
-                "readOnly": false
               }
             ],
             "binds": [
@@ -19158,13 +18810,6 @@
                 "mode": "host"
               }
             ],
-            "volumes": [
-              {
-                "name": "example-data",
-                "path": "/data",
-                "readOnly": false
-              }
-            ],
             "binds": [
               {
                 "source": "/etc/ssl/certs",
@@ -19294,13 +18939,6 @@
                 "published": 18080,
                 "protocol": "tcp",
                 "mode": "host"
-              }
-            ],
-            "volumes": [
-              {
-                "name": "example-data",
-                "path": "/data",
-                "readOnly": false
               }
             ],
             "binds": [
@@ -19490,13 +19128,6 @@
                 "mode": "host"
               }
             ],
-            "volumes": [
-              {
-                "name": "example-data",
-                "path": "/data",
-                "readOnly": false
-              }
-            ],
             "binds": [
               {
                 "source": "/etc/ssl/certs",
@@ -19663,13 +19294,6 @@
                 "published": 18080,
                 "protocol": "tcp",
                 "mode": "host"
-              }
-            ],
-            "volumes": [
-              {
-                "name": "example-data",
-                "path": "/data",
-                "readOnly": false
               }
             ],
             "binds": [
@@ -19909,13 +19533,6 @@
                 "mode": "host"
               }
             ],
-            "volumes": [
-              {
-                "name": "example-data",
-                "path": "/data",
-                "readOnly": false
-              }
-            ],
             "binds": [
               {
                 "source": "/etc/ssl/certs",
@@ -20093,13 +19710,6 @@
                 "published": 18080,
                 "protocol": "tcp",
                 "mode": "host"
-              }
-            ],
-            "volumes": [
-              {
-                "name": "example-data",
-                "path": "/data",
-                "readOnly": false
               }
             ],
             "binds": [
@@ -20289,13 +19899,6 @@
                 "mode": "host"
               }
             ],
-            "volumes": [
-              {
-                "name": "example-data",
-                "path": "/data",
-                "readOnly": false
-              }
-            ],
             "binds": [
               {
                 "source": "/etc/ssl/certs",
@@ -20438,13 +20041,6 @@
                 "published": 18080,
                 "protocol": "tcp",
                 "mode": "host"
-              }
-            ],
-            "volumes": [
-              {
-                "name": "example-data",
-                "path": "/data",
-                "readOnly": false
               }
             ],
             "binds": [
@@ -20654,13 +20250,6 @@
                 "mode": "host"
               }
             ],
-            "volumes": [
-              {
-                "name": "example-data",
-                "path": "/data",
-                "readOnly": false
-              }
-            ],
             "binds": [
               {
                 "source": "/etc/ssl/certs",
@@ -20860,13 +20449,6 @@
                 "published": 18080,
                 "protocol": "tcp",
                 "mode": "host"
-              }
-            ],
-            "volumes": [
-              {
-                "name": "example-data",
-                "path": "/data",
-                "readOnly": false
               }
             ],
             "binds": [
@@ -21116,13 +20698,6 @@
                 "mode": "host"
               }
             ],
-            "volumes": [
-              {
-                "name": "example-data",
-                "path": "/data",
-                "readOnly": false
-              }
-            ],
             "binds": [
               {
                 "source": "/etc/ssl/certs",
@@ -21327,13 +20902,6 @@
                 "published": 18080,
                 "protocol": "tcp",
                 "mode": "host"
-              }
-            ],
-            "volumes": [
-              {
-                "name": "example-data",
-                "path": "/data",
-                "readOnly": false
               }
             ],
             "binds": [
@@ -21608,13 +21176,6 @@
                 "published": 18080,
                 "protocol": "tcp",
                 "mode": "host"
-              }
-            ],
-            "volumes": [
-              {
-                "name": "example-data",
-                "path": "/data",
-                "readOnly": false
               }
             ],
             "binds": [
@@ -28653,6 +28214,44 @@
             "Authorization": "{authorization}"
           },
           "file": "an-unpinned-public-endpoint-asked-by-an-admin/removeMaintenanceSchedule.json"
+        },
+        {
+          "operationId": "putNodeBackupStore",
+          "method": "PUT",
+          "path": "/nodes/api/nodes/{node}/backup-store",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "body": {
+            "enabled": true
+          },
+          "status": 409,
+          "file": "an-unpinned-public-endpoint-asked-by-an-admin/putNodeBackupStore.json",
+          "frozen": {
+            "ids": [],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        },
+        {
+          "operationId": "putNodeRestoreTest",
+          "method": "PUT",
+          "path": "/nodes/api/nodes/{node}/restore-test",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "body": {
+            "enabled": true
+          },
+          "status": 409,
+          "file": "an-unpinned-public-endpoint-asked-by-an-admin/putNodeRestoreTest.json",
+          "frozen": {
+            "ids": [],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
         }
       ]
     },
@@ -28863,6 +28462,417 @@
             "listFilteredTo": null
           },
           "file": "an-unpinned-public-endpoint-while-the-store-is-unavailable/getPublicIngressProgram.json"
+        }
+      ]
+    },
+    {
+      "name": "a Docker node ready for backup roles, asked by an admin",
+      "slug": "a-docker-node-ready-for-backup-roles-asked-by-an-admin",
+      "params": {
+        "authorization": "Bearer contract-qits-admin",
+        "node": "laptop"
+      },
+      "dependsOn": [],
+      "operations": [
+        {
+          "operationId": "putNodeBackupStore",
+          "method": "PUT",
+          "path": "/nodes/api/nodes/{node}/backup-store",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "body": {
+            "enabled": true
+          },
+          "status": 200,
+          "file": "a-docker-node-ready-for-backup-roles-asked-by-an-admin/putNodeBackupStore.json",
+          "frozen": {
+            "ids": [
+              "$.id"
+            ],
+            "instants": [
+              "$.capabilities.dockerReportedAt",
+              "$.joinedAt",
+              "$.lastContactAt",
+              "$.report.reportedAt"
+            ],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        },
+        {
+          "operationId": "putNodeRestoreTest",
+          "method": "PUT",
+          "path": "/nodes/api/nodes/{node}/restore-test",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "body": {
+            "enabled": true
+          },
+          "status": 200,
+          "file": "a-docker-node-ready-for-backup-roles-asked-by-an-admin/putNodeRestoreTest.json",
+          "frozen": {
+            "ids": [
+              "$.id"
+            ],
+            "instants": [
+              "$.capabilities.dockerReportedAt",
+              "$.joinedAt",
+              "$.lastContactAt",
+              "$.report.reportedAt"
+            ],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        }
+      ]
+    },
+    {
+      "name": "a Docker node ready for backup roles, asked with an invalid body",
+      "slug": "a-docker-node-ready-for-backup-roles-asked-with-an-invalid-body",
+      "params": {
+        "authorization": "Bearer contract-qits-admin",
+        "node": "laptop"
+      },
+      "dependsOn": [],
+      "operations": [
+        {
+          "operationId": "putNodeBackupStore",
+          "method": "PUT",
+          "path": "/nodes/api/nodes/{node}/backup-store",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "body": {
+            "enabled": "not-a-boolean"
+          },
+          "status": 400,
+          "file": "a-docker-node-ready-for-backup-roles-asked-with-an-invalid-body/putNodeBackupStore.json",
+          "frozen": {
+            "ids": [],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        },
+        {
+          "operationId": "putNodeRestoreTest",
+          "method": "PUT",
+          "path": "/nodes/api/nodes/{node}/restore-test",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "body": {
+            "enabled": "not-a-boolean"
+          },
+          "status": 400,
+          "file": "a-docker-node-ready-for-backup-roles-asked-with-an-invalid-body/putNodeRestoreTest.json",
+          "frozen": {
+            "ids": [],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        }
+      ]
+    },
+    {
+      "name": "a Docker node ready for backup roles, asked without sign-in",
+      "slug": "a-docker-node-ready-for-backup-roles-asked-without-sign-in",
+      "params": {
+        "node": "laptop"
+      },
+      "dependsOn": [],
+      "operations": [
+        {
+          "operationId": "getBackup",
+          "method": "GET",
+          "path": "/nodes/api/backup",
+          "status": 401,
+          "file": null,
+          "frozen": {
+            "ids": [],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        },
+        {
+          "operationId": "putNodeBackupStore",
+          "method": "PUT",
+          "path": "/nodes/api/nodes/{node}/backup-store",
+          "body": {
+            "enabled": true
+          },
+          "status": 401,
+          "file": null,
+          "frozen": {
+            "ids": [],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        },
+        {
+          "operationId": "putNodeRestoreTest",
+          "method": "PUT",
+          "path": "/nodes/api/nodes/{node}/restore-test",
+          "body": {
+            "enabled": true
+          },
+          "status": 401,
+          "file": null,
+          "frozen": {
+            "ids": [],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        }
+      ]
+    },
+    {
+      "name": "a Docker node ready for backup roles, asked without role",
+      "slug": "a-docker-node-ready-for-backup-roles-asked-without-role",
+      "params": {
+        "authorization": "Bearer contract-no-role",
+        "node": "laptop"
+      },
+      "dependsOn": [],
+      "operations": [
+        {
+          "operationId": "getBackup",
+          "method": "GET",
+          "path": "/nodes/api/backup",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "status": 403,
+          "file": null,
+          "frozen": {
+            "ids": [],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        },
+        {
+          "operationId": "putNodeBackupStore",
+          "method": "PUT",
+          "path": "/nodes/api/nodes/{node}/backup-store",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "body": {
+            "enabled": true
+          },
+          "status": 403,
+          "file": null,
+          "frozen": {
+            "ids": [],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        },
+        {
+          "operationId": "putNodeRestoreTest",
+          "method": "PUT",
+          "path": "/nodes/api/nodes/{node}/restore-test",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "body": {
+            "enabled": true
+          },
+          "status": 403,
+          "file": null,
+          "frozen": {
+            "ids": [],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        }
+      ]
+    },
+    {
+      "name": "a Docker node configured as backup host and restore-test node, asked by an admin",
+      "slug": "a-docker-node-configured-as-backup-host-and-restore-test-node-asked-by-an-admin",
+      "params": {
+        "authorization": "Bearer contract-qits-admin",
+        "node": "platform"
+      },
+      "dependsOn": [],
+      "operations": [
+        {
+          "operationId": "getBackup",
+          "method": "GET",
+          "path": "/nodes/api/backup",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "status": 200,
+          "file": "a-docker-node-configured-as-backup-host-and-restore-test-node-asked-by-an-admin/getBackup.json",
+          "frozen": {
+            "ids": [
+              "$.backupHost.nodeId",
+              "$.restoreTestNodes[*].nodeId"
+            ],
+            "instants": [
+              "$.backupHost.reportedAt"
+            ],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        },
+        {
+          "operationId": "putNodeBackupStore",
+          "method": "PUT",
+          "path": "/nodes/api/nodes/{node}/backup-store",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "body": {
+            "enabled": true
+          },
+          "status": 409,
+          "file": "a-docker-node-configured-as-backup-host-and-restore-test-node-asked-by-an-admin/putNodeBackupStore.json",
+          "frozen": {
+            "ids": [],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        }
+      ]
+    },
+    {
+      "name": "a node without Docker for backup roles, asked by an admin",
+      "slug": "a-node-without-docker-for-backup-roles-asked-by-an-admin",
+      "params": {
+        "authorization": "Bearer contract-qits-admin",
+        "node": "platform"
+      },
+      "dependsOn": [],
+      "operations": [
+        {
+          "operationId": "putNodeBackupStore",
+          "method": "PUT",
+          "path": "/nodes/api/nodes/{node}/backup-store",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "body": {
+            "enabled": true
+          },
+          "status": 409,
+          "file": "a-node-without-docker-for-backup-roles-asked-by-an-admin/putNodeBackupStore.json",
+          "frozen": {
+            "ids": [],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        },
+        {
+          "operationId": "putNodeRestoreTest",
+          "method": "PUT",
+          "path": "/nodes/api/nodes/{node}/restore-test",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "body": {
+            "enabled": true
+          },
+          "status": 409,
+          "file": "a-node-without-docker-for-backup-roles-asked-by-an-admin/putNodeRestoreTest.json",
+          "frozen": {
+            "ids": [],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        }
+      ]
+    },
+    {
+      "name": "a Docker node with port 443 in use for backup roles, asked by an admin",
+      "slug": "a-docker-node-with-port-443-in-use-for-backup-roles-asked-by-an-admin",
+      "params": {
+        "authorization": "Bearer contract-qits-admin",
+        "node": "laptop"
+      },
+      "dependsOn": [],
+      "operations": [
+        {
+          "operationId": "putNodeBackupStore",
+          "method": "PUT",
+          "path": "/nodes/api/nodes/{node}/backup-store",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "body": {
+            "enabled": true
+          },
+          "status": 409,
+          "file": "a-docker-node-with-port-443-in-use-for-backup-roles-asked-by-an-admin/putNodeBackupStore.json",
+          "frozen": {
+            "ids": [],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        }
+      ]
+    },
+    {
+      "name": "no such target for backup roles, asked by an admin",
+      "slug": "no-such-target-for-backup-roles-asked-by-an-admin",
+      "params": {
+        "authorization": "Bearer contract-qits-admin",
+        "node": "nowhere"
+      },
+      "dependsOn": [],
+      "operations": [
+        {
+          "operationId": "putNodeBackupStore",
+          "method": "PUT",
+          "path": "/nodes/api/nodes/{node}/backup-store",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "body": {
+            "enabled": true
+          },
+          "status": 404,
+          "file": "no-such-target-for-backup-roles-asked-by-an-admin/putNodeBackupStore.json",
+          "frozen": {
+            "ids": [],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        },
+        {
+          "operationId": "putNodeRestoreTest",
+          "method": "PUT",
+          "path": "/nodes/api/nodes/{node}/restore-test",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "body": {
+            "enabled": true
+          },
+          "status": 404,
+          "file": "no-such-target-for-backup-roles-asked-by-an-admin/putNodeRestoreTest.json",
+          "frozen": {
+            "ids": [],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
         }
       ]
     }

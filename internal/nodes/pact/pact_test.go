@@ -27,6 +27,9 @@ func TestOwnPacts(t *testing.T) {
 		maintenance("getNodeMaintenance", "show"),
 		maintenance("putNodeMaintenance", "start", "--yes"),
 		schedule(),
+		backupShow("a Docker node configured as backup host and restore-test node, asked by an admin"),
+		backupRole("qits nodes backup host set", "putNodeBackupStore", "a Docker node ready for backup roles, asked by an admin", "host", "set"),
+		backupRole("qits nodes backup restore-test set", "putNodeRestoreTest", "a Docker node ready for backup roles, asked by an admin", "restore-test", "set"),
 	).Run(t)
 }
 
@@ -149,6 +152,47 @@ func removeNode(state string) contracts.GoldenRow {
 			token := strings.TrimPrefix(recorded.Params["authorization"], "Bearer ")
 			said := commandtest.Run(nodes.Commands, map[string]string{"QITS_TOKEN": token, "QITS_NODES_URL": base}, "",
 				"nodes", "remove", "--node", recorded.Params["node"])
+			if said.Exit != 0 {
+				return errors.New(said.Err)
+			}
+			return nil
+		},
+	}
+}
+
+func backupShow(state string) contracts.GoldenRow {
+	return contracts.GoldenRow{
+		Trigger:        contracts.Trigger{Kind: "command", Key: "command", Value: "qits nodes backup show"},
+		State:          state,
+		OperationID:    "getBackup",
+		RequestHeaders: map[string]string{"Authorization": "{authorization}"},
+		Consumes: []string{
+			"backupHost.nodeId", "backupHost.target", "backupHost.url", "backupHost.path",
+			"backupHost.state", "backupHost.certNotAfter", "backupHost.problem", "backupHost.reportedAt",
+			"restoreTestNodes[].nodeId", "restoreTestNodes[].target", "restoreTestNodes[].online", "restoreTestNodes[].dockerReady",
+		},
+		Call: func(ctx context.Context, base string, recorded contracts.Operation) error {
+			token := strings.TrimPrefix(recorded.Params["authorization"], "Bearer ")
+			said := commandtest.Run(nodes.Commands, map[string]string{"QITS_TOKEN": token, "QITS_NODES_URL": base}, "", "nodes", "backup", "show")
+			if said.Exit != 0 {
+				return errors.New(said.Err)
+			}
+			return nil
+		},
+	}
+}
+
+func backupRole(trigger, operation, state, sub, verb string) contracts.GoldenRow {
+	return contracts.GoldenRow{
+		Trigger:        contracts.Trigger{Kind: "command", Key: "command", Value: trigger},
+		State:          state,
+		OperationID:    operation,
+		RequestHeaders: map[string]string{"Authorization": "{authorization}"},
+		Consumes:       []string{"id", "kind", "target", "backup.store", "backup.restoreTest"},
+		Call: func(ctx context.Context, base string, recorded contracts.Operation) error {
+			token := strings.TrimPrefix(recorded.Params["authorization"], "Bearer ")
+			said := commandtest.Run(nodes.Commands, map[string]string{"QITS_TOKEN": token, "QITS_NODES_URL": base}, "",
+				"nodes", "backup", sub, verb, "--node", recorded.Params["node"])
 			if said.Exit != 0 {
 				return errors.New(said.Err)
 			}

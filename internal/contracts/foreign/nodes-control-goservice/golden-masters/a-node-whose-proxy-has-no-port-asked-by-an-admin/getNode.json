@@ -45,5 +45,9 @@
     "dockerReportedAt": null,
     "kvm": false,
     "architecture": ""
+  },
+  "backup": {
+    "store": false,
+    "restoreTest": false
   }
 }

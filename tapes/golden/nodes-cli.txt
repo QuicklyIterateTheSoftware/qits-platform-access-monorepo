@@ -31,6 +31,8 @@
   report.wsl2Nat       no
   report.addresses     1
   report.reportedAt    2026-01-01 00:00:00 UTC
+  backup.store         no
+  backup.restoreTest   no
 
 ==== $ qits nodes paths --node laptop (exit 0)
   $ qits nodes paths --node laptop
@@ -88,6 +90,8 @@
   report.wsl2Nat       no
   report.addresses     1
   report.reportedAt    2026-01-01 00:00:00 UTC
+  backup.store         no
+  backup.restoreTest   no
 
 ==== $ qits nodes suggestions list (exit 0)
   # a suggested direct connection, asked by an admin

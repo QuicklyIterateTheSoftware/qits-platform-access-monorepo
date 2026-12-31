@@ -554,5 +554,20 @@
   "description": [
    "Standalone public-ingress hosts without WireGuard, Docker, swarm or a node agent: add one and print its one-line install command."
   ]
+ },
+ "nodes backup": {
+  "description": [
+   "Platform backup store host (:443 mTLS) and off-host restore-test node roles: show the current configuration, assign or clear the backup host, and enable or disable restore-test nodes."
+  ]
+ },
+ "nodes backup host": {
+  "description": [
+   "Configure or clear the single ordinary Docker node that runs the managed :443 mTLS backup store."
+  ]
+ },
+ "nodes backup restore-test": {
+  "description": [
+   "Enable or disable an ordinary Docker node for off-host restore tests."
+  ]
  }
 }

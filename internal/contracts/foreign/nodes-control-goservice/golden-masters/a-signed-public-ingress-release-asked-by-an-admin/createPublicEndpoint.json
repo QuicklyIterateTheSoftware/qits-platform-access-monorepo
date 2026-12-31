@@ -37,6 +37,10 @@
       "dockerReportedAt": null,
       "kvm": false,
       "architecture": ""
+    },
+    "backup": {
+      "store": false,
+      "restoreTest": false
     }
   },
   "enrollToken": "qits_pe_AwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwM",

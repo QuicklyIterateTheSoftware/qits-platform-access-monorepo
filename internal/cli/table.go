@@ -105,13 +105,14 @@ func nodeKinds(columns, headings []string, rows []any, lines [][]string) []strin
 	return slices.Insert(headings, at, "KIND")
 }
 
-// nodeShowColumns shows kind on `qits nodes show`, and for a public-endpoint
-// replaces WireGuard/agent fields with its publicEndpoint management fields (qits-5995).
+// nodeShowColumns shows kind and backup roles on `qits nodes show`, and for a public-endpoint
+// replaces WireGuard/agent fields with its publicEndpoint management fields (qits-5995, qits-6063).
 func nodeShowColumns(operation string, columns []string, data any) []string {
 	if operation != "getNode" {
 		return columns
 	}
-	kind := answer.Of(data).Text("kind")
+	v := answer.Of(data)
+	kind := v.Text("kind")
 	if kind == "public-endpoint" {
 		return []string{
 			"target", "kind", "id", "name", "nameProblem", "publicAddresses",
@@ -119,14 +120,22 @@ func nodeShowColumns(operation string, columns []string, data any) []string {
 			"publicEndpoint.pinnedAt", "publicEndpoint.enrollExpiresAt", "publicEndpoint.pinnedVersion",
 		}
 	}
-	if kind == "" || slices.Contains(columns, "kind") {
-		return columns
+	out := slices.Clone(columns)
+	if kind != "" && !slices.Contains(out, "kind") {
+		at := slices.Index(out, "target") + 1
+		if at == 0 {
+			at = len(out)
+		}
+		out = slices.Insert(out, at, "kind")
 	}
-	at := slices.Index(columns, "target") + 1
-	if at == 0 {
-		at = len(columns)
+	if !v.At("backup").Null() {
+		for _, field := range []string{"backup.store", "backup.restoreTest"} {
+			if !slices.Contains(out, field) {
+				out = append(out, field)
+			}
+		}
 	}
-	return slices.Insert(slices.Clone(columns), at, "kind")
+	return out
 }
 
 // workerTransitions adds a TRANSITION column to `qits workers list` whenever

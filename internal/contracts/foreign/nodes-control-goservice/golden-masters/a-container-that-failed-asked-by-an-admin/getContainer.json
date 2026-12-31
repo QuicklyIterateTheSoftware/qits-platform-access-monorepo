@@ -15,17 +15,9 @@
   "secretNames": [
     "TOKEN"
   ],
-  "volumes": [
-    {
-      "id": "00000000-0000-4000-8000-000000000003",
-      "name": "work",
-      "dockerName": "nodes-00000000-0000-4000-8000-000000000001-work",
-      "mounted": true,
-      "sizeBytes": 73400320
-    }
-  ],
+  "volumes": [],
   "requestedAt": "2026-01-01T00:00:00Z",
-  "requestedBy": "00000000-0000-4000-8000-000000000004",
+  "requestedBy": "00000000-0000-4000-8000-000000000003",
   "wanted": "running",
   "state": "failed",
   "lastState": null,

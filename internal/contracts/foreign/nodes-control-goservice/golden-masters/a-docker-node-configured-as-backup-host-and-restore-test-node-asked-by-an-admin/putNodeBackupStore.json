@@ -1,0 +1,4 @@
+{
+  "code": "backup-host-conflict",
+  "message": "another node (laptop) is already the backup store host: disable it first"
+}
