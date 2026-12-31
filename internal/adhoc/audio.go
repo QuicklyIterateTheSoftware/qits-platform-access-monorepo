@@ -8,11 +8,14 @@ import (
 	"fmt"
 	"io"
 	"net"
+	"os"
 	"os/exec"
+	"strconv"
 	"strings"
 	"sync"
 	"syscall"
 	"time"
+	"unicode/utf8"
 
 	"github.com/coder/websocket"
 
@@ -41,6 +44,22 @@ const (
 	audioDialPollInterval = 25 * time.Millisecond
 	audioMaxResetReason   = 256
 	audioStderrCap        = 4 * 1024
+
+	// JETSKI-AUDIO/1 wire constants (matching /usr/local/bin/agy cli/audio/micwire).
+	jetskiAudioProto       = "JETSKI-AUDIO/1"
+	jetskiSpeakerMaxRate   = 384000
+	jetskiMaxHelloLen      = 1024
+	jetskiMaxErrReasonLen  = 235
+	jetskiMaxFramePayload  = 1 << 20 // 1 MiB
+	jetskiFrameHeaderLen   = 5
+	jetskiFrameAudio       = byte('A') // 0x41
+	jetskiFrameClear       = byte('C') // 0x43
+	audioMicChunkSize      = 1280      // 40ms at 16 kHz mono s16le
+	audioClassifyWindow    = 150 * time.Millisecond
+	audioHelloReadTimeout  = 3 * time.Second
+	audioMicProbeTimeout   = 250 * time.Millisecond
+	audioPlayProbeTimeout  = 120 * time.Millisecond
+	audioWinMMReadyTimeout = 10 * time.Second
 )
 
 // errAudioUnsupported indicates the daemon or proxy answered HTTP 404 (older version without audio bridge).
@@ -59,6 +78,41 @@ func decodeAudioFrame(raw []byte) (kind byte, streamID uint32, payload []byte, o
 		return 0, 0, nil, false
 	}
 	return raw[0], binary.BigEndian.Uint32(raw[1:audioFrameHeaderLen]), raw[audioFrameHeaderLen:], true
+}
+
+// parseSpeakerHello parses "JETSKI-AUDIO/1 speaker rate=<N>" (without trailing newline).
+func parseSpeakerHello(line string) (int, error) {
+	line = strings.TrimRight(line, "\r\n")
+	fields := strings.Fields(line)
+	if len(fields) != 3 || fields[0] != jetskiAudioProto || fields[1] != "speaker" || !strings.HasPrefix(fields[2], "rate=") {
+		return 0, errors.New("invalid speaker hello")
+	}
+	rateStr := strings.TrimPrefix(fields[2], "rate=")
+	rate, err := strconv.Atoi(rateStr)
+	if err != nil || rate < 1 || rate > jetskiSpeakerMaxRate {
+		return 0, errors.New("invalid speaker rate")
+	}
+	return rate, nil
+}
+
+func formatJetskiErr(reason string) []byte {
+	clean := strings.TrimSpace(safetext.Line(reason))
+	if clean == "" {
+		clean = "audio unavailable"
+	}
+	clean = truncateUTF8Bytes(clean, jetskiMaxErrReasonLen)
+	return []byte(jetskiAudioProto + " ERR " + clean + "\n")
+}
+
+func truncateUTF8Bytes(s string, maxBytes int) string {
+	if len(s) <= maxBytes {
+		return s
+	}
+	cut := maxBytes
+	for cut > 0 && !utf8.RuneStart(s[cut]) {
+		cut--
+	}
+	return s[:cut]
 }
 
 // attachAudio keeps the multiplexed local audio bridge attached for agent while ctx is live.
@@ -261,7 +315,7 @@ func (s *audioClientSession) handleOpen(streamID uint32) {
 	s.streams[streamID] = st
 	s.mu.Unlock()
 
-	go st.dialAndPump()
+	go st.serve()
 }
 
 func (s *audioClientSession) sendFrame(ctx context.Context, frame []byte) bool {
@@ -364,15 +418,337 @@ func (st *audioClientStream) deliverClose() {
 	close(st.toTCP)
 }
 
-func (st *audioClientStream) dialAndPump() {
-	conn, hint, err := st.sess.mic.dial(st.ctx)
-	if err != nil {
-		if hint != "" && st.sess.onHint != nil {
-			st.sess.onHint(hint)
+func (st *audioClientStream) reportHint(hint string) {
+	if hint != "" && st.sess.onHint != nil {
+		st.sess.onHint(hint)
+	}
+}
+
+// serve dispatches one incoming OPEN stream:
+//  1. Explicit ANTIGRAVITY_MIC env var -> dial raw TCP directly.
+//  2. Built-in JETSKI-AUDIO/1 native handler (Linux/WSLg/Windows/macOS), with optional
+//     fallback to local `agy mic-serve` if no native backend is available or all fail.
+func (st *audioClientStream) serve() {
+	mic := st.sess.mic
+	if configured := strings.TrimSpace(mic.env["ANTIGRAVITY_MIC"]); configured != "" {
+		st.dialAndPumpExternal(configured)
+		return
+	}
+	// If no native audio backend is available on PATH (and no test seam is set) but `agy` IS
+	// present, fall back directly to managed `agy mic-serve` as raw TCP.
+	if !mic.shouldHandleNatively() && mic.findAgy(mic.env) != "" {
+		st.dialAndPumpManagedAgy(nil)
+		return
+	}
+	st.serveNative()
+}
+
+func (st *audioClientStream) serveNative() {
+	classify := st.sess.mic.classifyTimeout
+	if classify <= 0 {
+		classify = audioClassifyWindow
+	}
+	timer := time.NewTimer(classify)
+	defer timer.Stop()
+
+	select {
+	case <-st.ctx.Done():
+		st.abortLocal()
+		return
+	case chunk, ok := <-st.toTCP:
+		if !ok {
+			st.sess.sendFrame(st.ctx, encodeAudioFrame(audioFrameClose, st.id, nil))
+			st.abortLocal()
+			return
 		}
+		st.serveSpeaker(chunk)
+	case <-timer.C:
+		st.serveMic()
+	}
+}
+
+func (st *audioClientStream) serveMic() {
+	mic := st.sess.mic
+	micCtx, cancelMic := context.WithCancel(st.ctx)
+	defer cancelMic()
+
+	type micOutcome struct {
+		fallbackAgy bool
+		eof         bool
+		hint        string
+		err         error
+	}
+	done := make(chan micOutcome, 1)
+
+	go func() {
+		cap, hint, err := mic.openMic(micCtx)
+		if err != nil {
+			if micCtx.Err() != nil {
+				done <- micOutcome{}
+				return
+			}
+			// Optional fallback to managed `agy mic-serve` if present on PATH.
+			if mic.findAgy(mic.env) != "" && mic.openMicFn == nil {
+				done <- micOutcome{fallbackAgy: true}
+				return
+			}
+			done <- micOutcome{hint: hint, err: err}
+			return
+		}
+		defer cap.Close()
+
+		// Ensure capture closes immediately when micCtx is cancelled (e.g. CLOSE or late speaker hello).
+		stopClose := context.AfterFunc(micCtx, func() {
+			_ = cap.Close()
+		})
+		defer stopClose()
+
+		buf := make([]byte, audioMicChunkSize)
+		for {
+			n, rerr := cap.Read(buf)
+			if n > 0 {
+				if micCtx.Err() != nil {
+					done <- micOutcome{}
+					return
+				}
+				if !st.sess.sendFrame(micCtx, encodeAudioFrame(audioFrameData, st.id, buf[:n])) {
+					done <- micOutcome{}
+					return
+				}
+			}
+			if rerr != nil {
+				if micCtx.Err() != nil {
+					done <- micOutcome{}
+					return
+				}
+				if errors.Is(rerr, io.EOF) {
+					done <- micOutcome{eof: true}
+					return
+				}
+				done <- micOutcome{
+					hint: "voice unavailable: microphone capture failed (" + safetext.Line(rerr.Error()) + ")",
+					err:  rerr,
+				}
+				return
+			}
+		}
+	}()
+
+	for {
+		select {
+		case <-st.ctx.Done():
+			cancelMic()
+			<-done
+			st.abortLocal()
+			return
+		case out := <-done:
+			if out.fallbackAgy {
+				cancelMic()
+				st.dialAndPumpManagedAgy(nil)
+				return
+			}
+			if out.err != nil {
+				st.reportHint(out.hint)
+				st.abortAndReset(out.err.Error())
+				return
+			}
+			if out.eof {
+				st.sess.sendFrame(st.ctx, encodeAudioFrame(audioFrameClose, st.id, nil))
+			}
+			st.abortLocal()
+			return
+		case chunk, ok := <-st.toTCP:
+			cancelMic()
+			<-done
+			if !ok {
+				st.sess.sendFrame(st.ctx, encodeAudioFrame(audioFrameClose, st.id, nil))
+				st.abortLocal()
+				return
+			}
+			// Jitter safety: a speaker hello arrived after the 150ms classification window.
+			st.serveSpeaker(chunk)
+			return
+		}
+	}
+}
+
+func (st *audioClientStream) serveSpeaker(initial []byte) {
+	// Buffer incoming bytes until the '\n'-terminated JETSKI-AUDIO/1 speaker hello line.
+	buf := append([]byte(nil), initial...)
+	deadline := time.NewTimer(audioHelloReadTimeout)
+	defer deadline.Stop()
+
+	var helloLine string
+	var leftover []byte
+	for {
+		if idx := bytes.IndexByte(buf, '\n'); idx >= 0 {
+			helloLine = string(buf[:idx])
+			leftover = append([]byte(nil), buf[idx+1:]...)
+			break
+		}
+		if len(buf) > jetskiMaxHelloLen {
+			st.sendSpeakerErrAndClose("speaker hello too long", "")
+			return
+		}
+		select {
+		case <-st.ctx.Done():
+			st.abortLocal()
+			return
+		case <-deadline.C:
+			st.sendSpeakerErrAndClose("speaker hello timeout", "")
+			return
+		case chunk, ok := <-st.toTCP:
+			if !ok {
+				st.sess.sendFrame(st.ctx, encodeAudioFrame(audioFrameClose, st.id, nil))
+				st.abortLocal()
+				return
+			}
+			buf = append(buf, chunk...)
+		}
+	}
+
+	rate, err := parseSpeakerHello(helloLine)
+	if err != nil {
+		st.sendSpeakerErrAndClose(err.Error(), "")
+		return
+	}
+
+	mic := st.sess.mic
+	player, hint, err := mic.openSpeaker(st.ctx, rate)
+	if err != nil {
+		if st.ctx.Err() != nil {
+			st.abortLocal()
+			return
+		}
+		// Optional fallback to managed `agy mic-serve` if present on PATH.
+		if mic.findAgy(mic.env) != "" && mic.openSpeakerFn == nil {
+			replay := make([]byte, 0, len(helloLine)+1+len(leftover))
+			replay = append(replay, helloLine...)
+			replay = append(replay, '\n')
+			replay = append(replay, leftover...)
+			st.dialAndPumpManagedAgy(replay)
+			return
+		}
+		st.sendSpeakerErrAndClose(err.Error(), hint)
+		return
+	}
+
+	drainOnClose := false
+	defer func() {
+		_ = player.Close(drainOnClose)
+		st.abortLocal()
+	}()
+
+	if !st.sess.sendFrame(st.ctx, encodeAudioFrame(audioFrameData, st.id, []byte(jetskiAudioProto+" OK\n"))) {
+		return
+	}
+
+	// Parse and dispatch 5-byte LITTLE-ENDIAN micwire frames from leftover + st.toTCP.
+	frameBuf := leftover
+	processFrames := func() bool {
+		off := 0
+		for len(frameBuf)-off >= jetskiFrameHeaderLen {
+			ft := frameBuf[off]
+			fl := binary.LittleEndian.Uint32(frameBuf[off+1 : off+jetskiFrameHeaderLen])
+			if fl > jetskiMaxFramePayload {
+				st.sendSpeakerErrAndClose("frame payload exceeds 1 MiB", "")
+				return false
+			}
+			if ft != jetskiFrameAudio && ft != jetskiFrameClear {
+				st.sendSpeakerErrAndClose(fmt.Sprintf("unknown frame type 0x%02x", ft), "")
+				return false
+			}
+			if ft == jetskiFrameClear && fl != 0 {
+				st.sendSpeakerErrAndClose("invalid clear frame length", "")
+				return false
+			}
+			total := jetskiFrameHeaderLen + int(fl)
+			if len(frameBuf)-off < total {
+				break
+			}
+			payload := frameBuf[off+jetskiFrameHeaderLen : off+total]
+			off += total
+
+			switch ft {
+			case jetskiFrameAudio:
+				if err := player.WritePCM(payload); err != nil {
+					if st.ctx.Err() == nil {
+						hint := "voice unavailable: speaker playback failed (" + safetext.Line(err.Error()) + ")"
+						st.sendSpeakerErrAndClose(err.Error(), hint)
+					}
+					return false
+				}
+			case jetskiFrameClear:
+				if err := player.Clear(); err != nil {
+					if st.ctx.Err() == nil {
+						hint := "voice unavailable: speaker clear failed (" + safetext.Line(err.Error()) + ")"
+						st.sendSpeakerErrAndClose(err.Error(), hint)
+					}
+					return false
+				}
+			}
+		}
+		if off > 0 {
+			if off == len(frameBuf) {
+				frameBuf = frameBuf[:0]
+			} else {
+				copy(frameBuf, frameBuf[off:])
+				frameBuf = frameBuf[:len(frameBuf)-off]
+			}
+		}
+		return true
+	}
+
+	if !processFrames() {
+		return
+	}
+	for {
+		select {
+		case <-st.ctx.Done():
+			return
+		case chunk, ok := <-st.toTCP:
+			if !ok {
+				drainOnClose = true
+				st.sess.sendFrame(st.ctx, encodeAudioFrame(audioFrameClose, st.id, nil))
+				return
+			}
+			frameBuf = append(frameBuf, chunk...)
+			if !processFrames() {
+				return
+			}
+		}
+	}
+}
+
+func (st *audioClientStream) sendSpeakerErrAndClose(reason, hint string) {
+	st.reportHint(hint)
+	st.sess.sendFrame(st.ctx, encodeAudioFrame(audioFrameData, st.id, formatJetskiErr(reason)))
+	st.sess.sendFrame(st.ctx, encodeAudioFrame(audioFrameClose, st.id, nil))
+	st.abortLocal()
+}
+
+func (st *audioClientStream) dialAndPumpExternal(addr string) {
+	dialer := &net.Dialer{Timeout: audioDialTimeout}
+	conn, err := dialer.DialContext(st.ctx, "tcp", addr)
+	if err != nil {
+		st.reportHint(fmt.Sprintf("voice unavailable: cannot reach ANTIGRAVITY_MIC (%s)", safetext.Line(addr)))
 		st.abortAndReset(err.Error())
 		return
 	}
+	st.pumpRawTCP(conn, nil)
+}
+
+func (st *audioClientStream) dialAndPumpManagedAgy(initialWrite []byte) {
+	conn, hint, err := st.sess.mic.dialManagedAgy(st.ctx)
+	if err != nil {
+		st.reportHint(hint)
+		st.abortAndReset(err.Error())
+		return
+	}
+	st.pumpRawTCP(conn, initialWrite)
+}
+
+func (st *audioClientStream) pumpRawTCP(conn net.Conn, initialWrite []byte) {
 	st.mu.Lock()
 	if st.aborted {
 		st.mu.Unlock()
@@ -382,6 +758,14 @@ func (st *audioClientStream) dialAndPump() {
 	st.tcp = conn
 	st.mu.Unlock()
 
+	if len(initialWrite) > 0 {
+		if err := writeAllLocalTCP(conn, initialWrite); err != nil {
+			if !st.isAborted() {
+				st.abortAndReset("local mic-serve write failed")
+			}
+			return
+		}
+	}
 	go st.readLoop(conn)
 	st.writeLoop(conn)
 }
@@ -527,11 +911,24 @@ func writeAllLocalTCP(w io.Writer, data []byte) error {
 	return nil
 }
 
-// micServer owns a lazily spawned local `agy mic-serve` child for one qits session,
-// or dials workstation ANTIGRAVITY_MIC directly when set.
+// micServer owns workstation audio handling for one qits session:
+// - dials workstation ANTIGRAVITY_MIC directly when explicitly set,
+// - otherwise serves JETSKI-AUDIO/1 natively using workstation audio backends (Linux/WSLg/Windows/macOS),
+// - optionally falls back to a lazily spawned `agy mic-serve` if no native backend works and `agy` is on PATH.
 type micServer struct {
-	env     platform.Env
-	findAgy func(platform.Env) string // test seam; defaults to program.Find(env, "agy")
+	env platform.Env
+
+	// Test seams and tunable timeouts (zero values use production defaults).
+	classifyTimeout   time.Duration
+	micProbeTimeout   time.Duration
+	playProbeTimeout  time.Duration
+	winmmReadyTimeout time.Duration
+	findAgy           func(platform.Env) string
+	findProgram       func(platform.Env, string) string
+	pathExists        func(string) bool
+	isWSL             func(platform.Env) bool
+	openMicFn         func(context.Context) (micCapture, string, error)
+	openSpeakerFn     func(context.Context, int) (speakerPlayer, string, error)
 
 	mu     sync.Mutex
 	closed bool
@@ -554,20 +951,47 @@ func newMicServer(env platform.Env) *micServer {
 		findAgy: func(e platform.Env) string {
 			return program.Find(e, "agy")
 		},
+		findProgram: func(e platform.Env, name string) string {
+			return program.Find(e, name)
+		},
+		pathExists: func(p string) bool {
+			_, err := os.Stat(p)
+			return err == nil
+		},
+		isWSL: detectWSLEnv,
 	}
 }
 
-func (m *micServer) dial(ctx context.Context) (net.Conn, string, error) {
-	if configured := strings.TrimSpace(m.env["ANTIGRAVITY_MIC"]); configured != "" {
-		dialer := &net.Dialer{Timeout: audioDialTimeout}
-		conn, err := dialer.DialContext(ctx, "tcp", configured)
-		if err != nil {
-			hint := fmt.Sprintf("voice unavailable: cannot reach ANTIGRAVITY_MIC (%s)", safetext.Line(configured))
-			return nil, hint, err
-		}
-		return conn, "", nil
+func (m *micServer) findBin(name string) string {
+	if m.findProgram != nil {
+		return m.findProgram(m.env, name)
 	}
+	return program.Find(m.env, name)
+}
 
+func (m *micServer) exists(p string) bool {
+	if m.pathExists != nil {
+		return m.pathExists(p)
+	}
+	_, err := os.Stat(p)
+	return err == nil
+}
+
+func (m *micServer) runningWSL() bool {
+	if m.isWSL != nil {
+		return m.isWSL(m.env)
+	}
+	return detectWSLEnv(m.env)
+}
+
+func (m *micServer) shouldHandleNatively() bool {
+	if m.openMicFn != nil || m.openSpeakerFn != nil {
+		return true
+	}
+	return m.hasAnyNativeBackend()
+}
+
+func (m *micServer) dialManagedAgy(ctx context.Context) (net.Conn, string, error) {
 	child, hint, err := m.ensureChild()
 	if err != nil {
 		return nil, hint, err
@@ -623,7 +1047,7 @@ func (m *micServer) ensureChild() (*managedMicChild, string, error) {
 	}
 	agy := m.findAgy(m.env)
 	if agy == "" {
-		const hint = "voice unavailable: agy not found on PATH — install agy or run agy mic-serve and set ANTIGRAVITY_MIC"
+		const hint = "voice unavailable: no local audio backend found — install pipewire/pulseaudio-utils/alsa-utils/sox or set ANTIGRAVITY_MIC"
 		return nil, hint, errors.New(hint)
 	}
 	addr, err := reserveLoopbackAddr()
@@ -631,8 +1055,7 @@ func (m *micServer) ensureChild() (*managedMicChild, string, error) {
 		return nil, "voice unavailable: could not allocate local audio port", err
 	}
 	cmd := exec.Command(agy, "mic-serve", "--addr", addr)
-	envMap := ownEnv(m.env)
-	delete(envMap, "ANTIGRAVITY_MIC")
+	envMap, _, _ := m.prepareAudioEnv()
 	envMap["AGY_CLI_DISABLE_AUTO_UPDATE"] = "true"
 	cmd.Env = envSlice(envMap)
 	buf := newBoundedBuffer(audioStderrCap)

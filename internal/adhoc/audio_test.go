@@ -4,6 +4,9 @@ import (
 	"bufio"
 	"bytes"
 	"context"
+	"encoding/base64"
+	"encoding/binary"
+	"errors"
 	"io"
 	"net"
 	"net/http"
@@ -15,6 +18,7 @@ import (
 	"sync/atomic"
 	"testing"
 	"time"
+	"unicode/utf16"
 
 	"github.com/coder/websocket"
 
@@ -567,10 +571,10 @@ func TestAudioBridgeLazyManagedAgyMicServeReuseAndRestart(t *testing.T) {
 func TestAudioBridgeMissingAgyAndRecorderFailureHints(t *testing.T) {
 	cases := []struct {
 		name     string
-		mode     string // "" means missing agy
+		mode     string // "" means missing agy and no native audio tools
 		wantHint string
 	}{
-		{"missing_agy", "", "install agy"},
+		{"no_audio_backend", "", "no microphone backend found"},
 		{"no_recorder", "fail-no-recorder", "alsa-utils"},
 		{"old_agy_no_mic_serve", "fail-unknown-cmd", "update local agy"},
 	}
@@ -754,4 +758,871 @@ func TestAdhocAudioAttachesAndSwitchesWithAgents(t *testing.T) {
 	if err := <-done; err != nil {
 		t.Fatalf("adhoc exit: %v", err)
 	}
+}
+
+// --- Native JETSKI-AUDIO/1 protocol & workstation backend tests ---
+
+func encodeMicwireFrame(typ byte, payload []byte) []byte {
+	out := make([]byte, 5+len(payload))
+	out[0] = typ
+	binary.LittleEndian.PutUint32(out[1:5], uint32(len(payload)))
+	copy(out[5:], payload)
+	return out
+}
+
+func decodePowerShellUTF16LE(t *testing.T, encoded string) string {
+	t.Helper()
+	raw, err := base64.StdEncoding.DecodeString(encoded)
+	if err != nil {
+		t.Fatalf("decode EncodedCommand: %v", err)
+	}
+	if len(raw)%2 != 0 {
+		t.Fatalf("UTF-16LE byte length %d is odd", len(raw))
+	}
+	u16 := make([]uint16, len(raw)/2)
+	for i := range u16 {
+		u16[i] = binary.LittleEndian.Uint16(raw[i*2:])
+	}
+	return string(utf16.Decode(u16))
+}
+
+type mockSpeakerPlayer struct {
+	mu          sync.Mutex
+	rate        int
+	events      []string
+	pcm         bytes.Buffer
+	clears      int
+	closed      bool
+	drained     bool
+	writeErr    error
+	closedCh    chan struct{}
+	closeChOnce sync.Once
+}
+
+func newMockSpeakerPlayer(rate int) *mockSpeakerPlayer {
+	return &mockSpeakerPlayer{
+		rate:     rate,
+		closedCh: make(chan struct{}),
+	}
+}
+
+func (p *mockSpeakerPlayer) WritePCM(pcm []byte) error {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.writeErr != nil {
+		return p.writeErr
+	}
+	p.pcm.Write(pcm)
+	p.events = append(p.events, "A")
+	return nil
+}
+
+func (p *mockSpeakerPlayer) Clear() error {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	p.clears++
+	p.events = append(p.events, "C")
+	return nil
+}
+
+func (p *mockSpeakerPlayer) Close(drain bool) error {
+	p.mu.Lock()
+	p.closed = true
+	p.drained = drain
+	p.mu.Unlock()
+	p.closeChOnce.Do(func() { close(p.closedCh) })
+	return nil
+}
+
+type mockMicCapture struct {
+	pr          *io.PipeReader
+	pw          *io.PipeWriter
+	closed      atomic.Bool
+	closedCh    chan struct{}
+	closeChOnce sync.Once
+}
+
+func newMockMicCapture() *mockMicCapture {
+	pr, pw := io.Pipe()
+	return &mockMicCapture{
+		pr:       pr,
+		pw:       pw,
+		closedCh: make(chan struct{}),
+	}
+}
+
+func (m *mockMicCapture) Read(p []byte) (int, error) {
+	return m.pr.Read(p)
+}
+
+func (m *mockMicCapture) Close() error {
+	m.closed.Store(true)
+	_ = m.pw.Close()
+	_ = m.pr.Close()
+	m.closeChOnce.Do(func() { close(m.closedCh) })
+	return nil
+}
+
+func startNativeAudioTestBridge(t *testing.T, mic *micServer) (*testDaemonAudioBridge, chan string) {
+	t.Helper()
+	daemon := newTestDaemonAudioBridge(t)
+	srv := httptest.NewServer(http.HandlerFunc(daemon.ServeWS))
+	t.Cleanup(srv.Close)
+
+	hintCh := make(chan string, 8)
+	ctx, cancel := context.WithCancel(t.Context())
+	t.Cleanup(cancel)
+
+	attachAudio(ctx, fakeAudioSite{
+		dialFn: func(dctx context.Context, _ string) (*websocket.Conn, error) {
+			c, _, err := websocket.Dial(dctx, "ws"+strings.TrimPrefix(srv.URL, "http"), nil)
+			return c, err
+		},
+	}, "agent-native", mic, func(h string) {
+		hintCh <- h
+	})
+
+	eventually(t, "native audio ws attached", func() bool {
+		daemon.mu.Lock()
+		defer daemon.mu.Unlock()
+		return daemon.ws != nil
+	})
+	return daemon, hintCh
+}
+
+// TestAudioNativeSpeakerHandshakeAndFraming verifies built-in JETSKI-AUDIO/1 speaker
+// handshake, little-endian 5-byte 'A' frames (split and coalesced), 'C' barge-in clear,
+// invalid rate/frame rejection, and backend error reporting without agy on PATH.
+func TestAudioNativeSpeakerHandshakeAndFraming(t *testing.T) {
+	var (
+		playerMu sync.Mutex
+		players  []*mockSpeakerPlayer
+	)
+	mic := newMicServer(platform.Env{})
+	mic.findAgy = func(platform.Env) string { return "" }
+	mic.classifyTimeout = 40 * time.Millisecond
+	mic.openSpeakerFn = func(_ context.Context, rate int) (speakerPlayer, string, error) {
+		if rate == 48000 {
+			return nil, "voice unavailable: speaker device busy", errors.New("device busy")
+		}
+		p := newMockSpeakerPlayer(rate)
+		playerMu.Lock()
+		players = append(players, p)
+		playerMu.Unlock()
+		return p, "", nil
+	}
+	defer mic.close()
+
+	daemon, hintCh := startNativeAudioTestBridge(t, mic)
+
+	// 1. Valid speaker handshake (split across writes) + coalesced/split 'A' and 'C' frames + clean CLOSE.
+	t.Run("valid_handshake_audio_and_barge_in", func(t *testing.T) {
+		c, err := net.DialTimeout("tcp", daemon.addr, 2*time.Second)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer c.Close()
+		_ = c.SetDeadline(time.Now().Add(5 * time.Second))
+
+		// Send hello in two chunks to verify line reassembly.
+		if _, err := c.Write([]byte("JETSKI-AUDIO/1 ")); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := c.Write([]byte("speaker rate=24000\n")); err != nil {
+			t.Fatal(err)
+		}
+		br := bufio.NewReader(c)
+		reply, err := br.ReadString('\n')
+		if err != nil {
+			t.Fatalf("read speaker reply: %v", err)
+		}
+		if reply != "JETSKI-AUDIO/1 OK\n" {
+			t.Fatalf("got reply %q, want %q", reply, "JETSKI-AUDIO/1 OK\n")
+		}
+
+		pcm1 := bytes.Repeat([]byte{0x11, 0x22}, 300) // 600 bytes
+		pcm2 := bytes.Repeat([]byte{0x33, 0x44}, 400) // 800 bytes
+		wire := append(encodeMicwireFrame('A', pcm1), encodeMicwireFrame('C', nil)...)
+		wire = append(wire, encodeMicwireFrame('A', pcm2)...)
+
+		// Send split awkwardly across header/payload boundary to test frame reassembly.
+		if _, err := c.Write(wire[:3]); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := c.Write(wire[3:70]); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := c.Write(wire[70:]); err != nil {
+			t.Fatal(err)
+		}
+		closeLocalTCPWrite(c)
+
+		// Wait for clean CLOSE echo (EOF).
+		if _, err := io.ReadAll(br); err != nil {
+			t.Fatalf("wait EOF: %v", err)
+		}
+
+		playerMu.Lock()
+		p := players[len(players)-1]
+		playerMu.Unlock()
+		<-p.closedCh
+
+		p.mu.Lock()
+		defer p.mu.Unlock()
+		if p.rate != 24000 {
+			t.Fatalf("rate = %d, want 24000", p.rate)
+		}
+		if p.clears != 1 {
+			t.Fatalf("clears = %d, want 1", p.clears)
+		}
+		if strings.Join(p.events, ",") != "A,C,A" {
+			t.Fatalf("events = %v, want [A C A]", p.events)
+		}
+		wantPCM := append(append([]byte(nil), pcm1...), pcm2...)
+		if !bytes.Equal(p.pcm.Bytes(), wantPCM) {
+			t.Fatalf("pcm mismatch: got %d bytes, want %d bytes", p.pcm.Len(), len(wantPCM))
+		}
+		if !p.drained {
+			t.Fatal("expected drain=true on clean CLOSE")
+		}
+	})
+
+	// 2. Invalid speaker handshakes (rate out of bounds, malformed) -> JETSKI-AUDIO/1 ERR ...
+	for _, tc := range []struct {
+		name  string
+		hello string
+	}{
+		{"rate_zero", "JETSKI-AUDIO/1 speaker rate=0\n"},
+		{"rate_too_high", "JETSKI-AUDIO/1 speaker rate=384001\n"},
+		{"rate_non_numeric", "JETSKI-AUDIO/1 speaker rate=fast\n"},
+		{"bad_proto", "WRONG/1 speaker rate=24000\n"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			c, err := net.DialTimeout("tcp", daemon.addr, 2*time.Second)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer c.Close()
+			_ = c.SetDeadline(time.Now().Add(3 * time.Second))
+			if _, err := c.Write([]byte(tc.hello)); err != nil {
+				t.Fatal(err)
+			}
+			reply, err := bufio.NewReader(c).ReadString('\n')
+			if err != nil {
+				t.Fatalf("read ERR reply: %v", err)
+			}
+			if !strings.HasPrefix(reply, "JETSKI-AUDIO/1 ERR ") {
+				t.Fatalf("got %q, want JETSKI-AUDIO/1 ERR ...", reply)
+			}
+		})
+	}
+
+	// 3. Unknown frame type & oversized payload mid-stream -> JETSKI-AUDIO/1 ERR ...
+	t.Run("unknown_frame_type_rejected", func(t *testing.T) {
+		c, err := net.DialTimeout("tcp", daemon.addr, 2*time.Second)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer c.Close()
+		_ = c.SetDeadline(time.Now().Add(3 * time.Second))
+		_, _ = c.Write([]byte("JETSKI-AUDIO/1 speaker rate=24000\n"))
+		br := bufio.NewReader(c)
+		if reply, err := br.ReadString('\n'); err != nil || reply != "JETSKI-AUDIO/1 OK\n" {
+			t.Fatalf("handshake failed: %q, %v", reply, err)
+		}
+		_, _ = c.Write(encodeMicwireFrame('X', []byte("nope")))
+		errLine, err := br.ReadString('\n')
+		if err != nil {
+			t.Fatalf("expected ERR reply on unknown frame: %v", err)
+		}
+		if !strings.Contains(errLine, "JETSKI-AUDIO/1 ERR unknown frame type") {
+			t.Fatalf("unexpected errLine: %q", errLine)
+		}
+	})
+
+	// 4. Speaker backend start error -> JETSKI-AUDIO/1 ERR ... AND hint surfaced in onHint.
+	t.Run("speaker_open_error_replies_err_and_hints", func(t *testing.T) {
+		c, err := net.DialTimeout("tcp", daemon.addr, 2*time.Second)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer c.Close()
+		_ = c.SetDeadline(time.Now().Add(3 * time.Second))
+		_, _ = c.Write([]byte("JETSKI-AUDIO/1 speaker rate=48000\n"))
+		reply, err := bufio.NewReader(c).ReadString('\n')
+		if err != nil {
+			t.Fatalf("read ERR reply: %v", err)
+		}
+		if reply != "JETSKI-AUDIO/1 ERR device busy\n" {
+			t.Fatalf("got %q, want %q", reply, "JETSKI-AUDIO/1 ERR device busy\n")
+		}
+		select {
+		case h := <-hintCh:
+			if !strings.Contains(h, "speaker device busy") {
+				t.Fatalf("unexpected hint %q", h)
+			}
+		case <-time.After(2 * time.Second):
+			t.Fatal("expected actionable hint on speaker open failure")
+		}
+	})
+}
+
+// TestAudioNativeMicCaptureAndLateSpeakerHello verifies 0-byte mic classification,
+// headerless 16 kHz PCM streaming until CLOSE, and jitter safety when a speaker hello
+// arrives slightly after the classification window.
+func TestAudioNativeMicCaptureAndLateSpeakerHello(t *testing.T) {
+	var (
+		micMu     sync.Mutex
+		captures  []*mockMicCapture
+		blockMic  atomic.Bool
+		gotPlayer *mockSpeakerPlayer
+	)
+	mic := newMicServer(platform.Env{})
+	mic.findAgy = func(platform.Env) string { return "" }
+	mic.classifyTimeout = 35 * time.Millisecond
+	mic.openMicFn = func(ctx context.Context) (micCapture, string, error) {
+		c := newMockMicCapture()
+		micMu.Lock()
+		captures = append(captures, c)
+		micMu.Unlock()
+		if !blockMic.Load() {
+			go func() {
+				chunk := bytes.Repeat([]byte{0x5A, 0xA5}, 640) // 1280 B
+				for i := 0; i < 4; i++ {
+					if _, err := c.pw.Write(chunk); err != nil {
+						return
+					}
+				}
+			}()
+		}
+		return c, "", nil
+	}
+	mic.openSpeakerFn = func(_ context.Context, rate int) (speakerPlayer, string, error) {
+		p := newMockSpeakerPlayer(rate)
+		micMu.Lock()
+		gotPlayer = p
+		micMu.Unlock()
+		return p, "", nil
+	}
+	defer mic.close()
+
+	daemon, _ := startNativeAudioTestBridge(t, mic)
+
+	// 1. Normal mic stream: 0 bytes sent by container -> receives raw PCM until CLOSE.
+	t.Run("mic_stream_until_close", func(t *testing.T) {
+		c, err := net.DialTimeout("tcp", daemon.addr, 2*time.Second)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer c.Close()
+		_ = c.SetDeadline(time.Now().Add(5 * time.Second))
+
+		wantLen := 4 * 1280
+		got := make([]byte, wantLen)
+		if _, err := io.ReadFull(c, got); err != nil {
+			t.Fatalf("read mic PCM: %v", err)
+		}
+		want := bytes.Repeat([]byte{0x5A, 0xA5}, wantLen/2)
+		if !bytes.Equal(got, want) {
+			t.Fatal("mic PCM bytes mismatch")
+		}
+		closeLocalTCPWrite(c)
+
+		micMu.Lock()
+		cap := captures[len(captures)-1]
+		micMu.Unlock()
+		select {
+		case <-cap.closedCh:
+		case <-time.After(3 * time.Second):
+			t.Fatal("mic capture was not closed after container CLOSE")
+		}
+	})
+
+	// 2. Late speaker hello arriving after the 35ms classification window switches cleanly to speaker mode.
+	t.Run("late_speaker_hello_jitter_safety", func(t *testing.T) {
+		blockMic.Store(true)
+		c, err := net.DialTimeout("tcp", daemon.addr, 2*time.Second)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer c.Close()
+		_ = c.SetDeadline(time.Now().Add(5 * time.Second))
+
+		// Wait until mic mode has actually started before sending the late speaker hello.
+		eventually(t, "mic capture started on delayed stream", func() bool {
+			micMu.Lock()
+			defer micMu.Unlock()
+			return len(captures) >= 2
+		})
+		lateCap := captures[len(captures)-1]
+
+		if _, err := c.Write([]byte("JETSKI-AUDIO/1 speaker rate=24000\n")); err != nil {
+			t.Fatal(err)
+		}
+		br := bufio.NewReader(c)
+		reply, err := br.ReadString('\n')
+		if err != nil {
+			t.Fatalf("read speaker OK after late hello: %v", err)
+		}
+		if reply != "JETSKI-AUDIO/1 OK\n" {
+			t.Fatalf("got %q, want JETSKI-AUDIO/1 OK", reply)
+		}
+		select {
+		case <-lateCap.closedCh:
+		case <-time.After(2 * time.Second):
+			t.Fatal("mic capture should close when stream transitions to speaker")
+		}
+		_, _ = c.Write(encodeMicwireFrame('A', []byte{1, 2, 3, 4}))
+		closeLocalTCPWrite(c)
+		_, _ = io.ReadAll(br)
+
+		micMu.Lock()
+		p := gotPlayer
+		micMu.Unlock()
+		<-p.closedCh
+		p.mu.Lock()
+		defer p.mu.Unlock()
+		if !bytes.Equal(p.pcm.Bytes(), []byte{1, 2, 3, 4}) {
+			t.Fatalf("late speaker PCM = %x, want 01020304", p.pcm.Bytes())
+		}
+	})
+}
+
+// TestAudioNativeConcurrentMicAndSpeakerWithoutAgy verifies simultaneous bidirectional
+// /voice live streams (mic capture + speaker playback with barge-in) handled 100% natively
+// inside qits without `agy` installed on PATH.
+func TestAudioNativeConcurrentMicAndSpeakerWithoutAgy(t *testing.T) {
+	micWant := bytes.Repeat([]byte{0x12, 0x34, 0x56, 0x78}, 12*1024) // 48 KiB
+	spkPart1 := bytes.Repeat([]byte{0x9A, 0xBC}, 10*1024)            // 20 KiB
+	spkPart2 := bytes.Repeat([]byte{0xDE, 0xF0}, 10*1024)            // 20 KiB
+
+	var (
+		playerMu sync.Mutex
+		player   *mockSpeakerPlayer
+	)
+	mic := newMicServer(platform.Env{})
+	mic.findAgy = func(platform.Env) string { return "" }
+	mic.classifyTimeout = 30 * time.Millisecond
+	mic.openMicFn = func(context.Context) (micCapture, string, error) {
+		c := newMockMicCapture()
+		go func() {
+			defer c.pw.Close()
+			_, _ = c.pw.Write(micWant)
+		}()
+		return c, "", nil
+	}
+	mic.openSpeakerFn = func(_ context.Context, rate int) (speakerPlayer, string, error) {
+		p := newMockSpeakerPlayer(rate)
+		playerMu.Lock()
+		player = p
+		playerMu.Unlock()
+		return p, "", nil
+	}
+	defer mic.close()
+
+	daemon, hintCh := startNativeAudioTestBridge(t, mic)
+
+	// Open mic stream (stream 1) and speaker stream (stream 2) simultaneously.
+	micTCP, err := net.DialTimeout("tcp", daemon.addr, 2*time.Second)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer micTCP.Close()
+	_ = micTCP.SetDeadline(time.Now().Add(5 * time.Second))
+
+	spkTCP, err := net.DialTimeout("tcp", daemon.addr, 2*time.Second)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer spkTCP.Close()
+	_ = spkTCP.SetDeadline(time.Now().Add(5 * time.Second))
+
+	var wg sync.WaitGroup
+	var gotMic []byte
+	var micErr error
+	wg.Add(1)
+	go func() {
+		defer wg.Done()
+		gotMic, micErr = io.ReadAll(micTCP)
+	}()
+
+	// Drive speaker stream while mic stream is actively pumping 48 KiB.
+	if _, err := spkTCP.Write([]byte("JETSKI-AUDIO/1 speaker rate=24000\n")); err != nil {
+		t.Fatal(err)
+	}
+	br := bufio.NewReader(spkTCP)
+	reply, err := br.ReadString('\n')
+	if err != nil || reply != "JETSKI-AUDIO/1 OK\n" {
+		t.Fatalf("speaker handshake failed: %q, %v", reply, err)
+	}
+	if err := writeAllLocalTCP(spkTCP, encodeMicwireFrame('A', spkPart1)); err != nil {
+		t.Fatal(err)
+	}
+	if err := writeAllLocalTCP(spkTCP, encodeMicwireFrame('C', nil)); err != nil {
+		t.Fatal(err)
+	}
+	if err := writeAllLocalTCP(spkTCP, encodeMicwireFrame('A', spkPart2)); err != nil {
+		t.Fatal(err)
+	}
+	closeLocalTCPWrite(spkTCP)
+	_, _ = io.ReadAll(br)
+
+	wg.Wait()
+	if micErr != nil {
+		t.Fatalf("mic read err: %v", micErr)
+	}
+	if !bytes.Equal(gotMic, micWant) {
+		t.Fatalf("mic PCM mismatch: got %d, want %d", len(gotMic), len(micWant))
+	}
+
+	playerMu.Lock()
+	p := player
+	playerMu.Unlock()
+	if p == nil {
+		t.Fatal("speaker player was never opened")
+	}
+	<-p.closedCh
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	wantSpk := append(append([]byte(nil), spkPart1...), spkPart2...)
+	if !bytes.Equal(p.pcm.Bytes(), wantSpk) || p.clears != 1 {
+		t.Fatalf("speaker mismatch: pcm=%d (want %d), clears=%d", p.pcm.Len(), len(wantSpk), p.clears)
+	}
+	select {
+	case h := <-hintCh:
+		t.Fatalf("unexpected hint: %q", h)
+	default:
+	}
+}
+
+// TestHelperFakeAudioBackend simulates Linux CLI tools (parec, paplay, arecord, aplay) and
+// Windows powershell.exe WinMM helpers in subprocess tests.
+func TestHelperFakeAudioBackend(t *testing.T) {
+	role := os.Getenv("QITS_TEST_AUDIO_ROLE")
+	if role == "" {
+		return
+	}
+	logFile := os.Getenv("QITS_TEST_AUDIO_LOG")
+	logLine := func(line string) {
+		if logFile == "" {
+			return
+		}
+		f, err := os.OpenFile(logFile, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o600)
+		if err == nil {
+			_, _ = f.WriteString(line + "\n")
+			_ = f.Close()
+		}
+	}
+
+	switch role {
+	case "fail":
+		logLine("fail:" + os.Getenv("QITS_TEST_AUDIO_NAME") + ":PULSE=" + os.Getenv("PULSE_SERVER"))
+		_, _ = os.Stderr.WriteString(os.Getenv("QITS_TEST_AUDIO_ERR") + "\n")
+		os.Exit(1)
+
+	case "cli-mic":
+		logLine("cli-mic:" + os.Getenv("QITS_TEST_AUDIO_NAME") + ":PULSE=" + os.Getenv("PULSE_SERVER"))
+		_, _ = os.Stdout.Write(bytes.Repeat([]byte{0x2A, 0x7F}, 640))
+		// Keep open until killed/closed.
+		time.Sleep(5 * time.Second)
+		os.Exit(0)
+
+	case "cli-play":
+		logLine("cli-play-start:" + os.Getenv("QITS_TEST_AUDIO_NAME") + ":PULSE=" + os.Getenv("PULSE_SERVER"))
+		data, _ := io.ReadAll(os.Stdin)
+		if outFile := os.Getenv("QITS_TEST_AUDIO_OUT"); outFile != "" {
+			f, err := os.OpenFile(outFile, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o600)
+			if err == nil {
+				_, _ = f.Write(data)
+				_ = f.Close()
+			}
+		}
+		os.Exit(0)
+
+	case "winmm-ps":
+		// Find -EncodedCommand argument and decode UTF-16LE PowerShell script to distinguish capture vs playback.
+		encoded := ""
+		for i, a := range os.Args {
+			if a == "-EncodedCommand" && i+1 < len(os.Args) {
+				encoded = os.Args[i+1]
+			}
+		}
+		raw, err := base64.StdEncoding.DecodeString(encoded)
+		if err != nil || len(raw)%2 != 0 {
+			_, _ = os.Stderr.WriteString("invalid EncodedCommand\n")
+			os.Exit(2)
+		}
+		u16 := make([]uint16, len(raw)/2)
+		for i := range u16 {
+			u16[i] = binary.LittleEndian.Uint16(raw[i*2:])
+		}
+		script := string(utf16.Decode(u16))
+
+		if strings.Contains(script, "RunCapture()") {
+			logLine("winmm-capture")
+			_, _ = os.Stdout.WriteString("READY\n")
+			_, _ = os.Stdout.Write(bytes.Repeat([]byte{0x33, 0x55}, 640))
+			// Wait for stdin EOF (simulating C# stdin watcher clean shutdown).
+			_, _ = io.Copy(io.Discard, os.Stdin)
+			logLine("winmm-capture-clean-exit")
+			os.Exit(0)
+		}
+		if strings.Contains(script, "RunPlayback(") {
+			logLine("winmm-playback")
+			_, _ = os.Stdout.WriteString("READY\n")
+			var fh [5]byte
+			for {
+				if _, err := io.ReadFull(os.Stdin, fh[:]); err != nil {
+					break
+				}
+				typ := fh[0]
+				n := binary.LittleEndian.Uint32(fh[1:5])
+				payload := make([]byte, n)
+				if n > 0 {
+					if _, err := io.ReadFull(os.Stdin, payload); err != nil {
+						break
+					}
+				}
+				if typ == 'C' {
+					logLine("winmm-clear")
+				} else if typ == 'A' {
+					logLine("winmm-audio")
+					if outFile := os.Getenv("QITS_TEST_AUDIO_OUT"); outFile != "" {
+						f, err := os.OpenFile(outFile, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o600)
+						if err == nil {
+							_, _ = f.Write(payload)
+							_ = f.Close()
+						}
+					}
+				}
+			}
+			os.Exit(0)
+		}
+		_, _ = os.Stderr.WriteString("unknown powershell script\n")
+		os.Exit(2)
+	}
+}
+
+func writeFakeAudioTool(t *testing.T, dir, name, role, errMsg, logFile, outFile string) string {
+	t.Helper()
+	exe, err := os.Executable()
+	if err != nil {
+		t.Fatalf("os.Executable: %v", err)
+	}
+	scriptPath := filepath.Join(dir, name)
+	content := "#!/bin/sh\n" +
+		"export QITS_TEST_AUDIO_ROLE='" + role + "'\n" +
+		"export QITS_TEST_AUDIO_NAME='" + name + "'\n" +
+		"export QITS_TEST_AUDIO_ERR='" + strings.ReplaceAll(errMsg, "'", `'\''`) + "'\n" +
+		"export QITS_TEST_AUDIO_LOG='" + strings.ReplaceAll(logFile, "'", `'\''`) + "'\n" +
+		"export QITS_TEST_AUDIO_OUT='" + strings.ReplaceAll(outFile, "'", `'\''`) + "'\n" +
+		"exec '" + strings.ReplaceAll(exe, "'", `'\''`) + "' -test.run=^TestHelperFakeAudioBackend$ -- \"$@\"\n"
+	if err := os.WriteFile(scriptPath, []byte(content), 0o755); err != nil {
+		t.Fatalf("write fake %s: %v", name, err)
+	}
+	return scriptPath
+}
+
+// TestAudioWorkstationBackendFallbacksAndWSL2 verifies:
+// - WSL2 candidate ordering (WSLg PulseAudio auto-env, powershell.exe preferred over arecord/aplay on WSL2),
+// - automatic fallthrough when a Linux CLI backend fails immediately at startup,
+// - powershell.exe WinMM capture/playback script structure, EncodedCommand size, and barge-in Clear() without restart,
+// - CLI speaker player Clear() kills and respawns cleanly on next WritePCM.
+func TestAudioWorkstationBackendFallbacksAndWSL2(t *testing.T) {
+	// Verify PowerShell WinMM scripts encode cleanly and stay well within Windows 32 KiB CreateProcess limit.
+	for _, tc := range []struct {
+		name   string
+		script string
+		want   []string
+	}{
+		{
+			"capture",
+			winmmCaptureScript(),
+			[]string{"winmm.dll", "waveInOpen", "waveInPrepareHeader", "waveInAddBuffer", "waveInStart", "MakeFormat(16000)", "RunCapture()"},
+		},
+		{
+			"playback",
+			winmmPlaybackScript(24000),
+			[]string{"winmm.dll", "waveOutOpen", "waveOutPrepareHeader", "waveOutWrite", "waveOutReset", "RunPlayback(24000)"},
+		},
+	} {
+		args := winmmPowerShellArgs(tc.script)
+		enc := args[len(args)-1]
+		if len(enc) > 28000 {
+			t.Fatalf("%s EncodedCommand length %d too close to Windows 32 KiB limit", tc.name, len(enc))
+		}
+		decoded := decodePowerShellUTF16LE(t, enc)
+		for _, sub := range tc.want {
+			if !strings.Contains(decoded, sub) {
+				t.Errorf("%s decoded script missing %q", tc.name, sub)
+			}
+		}
+	}
+
+	// Candidate ordering checks.
+	t.Run("wsl2_prefers_winmm_over_alsa_and_sets_wslg_pulse", func(t *testing.T) {
+		have := map[string]bool{"arecord": true, "aplay": true, "powershell.exe": true}
+		mic := newMicServer(platform.Env{"WSL_DISTRO_NAME": "Ubuntu"})
+		mic.findProgram = func(_ platform.Env, name string) string {
+			if have[name] {
+				return "/bin/" + name
+			}
+			return ""
+		}
+		mic.pathExists = func(p string) bool { return p == wslgPulseSocket }
+		mic.isWSL = func(platform.Env) bool { return true }
+
+		envMap, hasPW, hasPulse := mic.prepareAudioEnv()
+		if envMap["PULSE_SERVER"] != "unix:"+wslgPulseSocket || !hasPulse || hasPW {
+			t.Fatalf("unexpected WSLg env: PULSE_SERVER=%q hasPW=%v hasPulse=%v", envMap["PULSE_SERVER"], hasPW, hasPulse)
+		}
+		mCands := mic.micCandidates(envMap, hasPW, hasPulse)
+		if len(mCands) < 2 || mCands[0].name != "powershell.exe" || mCands[1].name != "arecord" {
+			t.Fatalf("WSL2 mic order without parec = %+v, want powershell.exe before arecord", mCands)
+		}
+		sCands := mic.speakerCandidates(24000, envMap, hasPW, hasPulse)
+		if len(sCands) < 2 || sCands[0].name != "powershell.exe" || sCands[1].name != "aplay" {
+			t.Fatalf("WSL2 speaker order without paplay = %+v, want powershell.exe before aplay", sCands)
+		}
+
+		// When parec/paplay ARE present alongside WSLg PulseServer, prefer them first with powershell.exe fallback second.
+		have["parec"] = true
+		have["paplay"] = true
+		mCands2 := mic.micCandidates(envMap, hasPW, hasPulse)
+		if len(mCands2) < 2 || mCands2[0].name != "parec" || mCands2[1].name != "powershell.exe" {
+			t.Fatalf("WSL2 mic order with parec = %+v, want parec then powershell.exe", mCands2)
+		}
+		sCands2 := mic.speakerCandidates(24000, envMap, hasPW, hasPulse)
+		if len(sCands2) < 2 || sCands2[0].name != "paplay" || sCands2[1].name != "powershell.exe" {
+			t.Fatalf("WSL2 speaker order with paplay = %+v, want paplay then powershell.exe", sCands2)
+		}
+	})
+
+	// End-to-end WSL2 fallback: parec & paplay fail immediately at startup -> falls through cleanly to powershell.exe WinMM!
+	t.Run("wsl2_falls_through_failing_pulse_to_winmm_capture_and_playback", func(t *testing.T) {
+		binDir := t.TempDir()
+		logFile := filepath.Join(t.TempDir(), "audio.log")
+		outFile := filepath.Join(t.TempDir(), "speaker.pcm")
+
+		writeFakeAudioTool(t, binDir, "parec", "fail", "Connection failure: Connection refused", logFile, "")
+		writeFakeAudioTool(t, binDir, "paplay", "fail", "Connection failure: Connection refused", logFile, "")
+		writeFakeAudioTool(t, binDir, "powershell.exe", "winmm-ps", "", logFile, outFile)
+
+		mic := newMicServer(platform.Env{
+			"PATH":            binDir,
+			"WSL_DISTRO_NAME": "Ubuntu",
+		})
+		mic.findAgy = func(platform.Env) string { return "" }
+		mic.pathExists = func(p string) bool { return p == wslgPulseSocket }
+		mic.isWSL = func(platform.Env) bool { return true }
+		mic.classifyTimeout = 35 * time.Millisecond
+		mic.micProbeTimeout = 100 * time.Millisecond
+		mic.playProbeTimeout = 50 * time.Millisecond
+		defer mic.close()
+
+		daemon, hintCh := startNativeAudioTestBridge(t, mic)
+
+		// Mic stream: parec fails -> falls through to powershell.exe WinMM capture!
+		micTCP, err := net.DialTimeout("tcp", daemon.addr, 2*time.Second)
+		if err != nil {
+			t.Fatal(err)
+		}
+		_ = micTCP.SetDeadline(time.Now().Add(5 * time.Second))
+		gotMic := make([]byte, 1280)
+		if _, err := io.ReadFull(micTCP, gotMic); err != nil {
+			t.Fatalf("read WinMM mic PCM: %v", err)
+		}
+		if !bytes.Equal(gotMic, bytes.Repeat([]byte{0x33, 0x55}, 640)) {
+			t.Fatal("WinMM mic PCM mismatch")
+		}
+		_ = micTCP.Close()
+
+		// Speaker stream: paplay fails -> falls through to powershell.exe WinMM playback with in-band 'C' barge-in!
+		spkTCP, err := net.DialTimeout("tcp", daemon.addr, 2*time.Second)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer spkTCP.Close()
+		_ = spkTCP.SetDeadline(time.Now().Add(5 * time.Second))
+		_, _ = spkTCP.Write([]byte("JETSKI-AUDIO/1 speaker rate=24000\n"))
+		br := bufio.NewReader(spkTCP)
+		reply, err := br.ReadString('\n')
+		if err != nil || reply != "JETSKI-AUDIO/1 OK\n" {
+			t.Fatalf("WinMM speaker handshake failed: %q, %v", reply, err)
+		}
+		_, _ = spkTCP.Write(encodeMicwireFrame('A', []byte("hello-")))
+		_, _ = spkTCP.Write(encodeMicwireFrame('C', nil))
+		_, _ = spkTCP.Write(encodeMicwireFrame('A', []byte("world")))
+		closeLocalTCPWrite(spkTCP)
+		_, _ = io.ReadAll(br)
+
+		eventually(t, "winmm speaker output flushed", func() bool {
+			raw, _ := os.ReadFile(outFile)
+			return string(raw) == "hello-world"
+		})
+		eventually(t, "winmm capture clean exit logged", func() bool {
+			raw, _ := os.ReadFile(logFile)
+			return strings.Contains(string(raw), "winmm-capture-clean-exit")
+		})
+
+		logBytes, _ := os.ReadFile(logFile)
+		logStr := string(logBytes)
+		if !strings.Contains(logStr, "fail:parec:PULSE=unix:/mnt/wslg/PulseServer") {
+			t.Errorf("expected parec attempt with WSLg PULSE_SERVER, got log:\n%s", logStr)
+		}
+		if !strings.Contains(logStr, "fail:paplay:PULSE=unix:/mnt/wslg/PulseServer") {
+			t.Errorf("expected paplay attempt with WSLg PULSE_SERVER, got log:\n%s", logStr)
+		}
+		if strings.Count(logStr, "winmm-playback") != 1 {
+			t.Errorf("expected single powershell.exe process across barge-in Clear(), got log:\n%s", logStr)
+		}
+		if !strings.Contains(logStr, "winmm-clear") {
+			t.Errorf("expected in-band winmm-clear on 'C' frame, got log:\n%s", logStr)
+		}
+		select {
+		case h := <-hintCh:
+			t.Fatalf("unexpected hint after successful fallback: %q", h)
+		default:
+		}
+	})
+
+	// CLI speaker player Clear() kills active player and respawns cleanly on next WritePCM.
+	t.Run("cli_speaker_clear_respawns_on_next_audio", func(t *testing.T) {
+		binDir := t.TempDir()
+		logFile := filepath.Join(t.TempDir(), "cli.log")
+		outFile := filepath.Join(t.TempDir(), "cli.pcm")
+		writeFakeAudioTool(t, binDir, "paplay", "cli-play", "", logFile, outFile)
+
+		mic := newMicServer(platform.Env{"PATH": binDir})
+		mic.isWSL = func(platform.Env) bool { return false }
+		mic.pathExists = func(string) bool { return false }
+		mic.playProbeTimeout = 40 * time.Millisecond
+		defer mic.close()
+
+		p, hint, err := mic.openSpeaker(t.Context(), 24000)
+		if err != nil {
+			t.Fatalf("openSpeaker failed: %v (hint=%q)", err, hint)
+		}
+		if err := p.WritePCM([]byte("before-barge-in")); err != nil {
+			t.Fatalf("WritePCM 1: %v", err)
+		}
+		if err := p.Clear(); err != nil {
+			t.Fatalf("Clear: %v", err)
+		}
+		if err := p.WritePCM([]byte("after-barge-in")); err != nil {
+			t.Fatalf("WritePCM 2: %v", err)
+		}
+		if err := p.Close(true); err != nil {
+			t.Fatalf("Close: %v", err)
+		}
+
+		logBytes, _ := os.ReadFile(logFile)
+		if strings.Count(string(logBytes), "cli-play-start:paplay") != 2 {
+			t.Fatalf("expected 2 paplay spawns (initial + after Clear), got:\n%s", string(logBytes))
+		}
+		outBytes, _ := os.ReadFile(outFile)
+		if !strings.Contains(string(outBytes), "after-barge-in") {
+			t.Fatalf("expected post-Clear PCM to be played, got %q", string(outBytes))
+		}
+	})
 }
