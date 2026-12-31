@@ -97,6 +97,7 @@ type crew struct {
 	audioNews       chan string     // actionable audio hints for a.head.news
 	audioCtx        context.Context // context of the current turn's audio bridge (guarded by mu)
 	audioSite       site            // site of the current turn's audio bridge (guarded by mu)
+	audioGen        uint64          // generation of the active audio bridge (guarded by mu)
 	audioSuperseded bool            // whether the current turn's audio bridge stopped due to 1000 "superseded" (guarded by mu)
 }
 
@@ -182,22 +183,38 @@ func (c *crew) attachAudio(ctx context.Context, at site, agent string) {
 	c.mu.Lock()
 	c.audioCtx = ctx
 	c.audioSite = at
+	c.audioGen++
+	gen := c.audioGen
 	c.audioSuperseded = false
 	c.mu.Unlock()
 	if at == nil || agent == "" || c.audio == nil {
 		return
 	}
-	c.startAudioBridge(ctx, at, agent)
+	c.startAudioBridge(ctx, at, agent, gen)
 }
 
-func (c *crew) startAudioBridge(ctx context.Context, at site, agent string) {
+func (c *crew) startAudioBridge(ctx context.Context, at site, agent string, gen uint64) {
 	go func() {
-		if runAudioBridge(ctx, at, agent, c.audio, c.reportAudioHint) {
+		markSuperseded := func() {
 			c.mu.Lock()
-			if c.audioCtx == ctx {
+			if c.audioGen == gen {
 				c.audioSuperseded = true
 			}
 			c.mu.Unlock()
+		}
+		onHint := func(hint string) {
+			c.mu.Lock()
+			current := c.audioGen == gen
+			if current && hint == audioSupersededHint {
+				c.audioSuperseded = true
+			}
+			c.mu.Unlock()
+			if current {
+				c.reportAudioHint(hint)
+			}
+		}
+		if runAudioBridge(ctx, at, agent, c.audio, onHint) {
+			markSuperseded()
 		}
 	}()
 }
@@ -213,9 +230,11 @@ func (c *crew) reclaimAudioIfSuperseded(agent string) bool {
 	}
 	ctx := c.audioCtx
 	at := c.audioSite
+	c.audioGen++
+	gen := c.audioGen
 	c.audioSuperseded = false
 	c.mu.Unlock()
-	c.startAudioBridge(ctx, at, agent)
+	c.startAudioBridge(ctx, at, agent, gen)
 	return true
 }
 
