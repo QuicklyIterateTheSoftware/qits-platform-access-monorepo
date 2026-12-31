@@ -223,6 +223,12 @@ func length(in []byte) int {
 		if len(in) < 3 {
 			return 0
 		}
+		if in[2] >= '2' && in[2] <= '9' {
+			if len(in) < 4 {
+				return 0
+			}
+			return 4
+		}
 		return 3
 	case ']', 'P', '_', '^', 'X': // an answer, up to BEL or ST
 		for i := 2; i < len(in); i++ {
@@ -248,47 +254,88 @@ func length(in []byte) int {
 
 var controlKeys = map[byte]string{'\r': "enter", '\n': "enter", 0x1b: "escape", 0x1a: "ctrl-z", 0x7f: "backspace", 0x08: "backspace", 0x03: "ctrl-c", 0x1d: "ctrl-]"}
 var letterKeys = map[byte]string{'A': "up", 'B': "down", 'C': "right", 'D': "left", 'H': "home", 'F': "end", 'P': "f1", 'Q': "f2", 'S': "f4"}
-var numberKeys = map[int]string{3: "delete", 5: "page-up", 6: "page-down", 11: "f1", 12: "f2", 13: "f3", 14: "f4", 15: "f5", 17: "f6", 24: "f12"}
+var numberKeys = map[int]string{3: "delete", 5: "page-up", 6: "page-down", 11: "f1", 12: "f2", 13: "f3", 14: "f4", 15: "f5", 17: "f6", 18: "f7", 19: "f8", 20: "f9", 21: "f10", 23: "f11", 24: "f12"}
 var codeKeys = map[int]string{13: "enter", 27: "escape", 122: "z", 99: "c", 93: "]"}
+
+// unmodifiedFKeys maps a shifted function key to the unmodified VT sequence
+// that the underlying harness expects for that function key (qits-6108).
+var unmodifiedFKeys = map[string][]byte{
+	"shift-f1":  []byte("\x1bOP"),
+	"shift-f2":  []byte("\x1bOQ"),
+	"shift-f3":  []byte("\x1bOR"),
+	"shift-f4":  []byte("\x1bOS"),
+	"shift-f5":  []byte("\x1b[15~"),
+	"shift-f6":  []byte("\x1b[17~"),
+	"shift-f7":  []byte("\x1b[18~"),
+	"shift-f8":  []byte("\x1b[19~"),
+	"shift-f9":  []byte("\x1b[20~"),
+	"shift-f10": []byte("\x1b[21~"),
+	"shift-f11": []byte("\x1b[23~"),
+	"shift-f12": []byte("\x1b[24~"),
+}
 
 // keyOf names a key, in the old form or in that of the kitty protocol. A
 // released key is "released".
 func keyOf(raw []byte) string {
+	key, _ := parseKey(raw)
+	return key
+}
+
+// isShiftFKeyRelease says whether raw is a Kitty key-release event for
+// Shift+F1 through Shift+F12 (with or without lock modifiers).
+func isShiftFKeyRelease(raw []byte) bool {
+	_, shiftFRelease := parseKey(raw)
+	return shiftFRelease
+}
+
+func parseKey(raw []byte) (key string, shiftFRelease bool) {
 	if len(raw) == 1 {
-		return controlKeys[raw[0]]
+		return controlKeys[raw[0]], false
 	}
 	if raw[0] != 0x1b || len(raw) < 3 {
-		return ""
+		return "", false
 	}
 	last := raw[len(raw)-1]
 	if raw[1] == 'O' {
-		if last == 'R' { // after a [ it is the place of the cursor
-			return "f3"
+		if len(raw) == 3 {
+			if last == 'R' { // after a [ it is the place of the cursor
+				return "f3", false
+			}
+			return letterKeys[last], false
 		}
-		return letterKeys[last]
+		if len(raw) == 4 && raw[2] == '2' {
+			name := letterKeys[last]
+			if last == 'R' {
+				name = "f3"
+			}
+			if _, ok := unmodifiedFKeys["shift-"+name]; ok {
+				return "shift-" + name, false
+			}
+		}
+		return "", false
 	}
 	if raw[1] != '[' {
-		return ""
+		return "", false
 	}
 	if string(raw) == "\x1b[[A" {
-		return "f1"
+		return "f1", false
 	}
 	if string(raw) == "\x1b[[B" {
-		return "f2"
+		return "f2", false
 	}
 	if string(raw) == "\x1b[[C" {
-		return "f3"
+		return "f3", false
 	}
 	if string(raw) == "\x1b[[D" {
-		return "f4"
+		return "f4", false
 	}
 	if string(raw) == "\x1b[[E" {
-		return "f5"
+		return "f5", false
 	}
 	parts := strings.Split(string(raw[2:len(raw)-1]), ";")
 	code, err := strconv.Atoi(strings.Split(parts[0], ":")[0])
 	if err != nil && parts[0] != "" {
-		return ""
+		return "", false
 	}
 	name := letterKeys[last]
 	switch last {
@@ -297,24 +344,39 @@ func keyOf(raw []byte) string {
 	case 'u':
 		name = codeKeys[code]
 	}
-	if name == "" || len(parts) < 2 {
+	if len(parts) < 2 {
 		if len(name) == 1 {
-			return ""
+			return "", false
 		}
-		return name
+		return name, false
 	}
 	modifier, event, _ := strings.Cut(parts[1], ":")
-	if event == "3" {
-		return "released"
-	}
 	bits, _ := strconv.Atoi(modifier)
-	switch bits = max(bits-1, 0) & 0b1111; bits { // the locks do not count
-	case 0:
-		return name
-	case 4:
-		return "ctrl-" + name
+	bits = max(bits-1, 0) & 0b1111 // the locks do not count
+	if last == 'R' {
+		if len(parts) != 2 || parts[0] != "1" || bits != 1 {
+			return "", false
+		}
+		name = "f3"
 	}
-	return ""
+	if name == "" {
+		return "", false
+	}
+	if event == "3" {
+		_, shiftF := unmodifiedFKeys["shift-"+name]
+		return "released", bits == 1 && shiftF
+	}
+	switch bits {
+	case 0:
+		return name, false
+	case 1:
+		if _, ok := unmodifiedFKeys["shift-"+name]; ok {
+			return "shift-" + name, false
+		}
+	case 4:
+		return "ctrl-" + name, false
+	}
+	return "", false
 }
 
 func mouseOf(raw []byte) *mouse {

@@ -100,7 +100,7 @@ func TestTheSystemTile(t *testing.T) {
 	if a.press(t.Context(), []token{{raw: []byte("\x1b[24~"), key: "f12"}}); a.head.open != noTile || len(a.input) != 1 {
 		t.Error("open:", a.head.open)
 	}
-	for raw, want := range map[string]string{"\x1b[24~": "f12", "\x1b[24;1~": "f12", "\x1b[24;1:1~": "f12", "\x1b[24;1:3~": "released", "\x1b[24;65~": "f12", "\x1b[24;2~": ""} {
+	for raw, want := range map[string]string{"\x1b[24~": "f12", "\x1b[24;1~": "f12", "\x1b[24;1:1~": "f12", "\x1b[24;1:3~": "released", "\x1b[24;65~": "f12", "\x1b[24;2~": "shift-f12", "\x1b[24;3~": "", "\x1b[24;6~": ""} {
 		if got := keyOf([]byte(raw)); got != want {
 			t.Errorf("%q is %q", raw, got)
 		}

@@ -105,7 +105,7 @@ func (a *agent) box() *draftBox {
 
 // compose takes a key for the box.
 func (a *agent) compose(ctx context.Context, b *draftBox, t token) {
-	if !b.pasting && automatic.Match(t.raw) { // the terminal's own word
+	if !b.pasting && t.key == "" && automatic.Match(t.raw) { // the terminal's own word
 		if !a.head.pending {
 			a.keyed(ctx, t.raw)
 		}

@@ -595,6 +595,9 @@ func (a *agent) press(ctx context.Context, tokens []token) {
 		case a.box() != nil:
 			a.compose(ctx, a.box(), t)
 		case a.head.pending: // nobody is there to take it
+		case isShiftFKeyRelease(t.raw): // suppress Kitty release events for translated Shift+F1..F12
+		case unmodifiedFKeys[t.key] != nil:
+			a.keyed(ctx, unmodifiedFKeys[t.key])
 		case a.guards(t):
 		default:
 			a.keyed(ctx, t.raw)
