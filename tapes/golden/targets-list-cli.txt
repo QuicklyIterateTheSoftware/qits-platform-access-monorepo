@@ -2,7 +2,7 @@
   # a connected target with leases
   $ qits targets list
   NAME  CONNECTIO…  RUNNER VE…  USED WORK…  USED DESK  SLOTS TOT…  LOGIN CLA…  LOGIN KIMI  LOGIN AGY  QUARANTIN…
-  lab   CONNECTED   frozen-to…  1           1          6           PRESENT     ABSENT      UNKNOWN    no
+  lab   CONNECTED   frozen-to…  1           1          6           -           -           -          no
   Not shown, for the terminal is too narrow: MAINTENANCE ACTIVE.
 
 ==== $ qits targets leases (exit 0)
