@@ -1557,21 +1557,20 @@
   {
    "service": "dns",
    "specVersion": "1",
-   "etag": "\"5e92df90e0cce7f3dd03fdbfb1f959cceb3685c9cb57a9365b35daa9f69590e1\"",
-   "madeAt": "2026-12-30T16:14:00Z",
+   "etag": "\"068aa7a042ba89e9e0101df8062b422e3b64f70adec5adb8c51d360b6796901e\"",
+   "madeAt": "2026-12-31T17:03:38Z",
    "groups": {
     "dns": {
      "summary": "The platform's DNS records in qits-dns: every name with what it answers in the public zone and in its two views, and the shadow report of what it would change.",
      "notes": [
-      "The views: overlay (port 53) answers containers on qits-private; tunnel (port 5300) answers WireGuard peers through 100.96.0.1. The name sources that a project's wrapper lists give its names, and each says what its name answers: a service's own address, the node, stated addresses or another name.",
-      "qits-dns is a private app: on a workstation it answers through `qits network-access up`."
+      "The views: overlay (port 53) answers containers on qits-private; tunnel (port 5300) answers WireGuard peers. The name sources that a project's wrapper lists give its names, and each says what its name answers: a service's own address, stated addresses or another name."
      ]
     }
    },
    "commands": [
     {
      "command": "dns records",
-     "summary": "List every name qits-dns knows, sorted by name: its exposure, environment and application, its target (node, service, addresses or cname) and where that came from (platform or source), and what it answers in the public zone, the tunnel view and the overlay view.",
+     "summary": "List every name qits-dns knows, sorted by name: its exposure, environment and application, its target (service, addresses or cname) and where that came from (source), and what it answers in the public zone, the tunnel view and the overlay view.",
      "notes": [
       "An answer is \"A <address>[,...]\", \"CNAME <name>\", or an rcode (SERVFAIL until the service has read its events once). An empty zone answer means nothing is written for the name.",
       "HTTP 503: the service has not read its projection yet; try again shortly."
@@ -18156,16 +18155,16 @@
   {
    "service": "system",
    "specVersion": "2026.1217.114945",
-   "etag": "\"84df69ac7c4b61a8469f48c6ab5195a3d17bd96b110c2811728132fcd9affa0b\"",
-   "madeAt": "2026-12-30T16:14:00Z",
+   "etag": "\"f8acb3d4ab112912fcc8523461687e65dec2c6f9da0485d2fb34924523768326\"",
+   "madeAt": "2026-12-31T17:03:38Z",
    "groups": {
     "targets": {
      "summary": "The execution targets qits-system-runner runs on, their leases, their docker resources and their maintenance windows.",
      "notes": [
       "A target is named by its name (`qits targets list`).",
-      "Reading is open to qits:agent, except for the docker commands and a sign-in.",
-      "Declaring, rotating a registration token, updating, recalculating, resetting a node mirror, lifting a quarantine, deleting, signing in, and setting or clearing a runner image need qits:admin, qits:admin-agent or qits:desk-admin. qits:agent, qits:desk and qits:system are refused (HTTP 403).",
-      "Asking for a health check or a login check needs one of those or qits:system.",
+      "Reading is open to qits:agent, except for the docker commands.",
+      "Declaring, rotating a registration token, updating, recalculating, resetting a node mirror, lifting a quarantine, deleting, and setting or clearing a runner image need qits:admin, qits:admin-agent or qits:desk-admin. qits:agent, qits:desk and qits:system are refused (HTTP 403).",
+      "Asking for a health check needs one of those or qits:system.",
       "Ending a lease takes qits:admin, qits:admin-agent or qits:desk-admin, which end any lease and are audited, or qits:system, which ends its own.",
       "`qits targets maintenance` start, end, schedule add and schedule remove need qits:admin, qits:admin-agent, qits:desk-admin, qits:desk or qits:system; schedule list is open to qits:agent.",
       "create and rotate-token print an install line that carries a one-time token: alone on stdout, shown once, and not served by the qits MCP server."
@@ -19168,9 +19167,6 @@
        "used.workspace",
        "used.desk",
        "slotsTotal",
-       "login.claude",
-       "login.kimi",
-       "login.agy",
        "quarantined",
        "maintenance.active"
       ]
@@ -19680,15 +19676,6 @@
        "slots.byMemory",
        "slots.reported",
        "credentialVolume",
-       "login.claude",
-       "login.kimi",
-       "login.agy",
-       "login.checkedAt",
-       "login.readAt",
-       "login.unansweredSince",
-       "loginCommand",
-       "kimiLoginCommand",
-       "agyLoginCommand",
        "quarantined",
        "quarantineReason",
        "registered",
@@ -19899,10 +19886,9 @@
     },
     {
      "command": "targets show",
-     "summary": "Show one target in full: its connection, slots, logins, quarantine, health, memory, node mirrors, host cleanup scope, maintenance, runner image and node mirror image.",
+     "summary": "Show one target in full: its connection, slots, quarantine, health, memory, node mirrors, host cleanup scope, maintenance, runner image and node mirror image.",
      "notes": [
       "The slots total is the smaller of the slots setting and what the memory holds, else what the runner reported; slots.source says which.",
-      "loginCommand, kimiLoginCommand and agyLoginCommand sign its credential volume in. They are empty until a login state has arrived on its current connection: `qits targets sign-in` names that.",
       "maintenanceSchedules is their number: `qits targets maintenance schedule list` lists them."
      ],
      "examples": [
@@ -19957,15 +19943,6 @@
        "slots.byMemory",
        "slots.reported",
        "credentialVolume",
-       "login.claude",
-       "login.kimi",
-       "login.agy",
-       "login.checkedAt",
-       "login.readAt",
-       "login.unansweredSince",
-       "loginCommand",
-       "kimiLoginCommand",
-       "agyLoginCommand",
        "quarantined",
        "quarantineReason",
        "registered",
@@ -20044,84 +20021,13 @@
      }
     },
     {
-     "command": "targets tunnel-pause",
-     "summary": "Take the old VPN of a machine (qits-node-tunnel) away for 1 to 15 minutes. The machine brings it back by itself.",
-     "notes": [
-      "The machine's own systemd has the way back before the tunnel goes, 5 seconds after the answer. It needs neither the runner nor the network for it, and a restart of the machine brings the tunnel back too.",
-      "Nothing ends a pause early. Meanwhile the runner updates neither the tunnel nor nodes-agent.",
-      "The target has to be in maintenance until 5 minutes after the pause, and hold no work of a release: it is offline meanwhile, which ends releases after 5 minutes. Begin with `qits targets maintenance start`, and wait until its releases are through.",
-      "Workspaces on the machine run on, but lose the old VPN meanwhile. The answer names them in cutOff.",
-      "HTTP 409 NOT_IN_MAINTENANCE, or TARGET_BUSY with the work that is still there. NODE_REFUSED: a pause or an update runs, the tunnel does not run or is not installed. RUNNER_TOO_OLD: the runner does not know this. TARGET_OFFLINE: the target is not connected.",
-      "Who asked, when and why is in `qits targets docker audit`, written before the machine is asked."
-     ],
-     "examples": [
-      "qits targets tunnel-pause --target buildbox --minutes 15 --reason nodes-15"
-     ],
-     "operationId": "pauseTargetTunnel",
-     "method": "POST",
-     "path": "/system/api/targets/{id}/tunnel-pause",
-     "roles": [
-      "qits:admin",
-      "qits:admin-agent",
-      "qits:desk-admin"
-     ],
-     "args": [
-      {
-       "key": "body.minutes",
-       "in": "body",
-       "name": "minutes",
-       "options": [
-        "--minutes"
-       ],
-       "type": "integer",
-       "description": "How long the tunnel is away",
-       "minimum": 1,
-       "maximum": 15,
-       "required": true
-      },
-      {
-       "key": "body.reason",
-       "in": "body",
-       "name": "reason",
-       "options": [
-        "--reason"
-       ],
-       "type": "string",
-       "description": "Why, in one line, for the audit",
-       "required": true
-      },
-      {
-       "key": "id",
-       "in": "path",
-       "name": "id",
-       "options": [
-        "--target"
-       ],
-       "type": "string",
-       "description": "The target's name.",
-       "required": true,
-       "completes": "targets list"
-      }
-     ],
-     "seconds": 140,
-     "bodyType": "application/json",
-     "bodyRequired": true,
-     "answerType": "application/json",
-     "output": {
-      "columns": [
-       "backAt",
-       "cutOff"
-      ]
-     }
-    },
-    {
      "command": "targets update",
      "summary": "Change a target's name, description, slot reservations, slot maximums, node memory reserve, slots setting, node mirror or host cleanup. Only what is given is sent and changes.",
      "notes": [
       "A reservation is a floor, not a limit: a type may use more while shared slots are free. A maximum is the limit: a type never runs more leases than that there. The slots setting is your ceiling on the target's slots total: the total is the smaller of it and what the target's memory holds.",
       "`none` clears a maximum or the slots setting, and puts the node memory reserve back on the global one.",
       "The node mirror only serves reads: publishing goes straight to qits-artifacts, and a built image straight to the registry.",
-      "--name renames the target. Its id stays, and with it its runner, leases, sign-ins and settings, and nothing on its machine changes. The old name is unknown from then on: a script that uses it fails. HTTP 400: the name is malformed or reserved. HTTP 409 TARGET_NAME_TAKEN: another target has it.",
+      "--name renames the target. Its id stays, and with it its runner, leases and settings, and nothing on its machine changes. The old name is unknown from then on: a script that uses it fails. HTTP 400: the name is malformed or reserved. HTTP 409 TARGET_NAME_TAKEN: another target has it.",
       "A blank --description clears it. HTTP 409 RESERVATIONS_EXCEED_TOTAL: their sum is above the target's slots total as the update leaves it. HTTP 409 MAXIMUM_BELOW_RESERVATION: a maximum would be below that type's reservation. HTTP 400 SLOTS_EXCEED_MEMORY: the target's reported memory can never hold the maximum or the reservations; the message names the limit. HTTP 400 on --node-memory-reserve: the service could not read the size.",
       "`qits targets show` prints the slots total with where it comes from; `qits targets recalculate` works it out again at once.",
       "Turning --git-mirror on commissions the mirror's client at qits-idp first: HTTP 502 IDP_REFUSED when qits-idp refuses it, HTTP 503 COMMISSIONING_OFF when this service commissions nothing. Turning it off gives the client back.",

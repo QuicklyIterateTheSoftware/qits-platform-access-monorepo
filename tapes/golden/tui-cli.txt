@@ -63,8 +63,7 @@
   Usage: qits targets [-hV] [-o=table|json] [COMMAND]
   Commands: create, delete, disk-history, docker, greenlight, healthcheck, leases,
     list, maintenance, mirror-image, recalculate, reset-mirror, rotate-token,
-    runner-image, show, swarm-services, tunnel-pause, update, usage, use-off,
-    work-volumes
+    runner-image, show, swarm-services, update, usage, use-off, work-volumes
   `qits targets --help` says more.
 
 ==== $ echo | qits tui (exit 2)
