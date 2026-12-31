@@ -8505,6 +8505,52 @@
       ]
     },
     {
+      "name": "a node with Docker, asked by qits-orchestrator for a directory of another project",
+      "slug": "a-node-with-docker-asked-by-qits-orchestrator-for-a-directory-of-another-project",
+      "params": {
+        "authorization": "Bearer contract-orchestrator",
+        "container": "00000000-0000-4000-8000-000000000001"
+      },
+      "dependsOn": [],
+      "operations": [
+        {
+          "operationId": "putContainer",
+          "method": "PUT",
+          "path": "/nodes/api/containers/{container}",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "body": {
+            "consumer": "qits-orchestrator",
+            "reference": "backup other/web/data",
+            "memoryMb": 512,
+            "image": "registry.example.org/restic:1",
+            "directories": [
+              {
+                "source": "/srv/other/web/data",
+                "path": "/backup",
+                "readOnly": true
+              }
+            ]
+          },
+          "status": 201,
+          "file": "a-node-with-docker-asked-by-qits-orchestrator-for-a-directory-of-another-project/putContainer.json",
+          "frozen": {
+            "ids": [
+              "$.id",
+              "$.node.id"
+            ],
+            "instants": [
+              "$.requestedAt",
+              "$.stateSince"
+            ],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        }
+      ]
+    },
+    {
       "name": "a running container, asked by an admin",
       "slug": "a-running-container-asked-by-an-admin",
       "params": {
@@ -26983,7 +27029,6 @@
               "startedAt": "2026-01-05T07:50:00Z",
               "client": "dyn-node-mirror-1",
               "addresses": {
-                "git": "http://172.20.0.1:47380/git/",
                 "packages": "http://172.20.0.1:47380/artifacts/registry/",
                 "images": "http://172.21.0.1:47381"
               },

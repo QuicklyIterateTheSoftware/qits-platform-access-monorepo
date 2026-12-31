@@ -3872,8 +3872,8 @@
   {
    "service": "nodes",
    "specVersion": "0",
-   "etag": "\"3a5d180b885c233738e49c4bce4b8862678ab8348c0daa6f8251428be2b14fe9\"",
-   "madeAt": "2026-12-30T16:14:00Z",
+   "etag": "\"290ad8cf04ea1acb3cd3181264d635d8174f078cd986088782bdfeb769a0a41a\"",
+   "madeAt": "2026-12-31T08:57:02Z",
    "groups": {
     "devices": {
      "summary": "Phones and WireGuard clients in the network of the project nodes: add, list and remove them. Not used yet: they connect once an admin opens the entrance.",
@@ -4318,14 +4318,14 @@
        "addresses": {
         "description": "The whole list, all with one port. With an entry the node is a gateway.",
         "items": {
-         "description": "Where a node can be dialled from the internet, with UDP.",
+         "description": "Where a node can be dialled from the internet (with UDP for ordinary nodes, or without a port for public endpoints).",
          "properties": {
           "address": {
-           "description": "A public IPv4 or IPv6 address.",
+           "description": "A public IPv4 or IPv6 address (IPv4 only for public-endpoint).",
            "type": "string"
           },
           "port": {
-           "description": "The port its agent listens on.",
+           "description": "The UDP port an ordinary node's agent listens on. Omitted for public-endpoint.",
            "format": "int32",
            "maximum": 65535,
            "minimum": 1,
@@ -4333,8 +4333,7 @@
           }
          },
          "required": [
-          "address",
-          "port"
+          "address"
          ],
          "type": "object"
         },
@@ -6238,7 +6237,6 @@
        "reported.replacement.waits",
        "reported.resetWaits",
        "reported.problem",
-       "reported.addresses.git",
        "reported.addresses.packages",
        "reported.addresses.images"
       ]
@@ -6248,7 +6246,7 @@
      "command": "nodes mirrors list",
      "summary": "List the mirror of each node: who is to run it and who does, and whether it serves.",
      "notes": [
-      "-o json has the addresses for git, packages and images in reported.addresses, and in reported.serves which part is ready."
+      "-o json has the addresses for packages and images in reported.addresses, and in reported.serves which part is ready."
      ],
      "examples": [
       "qits nodes mirrors list",
@@ -6345,7 +6343,6 @@
        "reported.replacement.waits",
        "reported.resetWaits",
        "reported.problem",
-       "reported.addresses.git",
        "reported.addresses.packages",
        "reported.addresses.images"
       ]
@@ -6395,7 +6392,6 @@
        "reported.replacement.waits",
        "reported.resetWaits",
        "reported.problem",
-       "reported.addresses.git",
        "reported.addresses.packages",
        "reported.addresses.images"
       ]
@@ -6474,7 +6470,6 @@
        "reported.replacement.waits",
        "reported.resetWaits",
        "reported.problem",
-       "reported.addresses.git",
        "reported.addresses.packages",
        "reported.addresses.images"
       ]

@@ -1,4 +1,4 @@
 {
   "code": "directory-refused",
-  "message": "the directory \"/srv/other/data\" is not allowed: a service of the project qits may mount /srv/qits and what is below it"
+  "message": "the directory \"/srv/other/data\" is not allowed: a service of the project qits may only mount subdirectories below /srv/qits/"
 }

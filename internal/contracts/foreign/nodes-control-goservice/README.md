@@ -1,7 +1,7 @@
 # The golden masters of nodes-control-goservice
 
 A copy of `golden-masters/` from the Go module `qits.wohlben.eu/nodes-control-golden-masters` at
-the version `v0.20261230.185954` (epic qits-5995). The pacts of `qits nodes invite`,
+the version `v0.20261231.85308` (qits-6037). The pacts of `qits nodes invite`,
 `qits nodes public-endpoint add`, `qits nodes remove`, `qits nodes resources`, `qits nodes maintenance`
 and `qits network-access`, and the tapes of `qits nodes` and `qits devices`, are made from it.
 
