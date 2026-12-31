@@ -1658,3 +1658,395 @@ func TestAudioWorkstationBackendFallbacksAndWSL2(t *testing.T) {
 		}
 	})
 }
+
+// TestAudioBridgeSupersededStopsAndAbortsActiveStream verifies AC 1 & AC 4:
+// closing the audio WebSocket with 1000 "superseded" while a local stream is active
+// aborts the active stream, emits the non-alarming reclaim hint, stops runAudioBridge
+// immediately with superseded=true, and performs no reconnect dial.
+func TestAudioBridgeSupersededStopsAndAbortsActiveStream(t *testing.T) {
+	var dials atomic.Int32
+	cap := newMockMicCapture()
+	micOpened := make(chan struct{}, 1)
+	streamActive := make(chan struct{}, 1)
+
+	mic := newMicServer(platform.Env{})
+	mic.findAgy = func(platform.Env) string { return "" }
+	mic.classifyTimeout = 20 * time.Millisecond
+	mic.openMicFn = func(context.Context) (micCapture, string, error) {
+		select {
+		case micOpened <- struct{}{}:
+		default:
+		}
+		return cap, "", nil
+	}
+	defer mic.close()
+
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		dials.Add(1)
+		conn, err := websocket.Accept(w, r, nil)
+		if err != nil {
+			return
+		}
+		defer conn.CloseNow()
+
+		// Open a stream so the CLI activates local mic capture.
+		if err := conn.Write(r.Context(), websocket.MessageBinary, encodeAudioFrame(audioFrameOpen, 1, nil)); err != nil {
+			return
+		}
+		// Wait for at least one audio DATA frame proving the stream is active.
+		if _, raw, err := conn.Read(r.Context()); err == nil {
+			if kind, id, _, ok := decodeAudioFrame(raw); ok && kind == audioFrameData && id == 1 {
+				select {
+				case streamActive <- struct{}{}:
+				default:
+				}
+			}
+		}
+		// Supersede the CLI audio bridge just as qits-workspace-godaemon does.
+		_ = conn.Close(websocket.StatusNormalClosure, "superseded")
+	}))
+	defer srv.Close()
+
+	// Feed a chunk of PCM once mic capture opens so the server observes an active stream.
+	go func() {
+		select {
+		case <-micOpened:
+			_, _ = cap.pw.Write(bytes.Repeat([]byte{0x42}, audioMicChunkSize))
+		case <-t.Context().Done():
+		}
+	}()
+
+	var (
+		hintMu sync.Mutex
+		hints  []string
+	)
+	resultCh := make(chan bool, 1)
+	go func() {
+		resultCh <- runAudioBridge(t.Context(), fakeAudioSite{
+			dialFn: func(dctx context.Context, _ string) (*websocket.Conn, error) {
+				c, _, err := websocket.Dial(dctx, "ws"+strings.TrimPrefix(srv.URL, "http"), nil)
+				return c, err
+			},
+		}, "agent-superseded", mic, func(h string) {
+			hintMu.Lock()
+			hints = append(hints, h)
+			hintMu.Unlock()
+		})
+	}()
+
+	select {
+	case <-streamActive:
+	case <-time.After(3 * time.Second):
+		t.Fatal("active mic stream did not send audio data")
+	}
+
+	select {
+	case superseded := <-resultCh:
+		if !superseded {
+			t.Fatal("runAudioBridge returned superseded=false on 1000 superseded")
+		}
+	case <-time.After(3 * time.Second):
+		t.Fatal("runAudioBridge did not exit immediately on 1000 superseded")
+	}
+
+	select {
+	case <-cap.closedCh:
+	case <-time.After(2 * time.Second):
+		t.Fatal("active local mic capture was not aborted on 1000 superseded")
+	}
+
+	if got := dials.Load(); got != 1 {
+		t.Fatalf("expected exactly 1 dial with no reconnect on superseded, got %d", got)
+	}
+	hintMu.Lock()
+	defer hintMu.Unlock()
+	if len(hints) != 1 || hints[0] != audioSupersededHint {
+		t.Fatalf("hints = %v, want [%q]", hints, audioSupersededHint)
+	}
+}
+
+// TestAudioBridgeAgentRemovedStopsSilently verifies AC 2:
+// closing the audio WebSocket with 1001 "agent removed" stops runAudioBridge immediately
+// with superseded=false, emits no hint, and performs no reconnect dial.
+func TestAudioBridgeAgentRemovedStopsSilently(t *testing.T) {
+	var dials atomic.Int32
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		dials.Add(1)
+		conn, err := websocket.Accept(w, r, nil)
+		if err != nil {
+			return
+		}
+		defer conn.CloseNow()
+		_ = conn.Close(websocket.StatusGoingAway, "agent removed")
+	}))
+	defer srv.Close()
+
+	var hinted atomic.Bool
+	resultCh := make(chan bool, 1)
+	go func() {
+		resultCh <- runAudioBridge(t.Context(), fakeAudioSite{
+			dialFn: func(dctx context.Context, _ string) (*websocket.Conn, error) {
+				c, _, err := websocket.Dial(dctx, "ws"+strings.TrimPrefix(srv.URL, "http"), nil)
+				return c, err
+			},
+		}, "agent-removed", newMicServer(nil), func(string) {
+			hinted.Store(true)
+		})
+	}()
+
+	select {
+	case superseded := <-resultCh:
+		if superseded {
+			t.Fatal("runAudioBridge returned superseded=true on 1001 agent removed")
+		}
+	case <-time.After(3 * time.Second):
+		t.Fatal("runAudioBridge did not exit immediately on 1001 agent removed")
+	}
+
+	if got := dials.Load(); got != 1 {
+		t.Fatalf("expected exactly 1 dial with no reconnect on agent removed, got %d", got)
+	}
+	if hinted.Load() {
+		t.Fatal("1001 agent removed must stop silently without emitting a hint")
+	}
+}
+
+// TestAudioBridgeTransientClosesReconnect verifies AC 3:
+// transient WebSocket closes (1001 "request ended", 1001 "write failed", 1001 "ping timeout",
+// 1000 "", and abrupt connection drop) continue reconnecting and establish a second session.
+func TestAudioBridgeTransientClosesReconnect(t *testing.T) {
+	origReconnects := reconnects
+	reconnects = []time.Duration{5 * time.Millisecond}
+	t.Cleanup(func() { reconnects = origReconnects })
+
+	cases := []struct {
+		name  string
+		close func(conn *websocket.Conn)
+	}{
+		{"going_away_request_ended", func(c *websocket.Conn) { _ = c.Close(websocket.StatusGoingAway, "request ended") }},
+		{"going_away_write_failed", func(c *websocket.Conn) { _ = c.Close(websocket.StatusGoingAway, "write failed") }},
+		{"going_away_ping_timeout", func(c *websocket.Conn) { _ = c.Close(websocket.StatusGoingAway, "ping timeout") }},
+		{"normal_closure_empty_reason", func(c *websocket.Conn) { _ = c.Close(websocket.StatusNormalClosure, "") }},
+		{"abrupt_drop", func(c *websocket.Conn) { _ = c.CloseNow() }},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			var dials atomic.Int32
+			reconnected := make(chan struct{}, 1)
+			ctx, cancel := context.WithCancel(t.Context())
+			defer cancel()
+
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				n := dials.Add(1)
+				conn, err := websocket.Accept(w, r, nil)
+				if err != nil {
+					return
+				}
+				defer conn.CloseNow()
+				if n == 1 {
+					tc.close(conn)
+					return
+				}
+				select {
+				case reconnected <- struct{}{}:
+				default:
+				}
+				// Hold second session open until client detaches.
+				for {
+					if _, _, err := conn.Read(r.Context()); err != nil {
+						return
+					}
+				}
+			}))
+			defer srv.Close()
+
+			var hinted atomic.Bool
+			done := make(chan bool, 1)
+			go func() {
+				done <- runAudioBridge(ctx, fakeAudioSite{
+					dialFn: func(dctx context.Context, _ string) (*websocket.Conn, error) {
+						c, _, err := websocket.Dial(dctx, "ws"+strings.TrimPrefix(srv.URL, "http"), nil)
+						return c, err
+					},
+				}, "agent-transient", newMicServer(nil), func(string) {
+					hinted.Store(true)
+				})
+			}()
+
+			select {
+			case <-reconnected:
+			case <-time.After(3 * time.Second):
+				t.Fatalf("runAudioBridge did not reconnect after %s (dials=%d)", tc.name, dials.Load())
+			}
+
+			cancel()
+			select {
+			case superseded := <-done:
+				if superseded {
+					t.Fatal("expected superseded=false after context cancel")
+				}
+			case <-time.After(3 * time.Second):
+				t.Fatal("runAudioBridge did not exit after cancel")
+			}
+			if hinted.Load() {
+				t.Fatal("transient reconnect must not emit a superseded hint")
+			}
+		})
+	}
+}
+
+// TestAdhocAudioSupersededHintAndF3Reclaim verifies AC 4, AC 5 & AC 6 in the full TUI loop:
+//   - Superseding the active agent's audio socket surfaces the header hint without disrupting the terminal
+//     and does not reconnect on its own.
+//   - Selecting the active agent in F3 while audio is active is a no-op (no reconnect or terminal restart).
+//   - Selecting the active agent in F3 after supersession re-attaches audio without restarting the terminal.
+//   - Switching away to another agent and back via F3 also re-attaches audio with a fresh context.
+func TestAdhocAudioSupersededHintAndF3Reclaim(t *testing.T) {
+	type audioConn struct {
+		ws     *websocket.Conn
+		done   chan struct{}
+		cancel context.CancelFunc
+	}
+	var (
+		mu       sync.Mutex
+		dials    = map[string]int{}
+		active   = map[string]*audioConn{}
+		termRuns = func(b *bench, cmd string) int {
+			b.inside.mu.Lock()
+			defer b.inside.mu.Unlock()
+			n := 0
+			for _, d := range b.inside.dials {
+				if d == cmd {
+					n++
+				}
+			}
+			return n
+		}
+	)
+
+	b, p, done := two(t, func(b *bench) {
+		b.inside.audioServe = func(agent string, w http.ResponseWriter, r *http.Request) {
+			conn, err := websocket.Accept(w, r, nil)
+			if err != nil {
+				return
+			}
+			cctx, cancel := context.WithCancel(r.Context())
+			ac := &audioConn{ws: conn, done: make(chan struct{}), cancel: cancel}
+			mu.Lock()
+			dials[agent]++
+			active[agent] = ac
+			mu.Unlock()
+			defer func() {
+				mu.Lock()
+				if active[agent] == ac {
+					delete(active, agent)
+				}
+				mu.Unlock()
+				cancel()
+				_ = conn.CloseNow()
+				close(ac.done)
+			}()
+			for {
+				if _, _, err := conn.Read(cctx); err != nil {
+					return
+				}
+			}
+		}
+	})
+
+	audioCount := func(agent string) int {
+		mu.Lock()
+		defer mu.Unlock()
+		return dials[agent]
+	}
+	supersede := func(agent string) {
+		t.Helper()
+		mu.Lock()
+		ac := active[agent]
+		mu.Unlock()
+		if ac == nil {
+			t.Fatalf("no active audio socket for %s", agent)
+		}
+		_ = ac.ws.Close(websocket.StatusNormalClosure, "superseded")
+		select {
+		case <-ac.done:
+		case <-time.After(3 * time.Second):
+			t.Fatalf("superseded audio socket for %s did not close", agent)
+		}
+	}
+
+	// Wait for agent-two's initial audio bridge.
+	eventually(t, "agent-two initial audio attached", func() bool {
+		return audioCount("agent-two") == 1
+	})
+	if got := termRuns(b, "command-agent-two"); got != 1 {
+		t.Fatalf("initial terminal dials = %d, want 1", got)
+	}
+
+	// Selecting the already-active agent in F3 while audio is active must be a no-op.
+	p.types("\x1bOR2")
+	eventually(t, "F3 list closed after selecting active agent", func() bool {
+		return !p.sees("new agent")
+	})
+	if got := audioCount("agent-two"); got != 1 {
+		t.Fatalf("selecting active agent while bridge is live triggered extra dial: got %d, want 1", got)
+	}
+	if got := termRuns(b, "command-agent-two"); got != 1 {
+		t.Fatalf("selecting active agent restarted terminal: got %d, want 1", got)
+	}
+
+	// Supersede agent-two's audio bridge: hint appears, no reconnect, terminal stays live.
+	supersede("agent-two")
+	eventually(t, "superseded hint in header", func() bool {
+		return p.sees("audio moved to another session")
+	})
+	// Typing into the terminal still flows through the existing terminal session (undisrupted).
+	p.types("still-alive")
+	eventually(t, "terminal stayed alive after supersession", func() bool {
+		return strings.Contains(strings.Join(b.inside.data(), ""), "still-alive")
+	})
+	if got := audioCount("agent-two"); got != 1 {
+		t.Fatalf("superseded audio bridge reconnected on its own: dials=%d, want 1", got)
+	}
+	if got := termRuns(b, "command-agent-two"); got != 1 {
+		t.Fatalf("terminal restarted on supersession: dials=%d, want 1", got)
+	}
+
+	// Selecting the active agent (slot 2) in F3 reclaims audio without restarting the terminal.
+	p.types("\x1bOR2")
+	eventually(t, "agent-two audio reclaimed via F3", func() bool {
+		return audioCount("agent-two") == 2
+	})
+	if got := termRuns(b, "command-agent-two"); got != 1 {
+		t.Fatalf("F3 reclaim restarted terminal: dials=%d, want 1", got)
+	}
+
+	// Selecting slot 2 again while the reclaimed bridge is active must remain a no-op.
+	p.types("\x1bOR2")
+	eventually(t, "F3 list closed after second select", func() bool {
+		return !p.sees("new agent")
+	})
+	if got := audioCount("agent-two"); got != 2 {
+		t.Fatalf("extra dial while reclaimed bridge is active: dials=%d, want 2", got)
+	}
+
+	// Supersede a second time, then switch away to agent-one and back to agent-two via F3.
+	supersede("agent-two")
+	eventually(t, "second superseded hint in header", func() bool {
+		return p.sees("audio moved to another session")
+	})
+	p.types("\x1bOR1")
+	eventually(t, "switched to agent-one with audio", func() bool {
+		return p.sees("ready-command-one") && audioCount("agent-one") == 1
+	})
+	p.types("\x1bOR2")
+	eventually(t, "switched back to agent-two with fresh audio bridge", func() bool {
+		return p.sees("ready-command-agent-two") && audioCount("agent-two") == 3
+	})
+
+	p.types("\x1d")
+	if err := result(t, done); err != nil {
+		t.Fatalf("adhoc exit: %v", err)
+	}
+}

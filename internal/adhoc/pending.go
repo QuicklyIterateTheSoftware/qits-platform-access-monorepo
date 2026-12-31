@@ -169,6 +169,9 @@ func (p *progress) text() (over []string, now string) {
 func (a *agent) open(ctx context.Context, want placed, news string, list bool) {
 	c := a.crew
 	if c.at.ID == want.ID && !c.over && (want.ID != "" || c.opening) { // it is shown, or on its way
+		if !c.opening && !a.web && want.ID != "" {
+			c.reclaimAudioIfSuperseded(c.at.ID)
+		}
 		a.head.open = noTile
 		return
 	}

@@ -62,8 +62,34 @@ const (
 	audioWinMMReadyTimeout = 10 * time.Second
 )
 
+const (
+	// audioSupersededHint is shown in the header when another session claims audio for the active agent.
+	audioSupersededHint = "audio moved to another session — select this agent in F3 to reclaim"
+)
+
 // errAudioUnsupported indicates the daemon or proxy answered HTTP 404 (older version without audio bridge).
 var errAudioUnsupported = errors.New("audio bridge not supported")
+
+// isTerminalAudioClose reports whether err is a server-initiated terminal WebSocket close
+// that should stop the audio bridge from reconnecting.
+//   - 1000 "superseded": another client (e.g. browser Voice Live or another CLI) claimed audio.
+//   - 1001 "agent removed": the agent was removed or the daemon is shutting down.
+//
+// All other close codes/reasons and transport errors are transient and should reconnect.
+func isTerminalAudioClose(err error) (superseded, terminal bool) {
+	var ce websocket.CloseError
+	if !errors.As(err, &ce) {
+		return false, false
+	}
+	switch {
+	case ce.Code == websocket.StatusNormalClosure && ce.Reason == "superseded":
+		return true, true
+	case ce.Code == websocket.StatusGoingAway && ce.Reason == "agent removed":
+		return false, true
+	default:
+		return false, false
+	}
+}
 
 func encodeAudioFrame(kind byte, streamID uint32, payload []byte) []byte {
 	frame := make([]byte, audioFrameHeaderLen+len(payload))
@@ -124,43 +150,50 @@ func attachAudio(ctx context.Context, at site, agent string, mic *micServer, onH
 	go runAudioBridge(ctx, at, agent, mic, onHint)
 }
 
-func runAudioBridge(ctx context.Context, at site, agent string, mic *micServer, onHint func(string)) {
+func runAudioBridge(ctx context.Context, at site, agent string, mic *micServer, onHint func(string)) bool {
 	for try := 0; ctx.Err() == nil; {
 		conn, err := at.dialAudio(ctx, agent)
 		if ctx.Err() != nil {
 			if conn != nil {
 				_ = conn.CloseNow()
 			}
-			return
+			return false
 		}
 		if err != nil {
 			var refused final
 			if errors.Is(err, errAudioUnsupported) || errors.Is(err, errGone) || errors.As(err, &refused) {
-				return
+				return false
 			}
 			wait := reconnects[min(try, len(reconnects)-1)]
 			try++
 			select {
 			case <-time.After(wait):
 			case <-ctx.Done():
-				return
+				return false
 			}
 			continue
 		}
 		try = 0
 		conn.SetReadLimit(audioWSReadLimit)
 		sess := newAudioClientSession(conn, mic, onHint)
-		sess.run(ctx)
+		err = sess.run(ctx)
 		if ctx.Err() != nil {
-			return
+			return false
+		}
+		if superseded, terminal := isTerminalAudioClose(err); terminal {
+			if superseded && onHint != nil {
+				onHint(audioSupersededHint)
+			}
+			return superseded
 		}
 		wait := reconnects[0]
 		select {
 		case <-time.After(wait):
 		case <-ctx.Done():
-			return
+			return false
 		}
 	}
+	return false
 }
 
 type audioClientSession struct {
@@ -172,9 +205,10 @@ type audioClientSession struct {
 	cancel  context.CancelFunc
 	writeCh chan []byte
 
-	mu      sync.Mutex
-	closed  bool
-	streams map[uint32]*audioClientStream
+	mu       sync.Mutex
+	closed   bool
+	closeErr error
+	streams  map[uint32]*audioClientStream
 }
 
 func newAudioClientSession(conn *websocket.Conn, mic *micServer, onHint func(string)) *audioClientSession {
@@ -190,7 +224,22 @@ func newAudioClientSession(conn *websocket.Conn, mic *micServer, onHint func(str
 	}
 }
 
-func (s *audioClientSession) run(parent context.Context) {
+func (s *audioClientSession) recordCloseErr(err error) {
+	if err == nil {
+		return
+	}
+	var ce websocket.CloseError
+	if !errors.As(err, &ce) {
+		return
+	}
+	s.mu.Lock()
+	if s.closeErr == nil {
+		s.closeErr = err
+	}
+	s.mu.Unlock()
+}
+
+func (s *audioClientSession) run(parent context.Context) error {
 	go func() {
 		select {
 		case <-parent.Done():
@@ -210,9 +259,20 @@ func (s *audioClientSession) run(parent context.Context) {
 		s.pingLoop()
 	}()
 
-	s.readLoop()
+	err := s.readLoop()
 	s.close(websocket.StatusNormalClosure, "")
 	wg.Wait()
+
+	var ce websocket.CloseError
+	if !errors.As(err, &ce) {
+		s.mu.Lock()
+		recorded := s.closeErr
+		s.mu.Unlock()
+		if recorded != nil {
+			return recorded
+		}
+	}
+	return err
 }
 
 func (s *audioClientSession) writeLoop() {
@@ -225,6 +285,7 @@ func (s *audioClientSession) writeLoop() {
 			err := s.conn.Write(wctx, websocket.MessageBinary, frame)
 			cancel()
 			if err != nil {
+				s.recordCloseErr(err)
 				s.close(websocket.StatusGoingAway, "write failed")
 				return
 			}
@@ -244,6 +305,7 @@ func (s *audioClientSession) pingLoop() {
 			err := s.conn.Ping(pctx)
 			cancel()
 			if err != nil {
+				s.recordCloseErr(err)
 				s.close(websocket.StatusGoingAway, "ping timeout")
 				return
 			}
@@ -251,11 +313,12 @@ func (s *audioClientSession) pingLoop() {
 	}
 }
 
-func (s *audioClientSession) readLoop() {
+func (s *audioClientSession) readLoop() error {
 	for {
 		msgType, raw, err := s.conn.Read(s.ctx)
 		if err != nil {
-			return
+			s.recordCloseErr(err)
+			return err
 		}
 		if msgType != websocket.MessageBinary {
 			continue

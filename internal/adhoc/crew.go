@@ -93,8 +93,11 @@ type crew struct {
 	newests  chan string
 	newestAt time.Time // when that was asked
 
-	audio     *micServer  // lazily managed local agy mic-serve for this qits session
-	audioNews chan string // actionable audio hints for a.head.news
+	audio           *micServer      // lazily managed local agy mic-serve for this qits session
+	audioNews       chan string     // actionable audio hints for a.head.news
+	audioCtx        context.Context // context of the current turn's audio bridge (guarded by mu)
+	audioSite       site            // site of the current turn's audio bridge (guarded by mu)
+	audioSuperseded bool            // whether the current turn's audio bridge stopped due to 1000 "superseded" (guarded by mu)
 }
 
 // lookResult is the answer to a look, tagged with the crew's look generation
@@ -170,6 +173,50 @@ func (c *crew) closeAudio() {
 		return
 	}
 	c.audio.close()
+}
+
+func (c *crew) attachAudio(ctx context.Context, at site, agent string) {
+	if c == nil {
+		return
+	}
+	c.mu.Lock()
+	c.audioCtx = ctx
+	c.audioSite = at
+	c.audioSuperseded = false
+	c.mu.Unlock()
+	if at == nil || agent == "" || c.audio == nil {
+		return
+	}
+	c.startAudioBridge(ctx, at, agent)
+}
+
+func (c *crew) startAudioBridge(ctx context.Context, at site, agent string) {
+	go func() {
+		if runAudioBridge(ctx, at, agent, c.audio, c.reportAudioHint) {
+			c.mu.Lock()
+			if c.audioCtx == ctx {
+				c.audioSuperseded = true
+			}
+			c.mu.Unlock()
+		}
+	}()
+}
+
+func (c *crew) reclaimAudioIfSuperseded(agent string) bool {
+	if c == nil || agent == "" || c.audio == nil {
+		return false
+	}
+	c.mu.Lock()
+	if !c.audioSuperseded || c.audioCtx == nil || c.audioCtx.Err() != nil || c.audioSite == nil {
+		c.mu.Unlock()
+		return false
+	}
+	ctx := c.audioCtx
+	at := c.audioSite
+	c.audioSuperseded = false
+	c.mu.Unlock()
+	c.startAudioBridge(ctx, at, agent)
+	return true
 }
 
 // Of the released qits.
@@ -573,7 +620,7 @@ func (a *agent) turn(next opened) {
 	c.term = attach(ctx, next.site, at.ID, at.Command, a.width, max(1, a.height-a.head.height-a.footHeight()), a.web)
 	a.term = c.term
 	if !a.web {
-		attachAudio(ctx, next.site, at.ID, c.audio, c.reportAudioHint)
+		c.attachAudio(ctx, next.site, at.ID)
 	}
 }
 
