@@ -927,6 +927,7 @@ type micServer struct {
 	findProgram       func(platform.Env, string) string
 	pathExists        func(string) bool
 	isWSL             func(platform.Env) bool
+	goos              string
 	openMicFn         func(context.Context) (micCapture, string, error)
 	openSpeakerFn     func(context.Context, int) (speakerPlayer, string, error)
 

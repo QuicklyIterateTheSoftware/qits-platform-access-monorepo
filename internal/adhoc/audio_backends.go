@@ -13,6 +13,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strconv"
 	"strings"
 	"sync"
@@ -131,8 +132,18 @@ func (m *micServer) micCandidates(envMap map[string]string, hasPW, hasPulse bool
 	}
 	addCmd("arecord", "-q", "-f", "S16_LE", "-r", "16000", "-c", "1", "-t", "raw", "-")
 	addCmd("rec", "-q", "-t", "raw", "-b", "16", "-e", "signed-integer", "-r", "16000", "-c", "1", "-")
+	if m.hostOS() == "darwin" {
+		addCmd("ffmpeg", "-f", "avfoundation", "-i", ":default", "-ar", "16000", "-ac", "1", "-f", "s16le", "-loglevel", "error", "pipe:1")
+	}
 	addWinMM()
 	return out
+}
+
+func (m *micServer) hostOS() string {
+	if m.goos != "" {
+		return m.goos
+	}
+	return runtime.GOOS
 }
 
 func (m *micServer) speakerCandidates(rate int, envMap map[string]string, hasPW, hasPulse bool) []audioBackendCandidate {

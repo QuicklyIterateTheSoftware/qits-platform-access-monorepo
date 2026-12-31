@@ -1625,4 +1625,36 @@ func TestAudioWorkstationBackendFallbacksAndWSL2(t *testing.T) {
 			t.Fatalf("expected post-Clear PCM to be played, got %q", string(outBytes))
 		}
 	})
+
+	// macOS workstations without sox (rec) fall back to ffmpeg avfoundation for mic capture.
+	t.Run("macos_ffmpeg_mic_fallback", func(t *testing.T) {
+		binDir := t.TempDir()
+		logFile := filepath.Join(t.TempDir(), "ffmpeg.log")
+		writeFakeAudioTool(t, binDir, "ffmpeg", "cli-mic", "", logFile, "")
+
+		mic := newMicServer(platform.Env{"PATH": binDir})
+		mic.findAgy = func(platform.Env) string { return "" }
+		mic.isWSL = func(platform.Env) bool { return false }
+		mic.goos = "darwin"
+		mic.pathExists = func(string) bool { return false }
+		mic.micProbeTimeout = 100 * time.Millisecond
+		defer mic.close()
+
+		cap, hint, err := mic.openMic(t.Context())
+		if err != nil {
+			t.Fatalf("openMic on darwin with ffmpeg failed: %v (hint=%q)", err, hint)
+		}
+		defer cap.Close()
+		buf := make([]byte, 1280)
+		if _, err := io.ReadFull(cap, buf); err != nil {
+			t.Fatalf("read ffmpeg PCM: %v", err)
+		}
+		if !bytes.Equal(buf, bytes.Repeat([]byte{0x2A, 0x7F}, 640)) {
+			t.Fatal("ffmpeg mic PCM mismatch")
+		}
+		logBytes, _ := os.ReadFile(logFile)
+		if !strings.Contains(string(logBytes), "cli-mic:ffmpeg:") {
+			t.Fatalf("expected ffmpeg log line, got:\n%s", string(logBytes))
+		}
+	})
 }
