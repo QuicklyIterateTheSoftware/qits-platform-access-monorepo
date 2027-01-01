@@ -96,7 +96,7 @@ var entitiesText = index.Command{
 
 // Groups describe the words above the commands.
 var Groups = map[string]index.Group{
-	"ui-builder": {Summary: "The reads for the ui-builder named agent: what the UI builder page shows, read from the same place. routes prints a frontend's frozen routes (its manifest.json), freeze one screenshot's entry in it or its frozen HTML, golden-masters a service's recorded provider states or one recorded response, and entities a service's entity map.", Notes: []string{
+	"ui-builder": {Summary: "The reads for the refiner named agent: what the UI builder page shows, read from the same place. routes prints a frontend's frozen routes (its manifest.json), freeze one screenshot's entry in it or its frozen HTML, golden-masters a service's recorded provider states or one recorded response, and entities a service's entity map.", Notes: []string{
 		"Everything comes from qits-artifacts' docs store, repository docs, under /artifacts/docs/docs: a frontend's release publishes @routes/<application> and a service's @contracts/<application>. Which site belongs to a repository is read from the git.repository.name its newest version records, as the page does. Without --bundle-version each command reads that newest version.",
 		"Reads only. The command sends the caller's own credential, as the UI builder page sends the person's.",
 		"A repository, screenshot, provider, state or operation the bundle does not have is exit 1, with one line naming it.",

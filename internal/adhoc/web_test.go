@@ -273,7 +273,7 @@ func TestWebOpenDirectFallbackStartingAnd403(t *testing.T) {
 			forbidAll: true,
 			agentJSON: map[string]any{
 				"agentId":        "solo-agent",
-				"name":           "ui-builder",
+				"name":           "refiner",
 				"kind":           "PROJECT",
 				"projectSlug":    "qits",
 				"workspaceRowId": 25,

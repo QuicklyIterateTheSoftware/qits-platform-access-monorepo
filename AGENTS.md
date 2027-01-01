@@ -7,7 +7,7 @@ binary. Its commands: `qits login`
 (browser sign-in, session stored in `$XDG_CONFIG_HOME/qits/t.json`), `qits session-daemon` (keeps
 that session fresh), `qits projects|repositories|work|ideas|release-request` (the projects service;
 `work` is every work item, of every archetype; the repository reads are the githost's, qits-3387), `qits ui-builder` (the UI builder page's reads of
-qits-artifacts' docs store, for the ui-builder named agent; qits-2156), `qits orchestrator` (qits-orchestrator's processes and their runs: processes, runs, start, run;
+qits-artifacts' docs store, for the refiner named agent; qits-2156), `qits orchestrator` (qits-orchestrator's processes and their runs: processes, runs, start, run;
 qits-2490), `qits userflows trace` (what a repository's UI interactions set off: calls, published events
 and reactions, from qits-maintenance's trace door; qits-3317), `qits users` (the idp's users: invite, register, list,
 subjects, delete), `qits remembered-devices` (the signed-in person's remembered browsers at the idp: list,

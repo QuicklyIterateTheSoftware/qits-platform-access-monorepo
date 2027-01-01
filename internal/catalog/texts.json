@@ -62,7 +62,7 @@
  "projects agents": {
   "description": [
    "A project's named agents: list shows them, prompt types a turn into one's kept session, answer shows that session's last answer.",
-   "A named agent is a kept session in the workspace of the project qits, one of each for all projects, whichever --project names: `desk` is the front desk, `ui-builder` the UI builder's agent. Each runs only when prompted and stops when idle; prompting one starts that workspace when it is stopped."
+   "A named agent is a kept session in the workspace of the project qits, one of each for all projects, whichever --project names: `desk` is the front desk, `refiner` the Refiner agent. Each runs only when prompted and stops when idle; prompting one starts that workspace when it is stopped."
   ],
   "notesTitle": "Notes",
   "notes": [
@@ -174,7 +174,7 @@
  },
  "ui-builder": {
   "description": [
-   "The reads for the ui-builder named agent (qits-2156): what the UI builder page shows, read from the same place. routes prints a frontend's frozen routes (its manifest.json), freeze one screenshot's entry in it or its frozen HTML, golden-masters a service's recorded provider states or one recorded response, and entities a service's entity map.",
+   "The reads for the refiner named agent (qits-2156): what the UI builder page shows, read from the same place. routes prints a frontend's frozen routes (its manifest.json), freeze one screenshot's entry in it or its frozen HTML, golden-masters a service's recorded provider states or one recorded response, and entities a service's entity map.",
    "Everything comes from qits-artifacts' docs store, repository docs, under /artifacts/docs/docs: a frontend's release publishes @routes/<application> and a service's @contracts/<application>. Which site belongs to a repository is read from the git.repository.name its newest version records, as the page does. Without --bundle-version each command reads that newest version."
   ],
   "notesTitle": "Notes",

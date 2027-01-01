@@ -9648,7 +9648,7 @@
     "projects agents": {
      "summary": "The platform's named agents: list shows them, prompt types a turn into one's kept session, answer shows that session's last answer.",
      "notes": [
-      "A named agent is a Claude session that qits-workspaces runs as an agent in the workspace of the project qits, one of each for all projects, whichever --project names: `desk` is the front desk, which runs while that project keeps it (ALWAYS_ON, or delivery on), `ui-builder` the UI builder's agent, which a prompt starts and which stops after an hour without use.",
+      "A named agent is a Claude session that qits-workspaces runs as an agent in the workspace of the project qits, one of each for all projects, whichever --project names: `desk` is the front desk, which runs while that project keeps it (ALWAYS_ON, or delivery on), `refiner` the Refiner agent, which a prompt starts and which stops after an hour without use.",
       "Every subcommand takes qits:admin, qits:admin-agent or qits:desk-admin; an agent with qits:agent alone is refused (HTTP 403), list and answer included, although neither writes."
      ]
     },
@@ -10469,8 +10469,8 @@
       "-o json prints the service's answer: commandId, sessionId, state, text, at."
      ],
      "examples": [
-      "qits projects agents answer --name ui-builder",
-      "qits projects agents answer --project billing --name ui-builder -o json"
+      "qits projects agents answer --name refiner",
+      "qits projects agents answer --project billing --name refiner -o json"
      ],
      "operationId": "getAgentLastAnswer",
      "method": "GET",
@@ -10489,7 +10489,7 @@
         "--name"
        ],
        "type": "string",
-       "description": "The named agent: desk, ui-builder, or another the project declares.",
+       "description": "The named agent: desk, refiner, or another the project declares.",
        "required": true,
        "completes": "projects agents list"
       },
@@ -10521,7 +10521,7 @@
      "command": "projects agents list",
      "summary": "List the platform's named agents: their surface, state, session and terminal command id.",
      "notes": [
-      "There is one desk and one UI builder for all projects: every --project lists the same.",
+      "There is one desk and one Refiner for all projects: every --project lists the same.",
       "The state is one of STOPPED, STARTING, IDLE, BUSY or FAILED; the desk is listed first."
      ],
      "examples": [
@@ -10567,14 +10567,14 @@
      "summary": "Type a turn into a named agent's kept session. The words after the options are joined with spaces into the turn's text.",
      "notes": [
       "qits-workspaces keeps the turn until the agent's session takes it: at once when it is idle, when its turn ends while it is busy, and once it is up when it still starts. The answer comes before that, so it always says queued, with no position. `qits projects agents answer` shows what the agent answered.",
-      "A named agent is a Claude session that qits-workspaces runs as an agent in the workspace of the project qits, for all projects: `desk` is the front desk, which runs while that project keeps it (ALWAYS_ON, or delivery on), `ui-builder` the UI builder's agent, which a prompt starts. Any --project reaches the same ones, so name the project you mean in the text.",
+      "A named agent is a Claude session that qits-workspaces runs as an agent in the workspace of the project qits, for all projects: `desk` is the front desk, which runs while that project keeps it (ALWAYS_ON, or delivery on), `refiner` the Refiner agent, which a prompt starts. Any --project reaches the same ones, so name the project you mean in the text.",
       "Takes qits:admin, qits:admin-agent or qits:desk-admin; an agent with qits:agent alone is refused (HTTP 403).",
       "The turn goes to the named agent's own session, beside the desk's; prompting it never disturbs the front desk's session or queue.",
       "-o json prints the service's answer: commandId, state, delivered, queued, position."
      ],
      "examples": [
-      "qits projects agents prompt --name ui-builder Pitch a calmer header.",
-      "qits projects agents prompt --project billing --name ui-builder -o json Mock the empty state."
+      "qits projects agents prompt --name refiner Pitch a calmer header.",
+      "qits projects agents prompt --project billing --name refiner -o json Mock the empty state."
      ],
      "operationId": "promptAgent",
      "method": "POST",
@@ -10603,7 +10603,7 @@
         "--name"
        ],
        "type": "string",
-       "description": "The named agent: desk, ui-builder, or another the project declares.",
+       "description": "The named agent: desk, refiner, or another the project declares.",
        "required": true,
        "completes": "projects agents list"
       },

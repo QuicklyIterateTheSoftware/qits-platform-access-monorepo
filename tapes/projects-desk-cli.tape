@@ -7,8 +7,8 @@ $ qits projects desk triggers
 $ qits projects desk triggers --project 00000000-0000-4000-8000-000000000001
 state a project whose named agent is running
 $ qits projects agents list
-$ qits projects agents prompt --name ui-builder Pitch a calmer header.
-$ qits projects agents answer --name ui-builder
+$ qits projects agents prompt --name refiner Pitch a calmer header.
+$ qits projects agents answer --name refiner
 # A new conversation, and the message that it begins with.
 state a desk in a conversation
 $ qits projects desk conversation show
