@@ -39,14 +39,15 @@
     qits work queue set --per-worker 10 --new-worker-at 5
     qits work queue set --harnesses CLAUDE,AGY
 
-==== $ qits work queue set --mode DRY --per-worker 12 --new-worker-at 6 --workers-per-workspace 2 -o json | head -n 15 (exit 0)
-  $ qits work queue set --mode DRY --per-worker 12 --new-worker-at 6 --workers-per-workspace 2 -o json | head -n
-   15
+==== $ qits work queue set --mode DRY --per-worker 12 --new-worker-at 6 --workers-per-workspace 2 --max-worker-workspaces 3 -o json | head -n 16 (exit 0)
+  $ qits work queue set --mode DRY --per-worker 12 --new-worker-at 6 --workers-per-workspace 2 --max-worker-work
+  spaces 3 -o json | head -n 16
   {
     "mode" : "DRY",
     "passedAt" : null,
     "settings" : {
       "workersPerWorkspace" : 2,
+      "maxWorkerWorkspaces" : 3,
       "harnesses" : [ "CLAUDE" ],
       "changedBy" : "dev",
       "changedAt" : "2026-01-01T00:00:00Z",
