@@ -25,8 +25,15 @@ build() {
         --secret "id=qits-client-id,src=$work/id" --secret "id=qits-client-secret,src=$work/secret" "$@" .
 }
 build --target binary --output "$work/out"
-[ "$(ls "$work/out")" = qits ]
+[ -f "$work/out/qits" ]
 [ "$("$work/out/qits" -V)" = $version ]
+tray="$work/out/windows-tray/out/qits-tray.exe"
+[ -f "$tray" ]
+[ "$(od -An -tx1 -N 2 "$tray" | tr -d ' \t\n')" = "4d5a" ]
+pe_off="$(od -An -tu4 -j 60 -N 4 "$tray" | tr -d ' \t\n')"
+[ "$(od -An -tx1 -j "$pe_off" -N 4 "$tray" | tr -d ' \t\n')" = "50450000" ]
+[ "$(od -An -tx2 -j "$((pe_off + 24))" -N 2 "$tray" | tr -d ' \t\n')" = "020b" ]
+[ "$(od -An -tu2 -j "$((pe_off + 92))" -N 2 "$tray" | tr -d ' \t\n')" = "2" ]
 
 build --target service -t "$image" >/dev/null
 [ "$(docker run --rm --entrypoint /work/qits "$image" -V)" = $version ]

@@ -2,6 +2,7 @@
 archetype: daemon
 artifacts:
   - { type: daemon, name: qits-platform-access-cli, sbom: .sbom/sbom.json }
+  - { type: daemon, name: qits-tray-windows-amd64, path: out/windows-tray, sbom: .sbom/sbom.json }
   - type: docker
     name: qits/qits-platform-access-mcp-service
     sbom: .sbom/sbom.json

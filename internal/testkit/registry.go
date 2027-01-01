@@ -32,6 +32,9 @@ type Release struct {
 	Cut bool
 	// List and Get answer in place of the registry, when set.
 	List, Get http.HandlerFunc
+	// ExtraDaemons optionally serves additional daemon artifacts (e.g.
+	// qits-tray-windows-amd64) alongside qits-platform-access-cli.
+	ExtraDaemons map[string]*Release
 }
 
 // Set changes what is served. A test whose client is another process needs it.
@@ -65,33 +68,51 @@ func (r *Registry) serve(w http.ResponseWriter, q *http.Request) {
 			now.List(w, q)
 			return
 		}
-		fmt.Fprintf(w, `{"daemons":[{"name":"qits-ci-daemon","latestVersion":"2099.1.1"},{"name":"qits-platform-access-cli","latestVersion":%q,"versions":[]}]}`, now.Latest)
+		var b strings.Builder
+		fmt.Fprintf(&b, `{"daemons":[{"name":"qits-ci-daemon","latestVersion":"2099.1.1"},{"name":"qits-platform-access-cli","latestVersion":%q,"versions":[]}`, now.Latest)
+		for name, extra := range now.ExtraDaemons {
+			if extra != nil {
+				fmt.Fprintf(&b, `,{"name":%q,"latestVersion":%q,"versions":[]}`, name, extra.Latest)
+			}
+		}
+		b.WriteString(`]}`)
+		fmt.Fprint(w, b.String())
 	case "/artifacts/daemons/qits-platform-access-cli/" + now.Latest:
-		if q.Method == http.MethodGet && now.Get != nil {
-			now.Get(w, q)
-			return
-		}
-		size, digest := len(now.File), fmt.Sprintf("sha256:%x", sha256.Sum256(now.File))
-		if q.Method == http.MethodHead {
-			if now.Size != 0 {
-				size = now.Size
-			}
-			if now.Digest != "" {
-				digest = now.Digest
-			}
-		}
-		w.Header().Set("Content-Length", strconv.Itoa(size))
-		w.Header().Set("Docker-Content-Digest", digest)
-		if q.Method == http.MethodGet {
-			if now.Cut {
-				w.Write(now.File[:size/2])
-				w.(http.Flusher).Flush()
-				panic(http.ErrAbortHandler)
-			}
-			w.Write(now.File)
-		}
+		serveDaemonFile(w, q, &now)
 	default:
+		for name, extra := range now.ExtraDaemons {
+			if extra != nil && q.URL.Path == "/artifacts/daemons/"+name+"/"+extra.Latest {
+				serveDaemonFile(w, q, extra)
+				return
+			}
+		}
 		w.WriteHeader(404)
+	}
+}
+
+func serveDaemonFile(w http.ResponseWriter, q *http.Request, rel *Release) {
+	if q.Method == http.MethodGet && rel.Get != nil {
+		rel.Get(w, q)
+		return
+	}
+	size, digest := len(rel.File), fmt.Sprintf("sha256:%x", sha256.Sum256(rel.File))
+	if q.Method == http.MethodHead {
+		if rel.Size != 0 {
+			size = rel.Size
+		}
+		if rel.Digest != "" {
+			digest = rel.Digest
+		}
+	}
+	w.Header().Set("Content-Length", strconv.Itoa(size))
+	w.Header().Set("Docker-Content-Digest", digest)
+	if q.Method == http.MethodGet {
+		if rel.Cut {
+			w.Write(rel.File[:size/2])
+			w.(http.Flusher).Flush()
+			panic(http.ErrAbortHandler)
+		}
+		w.Write(rel.File)
 	}
 }
 

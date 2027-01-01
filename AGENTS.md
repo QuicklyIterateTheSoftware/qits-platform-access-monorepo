@@ -46,6 +46,7 @@ OpenAPI document, read by `actions.ReadActions` of qits-integrations-golib; the 
 Go. It replaced a Java CLI: the tag `2026.1222.95213` has its last source.
 
     cmd/qits           the program
+    cmd/qits-tray      the Windows system tray companion binary (GOOS=windows GOARCH=amd64, -H=windowsgui)
     cmd/compare        compares a command with the Java CLI, until the port is done
     cmd/commandindex   writes internal/index/commands.json from the live specs
     internal/index     the shipped index, a service's spec as commands, the cache and its refresh
@@ -67,7 +68,9 @@ Go. It replaced a Java CLI: the tag `2026.1222.95213` has its last source.
     internal/checkout  checkout sync and checkout-daemon
     internal/worktree  worktree
     internal/program   starts git, docker, systemctl; internal/repo is git in one repository
-    internal/update    `qits update` and the automatic update
+    internal/update    `qits update` and the automatic update (also updates installed Windows tray)
+    internal/tray      Windows system tray core (config, PE32+ check, WSL parsing, node actions, menu) and Win32 UI
+    internal/winsetup  `qits setup windows-integration`: installs, inspects, and removes `qits-tray.exe` from WSL
     internal/cli       runs one command line and prints the answer: JSON, or table.go for people
     internal/mcpserver `qits mcp`: the commands as MCP tools, see "The Go MCP service"
     internal/catalog   every command, as the TUI and `qits help skill` show it
@@ -272,8 +275,10 @@ use it, with their own bearer.
 Only through a release request. `qits-release` reads `.config/qits/`; no step starts Maven.
 
 - **`release.yml`:** the archetype `daemon`. It ships the file `qits` as the daemon artifact
-  `qits-platform-access-cli`, which `install.sh`, `qits update` and the workspace image download, and
-  the MCP service as an image. Both come from `docker/Dockerfile`.
+  `qits-platform-access-cli`, which `install.sh`, `qits update` and the workspace image download, the
+  cross-compiled Windows tray `out/windows-tray/out/qits-tray.exe` as the daemon artifact
+  `qits-tray-windows-amd64` (sharing `.sbom/sbom.json`), and the MCP service as an image. All come
+  from `docker/Dockerfile`.
 - **`release-steps.yml`:** one step more. It writes the version, which the build reads, and the SBOM.
 - **Never add a `pom.xml` or `mvnw`.** The platform starts Maven for a repository that has them.
 - **No pin jar.** Up to 2026.1222.95213 a release also published

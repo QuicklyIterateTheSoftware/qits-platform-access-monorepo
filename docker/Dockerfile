@@ -39,7 +39,13 @@ RUN --mount=type=cache,target=/root/.cache/go-build \
     [ "$status" = 0 ] || exit "$status"; \
     GOPROXY=off go build -trimpath -ldflags "-s -w -X main.version=$(cat /version)" -o /out/qits ./cmd/qits; \
     GOPROXY=off go build -trimpath -ldflags "-s -w -X main.version=$(cat /version)" -tags telemetry -o /out/mcp/qits ./cmd/qits; \
-    for one in /out/qits /out/mcp/qits; do test "$($one -V)" = "$(cat /version)"; $one --help > /dev/null; done
+    for one in /out/qits /out/mcp/qits; do test "$($one -V)" = "$(cat /version)"; $one --help > /dev/null; done; \
+    GOPROXY=off GOOS=windows GOARCH=amd64 go build -trimpath -ldflags "-s -w -H=windowsgui -X main.version=$(cat /version)" -o /out/windows-tray/qits-tray.exe ./cmd/qits-tray; \
+    test "$(od -An -tx1 -N 2 /out/windows-tray/qits-tray.exe | tr -d ' \t\n')" = "4d5a"; \
+    pe_off="$(od -An -tu4 -j 60 -N 4 /out/windows-tray/qits-tray.exe | tr -d ' \t\n')"; \
+    test "$(od -An -tx1 -j "$pe_off" -N 4 /out/windows-tray/qits-tray.exe | tr -d ' \t\n')" = "50450000"; \
+    test "$(od -An -tx2 -j "$((pe_off + 24))" -N 2 /out/windows-tray/qits-tray.exe | tr -d ' \t\n')" = "020b"; \
+    test "$(od -An -tu2 -j "$((pe_off + 92))" -N 2 /out/windows-tray/qits-tray.exe | tr -d ' \t\n')" = "2"
 
 FROM registry.qits.${QITS_DOMAIN}/redhat/ubi9/ubi-minimal:9.6 AS service
 WORKDIR /work
@@ -59,3 +65,4 @@ COPY tapes/prepare.sh /prepare.sh
 
 FROM scratch AS binary
 COPY --from=build /out/qits /qits
+COPY --from=build /out/windows-tray/qits-tray.exe /windows-tray/out/qits-tray.exe

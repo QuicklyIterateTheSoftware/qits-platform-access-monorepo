@@ -11,12 +11,12 @@ A test holds the verdicts and their numbers to the commands `qits` has.
 | Verdict | Meaning | Commands |
 |---|---|---|
 | generated | One operation. Its options are parameters or body fields, and the JSON passes through. | 328 |
-| hand-written | Needs logic, a local file, a program, a terminal, a secret on stdout, or more than a plain stream. | 97 |
+| hand-written | Needs logic, a local file, a program, a terminal, a secret on stdout, or more than a plain stream. | 98 |
 | hand-written, "until ..." | Generated once the service has the named change. S: a parameter, a name beside an id, or a returned field (0). M: one new combined operation (2). L: more (2). Or its spec only lacks the command (2). | 6 |
 | change S, M, L | Not there yet: generated once the service has the named change. | 9 |
 | planned | Not there yet: will be hand-written. | 1 |
 
-`qits` has 431 commands, 10 more are planned, and 17 [left it](#commands-that-leave-qits).
+`qits` has 432 commands, 10 more are planned, and 17 [left it](#commands-that-leave-qits).
 
 The verdict judges `-o json`. Tables may get plainer. "Table only" marks a change that just keeps a fact in the table.
 
@@ -68,6 +68,7 @@ What follows from generating a command: an unknown name is the service's 404 wit
 | `registry-login` | artifacts, idp: lists the npm registries; token refresh | all | none | - | - | no tool | hand-written | edits npm, Maven, Go, Docker and systemd files |
 | `docker-credential` | idp: token refresh | - | text | - | secret on stdout; exit 1 means no login | no tool | hand-written | Docker helper: a token on stdout |
 | `update` | artifacts: daemon version read; GET daemon | `--check` | none | - | - | no tool | hand-written | replaces the running binary |
+| `setup windows-integration` | artifacts: daemon version read; HEAD/GET `qits-tray-windows-amd64` | all | none | no JSON form | WSL workstation only; installs `qits-tray.exe` on Windows, adds User PATH and HKCU Run auto-start | no tool | hand-written | downloads and configures the Windows tray binary from WSL via `wslpath` and PowerShell |
 | `mcp` | - | - | none | no JSON form | exists only in Go | no tool | hand-written | server: the commands as MCP tools, until stopped |
 | `tui` | - | - | none | - | - | no tool | hand-written | interactive screen |
 | `help guide` | `GET /projects/api/guide`; with `--list` `GET /projects/api/guide/variants` | `--for` (default depends on where it runs), `--list` (chooses the operation), `--hash-only` | none | no JSON form; prints two fields of the answer as text | exit 1 with `--hash-only` when there is no hash | read | hand-written | default by run mode, two operations, text picked out of the answer, and a copy of the workstation guide for who is not signed in |

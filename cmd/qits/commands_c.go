@@ -10,6 +10,7 @@ import (
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/signin"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/users"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/waits"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/winsetup"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/worktree"
 )
 
@@ -20,6 +21,8 @@ func init() {
 	handWritten = append(handWritten, waits.Commands...)
 	handWritten = append(handWritten, users.Commands...)
 	handWritten = append(handWritten, network.Commands...)
+	handWritten = append(handWritten, winsetup.Commands...)
 	maps.Copy(groups, worktree.Groups)
 	maps.Copy(groups, network.Groups)
+	maps.Copy(groups, winsetup.Groups)
 }

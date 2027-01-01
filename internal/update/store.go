@@ -28,27 +28,41 @@ func (s store) do(ctx context.Context, method, path, accept string) (*http.Respo
 }
 
 func (s store) latest(ctx context.Context) (string, error) {
+	cliLatest, _, err := s.latestVersions(ctx)
+	return cliLatest, err
+}
+
+func (s store) latestVersions(ctx context.Context) (cliLatest, trayLatest string, err error) {
 	response, err := s.do(ctx, http.MethodGet, "/artifacts/api/repositories/daemons/daemons", "application/json")
 	if err != nil {
-		return "", err
+		return "", "", err
 	}
 	defer response.Body.Close()
 	var list struct {
 		Daemons []struct{ Name, LatestVersion string }
 	}
 	if err := json.NewDecoder(response.Body).Decode(&list); err != nil {
-		return "", failure.Failedf("The list of versions at %s cannot be read: %v", response.Request.URL, err)
+		return "", "", failure.Failedf("The list of versions at %s cannot be read: %v", response.Request.URL, err)
 	}
+	foundCLI := false
 	for _, daemon := range list.Daemons {
-		if daemon.Name != published {
-			continue
+		switch daemon.Name {
+		case published:
+			if !isRelease(daemon.LatestVersion) {
+				return "", "", failure.Failedf("The store's latest version of %s is not a release version.", published)
+			}
+			cliLatest = daemon.LatestVersion
+			foundCLI = true
+		case "qits-tray-windows-amd64":
+			if isRelease(daemon.LatestVersion) {
+				trayLatest = daemon.LatestVersion
+			}
 		}
-		if !isRelease(daemon.LatestVersion) {
-			return "", failure.Failedf("The store's latest version of %s is not a release version.", published)
-		}
-		return daemon.LatestVersion, nil
 	}
-	return "", failure.Failedf("The store at %s names no released version of %s.", response.Request.URL, published)
+	if !foundCLI {
+		return "", "", failure.Failedf("The store at %s names no released version of %s.", response.Request.URL, published)
+	}
+	return cliLatest, trayLatest, nil
 }
 
 func filePath(version string) string { return "/artifacts/daemons/" + published + "/" + version }

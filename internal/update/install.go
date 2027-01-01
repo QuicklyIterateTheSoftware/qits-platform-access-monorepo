@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/failure"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/winsetup"
 )
 
 const (
@@ -27,10 +28,12 @@ const (
 
 type updater struct {
 	store     store
-	running   string      // version
-	installed string      // path, symlinks resolved
-	before    os.FileInfo // of installed, at the start; nil when there is none
-	staging   string      // for a download when installed's folder is not writable
+	running   string         // version
+	installed string         // path, symlinks resolved
+	before    os.FileInfo    // of installed, at the start; nil when there is none
+	staging   string         // for a download when installed's folder is not writable
+	configDir string         // $XDG_CONFIG_HOME/qits
+	trayHost  *winsetup.Host // optional override for tests
 }
 
 // writable: a rename needs the folder, not the file.
