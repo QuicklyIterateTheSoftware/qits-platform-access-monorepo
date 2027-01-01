@@ -136,6 +136,9 @@ Go. It replaced a Java CLI: the tag `2026.1222.95213` has its last source.
   message, in pieces of 512 characters: Claude Code hands on a pasted text, even a short one, inside
   `<pasted_content>`, as words that the person may not have written. Only the path of an image is pasted. It sends
   nothing while the daemon says that a dialog is open or that the prompt has unsent text.
+- **F7 of an ad-hoc agent** previews agent images and pitches (`qits agents images list|pitch`, `qits-6095`);
+  the legacy `qits pitches` CLI commands (`/projects/api/pitches`) and their pacts were retired in
+  `2027.101.25326` (`qits-6096`).
 - **F12 of an ad-hoc agent** updates qits the same way, and becomes the new one by exec. All that ends with the
   process must be over by then: the terminal is given back, `agents adhoc hold` runs, and no refresh of `t.json`
   is on its way (`session.Store.Still`).
