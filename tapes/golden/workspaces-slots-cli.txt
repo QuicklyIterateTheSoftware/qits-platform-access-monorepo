@@ -20,7 +20,7 @@
   workspace.runtimeError             -
   workspace.agentConfigurationError  -
   workspace.placement                TARGET
-  workspace.home                     -
+  workspace.home                     nodes
   workspace.node                     -
   workspace.queuedAt                 -
   workspace.recreateRequestedAt      -
@@ -66,8 +66,8 @@
 ==== $ qits workspaces capacity (exit 0)
   # workspace capacity on a placement node and lease targets
   $ qits workspaces capacity
-  NAME  HOME   HELD  GRANTABLE  FREE MB  PARTITION MB  RELEASE RESERVE MB  DETAIL
-  lab   lease  1     2          -        -             -                   not used for new workspaces while pl…
-  full  lease  1     0          -        -             -                   not used for new workspaces while pl…
-  nas   node   2     1          11264    9216          1024                its partition is 9216 MiB: memoryMax…
+  NAME  HOME  HELD  GRANTABLE  FREE MB  PARTITION MB  RELEASE RESERVE MB  DETAIL
+  lab   node  0     1          8192     -             -                   -
+  full  node  0     0          4096     -             -                   node full has 4096 MiB free, and a wo…
+  nas   node  1     1          11264    -             -                   -
 

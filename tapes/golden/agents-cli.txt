@@ -74,7 +74,7 @@
   workspaceRowId  1
   state           ACTIVE
   runState        RUNNING
-  phase           QUEUED
+  phase           PROVISIONING
 
 ==== $ qits agents renew-token 00000000-0000-4000-8000-0000000000a1 (exit 0)
   # an agent holding a commissioned token
