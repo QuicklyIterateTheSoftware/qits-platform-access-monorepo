@@ -197,10 +197,6 @@ allowed:
     is: '(help: only Java has --entity=|mcp: only Java has entity: string)'
     why: list and create work on no existing idea, so the group's option did nothing
     ticket: qits-4501
-  - command: pitches
-    is: '(help: only Java has --pitch=|mcp: only Java has pitch: string)'
-    why: list and create work on no existing pitch, so the group's option did nothing
-    ticket: qits-4502
   - is: 'help: only (Go has --(above|work|repository \(required\))|Java has --(entity|request))'
     why: the usage line is broken at another place
     ticket: qits-4399
@@ -1153,14 +1149,6 @@ written:
     - { line: ideas spawn --entity qits-i-1 --archetype ticket, stdin: '{"ticketType":"BUG","description":null}' }
     - { line: ideas --entity qits-i-1 spawn --archetype epic, stdin: "{}", says: POST /projects/api/work 403 }
     - { line: ideas spawn --entity qits-i-1 --archetype epic, stdin: "{}", says: "GET /projects/api/ideas/{id} 404" }
-  pitches show:
-    - { line: pitches show --pitch p-1 }
-    - { line: pitches show }
-    - { line: pitches show --pitch p-1 --number LATEST }
-    - { line: pitches show --pitch p-1 --number 2, says: "GET /projects/api/pitches/{id}/versions/2 200", body: '{"number":2,"html":"<p>"}' }
-    - { line: pitches show --pitch p-1 --number 0 }
-    - { line: pitches show --pitch p-1 --number x }
-    - { line: pitches show --pitch p-1, says: "GET /projects/api/pitches/{id} 404" }
   release-request list:
     - { line: "release-request list --project contract-00000001" }
     - { line: "release-request list --project contract-00000001 --state all" }

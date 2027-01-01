@@ -300,25 +300,4 @@ var Commands = []handwritten.Command{
 		},
 		Run: spawn,
 	},
-	{
-		Command: index.Command{
-			Command: "pitches show",
-			Summary: "One pitch. Without --number: its fields and its versions (number, size, note, when), without their HTML, from GET /projects/api/pitches/{pitch}. With --number: that version's HTML alone, from GET /projects/api/pitches/{pitch}/versions/{n}, so it can go straight to a file; -o json then prints the version's number, html, htmlBytes, note and createdAt.",
-			Notes: []string{
-				"--number is a version's number, from 1, or latest.",
-			},
-			Examples: []string{"qits pitches show --pitch 6f1c0e2a-...", "qits pitches show --pitch 6f1c0e2a-... --number latest > pitch.html", "qits pitches --pitch 6f1c0e2a-... show --number 1 -o json | jq -r .note"},
-			ExitCodes: []string{
-				"Done.",
-				"The platform refused (for example a pitch or version it does not know, HTTP 404), or cannot be reached.",
-				"Used wrongly (for example no --pitch, or a --number that is neither a number nor latest), not signed in, or the session ended.",
-			},
-			Args: []index.Arg{
-				{Key: "number", Options: []string{"--number"}, Type: "string", Label: "n|latest", Description: "Print the HTML of the version with this number instead of the pitch: a number from 1, or latest."},
-				{Key: "pitch", Options: []string{"--pitch"}, Type: "string", Label: "pitch", Required: true, Description: "The pitch: its id, passed to the service as it is."},
-			},
-		},
-		Reads: true,
-		Run:   showPitch,
-	},
 }

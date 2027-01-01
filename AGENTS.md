@@ -5,7 +5,7 @@
 The `qits` command: access to the qits platform from a Linux or WSL workstation. A static Go
 binary. Its commands: `qits login`
 (browser sign-in, session stored in `$XDG_CONFIG_HOME/qits/t.json`), `qits session-daemon` (keeps
-that session fresh), `qits projects|repositories|work|ideas|pitches|release-request` (the projects service;
+that session fresh), `qits projects|repositories|work|ideas|release-request` (the projects service;
 `work` is every work item, of every archetype; the repository reads are the githost's, qits-3387), `qits ui-builder` (the UI builder page's reads of
 qits-artifacts' docs store, for the ui-builder named agent; qits-2156), `qits orchestrator` (qits-orchestrator's processes and their runs: processes, runs, start, run;
 qits-2490), `qits userflows trace` (what a repository's UI interactions set off: calls, published events
@@ -79,7 +79,7 @@ Go. It replaced a Java CLI: the tag `2026.1222.95213` has its last source.
     internal/{targets,observe,deployments,egress,events,dns,toggles,uibuilder,artifacts}  the commands
                        of these groups; text.go has their help
     internal/nodes     `qits nodes invite` and `nodes resources`; their pacts are recorded in internal/nodes/pact
-    internal/work      `qits work`, `ideas spawn` and `pitches show`, as far as they are not generated
+    internal/work      `qits work` and `ideas spawn`, as far as they are not generated
     internal/agents, internal/workspaces  the same for these groups
     internal/rest      what those four share: the payload on stdin, its schema, tables with optional columns
     internal/attach    a terminal over a WebSocket: raw mode, size, Ctrl-], reconnects

@@ -427,17 +427,3 @@ func TestSpawn(t *testing.T) {
 	clitest.New(t, Commands, idea, "{}").Want("", "ideas spawn --entity qits-i-1 --archetype epic", 1, "Nothing was sent. The platform answered the idea without")
 	clitest.New(t, Commands, idea, `{"qualifiedId":"qits-i-1","projectSlug":"qits"}`, door, "{}").Want("", "ideas spawn --entity qits-i-1 --archetype epic", 1, "lists no properties")
 }
-
-func TestPitch(t *testing.T) {
-	const at = "GET /projects/api/pitches/p1"
-	w := clitest.New(t, Commands, at, `{"id":"p1","kind":"DATA","viewport":"PHONE","colorScheme":"DARK","manifestVersion":4,"repositoryName":"r","repositoryId":"1","note":"n1","versions":[{"number":1,"htmlBytes":5}]}`,
-		at+"/versions/latest", `{"html":"<p>"}`, at+"/versions/2", `{"html":"<i>"}`)
-	asked(t, w, "", "pitches show --pitch p1", []string{at}, "repository  r\n", "freeze      DATA, PHONE, DARK, manifest 4\n", "Note:\n  n1\nVersions:\nVERSION  BYTES", "!archived")
-	asked(t, w, "", "pitches --pitch p1 show --number LATEST", []string{at + "/versions/latest"}, "<p>\n")
-	asked(t, w, "", "pitches show --pitch p1 --number 2 -o json", []string{at + "/versions/2"}, `"html" : "<i>"`)
-	for _, number := range []string{"0", "x", "1234567890"} {
-		w.Want("", fmt.Sprintf("pitches show --pitch p1 --number %s", number), 2, "--number is a number from 1, or latest")
-	}
-	w.Want("", "pitches show --pitch p1 --number 9", 1, "HTTP 501")
-	w.Want("", "pitches show --pitch p2", 1, "HTTP 501")
-}

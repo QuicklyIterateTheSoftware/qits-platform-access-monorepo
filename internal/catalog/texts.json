@@ -1,7 +1,7 @@
 {
  "": {
   "description": [
-   "Use for any work on the qits platform from a terminal: signing in, projects and repositories, work items of every archetype (epics, tickets, features, tasks, issues) and their comment threads, ideas, UI pitches and what the UI builder reads, release requests, domain events, live telemetry, waiting on the platform, workspaces and their agents, execution targets and their leases, Git pushes to the platform's git host, and publishing release artifacts from a CI step.",
+   "Use for any work on the qits platform from a terminal: signing in, projects and repositories, work items of every archetype (epics, tickets, features, tasks, issues) and their comment threads, ideas, what the UI builder reads, release requests, domain events, live telemetry, waiting on the platform, workspaces and their agents, execution targets and their leases, Git pushes to the platform's git host, and publishing release artifacts from a CI step.",
    "Each command calls each platform service at its own host, with the session of `qits login`, except `qits artifacts publish`, which runs in a CI step container with no person and never touches that session. `qits <command> --help` shows a command's options, examples and exit codes.",
    "A workspace is the token home: on a runner node, or an admin or editor workspace placed directly on qits-containers, with QITS_TOKEN set every command sends that token as it is, to the public vhosts https://<app>.qits.<QITS_DOMAIN>. It wins over the session, nothing is minted or written to disk, and a 401 means the token was deleted with the workspace's container. QITS_URL_<APP> still overrides an address. With QITS_TOKEN unset, QITS_TOKEN_FILE may name a file holding the token instead (how a release step is handed it); a file that cannot be read or is empty is an error."
   ],
@@ -170,21 +170,6 @@
    "- --entity is the idea's logical id (<project slug>-i-<n>, such as qits-i-12), as list and create print it, or its UUID.",
    "- Reading takes qits:admin or qits:agent. Writing (create, update, archive, unarchive, rank, spawn) takes the delivery desk or an admin.",
    "- An agent does not write ideas: it files a ticket or an epic with qits work create, and asks the desk with an @desk comment to file or link an idea."
-  ]
- },
- "pitches": {
-  "description": [
-   "A project's pitches: mock HTML snapshots a named agent (such as ui-builder) draws over one of the UI builder's screenshots, kept per agent with every version. list shows a project's pitches, show one with its versions or one version's HTML, create pitches a new one, add-version adds a version to one, and archive hides one from the list.",
-   "A pitch names the repository, route and screenshot of the freeze it was drawn over, its kind (DATA, NO_DATA, PENDING or ERROR), viewport (PHONE, TABLET or DESKTOP), color scheme (LIGHT, DARK, or none) and the freeze's manifest version. Versions are never rewritten: each change is a new one.",
-   "A write reads its payload, a JSON document, on stdin. With nothing on stdin (a terminal, or empty) it sends nothing and prints its usage and the payload's JSON schema instead, from the service's OpenAPI document."
-  ],
-  "notesTitle": "Notes",
-  "notes": [
-   "- --pitch, --output and --projects-url may come before or after the command.",
-   "- --pitch is the pitch's id, as list and create print it.",
-   "- Reading takes qits:admin, qits:admin-agent, qits:desk-admin, qits:desk, qits:agent or qits:system, in the pitch's project.",
-   "- Only a named agent creates a pitch, in its own project, and only the pitch's agent adds a version; everybody else is refused (HTTP 403), an admin included. The pitch's agent, qits:admin, qits:admin-agent or qits:desk-admin may archive it.",
-   "- The HTML is not cleaned by the service: show it only in a sandboxed frame with no scripts."
   ]
  },
  "ui-builder": {

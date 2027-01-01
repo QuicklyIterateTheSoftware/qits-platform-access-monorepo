@@ -10,13 +10,13 @@ A test holds the verdicts and their numbers to the commands `qits` has.
 
 | Verdict | Meaning | Commands |
 |---|---|---|
-| generated | One operation. Its options are parameters or body fields, and the JSON passes through. | 367 |
-| hand-written | Needs logic, a local file, a program, a terminal, a secret on stdout, or more than a plain stream. | 104 |
+| generated | One operation. Its options are parameters or body fields, and the JSON passes through. | 363 |
+| hand-written | Needs logic, a local file, a program, a terminal, a secret on stdout, or more than a plain stream. | 103 |
 | hand-written, "until ..." | Generated once the service has the named change. S: a parameter, a name beside an id, or a returned field (0). M: one new combined operation (2). L: more (2). Or its spec only lacks the command (2). | 6 |
 | change S, M, L | Not there yet: generated once the service has the named change. | 10 |
 | planned | Not there yet: will be hand-written. | 1 |
 
-`qits` has 477 commands, 11 more are planned, and 17 [left it](#commands-that-leave-qits).
+`qits` has 472 commands, 11 more are planned, and 17 [left it](#commands-that-leave-qits).
 
 The verdict judges `-o json`. Tables may get plainer. "Table only" marks a change that just keeps a fact in the table.
 
@@ -209,16 +209,6 @@ A project's image store (qits-5210): PNG, JPEG, GIF and WebP up to 5 MiB, readab
 | `ideas unarchive` | `POST /projects/api/ideas/{id}/unarchive` | `--entity` is id | none | no | - | write | generated | - |
 | `ideas rank` | `PUT /projects/api/ideas/{id}/priority` | `--entity` is id; exactly one of `--above` and `--below` | none | no | - | write | generated | the exclusion can be expressed |
 | `ideas spawn` | `GET /projects/api/ideas/{id}`; `POST /projects/api/work`; `GET /projects/api/work/archetypes/{archetype}/schemas/create` (empty stdin) | `--archetype` (EPIC or TICKET) is written into the body; refused when the body names another one | json; empty prints schema, filled and missing fields | no | table: more than plain columns | write | hand-written | fills project, title, description and inspiredBy from the idea, merges stdin over it, and computes the schema notes |
-
-## pitches
-
-| Command | Operations | Not in the spec | stdin | JSON differs | Notes | MCP | Verdict | Reason or service change |
-|---|---|---|---|---|---|---|---|---|
-| `pitches list` | `GET /projects/api/pitches` | `--project` is required here, optional in the spec | none | no | - | read | generated | it takes the slug or the id itself |
-| `pitches show` | `GET /projects/api/pitches/{id}` (no `--number`); `GET /projects/api/pitches/{id}/versions/{number}` (`--number`) | `--pitch` is id; `--number` chooses the operation, number or latest in any case | none | no | table: detail, or the version's HTML alone | read | hand-written | `--number` chooses between two operations with different answers |
-| `pitches create` | `POST /projects/api/pitches` | - | json, schema when empty | no | table: more than plain columns | write | generated | - |
-| `pitches add-version` | `POST /projects/api/pitches/{id}/versions` | `--pitch` is id | json, schema when empty | no | table: more than plain columns | write | generated | - |
-| `pitches archive` | `POST /projects/api/pitches/{id}/archive` | `--pitch` is id | none | no | table: more than plain columns | write | generated | - |
 
 ## ui-builder
 
