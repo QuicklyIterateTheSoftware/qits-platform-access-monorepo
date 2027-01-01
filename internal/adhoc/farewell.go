@@ -384,8 +384,18 @@ func (a *agent) parted(ctx context.Context, p parted) (over bool) {
 		return false
 	case p.stopped: // when it is the one that is shown, its terminal ends too
 		a.head.news = p.of.called() + " is stopped "
+		if c.clearPinnedIfAgent(p.of.ID) {
+			a.head.voiceAgent = ""
+			if a.imageView.open && a.imageView.pinned && a.imageView.agentID == p.of.ID {
+				a.closeImagePopup()
+			}
+			if c.at.ID != p.of.ID && !a.web && !c.opening && !c.over {
+				c.restorePassiveAudio()
+			}
+		}
 		if c.at.ID == p.of.ID {
 			a.closeImagePopup()
+			c.detachTurnAudio()
 			if !c.others() {
 				c.over = true
 				return true
@@ -398,9 +408,19 @@ func (a *agent) parted(ctx context.Context, p parted) (over bool) {
 	c.gone[p.of.ID] = true
 	c.all = slices.DeleteFunc(slices.Clone(c.all), func(one placed) bool { return one.ID == p.of.ID })
 	shown := c.at.ID == p.of.ID
+	if c.clearPinnedIfAgent(p.of.ID) {
+		a.head.voiceAgent = ""
+		if a.imageView.open && a.imageView.pinned && a.imageView.agentID == p.of.ID {
+			a.closeImagePopup()
+		}
+		if !shown && !a.web && !c.opening && !c.over {
+			c.restorePassiveAudio()
+		}
+	}
 	if shown {
 		a.closeImagePopup()
 		c.leave()
+		c.detachTurnAudio()
 		a.wait = nil
 		c.at = placed{Workspace: p.of.Workspace, Host: p.of.Host, Admin: p.of.Admin}
 		if p.last {
@@ -423,7 +443,7 @@ func (a *agent) parted(ctx context.Context, p parted) (over bool) {
 	}
 	news := a.head.news
 	c.farewell = news
-	a.head = head{name: noAgent, web: a.web, landing: a.head.landing, login: a.head.login, news: news}
+	a.head = head{name: noAgent, web: a.web, landing: a.head.landing, login: a.head.login, news: news, voiceAgent: c.voiceLabel()}
 	a.gather(c.all, false)
 	if next := slices.IndexFunc(c.agents, func(one placed) bool { return one.Running }); next >= 0 {
 		a.open(ctx, c.agents[next], news, false)

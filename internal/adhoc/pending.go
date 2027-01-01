@@ -199,6 +199,7 @@ func (a *agent) leave(ctx context.Context, want placed, news string, show *pendi
 	if c.leave != nil {
 		c.leave()
 	}
+	c.detachTurnAudio()
 	c.try++
 	try := c.try
 	c.at, c.opening, c.over, a.wait = want, true, false, show
@@ -207,7 +208,7 @@ func (a *agent) leave(ctx context.Context, want placed, news string, show *pendi
 	}
 	a.owner, a.guard = false, guard{}
 	a.pasting, a.waited, a.began = false, nil, false
-	a.head = head{name: cmp.Or(want.Name, "new agent"), title: want.Title, admin: want.Admin, web: a.web, landing: a.head.landing, login: a.head.login, news: news, pending: true}
+	a.head = head{name: cmp.Or(want.Name, "new agent"), title: want.Title, admin: want.Admin, web: a.web, landing: a.head.landing, login: a.head.login, news: news, pending: true, voiceAgent: c.voiceLabel()}
 	a.gather(c.all, false)
 	go func() {
 		next := ready()

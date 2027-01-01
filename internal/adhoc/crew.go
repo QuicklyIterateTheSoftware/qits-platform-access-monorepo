@@ -93,12 +93,46 @@ type crew struct {
 	newests  chan string
 	newestAt time.Time // when that was asked
 
-	audio           *micServer      // lazily managed local agy mic-serve for this qits session
-	audioNews       chan string     // actionable audio hints for a.head.news
-	audioCtx        context.Context // context of the current turn's audio bridge (guarded by mu)
-	audioSite       site            // site of the current turn's audio bridge (guarded by mu)
-	audioGen        uint64          // generation of the active audio bridge (guarded by mu)
-	audioSuperseded bool            // whether the current turn's audio bridge stopped due to 1000 "superseded" (guarded by mu)
+	audio           *micServer         // lazily managed local agy mic-serve for this qits session
+	audioNews       chan string        // actionable audio hints for a.head.news
+	voiceEnded      chan voiceEndEvent // notifies loop when a pinned audio bridge exits remotely
+	turnSite        site               // site of the currently viewed turn (guarded by mu)
+	turnAgentID     string             // agent ID of the currently viewed turn (guarded by mu)
+	turnTerm        *remote            // active terminal of the currently viewed turn (guarded by mu)
+	turnGen         uint64             // generation of the active turn (guarded by mu)
+	passiveBridge   *audioBridge       // current non-pinned turn audio bridge (guarded by mu)
+	pinned          *pinnedVoice       // active pinned F8 Voice Live session, nil when idle (guarded by mu)
+	audioSuperseded bool               // whether the current turn's audio bridge stopped due to 1000 "superseded" (guarded by mu)
+}
+
+// audioBridge owns a single runAudioBridgeDetailed invocation whose context is
+// always a child of crew.ctx (never crew.leave()).
+type audioBridge struct {
+	ctx     context.Context
+	cancel  context.CancelFunc
+	site    site
+	agentID string
+	turnGen uint64
+	ready   chan struct{} // closed once on first successful dialAudio
+	done    chan struct{} // closed when runAudioBridgeDetailed exits
+}
+
+// pinnedVoice is an active F8 Voice Live session pinned to one AGY agent across
+// F3 agent and F4 workspace switches.
+type pinnedVoice struct {
+	site    site
+	agentID string
+	command string
+	label   string
+	harness string
+	bridge  *audioBridge
+}
+
+type voiceEndEvent struct {
+	bridge  *audioBridge
+	agentID string
+	label   string
+	reason  audioBridgeEnd
 }
 
 // lookResult is the answer to a look, tagged with the crew's look generation
@@ -149,7 +183,7 @@ func newCrew(ctx context.Context, l *local) *crew {
 			mic.close()
 		}()
 	}
-	return &crew{cut: cut, hurry: hurry, known: map[string]time.Time{}, last: map[string]string{}, drafts: map[string]*workspace{}, marked: map[string]time.Time{}, hosts: &hosts{}, records: map[string]*record{}, partings: make(chan parted, 4), waits: make(chan waited, 1), gone: map[string]bool{}, ctx: ctx, l: l, looks: make(chan lookResult, 1), opens: make(chan opened, mostAgents), harnessesCh: make(chan []harnessOption, 1), quotasCh: make(chan map[string]harnessQuota, 1), transitions: make(chan transitioned, 4), newests: make(chan string, 1), audio: mic, audioNews: make(chan string, 4)}
+	return &crew{cut: cut, hurry: hurry, known: map[string]time.Time{}, last: map[string]string{}, drafts: map[string]*workspace{}, marked: map[string]time.Time{}, hosts: &hosts{}, records: map[string]*record{}, partings: make(chan parted, 4), waits: make(chan waited, 1), gone: map[string]bool{}, ctx: ctx, l: l, looks: make(chan lookResult, 1), opens: make(chan opened, mostAgents), harnessesCh: make(chan []harnessOption, 1), quotasCh: make(chan map[string]harnessQuota, 1), transitions: make(chan transitioned, 4), newests: make(chan string, 1), audio: mic, audioNews: make(chan string, 4), voiceEnded: make(chan voiceEndEvent, 4)}
 }
 
 func (c *crew) audioHint() <-chan string {
@@ -176,47 +210,265 @@ func (c *crew) closeAudio() {
 	c.audio.close()
 }
 
-func (c *crew) attachAudio(ctx context.Context, at site, agent string) {
+func (c *crew) voiceEndedChan() <-chan voiceEndEvent {
+	if c == nil {
+		return nil
+	}
+	return c.voiceEnded
+}
+
+func (c *crew) voiceLabel() string {
+	if c == nil {
+		return ""
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.pinned == nil {
+		return ""
+	}
+	return c.pinned.label
+}
+
+func (c *crew) isPinned() bool {
+	if c == nil {
+		return false
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.pinned != nil
+}
+
+// discussionTarget returns the agent that F7 (submitted images and future pitches)
+// should target: the pinned F8 voice-discussion agent when active, otherwise the
+// currently viewed agent.
+func (c *crew) discussionTarget() (at site, agentID, label string, pinned bool) {
+	if c == nil {
+		return nil, "", "", false
+	}
+	c.mu.Lock()
+	if c.pinned != nil {
+		at, agentID, label = c.pinned.site, c.pinned.agentID, c.pinned.label
+		c.mu.Unlock()
+		return at, agentID, label, true
+	}
+	at = c.turnSite
+	agentID = c.turnAgentID
+	c.mu.Unlock()
+	if agentID == "" {
+		agentID = c.at.ID
+	}
+	if at == nil {
+		if c.term != nil && c.term.at != nil {
+			at = c.term.at
+		} else if c.w != nil {
+			at = c.w
+		}
+	}
+	return at, agentID, c.at.called(), false
+}
+
+// newAudioBridgeLocked starts a new audioBridge under c.ctx. Caller holds c.mu.
+func (c *crew) newAudioBridgeLocked(at site, agent string, turnGen uint64) *audioBridge {
+	parent := c.ctx
+	if parent == nil {
+		parent = context.Background()
+	}
+	ctx, cancel := context.WithCancel(parent)
+	b := &audioBridge{
+		ctx:     ctx,
+		cancel:  cancel,
+		site:    at,
+		agentID: agent,
+		turnGen: turnGen,
+		ready:   make(chan struct{}),
+		done:    make(chan struct{}),
+	}
+	go func() {
+		defer close(b.done)
+		defer cancel()
+		var readyOnce sync.Once
+		onReady := func() {
+			readyOnce.Do(func() { close(b.ready) })
+		}
+		onHint := func(hint string) {
+			c.mu.Lock()
+			active := c.passiveBridge == b || (c.pinned != nil && c.pinned.bridge == b)
+			c.mu.Unlock()
+			if active {
+				c.reportAudioHint(hint)
+			}
+		}
+		end := runAudioBridgeDetailed(ctx, at, agent, c.audio, onReady, onHint)
+		c.onAudioBridgeExit(b, end)
+	}()
+	return b
+}
+
+func (c *crew) onAudioBridgeExit(b *audioBridge, end audioBridgeEnd) {
+	c.mu.Lock()
+	if c.pinned != nil && c.pinned.bridge == b {
+		p := c.pinned
+		c.pinned = nil
+		localCancel := b.ctx.Err() != nil
+		c.mu.Unlock()
+		if !localCancel && c.voiceEnded != nil {
+			ev := voiceEndEvent{bridge: b, agentID: p.agentID, label: p.label, reason: end}
+			select {
+			case c.voiceEnded <- ev:
+			default:
+			}
+		}
+		return
+	}
+	if c.passiveBridge == b {
+		c.passiveBridge = nil
+		if end == audioEndedSuperseded {
+			c.audioSuperseded = true
+			c.mu.Unlock()
+			c.reportAudioHint(audioSupersededHint)
+			return
+		}
+	}
+	c.mu.Unlock()
+}
+
+func (c *crew) enterTurn(at site, agentID, command, label string, term *remote, withAudio bool) {
 	if c == nil {
 		return
 	}
 	c.mu.Lock()
-	c.audioCtx = ctx
-	c.audioSite = at
-	c.audioGen++
-	gen := c.audioGen
+	c.turnSite = at
+	c.turnAgentID = agentID
+	c.turnTerm = term
+	c.turnGen++
+	gen := c.turnGen
 	c.audioSuperseded = false
-	c.mu.Unlock()
-	if at == nil || agent == "" || c.audio == nil {
+	if c.pinned != nil {
+		if c.pinned.agentID == agentID {
+			if at != nil {
+				c.pinned.site = at
+			}
+			if command != "" {
+				c.pinned.command = command
+			}
+			if label != "" {
+				c.pinned.label = label
+			}
+		}
+		c.mu.Unlock()
 		return
 	}
-	c.startAudioBridge(ctx, at, agent, gen)
+	old := c.passiveBridge
+	c.passiveBridge = nil
+	if withAudio && at != nil && agentID != "" && c.audio != nil {
+		c.passiveBridge = c.newAudioBridgeLocked(at, agentID, gen)
+	}
+	c.mu.Unlock()
+	if old != nil {
+		old.cancel()
+	}
 }
 
-func (c *crew) startAudioBridge(ctx context.Context, at site, agent string, gen uint64) {
-	go func() {
-		markSuperseded := func() {
-			c.mu.Lock()
-			if c.audioGen == gen {
-				c.audioSuperseded = true
+func (c *crew) detachTurnAudio() {
+	if c == nil {
+		return
+	}
+	c.mu.Lock()
+	c.turnSite = nil
+	c.turnAgentID = ""
+	c.turnTerm = nil
+	c.turnGen++
+	c.audioSuperseded = false
+	var old *audioBridge
+	if c.pinned == nil {
+		old = c.passiveBridge
+		c.passiveBridge = nil
+	}
+	c.mu.Unlock()
+	if old != nil {
+		old.cancel()
+	}
+}
+
+func (c *crew) startPassiveAudio(gen uint64, at site, agent string) {
+	if c == nil || at == nil || agent == "" || c.audio == nil {
+		return
+	}
+	c.mu.Lock()
+	if c.pinned != nil || c.turnGen != gen || c.turnAgentID != agent {
+		c.mu.Unlock()
+		return
+	}
+	old := c.passiveBridge
+	c.passiveBridge = c.newAudioBridgeLocked(at, agent, gen)
+	c.audioSuperseded = false
+	c.mu.Unlock()
+	if old != nil {
+		old.cancel()
+	}
+}
+
+func (c *crew) restorePassiveAudio() {
+	if c == nil || c.audio == nil {
+		return
+	}
+	c.mu.Lock()
+	if c.pinned != nil || c.passiveBridge != nil || c.turnSite == nil || c.turnAgentID == "" {
+		c.mu.Unlock()
+		return
+	}
+	gen, at, agentID := c.turnGen, c.turnSite, c.turnAgentID
+	c.mu.Unlock()
+	c.startPassiveAudio(gen, at, agentID)
+}
+
+func (c *crew) clearPinnedIfAgent(agentID string) bool {
+	if c == nil || agentID == "" {
+		return false
+	}
+	c.mu.Lock()
+	if c.pinned == nil || c.pinned.agentID != agentID {
+		c.mu.Unlock()
+		return false
+	}
+	p := c.pinned
+	c.pinned = nil
+	c.mu.Unlock()
+	if p.bridge != nil {
+		p.bridge.cancel()
+	}
+	return true
+}
+
+func (c *crew) refreshPinnedFrom(all []placed) {
+	if c == nil {
+		return
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.pinned == nil {
+		return
+	}
+	for _, one := range all {
+		if one.ID == c.pinned.agentID {
+			if label := one.called(); label != "" {
+				c.pinned.label = label
 			}
-			c.mu.Unlock()
+			c.pinned.command = cmp.Or(one.Command, c.pinned.command)
+			return
 		}
-		onHint := func(hint string) {
-			c.mu.Lock()
-			current := c.audioGen == gen
-			if current && hint == audioSupersededHint {
-				c.audioSuperseded = true
-			}
-			c.mu.Unlock()
-			if current {
-				c.reportAudioHint(hint)
-			}
-		}
-		if runAudioBridge(ctx, at, agent, c.audio, onHint) {
-			markSuperseded()
-		}
-	}()
+	}
+}
+
+func (c *crew) updatePinnedCommand(agentID, command string) {
+	if c == nil || agentID == "" || command == "" {
+		return
+	}
+	c.mu.Lock()
+	if c.pinned != nil && c.pinned.agentID == agentID {
+		c.pinned.command = command
+	}
+	c.mu.Unlock()
 }
 
 func (c *crew) reclaimAudioIfSuperseded(agent string) bool {
@@ -224,18 +476,273 @@ func (c *crew) reclaimAudioIfSuperseded(agent string) bool {
 		return false
 	}
 	c.mu.Lock()
-	if !c.audioSuperseded || c.audioCtx == nil || c.audioCtx.Err() != nil || c.audioSite == nil {
+	if c.pinned != nil || !c.audioSuperseded || c.turnSite == nil || c.turnAgentID != agent {
 		c.mu.Unlock()
 		return false
 	}
-	ctx := c.audioCtx
-	at := c.audioSite
-	c.audioGen++
-	gen := c.audioGen
+	gen := c.turnGen
+	at := c.turnSite
 	c.audioSuperseded = false
 	c.mu.Unlock()
-	c.startAudioBridge(ctx, at, agent, gen)
+	c.startPassiveAudio(gen, at, agent)
 	return true
+}
+
+// toggleVoice handles F8 / ctrl-F8 or clicking the F8 voice tile.
+func (a *agent) toggleVoice(ctx context.Context) {
+	if a.web {
+		a.head.news = "voice is handled by the browser in web mode "
+		return
+	}
+	a.cancelPendingQuestion()
+	a.head.closeSub()
+	a.head.open = noTile
+	c := a.crew
+	if c == nil {
+		return
+	}
+	if c.isPinned() {
+		a.stopVoice(ctx)
+		return
+	}
+	if a.head.pending || c.over || c.at.ID == "" {
+		return
+	}
+	if !strings.EqualFold(c.at.Harness, "AGY") {
+		a.head.news = "pinned voice is only supported for Antigravity (AGY) agents "
+		return
+	}
+	a.startVoice(ctx)
+}
+
+func (a *agent) startVoice(_ context.Context) {
+	c := a.crew
+	if c == nil || c.audio == nil {
+		return
+	}
+	fallbackSite := a.imageSite()
+	agentID := c.at.ID
+	command := c.at.Command
+	label := cmp.Or(c.at.called(), agentID)
+	harness := c.at.Harness
+
+	c.mu.Lock()
+	viewSite := c.turnSite
+	if viewSite == nil {
+		viewSite = fallbackSite
+	}
+	if viewSite == nil {
+		c.mu.Unlock()
+		return
+	}
+	viewGen := c.turnGen
+	var b, stale *audioBridge
+	if c.passiveBridge != nil && c.passiveBridge.agentID == agentID && c.passiveBridge.turnGen == viewGen && !c.audioSuperseded && c.passiveBridge.ctx.Err() == nil {
+		b = c.passiveBridge
+		c.passiveBridge = nil
+	} else {
+		stale = c.passiveBridge
+		c.passiveBridge = nil
+		c.audioSuperseded = false
+		b = c.newAudioBridgeLocked(viewSite, agentID, viewGen)
+	}
+	p := &pinnedVoice{
+		site:    viewSite,
+		agentID: agentID,
+		command: command,
+		label:   label,
+		harness: harness,
+		bridge:  b,
+	}
+	c.pinned = p
+	c.mu.Unlock()
+
+	if stale != nil {
+		stale.cancel()
+	}
+	a.head.voiceAgent = label
+
+	if a.imageView.open && a.imageView.agentID == agentID {
+		a.imageView.pinned = true
+		a.imageView.label = label
+	}
+
+	// Send /voice live\r once the audio bridge has dialed cleanly.
+	select {
+	case <-b.ready:
+		if !c.over && c.term != nil && c.term.connected() {
+			c.term.write([]byte("/voice live\r"))
+		} else {
+			parent := c.ctx
+			if parent == nil {
+				parent = context.Background()
+			}
+			go func(at site, agentID, command string) {
+				ctrlCtx, cancel := context.WithTimeout(context.WithoutCancel(parent), voiceControlTimeout)
+				defer cancel()
+				_ = sendVoiceControl(ctrlCtx, at, agentID, command, "/voice live\r")
+			}(p.site, p.agentID, p.command)
+		}
+		return
+	default:
+	}
+
+	go func(b *audioBridge) {
+		select {
+		case <-b.ready:
+		case <-b.done:
+			return
+		case <-b.ctx.Done():
+			return
+		}
+		c.mu.Lock()
+		stillPinned := c.pinned != nil && c.pinned.bridge == b && b.ctx.Err() == nil
+		var targetSite site
+		var targetAgent, targetCmd string
+		var directTerm *remote
+		if stillPinned {
+			targetSite = c.pinned.site
+			targetAgent = c.pinned.agentID
+			targetCmd = c.pinned.command
+			if c.turnAgentID == targetAgent && c.turnTerm != nil && c.turnTerm.connected() {
+				directTerm = c.turnTerm
+			}
+		}
+		c.mu.Unlock()
+		if !stillPinned {
+			return
+		}
+		if directTerm != nil {
+			directTerm.write([]byte("/voice live\r"))
+			return
+		}
+		parent := c.ctx
+		if parent == nil {
+			parent = context.Background()
+		}
+		ctrlCtx, cancel := context.WithTimeout(context.WithoutCancel(parent), voiceControlTimeout)
+		defer cancel()
+		_ = sendVoiceControl(ctrlCtx, targetSite, targetAgent, targetCmd, "/voice live\r")
+	}(b)
+}
+
+func (a *agent) stopVoice(_ context.Context) {
+	c := a.crew
+	if c == nil {
+		return
+	}
+	c.mu.Lock()
+	p := c.pinned
+	if p == nil {
+		c.mu.Unlock()
+		return
+	}
+	c.pinned = nil
+	viewGen := c.turnGen
+	viewSite := c.turnSite
+	viewAgent := c.turnAgentID
+	c.mu.Unlock()
+
+	a.head.voiceAgent = ""
+
+	// 1. Send /voice stop\r directly to the pinned agent.
+	if c.at.ID == p.agentID && !c.over && c.term != nil && c.term.connected() {
+		c.term.write([]byte("/voice stop\r"))
+	} else {
+		parent := c.ctx
+		if parent == nil {
+			parent = context.Background()
+		}
+		go func(at site, agentID, command string) {
+			ctrlCtx, cancel := context.WithTimeout(context.WithoutCancel(parent), voiceControlTimeout)
+			defer cancel()
+			_ = sendVoiceControl(ctrlCtx, at, agentID, command, "/voice stop\r")
+		}(p.site, p.agentID, p.command)
+	}
+
+	// 2. Abort active local mic/speaker streams immediately.
+	if p.bridge != nil {
+		p.bridge.cancel()
+	}
+
+	// 3. Close F7 popup if it was showing the old pinned agent while viewing another agent.
+	if a.imageView.open && a.imageView.pinned && a.imageView.agentID == p.agentID {
+		if c.at.ID != p.agentID {
+			a.closeImagePopup()
+		} else {
+			a.imageView.pinned = false
+			a.imageView.label = ""
+		}
+	}
+
+	// 4. Restore passive audio for the currently viewed agent.
+	if !a.web && !c.opening && !c.over && viewSite != nil && viewAgent != "" && c.audio != nil {
+		if viewAgent != p.agentID {
+			c.startPassiveAudio(viewGen, viewSite, viewAgent)
+		} else if p.bridge != nil {
+			go func(done <-chan struct{}, gen uint64, at site, agentID string) {
+				if c.ctx != nil {
+					select {
+					case <-done:
+					case <-c.ctx.Done():
+						return
+					}
+				} else {
+					<-done
+				}
+				c.startPassiveAudio(gen, at, agentID)
+			}(p.bridge.done, viewGen, viewSite, viewAgent)
+		} else {
+			c.startPassiveAudio(viewGen, viewSite, viewAgent)
+		}
+	}
+}
+
+func (a *agent) onVoiceEnded(ev voiceEndEvent) {
+	c := a.crew
+	if c == nil {
+		return
+	}
+	a.head.voiceAgent = c.voiceLabel()
+
+	c.mu.Lock()
+	viewGen := c.turnGen
+	viewSite := c.turnSite
+	viewAgent := c.turnAgentID
+	stillPinned := c.pinned != nil
+	if !stillPinned && ev.reason == audioEndedSuperseded && viewAgent == ev.agentID {
+		c.audioSuperseded = true
+	}
+	c.mu.Unlock()
+
+	label := cmp.Or(ev.label, ev.agentID)
+	switch ev.reason {
+	case audioEndedSuperseded:
+		if viewAgent == ev.agentID {
+			a.head.news = "audio moved to another session — press F8 or select in F3 to reclaim "
+		} else {
+			a.head.news = "voice moved to another session — press F8 on " + safetext.Line(label) + " to reclaim "
+		}
+	case audioEndedRemoved:
+		a.head.news = "pinned voice ended: " + safetext.Line(label) + " was removed "
+	case audioEndedUnsupported:
+		a.head.news = "voice unavailable: workspace does not support audio bridge "
+	default:
+		a.head.news = "pinned voice ended: " + safetext.Line(label) + " is unavailable "
+	}
+
+	if a.imageView.open && a.imageView.pinned && a.imageView.agentID == ev.agentID {
+		if c.at.ID != ev.agentID {
+			a.closeImagePopup()
+		} else {
+			a.imageView.pinned = false
+			a.imageView.label = ""
+		}
+	}
+
+	if !stillPinned && !a.web && !c.opening && !c.over && viewSite != nil && viewAgent != "" && viewAgent != ev.agentID && c.audio != nil {
+		c.startPassiveAudio(viewGen, viewSite, viewAgent)
+	}
 }
 
 // Of the released qits.
@@ -606,7 +1113,7 @@ func (a *agent) turn(next opened) {
 		c.keeps(c.w)
 	}
 	before := a.head
-	a.head = head{name: at.Name, title: at.Title, admin: at.Admin, web: a.web, landing: a.source.landing, login: a.head.login, number: max(1, a.head.number), news: cmp.Or(next.news, c.farewell), lists: one.lists, loaded: one.loaded}
+	a.head = head{name: at.Name, title: at.Title, admin: at.Admin, web: a.web, landing: a.source.landing, login: a.head.login, number: max(1, a.head.number), news: cmp.Or(next.news, c.farewell), lists: one.lists, loaded: one.loaded, voiceAgent: c.voiceLabel()}
 	c.farewell = ""
 	a.owner, a.guard = false, guard{}
 	a.pasting, a.waited, a.began = false, nil, false
@@ -639,9 +1146,8 @@ func (a *agent) turn(next opened) {
 	ctx, c.leave = context.WithCancel(c.ctx)
 	c.term = attach(ctx, next.site, at.ID, at.Command, a.width, max(1, a.height-a.head.height-a.footHeight()), a.web)
 	a.term = c.term
-	if !a.web {
-		c.attachAudio(ctx, next.site, at.ID)
-	}
+	c.enterTurn(next.site, at.ID, at.Command, at.called(), c.term, !a.web)
+	a.head.voiceAgent = c.voiceLabel()
 }
 
 // ended says so, and shows where else to go.
@@ -649,6 +1155,9 @@ func (a *agent) ended(ctx context.Context) {
 	a.closeImagePopup()
 	c := a.crew
 	c.over = true
+	c.clearPinnedIfAgent(c.at.ID)
+	c.detachTurnAudio()
+	a.head.voiceAgent = c.voiceLabel()
 	delete(c.drafts, c.at.ID)
 	if c.parting == c.at.ID { // the person has ended it in the list
 		return
@@ -689,13 +1198,20 @@ func (a *agent) gather(all []placed, now bool) {
 		}
 	}
 	c.all = all
+	c.refreshPinnedFrom(all)
+	a.head.voiceAgent = c.voiceLabel()
 	a.arrange()
 	all = slices.DeleteFunc(slices.Clone(all), func(one placed) bool { return one.Workspace != c.at.Workspace })
 	c.agents = all
 	for _, one := range all {
-		if one.ID == c.at.ID && now {
-			a.source.pushes = one.Pushes
-			a.layBranches()
+		if one.ID == c.at.ID {
+			if c.at.Harness == "" && one.Harness != "" {
+				c.at.Harness = one.Harness
+			}
+			if now {
+				a.source.pushes = one.Pushes
+				a.layBranches()
+			}
 		}
 	}
 	a.head.crew, a.head.calls, a.head.agents = nil, false, len(all)

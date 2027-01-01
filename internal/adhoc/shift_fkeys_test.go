@@ -219,12 +219,17 @@ func TestShiftFKeysTranslationAndSuppression(t *testing.T) {
 		}
 	}
 
-	// Plain F8..F11 pass straight through unchanged.
-	for _, plain := range []string{"\x1b[19~", "\x1b[20~", "\x1b[21~", "\x1b[23~"} {
+	// Plain F9..F11 pass straight through unchanged.
+	for _, plain := range []string{"\x1b[20~", "\x1b[21~", "\x1b[23~"} {
 		a.press(t.Context(), (&reader{}).feed([]byte(plain)))
 		if got := drain(); len(got) != 1 || got[0] != plain {
 			t.Errorf("plain %q sent %q, want [%q]", plain, got, plain)
 		}
+	}
+	// Plain F8 is intercepted by qits for pinned voice toggle (never leaks to harness).
+	a.press(t.Context(), (&reader{}).feed([]byte("\x1b[19~")))
+	if got := drain(); len(got) != 0 {
+		t.Errorf("plain F8 leaked %q", got)
 	}
 
 	// Plain F1/F2/F5/F12 and Ctrl+F1/F2/F5 keep toggling qits lists; F6 keeps toggling compose box; F7 keeps toggling image popup.

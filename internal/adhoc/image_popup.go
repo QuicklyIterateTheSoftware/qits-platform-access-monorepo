@@ -57,6 +57,8 @@ type imageDataResult struct {
 type popupRenderKey struct {
 	width, height, headHeight int
 	protocol                  imageProtocol
+	pinned                    bool
+	label                     string
 	loading                   bool
 	listErr                   string
 	imgErr                    string
@@ -70,6 +72,8 @@ type popupRenderKey struct {
 type imagePopup struct {
 	open     bool
 	agentID  string
+	label    string
+	pinned   bool
 	site     site
 	protocol imageProtocol
 
@@ -100,6 +104,8 @@ func (p *imagePopup) renderKey(width, height, headHeight int) popupRenderKey {
 		height:     height,
 		headHeight: headHeight,
 		protocol:   p.protocol,
+		pinned:     p.pinned,
+		label:      p.label,
 		loading:    p.loading,
 		count:      len(p.items),
 		index:      p.index,
@@ -150,16 +156,20 @@ func formatBytes(n int64) string {
 }
 
 func (p *imagePopup) titleText() string {
+	heading := "F7 image"
+	if p.pinned && p.label != "" {
+		heading = "F7 image (" + safetext.Line(p.label) + ")"
+	}
 	switch {
 	case p.loading:
-		return "F7 image · loading…"
+		return heading + " · loading…"
 	case p.listErr != nil:
-		return "F7 image · error"
+		return heading + " · error"
 	case len(p.items) == 0:
-		return "F7 image · no images"
+		return heading + " · no images"
 	}
 	meta := p.items[p.index]
-	parts := []string{"F7 image", fmt.Sprintf("%d/%d", p.index+1, len(p.items))}
+	parts := []string{heading, fmt.Sprintf("%d/%d", p.index+1, len(p.items))}
 	w, h := meta.Width, meta.Height
 	if cached, ok := p.cache[meta.ID]; ok && (w <= 0 || h <= 0) {
 		w, h = cached.width, cached.height
@@ -199,14 +209,18 @@ func (a *agent) imageSite() site {
 
 // triggerImages handles F7 / ctrl-F7 or clicking the F7 image tile.
 func (a *agent) triggerImages(ctx context.Context) {
-	if a.crew == nil || a.crew.at.ID == "" || a.head.pending {
+	if a.crew == nil {
+		return
+	}
+	_, agentID, _, pinned := a.crew.discussionTarget()
+	if agentID == "" || (!pinned && a.head.pending) {
 		return
 	}
 	a.cancelPendingQuestion()
 	a.head.closeSub()
 	a.head.open = noTile
 	if a.web {
-		a.emitOSC("images", a.crew.at.ID)
+		a.emitOSC("images", agentID)
 		return
 	}
 	if a.imageView.open {
@@ -217,7 +231,10 @@ func (a *agent) triggerImages(ctx context.Context) {
 }
 
 func (a *agent) openImagePopup(ctx context.Context) {
-	where := a.imageSite()
+	where, agentID, label, pinned := a.crew.discussionTarget()
+	if where == nil && !pinned {
+		where = a.imageSite()
+	}
 	var env platform.Env
 	if a.call != nil && a.call.Platform != nil {
 		env = a.call.Platform.Env
@@ -229,7 +246,9 @@ func (a *agent) openImagePopup(ctx context.Context) {
 		a.imageView.fetched = make(chan imageDataResult, 4)
 	}
 	a.imageView.open = true
-	a.imageView.agentID = a.crew.at.ID
+	a.imageView.agentID = agentID
+	a.imageView.label = label
+	a.imageView.pinned = pinned
 	a.imageView.site = where
 	a.imageView.protocol = detectImageProtocol(env)
 	a.imageView.lastKey = popupRenderKey{}
@@ -254,6 +273,8 @@ func (a *agent) closeImagePopup() {
 		return
 	}
 	a.imageView.open = false
+	a.imageView.pinned = false
+	a.imageView.label = ""
 	a.imageView.gen++
 	a.imageView.fetching = ""
 	a.imageView.notice = ""
@@ -403,6 +424,10 @@ func (a *agent) imageKey(ctx context.Context, t token) {
 				a.closeImagePopup()
 				return
 			}
+			if spot, ok := a.head.at(m); ok && spot.menu && spot.tile == voiceTile {
+				a.toggleVoice(ctx)
+				return
+			}
 			if !a.imageView.rect.contains(m.column, m.row) {
 				a.closeImagePopup()
 			}
@@ -416,6 +441,8 @@ func (a *agent) imageKey(ctx context.Context, t token) {
 	switch {
 	case t.key == "f7" || t.key == "ctrl-f7" || t.key == "escape":
 		a.closeImagePopup()
+	case t.key == "f8" || t.key == "ctrl-f8":
+		a.toggleVoice(ctx)
 	case t.key == "left":
 		if a.imageView.index > 0 {
 			a.imageView.index--
@@ -429,7 +456,19 @@ func (a *agent) imageKey(ctx context.Context, t token) {
 			a.ensureImageLoaded(ctx)
 		}
 	case isKey(t.raw, 'r') || isKey(t.raw, 'R'):
-		if a.imageView.site != nil {
+		if a.crew != nil {
+			where, agentID, label, pinned := a.crew.discussionTarget()
+			if where == nil && !pinned {
+				where = a.imageSite()
+			}
+			if where != nil && agentID != "" {
+				a.imageView.site = where
+				a.imageView.agentID = agentID
+				a.imageView.pinned = pinned
+				a.imageView.label = label
+				a.fetchImageList(ctx)
+			}
+		} else if a.imageView.site != nil {
 			a.fetchImageList(ctx)
 		}
 	case isKey(t.raw, 'o') || isKey(t.raw, 'O'):

@@ -20,11 +20,12 @@ const (
 	systemTile
 	messageTile
 	imageTile
+	voiceTile
 )
 
 // The first-level submenu kinds.
 const (
-	subNone = iota
+	subNone    = iota
 	subHarness // F3 `new agent` / `new agent (admin)` -> harness picker directly
 	subActions // F3 existing agent -> action menu (Transition ›, Cancel transition, Delete ›)
 	subUpdate  // F12 `Update … ›` -> update confirmation / options
@@ -32,7 +33,7 @@ const (
 
 // The second-level submenu kinds (to the right of subActions).
 const (
-	sub2None = iota
+	sub2None       = iota
 	sub2Transition // F3 agent -> Transition › -> harness picker
 	sub2Delete     // F3 agent -> Delete › -> delete / stop / resolve confirmation
 )
@@ -156,9 +157,10 @@ type head struct {
 	place      string  // the machine of the one that is shown
 	alarm      bool    // an agent in another workspace needs somebody
 
-	open       int  // the tile, whose list has the keys while it is open
-	boxOpen    bool // the compose box below the harness is open
-	imageOpen  bool // the F7 image preview popup is open
+	open       int    // the tile, whose list has the keys while it is open
+	boxOpen    bool   // the compose box below the harness is open
+	imageOpen  bool   // the F7 image preview popup is open
+	voiceAgent string // pinned F8 Voice Live agent label when active, "" when idle
 	selected   int
 	top        int
 	sub1       *subPane // first-level right-hand submenu (F3 or F12)
@@ -398,16 +400,67 @@ func (h *head) render(width, height int) []string {
 		}
 		put(placeTile, text, style)
 	}
+	const voiceActiveStyle = "\x1b[48;5;28;38;5;231m"
+	tileCost := func(text string) int {
+		if tiles.used > 0 {
+			return 3 + cells(text)
+		}
+		return 2 + cells(text)
+	}
 	if h.number > 0 && !h.pending {
 		tile(waitTile, "F5", map[bool]string{true: "wait", false: "waits"}[len(h.waits) == 1], h.waits, h.heard)
-		if text := "F6 message"; tiles.used+3+len(text) <= width {
+		if !h.web && h.voiceAgent != "" {
+			fullVoice := "F8 voice: " + clipped(h.voiceAgent, 18)
+			const shortVoice = "F8 voice ●"
+			const msgText, imgText, sysText = "F6 message", "F7 image", "F12 system"
+			room := width - tiles.used
+			msgCost, imgCost, sysCost := 3+cells(msgText), 3+cells(imgText), 3+cells(sysText)
+			fullCost, shortCost := 3+cells(fullVoice), 3+cells(shortVoice)
+			switch {
+			case msgCost+imgCost+fullCost+sysCost <= room:
+				put(messageTile, msgText, "")
+				put(imageTile, imgText, "")
+				put(voiceTile, fullVoice, voiceActiveStyle)
+				put(systemTile, sysText, "")
+			case msgCost+imgCost+fullCost <= room:
+				put(messageTile, msgText, "")
+				put(imageTile, imgText, "")
+				put(voiceTile, fullVoice, voiceActiveStyle)
+			case msgCost+imgCost+shortCost <= room:
+				put(messageTile, msgText, "")
+				put(imageTile, imgText, "")
+				put(voiceTile, shortVoice, voiceActiveStyle)
+			case msgCost+shortCost <= room:
+				put(messageTile, msgText, "")
+				put(voiceTile, shortVoice, voiceActiveStyle)
+			case shortCost <= room:
+				put(voiceTile, shortVoice, voiceActiveStyle)
+			case msgCost <= room:
+				put(messageTile, msgText, "")
+			}
+		} else if text := "F6 message"; tiles.used+3+cells(text) <= width {
 			put(messageTile, text, "")
-			if text := "F7 image"; tiles.used+3+len(text) <= width {
+			if text := "F7 image"; tiles.used+3+cells(text) <= width {
 				put(imageTile, text, "")
-				if text := "F12 system"; tiles.used+3+len(text) <= width { // the first to go
-					put(systemTile, text, "")
+				if h.web {
+					if text := "F12 system"; tiles.used+3+cells(text) <= width { // the first to go
+						put(systemTile, text, "")
+					}
+				} else if text := "F8 voice"; tiles.used+3+cells(text) <= width {
+					put(voiceTile, text, "")
+					if text := "F12 system"; tiles.used+3+cells(text) <= width { // the first to go
+						put(systemTile, text, "")
+					}
 				}
 			}
+		}
+	} else if !h.web && h.voiceAgent != "" {
+		fullVoice := "F8 voice: " + clipped(h.voiceAgent, 18)
+		const shortVoice = "F8 voice ●"
+		if tiles.used+tileCost(fullVoice) <= width {
+			put(voiceTile, fullVoice, voiceActiveStyle)
+		} else if tiles.used+tileCost(shortVoice) <= width {
+			put(voiceTile, shortVoice, voiceActiveStyle)
 		}
 	}
 	if line == nil {

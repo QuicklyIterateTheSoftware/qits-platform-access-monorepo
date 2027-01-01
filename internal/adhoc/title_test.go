@@ -71,7 +71,7 @@ func TestTheHeadingAndItsListsShowTheTitle(t *testing.T) {
 	// The tiles stay where they are, whatever it is called (qits-5853).
 	for admin, want := range map[bool]string{false: " F1 … work ", true: " admin   F1 … work "} {
 		a.head.admin = admin
-		if got := safetext.Line(a.head.render(115, 30)[1]); !strings.HasPrefix(got, want) || !strings.Contains(got, "F7 image") || !strings.Contains(got, "F12 system") || strings.Contains(got, "qits-12") {
+		if got := safetext.Line(a.head.render(130, 30)[1]); !strings.HasPrefix(got, want) || !strings.Contains(got, "F7 image") || !strings.Contains(got, "F8 voice") || !strings.Contains(got, "F12 system") || strings.Contains(got, "qits-12") {
 			t.Errorf("admin %v: %q", admin, got)
 		}
 	}

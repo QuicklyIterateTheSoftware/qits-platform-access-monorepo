@@ -83,21 +83,73 @@ func TestTheSystemList(t *testing.T) {
 
 func TestTheSystemTile(t *testing.T) {
 	h := head{name: "adhoc-a", number: 1, loaded: true, heard: true}
-	if got := plainText(h.render(110, 30)); !strings.Contains(got, "F5 0 waits   F6 message   F7 image   F12 system") {
+	if got := plainText(h.render(120, 30)); !strings.Contains(got, "F5 0 waits   F6 message   F7 image   F8 voice   F12 system") {
 		t.Error(got)
 	}
-	if got := plainText(h.render(95, 30)); strings.Contains(got, "F12") || !strings.Contains(got, "F5 0 waits   F6 message   F7 image") {
-		t.Error("F12 drops before F7:", got)
+	if got := plainText(h.render(105, 30)); strings.Contains(got, "F12") || !strings.Contains(got, "F5 0 waits   F6 message   F7 image   F8 voice") {
+		t.Error("F12 drops before idle F8:", got)
 	}
-	if got := plainText(h.render(80, 30)); strings.Contains(got, "F12") || strings.Contains(got, "F7") || !strings.Contains(got, "F5 0 waits   F6 message") {
+	if got := plainText(h.render(95, 30)); strings.Contains(got, "F12") || strings.Contains(got, "F8") || !strings.Contains(got, "F5 0 waits   F6 message   F7 image") {
+		t.Error("idle F8 drops before F7:", got)
+	}
+	if got := plainText(h.render(80, 30)); strings.Contains(got, "F12") || strings.Contains(got, "F8") || strings.Contains(got, "F7") || !strings.Contains(got, "F5 0 waits   F6 message") {
 		t.Error("F7 drops before F6:", got)
 	}
-	if got := plainText(h.render(75, 30)); strings.Contains(got, "F12") || strings.Contains(got, "F7") || strings.Contains(got, "F6") || !strings.Contains(got, "F5 0 waits") {
+	if got := plainText(h.render(75, 30)); strings.Contains(got, "F12") || strings.Contains(got, "F8") || strings.Contains(got, "F7") || strings.Contains(got, "F6") || !strings.Contains(got, "F5 0 waits") {
 		t.Error("F6 drops at narrowest width:", got)
+	}
+	// Active F8 voice renders green highlight, clips long labels at 18 cells,
+	// drops F12 before shrinking to "F8 voice ●", and stays visible on pending and noAgent screens.
+	active := head{name: "adhoc-a", number: 1, loaded: true, heard: true, voiceAgent: "adhoc-very-long-agent-name-here"}
+	activeLines := active.render(140, 30)
+	wantClipped := "F8 voice: " + clipped(active.voiceAgent, 18)
+	if !strings.Contains(activeLines[1], "\x1b[48;5;28;38;5;231m "+wantClipped+" ") {
+		t.Errorf("active F8 missing green highlight or clipped label: %q", activeLines[1])
+	}
+	if got := plainText(active.render(120, 30)); strings.Contains(got, "F12") || !strings.Contains(got, wantClipped) {
+		t.Errorf("F12 should drop before active F8 shrinks: %q", got)
+	}
+	if got := plainText(active.render(102, 30)); !strings.Contains(got, "F7 image   F8 voice ●") || strings.Contains(got, "F12") {
+		t.Errorf("narrow active F8 should fall back to F8 voice ●: %q", got)
+	}
+	if got := plainText(active.render(80, 30)); !strings.Contains(got, "F8 voice ●") {
+		t.Errorf("active F8 should remain visible at narrow width: %q", got)
+	}
+	// Active F8 stays visible and clickable on pending and noAgent screens.
+	for name, ph := range map[string]head{
+		"pending": {name: "adhoc-b", number: 1, pending: true, voiceAgent: "adhoc-a"},
+		"noAgent": {name: noAgent, voiceAgent: "adhoc-a"},
+	} {
+		lines := ph.render(100, 30)
+		if !strings.Contains(plainText(lines), "F8 voice: adhoc-a") {
+			t.Errorf("%s: missing active F8 tile: %q", name, plainText(lines))
+		}
+		found := false
+		for _, s := range ph.spots {
+			if s.menu && s.tile == voiceTile {
+				found = true
+				if got, ok := ph.at(mouse{column: s.from, row: s.row}); !ok || !got.menu || got.tile != voiceTile {
+					t.Errorf("%s: hit-test on F8 spot failed: %+v %v", name, got, ok)
+				}
+			}
+		}
+		if !found {
+			t.Errorf("%s: F8 spot not registered in %+v", name, ph.spots)
+		}
+	}
+	// Web mode omits F8 tile entirely (even if voiceAgent were set) and refuses F8 key cleanly.
+	webHead := head{name: "adhoc-a", number: 1, loaded: true, heard: true, web: true, voiceAgent: "adhoc-a"}
+	if got := plainText(webHead.render(140, 30)); strings.Contains(got, "F8") || !strings.Contains(got, "F7 image   F12 system") {
+		t.Errorf("web mode should omit F8 tile: %q", got)
+	}
+	webAgent := &agent{head: head{name: "adhoc-a", number: 1, web: true}, web: true, crew: newCrew(t.Context(), &local{web: true}), input: make(chan []byte, 4)}
+	webAgent.press(t.Context(), []token{{raw: []byte("\x1b[19~"), key: "f8"}, {raw: []byte("\x1b[19;5~"), key: "ctrl-f8"}})
+	if !strings.Contains(webAgent.head.news, "voice is handled by the browser in web mode") || len(webAgent.input) != 0 {
+		t.Errorf("web mode F8 refusal: news=%q leaked=%d", webAgent.head.news, len(webAgent.input))
 	}
 	// Without a workspace the key is the harness's.
 	a := &agent{head: head{name: "adhoc-a"}, input: make(chan []byte, 1)}
-	if got := plainText(a.head.render(200, 30)); strings.Contains(got, "F12") || strings.Contains(got, "F7") || strings.Contains(got, "F6") {
+	if got := plainText(a.head.render(200, 30)); strings.Contains(got, "F12") || strings.Contains(got, "F8") || strings.Contains(got, "F7") || strings.Contains(got, "F6") {
 		t.Error(got)
 	}
 	if a.press(t.Context(), []token{{raw: []byte("\x1b[24~"), key: "f12"}}); a.head.open != noTile || len(a.input) != 1 {
@@ -105,6 +157,7 @@ func TestTheSystemTile(t *testing.T) {
 	}
 	for raw, want := range map[string]string{
 		"\x1b[24~": "f12", "\x1b[24;1~": "f12", "\x1b[24;1:1~": "f12", "\x1b[24;1:3~": "released", "\x1b[24;65~": "f12", "\x1b[24;2~": "shift-f12", "\x1b[24;3~": "", "\x1b[24;6~": "",
+		"\x1b[19~": "f8", "\x1b[19;1~": "f8", "\x1b[19;1:1~": "f8", "\x1b[19;1:3~": "released", "\x1b[19;5~": "ctrl-f8", "\x1b[19;2~": "shift-f8", "\x1b[19;3~": "", "\x1b[19;6~": "",
 		"\x1b[18~": "f7", "\x1b[18;1~": "f7", "\x1b[18;1:1~": "f7", "\x1b[18;1:3~": "released", "\x1b[18;5~": "ctrl-f7", "\x1b[18;2~": "shift-f7", "\x1b[18;3~": "", "\x1b[18;6~": "",
 	} {
 		if got := keyOf([]byte(raw)); got != want {

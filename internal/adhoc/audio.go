@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/binary"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -69,6 +70,19 @@ const (
 
 // errAudioUnsupported indicates the daemon or proxy answered HTTP 404 (older version without audio bridge).
 var errAudioUnsupported = errors.New("audio bridge not supported")
+
+// audioBridgeEnd classifies why runAudioBridgeDetailed exited.
+type audioBridgeEnd int
+
+const (
+	audioEndedCanceled audioBridgeEnd = iota
+	audioEndedSuperseded
+	audioEndedRemoved
+	audioEndedUnsupported
+	audioEndedFailed
+)
+
+const voiceControlTimeout = 5 * time.Second
 
 // isTerminalAudioClose reports whether err is a server-initiated terminal WebSocket close
 // that should stop the audio bridge from reconnecting.
@@ -151,49 +165,111 @@ func attachAudio(ctx context.Context, at site, agent string, mic *micServer, onH
 }
 
 func runAudioBridge(ctx context.Context, at site, agent string, mic *micServer, onHint func(string)) bool {
+	end := runAudioBridgeDetailed(ctx, at, agent, mic, nil, onHint)
+	if end == audioEndedSuperseded {
+		if onHint != nil {
+			onHint(audioSupersededHint)
+		}
+		return true
+	}
+	return false
+}
+
+func runAudioBridgeDetailed(ctx context.Context, at site, agent string, mic *micServer, onReady func(), onHint func(string)) audioBridgeEnd {
+	notifiedReady := false
 	for try := 0; ctx.Err() == nil; {
 		conn, err := at.dialAudio(ctx, agent)
 		if ctx.Err() != nil {
 			if conn != nil {
 				_ = conn.CloseNow()
 			}
-			return false
+			return audioEndedCanceled
 		}
 		if err != nil {
+			if errors.Is(err, errAudioUnsupported) {
+				return audioEndedUnsupported
+			}
 			var refused final
-			if errors.Is(err, errAudioUnsupported) || errors.Is(err, errGone) || errors.As(err, &refused) {
-				return false
+			if errors.Is(err, errGone) || errors.As(err, &refused) {
+				return audioEndedFailed
 			}
 			wait := reconnects[min(try, len(reconnects)-1)]
 			try++
 			select {
 			case <-time.After(wait):
 			case <-ctx.Done():
-				return false
+				return audioEndedCanceled
 			}
 			continue
 		}
 		try = 0
+		if !notifiedReady {
+			notifiedReady = true
+			if onReady != nil {
+				onReady()
+			}
+		}
 		conn.SetReadLimit(audioWSReadLimit)
 		sess := newAudioClientSession(conn, mic, onHint)
 		err = sess.run(ctx)
 		if ctx.Err() != nil {
-			return false
+			return audioEndedCanceled
 		}
 		if superseded, terminal := isTerminalAudioClose(err); terminal {
-			if superseded && onHint != nil {
-				onHint(audioSupersededHint)
+			if superseded {
+				return audioEndedSuperseded
 			}
-			return superseded
+			return audioEndedRemoved
 		}
 		wait := reconnects[0]
 		select {
 		case <-time.After(wait):
 		case <-ctx.Done():
-			return false
+			return audioEndedCanceled
 		}
 	}
-	return false
+	return audioEndedCanceled
+}
+
+// sendVoiceControl writes a voice slash command (e.g. "/voice live\r" or "/voice stop\r")
+// to an agent's terminal over a short-lived control WebSocket without sending any resize
+// frame so active viewers' PTY dimensions are never altered.
+func sendVoiceControl(ctx context.Context, at site, agent, command, text string) error {
+	if at == nil || agent == "" || text == "" {
+		return nil
+	}
+	if w, ok := at.(*workspace); ok {
+		liveCmd, running, err := w.harness(ctx, agent)
+		if err == nil {
+			if !running || liveCmd == "" {
+				return nil
+			}
+			command = liveCmd
+		}
+		if command == "" {
+			return nil
+		}
+	}
+	socket, err := at.dial(ctx, agent, command)
+	if err != nil {
+		return err
+	}
+	defer socket.CloseNow()
+	stopClose := context.AfterFunc(ctx, func() { _ = socket.CloseNow() })
+	defer stopClose()
+	raw, err := json.Marshal(map[string]any{"type": "data", "data": text})
+	if err != nil {
+		return err
+	}
+	if err := socket.Write(ctx, websocket.MessageText, raw); err != nil {
+		return err
+	}
+	reason := "voice control"
+	if strings.Contains(text, "stop") {
+		reason = "voice stop"
+	}
+	_ = socket.Close(websocket.StatusNormalClosure, reason)
+	return nil
 }
 
 type audioClientSession struct {

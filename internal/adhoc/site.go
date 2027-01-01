@@ -141,6 +141,9 @@ func (l *local) unsorted(ctx context.Context, hosts *hosts) ([]placed, error) {
 		// The list of the person's own agents does not have their branches.
 		if i := slices.IndexFunc(all, func(own placed) bool { return own.ID == one.Text("agentId") }); i >= 0 {
 			all[i].Pushes, all[i].Waits, all[i].Heard, all[i].Awaits = pushesOf(one), waitsOf(one), true, safetext.Line(one.Text("waitingOn"))
+			if all[i].Harness == "" {
+				all[i].Harness = strings.ToUpper(safetext.Line(one.Text("harness")))
+			}
 			continue
 		}
 		if at, ok := platformAgent(one); ok {
@@ -166,7 +169,7 @@ func platformAgent(v *answer.Value) (placed, bool) {
 	row := v.Int("workspaceRowId")
 	// An agent has no entityId when it was dispatched while qits-projects was away. Then it goes by its
 	// branch, and Item stays empty: a branch is no proof of the item.
-	at := placed{ID: line("agentId"), Name: cmp.Or(line("entityId"), line("name"), line("wrapperBranch"), "agent"), Item: line("entityId"), Project: line("projectSlug"), Platform: true, Session: line("sessionId"),
+	at := placed{ID: line("agentId"), Name: cmp.Or(line("entityId"), line("name"), line("wrapperBranch"), "agent"), Item: line("entityId"), Project: line("projectSlug"), Harness: strings.ToUpper(line("harness")), Platform: true, Session: line("sessionId"),
 		Workspace: "ws-" + strconv.FormatInt(row, 10), Running: true, Command: "runs", Activity: line("activity"), Attention: attention(v.At("attention")),
 		Awaits: line("waitingOn"), Unheard: v.True("messageUnheard")}
 	if v.Text("kind") == "ADHOC" || v.Text("runState") != "RUNNING" || v.Text("phase") != "READY" || row <= 0 || at.ID == "" {

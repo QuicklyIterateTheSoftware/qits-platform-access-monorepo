@@ -17,6 +17,7 @@ func TestTheKeys(t *testing.T) {
 	for raw, want := range map[string]string{
 		"\x1bOP": "f1", "\x1b[11~": "f1", "\x1b[P": "f1", "\x1b[[A": "f1", "\x1b[1;5P": "ctrl-f1", "\x1b[11;5~": "ctrl-f1",
 		"\x1bOQ": "f2", "\x1b[1;5Q": "ctrl-f2", "\x1b[12;5~": "ctrl-f2", "\x1b[1;1:3P": "released", "\x1b[1;2P": "shift-f1",
+		"\x1b[19~": "f8", "\x1b[19;1~": "f8", "\x1b[19;1:1~": "f8", "\x1b[19;5~": "ctrl-f8", "\x1b[19;1:3~": "released",
 		"\x1b[1;3P": "", "\x1b[1;6P": "", "\x1b[1;9P": "",
 		"\x1b[1;69P": "ctrl-f1", // with caps lock
 		"\r":         "enter", "\x1b[27u": "escape", "\x1b[122;5u": "ctrl-z", "\x1a": "ctrl-z", "a": "", "\x1b[13;2u": "",

@@ -6,7 +6,10 @@ import (
 	"context"
 	"encoding/base64"
 	"encoding/binary"
+	"encoding/json"
 	"errors"
+	"fmt"
+	"image/color"
 	"io"
 	"net"
 	"net/http"
@@ -22,6 +25,7 @@ import (
 
 	"github.com/coder/websocket"
 
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/answer"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/platform"
 )
 
@@ -2064,4 +2068,821 @@ func TestAdhocAudioSupersededHintAndF3Reclaim(t *testing.T) {
 	if err := result(t, done); err != nil {
 		t.Fatalf("adhoc exit: %v", err)
 	}
+}
+
+// TestPinnedVoiceHarnessEligibilityAndPlatformHarness verifies qits-6101 test plan #2:
+//   - platformAgent populates Harness (case-normalized to uppercase).
+//   - local.unsorted backfills Harness on existing ad-hoc agents when empty.
+//   - F8 refuses CLAUDE and unknown harnesses cleanly with header hint and zero /voice live writes.
+//   - AGY harness starts pinned voice cleanly.
+func TestPinnedVoiceHarnessEligibilityAndPlatformHarness(t *testing.T) {
+	// platformAgent populates Harness normalized to uppercase.
+	for _, tc := range []struct {
+		raw  string
+		want string
+	}{
+		{`{"agentId":"p-1","name":"desk","workspaceRowId":10,"runState":"RUNNING","phase":"READY","harness":"agy"}`, "AGY"},
+		{`{"agentId":"p-2","name":"dev","workspaceRowId":10,"runState":"RUNNING","phase":"READY","harness":"claude"}`, "CLAUDE"},
+		{`{"agentId":"p-3","name":"old","workspaceRowId":10,"runState":"RUNNING","phase":"READY"}`, ""},
+	} {
+		v, err := answer.Parse([]byte(tc.raw))
+		if err != nil {
+			t.Fatal(err)
+		}
+		at, ok := platformAgent(v)
+		if !ok || at.Harness != tc.want {
+			t.Fatalf("platformAgent(%s) = (ok=%v, harness=%q), want (true, %q)", tc.raw, ok, at.Harness, tc.want)
+		}
+	}
+
+	// local.unsorted backfills Harness from /workspaces/api/agents?state=ACTIVE when empty.
+	b := newBench(t, nobody)
+	b.cloud.do(func() {
+		b.cloud.agents["agent-adhoc-one"] = &placed{ID: "agent-adhoc-one", Name: "adhoc-one", Project: "qits", Workspace: "ws-7", Lease: "lease-1", Running: true, Created: time.Now()}
+		b.cloud.placed = []any{
+			map[string]any{"agentId": "agent-adhoc-one", "kind": "ADHOC", "workspaceRowId": 7, "runState": "RUNNING", "phase": "READY", "harness": "agy"},
+		}
+	})
+	l := b.local(t)
+	l.wide = true
+	all, err := l.everyone(t.Context(), &hosts{})
+	if err != nil || len(all) != 1 || all[0].Harness != "AGY" {
+		t.Fatalf("local.unsorted backfill: all=%+v err=%v", all, err)
+	}
+
+	// Non-AGY harnesses refuse F8 cleanly with hint and zero /voice live writes or dials.
+	for _, harness := range []string{"CLAUDE", "", "UNKNOWN"} {
+		var dials atomic.Int32
+		c := newCrew(t.Context(), nil)
+		c.at = placed{ID: "agent-x", Name: "adhoc-x", Harness: harness}
+		c.turnSite = fakeAudioSite{dialFn: func(context.Context, string) (*websocket.Conn, error) {
+			dials.Add(1)
+			return nil, errAudioUnsupported
+		}}
+		c.turnAgentID = "agent-x"
+		a := &agent{crew: c, head: head{name: "adhoc-x", number: 1}, input: make(chan []byte, 4)}
+		a.press(t.Context(), []token{{raw: []byte("\x1b[19~"), key: "f8"}})
+		if !strings.Contains(a.head.news, "pinned voice is only supported for Antigravity (AGY) agents") {
+			t.Errorf("harness %q: news=%q", harness, a.head.news)
+		}
+		if c.isPinned() || dials.Load() != 0 || len(a.input) != 0 {
+			t.Errorf("harness %q: pinned=%v dials=%d input=%d", harness, c.isPinned(), dials.Load(), len(a.input))
+		}
+	}
+}
+
+// TestPinnedVoicePromoteInPlaceAndUnsupportedDaemon verifies qits-6101 test plan #3:
+//   - Promoting a live passive bridge in place keeps dials == 1 with zero self-supersession,
+//     sends /voice live\r, and stopping on the same agent restores passive audio only after
+//     the old bridge exits cleanly (dials == 2, zero self-supersession).
+//   - HTTP 404 (errAudioUnsupported) clears pinned state with a hint and sends zero /voice live\r.
+func TestPinnedVoicePromoteInPlaceAndUnsupportedDaemon(t *testing.T) {
+	t.Run("promote_in_place_and_same_agent_stop", func(t *testing.T) {
+		var (
+			mu          sync.Mutex
+			dials       = map[string]int{}
+			openCount   = map[string]int{}
+			maxOverlap  = map[string]int{}
+			audioClosed = make(chan string, 8)
+		)
+		b := newBench(t, echo)
+		b.inside.audioServe = func(agent string, w http.ResponseWriter, r *http.Request) {
+			conn, err := websocket.Accept(w, r, nil)
+			if err != nil {
+				return
+			}
+			mu.Lock()
+			dials[agent]++
+			openCount[agent]++
+			if openCount[agent] > maxOverlap[agent] {
+				maxOverlap[agent] = openCount[agent]
+			}
+			mu.Unlock()
+			defer func() {
+				mu.Lock()
+				openCount[agent]--
+				mu.Unlock()
+				_ = conn.CloseNow()
+				audioClosed <- agent
+			}()
+			for {
+				if _, _, err := conn.Read(r.Context()); err != nil {
+					return
+				}
+			}
+		}
+		b.cloud.do(func() {
+			b.cloud.agents["agent-agy"] = &placed{ID: "agent-agy", Name: "adhoc-agy", Project: "qits", Harness: "AGY", Workspace: "ws-7", Lease: "lease-1", Running: true, Created: time.Now()}
+			b.cloud.leases["lease-1"] = "QUEUED"
+			b.cloud.commands["agent-agy"] = "command-agy"
+			b.cloud.runs["agent-agy"] = 1
+		})
+
+		p := newPersonSized(t, b, 140, 30)
+		b.line(map[string]any{"agent": "adhoc-agy"})
+		done := make(chan error, 1)
+		go func() { done <- restore(t.Context(), b.call) }()
+		eventually(t, "AGY agent ready with passive audio", func() bool {
+			mu.Lock()
+			n := dials["agent-agy"]
+			mu.Unlock()
+			return p.sees("ready-command-agy") && n == 1
+		})
+
+		// Press F8 to promote passive bridge in place.
+		p.types("\x1b[19~")
+		eventually(t, "pinned F8 active and /voice live sent", func() bool {
+			return p.shows("F8 voice: adhoc-agy") && strings.Contains(strings.Join(b.inside.data(), ""), "/voice live\r")
+		})
+		mu.Lock()
+		if dials["agent-agy"] != 1 || maxOverlap["agent-agy"] != 1 {
+			t.Fatalf("promote-in-place redialed or overlapped: dials=%d maxOverlap=%d", dials["agent-agy"], maxOverlap["agent-agy"])
+		}
+		mu.Unlock()
+
+		// Press F8 again on the same agent: sends /voice stop\r, closes pinned bridge, restores passive cleanly.
+		p.types("\x1b[19~")
+		eventually(t, "/voice stop sent and F8 idle", func() bool {
+			return strings.Contains(strings.Join(b.inside.data(), ""), "/voice stop\r") && !p.shows("F8 voice: adhoc-agy") && p.shows("F8 voice")
+		})
+		eventually(t, "passive audio restored after pinned close", func() bool {
+			mu.Lock()
+			n := dials["agent-agy"]
+			mu.Unlock()
+			return n == 2
+		})
+		mu.Lock()
+		if maxOverlap["agent-agy"] != 1 {
+			t.Errorf("same-agent stop overlapped old and new audio sockets: maxOverlap=%d", maxOverlap["agent-agy"])
+		}
+		mu.Unlock()
+
+		p.types("\x1d")
+		if err := result(t, done); err != nil {
+			t.Fatalf("restore exit: %v", err)
+		}
+	})
+
+	t.Run("unsupported_404_clears_pinned_without_voice_live", func(t *testing.T) {
+		var dials atomic.Int32
+		b := newBench(t, echo)
+		b.inside.audioServe = func(_ string, w http.ResponseWriter, _ *http.Request) {
+			dials.Add(1)
+			w.WriteHeader(http.StatusNotFound)
+		}
+		b.cloud.do(func() {
+			b.cloud.agents["agent-old"] = &placed{ID: "agent-old", Name: "adhoc-old", Project: "qits", Harness: "AGY", Workspace: "ws-7", Lease: "lease-1", Running: true, Created: time.Now()}
+			b.cloud.leases["lease-1"] = "QUEUED"
+			b.cloud.commands["agent-old"] = "command-old"
+			b.cloud.runs["agent-old"] = 1
+		})
+
+		p := newPersonSized(t, b, 140, 30)
+		b.line(map[string]any{"agent": "adhoc-old"})
+		done := make(chan error, 1)
+		go func() { done <- restore(t.Context(), b.call) }()
+		eventually(t, "agent ready after initial passive 404", func() bool {
+			return p.sees("ready-command-old") && dials.Load() >= 1
+		})
+
+		p.types("\x1b[19~")
+		eventually(t, "unsupported hint shown and F8 cleared", func() bool {
+			return p.shows("workspace does not support audio bridge") && !p.shows("F8 voice: adhoc-old")
+		})
+		if strings.Contains(strings.Join(b.inside.data(), ""), "/voice live") {
+			t.Fatalf("/voice live was sent despite 404 audio unsupported: %q", b.inside.data())
+		}
+
+		p.types("\x1d")
+		if err := result(t, done); err != nil {
+			t.Fatalf("restore exit: %v", err)
+		}
+	})
+}
+
+// TestPinnedVoicePersistsAcrossF3AndF4AndStopsWithoutResize verifies qits-6101 test plan #4 & #5:
+//   - Pinned audio bridge stays continuously connected across F3 local switches and F4 local<->remote switches.
+//   - Clicking or pressing F8 from another agent/workspace sends /voice stop\r via control WS with ZERO
+//     resize frames (verified for both local *workspace and remote away), aborts pinned audio, and restores
+//     passive audio on the currently viewed agent.
+func TestPinnedVoicePersistsAcrossF3AndF4AndStopsWithoutResize(t *testing.T) {
+	type wsRecord struct {
+		agent   string
+		resizes int
+		data    []string
+	}
+	var (
+		mu             sync.Mutex
+		audioDials     = map[string]int{}
+		audioActive    = map[string]bool{}
+		localConns     []*wsRecord
+		remoteConns    []*wsRecord
+		remoteTypedAll = map[string]string{}
+	)
+
+	b := newBench(t, func(b *bench, command string, s *websocket.Conn) {
+		rec := &wsRecord{agent: command}
+		mu.Lock()
+		localConns = append(localConns, rec)
+		mu.Unlock()
+		tell(s, "ready-"+command)
+		for {
+			_, raw, err := s.Read(context.Background())
+			if err != nil {
+				return
+			}
+			var frame map[string]any
+			_ = json.Unmarshal(raw, &frame)
+			mu.Lock()
+			if frame["type"] == "resize" {
+				rec.resizes++
+			}
+			if text, ok := frame["data"].(string); ok {
+				rec.data = append(rec.data, text)
+				tell(s, text)
+			}
+			mu.Unlock()
+		}
+	})
+
+	serveAudio := func(agent string, w http.ResponseWriter, r *http.Request) {
+		conn, err := websocket.Accept(w, r, nil)
+		if err != nil {
+			return
+		}
+		mu.Lock()
+		audioDials[agent]++
+		audioActive[agent] = true
+		mu.Unlock()
+		defer func() {
+			mu.Lock()
+			audioActive[agent] = false
+			mu.Unlock()
+			_ = conn.CloseNow()
+		}()
+		for {
+			if _, _, err := conn.Read(r.Context()); err != nil {
+				return
+			}
+		}
+	}
+	b.inside.audioServe = serveAudio
+	b.cloud.audioProxied = serveAudio
+
+	b.cloud.do(func() {
+		b.cloud.agents["agent-one"] = &placed{ID: "agent-one", Name: "adhoc-one", Project: "qits", Harness: "CLAUDE", Workspace: "ws-7", Lease: "lease-1", Running: true, Created: time.Now().Add(-time.Hour)}
+		b.cloud.agents["agent-two"] = &placed{ID: "agent-two", Name: "adhoc-two", Project: "qits", Harness: "AGY", Workspace: "ws-7", Lease: "lease-1", Running: true, Created: time.Now()}
+		b.cloud.leases["lease-1"] = "QUEUED"
+		b.cloud.commands["agent-one"], b.cloud.commands["agent-two"] = "command-one", "command-two"
+		b.cloud.runs["agent-one"], b.cloud.runs["agent-two"] = 1, 1
+		b.cloud.commands["far-agy"] = "runs"
+		b.cloud.placed = []any{
+			map[string]any{
+				"agentId": "far-agy", "entityId": "qits-9", "entityTitle": "Remote AGY",
+				"workspaceRowId": 20, "runState": "RUNNING", "phase": "READY", "activity": "IDLE",
+				"harness": "AGY", "createdAt": "2026-12-30T10:00:00Z",
+			},
+		}
+	})
+	b.cloud.proxied = func(agent string, w http.ResponseWriter, r *http.Request) {
+		socket, err := websocket.Accept(w, r, nil)
+		if err != nil {
+			return
+		}
+		defer socket.CloseNow()
+		rec := &wsRecord{agent: agent}
+		mu.Lock()
+		remoteConns = append(remoteConns, rec)
+		mu.Unlock()
+		tell(socket, "ready-"+agent)
+		for {
+			frame, err := frameOf(r, socket)
+			if err != nil {
+				return
+			}
+			mu.Lock()
+			if frame["type"] == "resize" {
+				rec.resizes++
+			}
+			if text, ok := frame["data"].(string); ok {
+				rec.data = append(rec.data, text)
+				remoteTypedAll[agent] += text
+				tell(socket, text)
+			}
+			mu.Unlock()
+		}
+	}
+
+	dialsOf := func(agent string) int {
+		mu.Lock()
+		defer mu.Unlock()
+		return audioDials[agent]
+	}
+	isActive := func(agent string) bool {
+		mu.Lock()
+		defer mu.Unlock()
+		return audioActive[agent]
+	}
+	hasData := func(conns *[]*wsRecord, agent, want string) bool {
+		mu.Lock()
+		defer mu.Unlock()
+		for _, r := range *conns {
+			if r.agent == agent && strings.Contains(strings.Join(r.data, ""), want) {
+				return true
+			}
+		}
+		return false
+	}
+
+	p := newPersonSized(t, b, 140, 30)
+	b.line(map[string]any{"agent": "adhoc-two"})
+	done := make(chan error, 1)
+	go func() { done <- restore(t.Context(), b.call) }()
+	eventually(t, "local AGY agent-two ready", func() bool {
+		return p.sees("ready-command-two") && dialsOf("agent-two") == 1 && isActive("agent-two")
+	})
+
+	// Pin F8 on local agent-two (promotes existing passive bridge: dials == 1).
+	p.types("\x1b[19~")
+	eventually(t, "F8 pinned on adhoc-two", func() bool {
+		return p.shows("F8 voice: adhoc-two") && hasData(&localConns, "command-two", "/voice live\r")
+	})
+	if dialsOf("agent-two") != 1 {
+		t.Fatalf("expected 1 audio dial for promoted agent-two, got %d", dialsOf("agent-two"))
+	}
+
+	// Switch via F3 to local agent-one: audio stays on agent-two, zero passive dial for agent-one.
+	p.types("\x1bOR")
+	eventually(t, "F3 list open", func() bool { return p.shows("new agent") })
+	p.types("1")
+	eventually(t, "switched to local agent-one with F8 still pinned", func() bool {
+		return p.sees("ready-command-one") && p.shows("F8 voice: adhoc-two")
+	})
+	p.types("hello-one")
+	eventually(t, "typing routed to agent-one", func() bool { return hasData(&localConns, "command-one", "hello-one") })
+	if dialsOf("agent-two") != 1 || !isActive("agent-two") || dialsOf("agent-one") != 0 {
+		t.Fatalf("F3 switch disrupted audio: two=(%d,%v) one=%d", dialsOf("agent-two"), isActive("agent-two"), dialsOf("agent-one"))
+	}
+
+	// Switch via F4 to remote ws-20 (far-agy): audio STILL stays on local agent-two, zero dial for far-agy.
+	p.types("\x1bOS")
+	eventually(t, "F4 list open", func() bool { return p.shows("ws-proof ws-20") })
+	p.types("2")
+	eventually(t, "switched to remote far-agy with F8 still pinned", func() bool {
+		return p.sees("ready-far-agy") && p.shows("F8 voice: adhoc-two")
+	})
+	p.types("hello-far")
+	eventually(t, "typing routed to far-agy", func() bool { return hasData(&remoteConns, "far-agy", "hello-far") })
+	if dialsOf("agent-two") != 1 || !isActive("agent-two") || dialsOf("far-agy") != 0 {
+		t.Fatalf("F4 switch disrupted audio: two=(%d,%v) far=%d", dialsOf("agent-two"), isActive("agent-two"), dialsOf("far-agy"))
+	}
+
+	// Click the "F8 voice: adhoc-two" tile on row 2 while viewing remote far-agy!
+	f8Col := 0
+	p.mu.Lock()
+	row2 := p.now.CellAt
+	for x := 0; x < 140-8; x++ {
+		var sb strings.Builder
+		for i := range 8 {
+			sb.WriteString(row2(x+i, 1).Content)
+		}
+		if sb.String() == "F8 voice" {
+			f8Col = x + 1
+			break
+		}
+	}
+	p.mu.Unlock()
+	if f8Col == 0 {
+		t.Fatal("could not locate F8 voice tile on row 2")
+	}
+	p.types(fmt.Sprintf("\x1b[<0;%d;2M\x1b[<0;%d;2m", f8Col, f8Col))
+
+	// Verify /voice stop\r sent to local agent-two via control WS with ZERO resize frames,
+	// agent-two audio aborted, and passive audio restored on remote far-agy.
+	eventually(t, "cross-workspace click stopped local agent-two and restored far-agy audio", func() bool {
+		return hasData(&localConns, "command-two", "/voice stop\r") && !isActive("agent-two") && dialsOf("far-agy") == 1 && isActive("far-agy") && !p.shows("F8 voice: adhoc-two")
+	})
+	mu.Lock()
+	foundZeroResizeLocal := false
+	for _, r := range localConns {
+		if r.agent == "command-two" && strings.Contains(strings.Join(r.data, ""), "/voice stop\r") {
+			if r.resizes != 0 {
+				t.Errorf("local control WS for /voice stop sent %d resize frames, want 0", r.resizes)
+			}
+			foundZeroResizeLocal = true
+		}
+	}
+	mu.Unlock()
+	if !foundZeroResizeLocal {
+		t.Fatal("did not find local control WS receiving /voice stop")
+	}
+
+	// Reverse direction: pin remote AGY far-agy (promotes passive audio: dials == 1),
+	// switch via F4 back to local ws-7, press F8 to stop remote away far-agy without resize!
+	p.types("\x1b[19~")
+	eventually(t, "F8 pinned on remote qits-9", func() bool {
+		return p.shows("F8 voice: qits-9") && hasData(&remoteConns, "far-agy", "/voice live\r")
+	})
+	if dialsOf("far-agy") != 1 {
+		t.Fatalf("expected 1 audio dial for promoted remote far-agy, got %d", dialsOf("far-agy"))
+	}
+
+	p.types("\x1bOS")
+	eventually(t, "F4 list open to return local", func() bool { return p.shows("ws-7") })
+	p.types("1")
+	eventually(t, "back on local agent-one with remote F8 still pinned", func() bool {
+		return p.shows("F8 voice: qits-9") && p.shows("adhoc-one")
+	})
+	if dialsOf("far-agy") != 1 || !isActive("far-agy") || dialsOf("agent-one") != 0 {
+		t.Fatalf("F4 return to local disrupted remote pinned audio: far=(%d,%v) one=%d", dialsOf("far-agy"), isActive("far-agy"), dialsOf("agent-one"))
+	}
+
+	// Press F8 from local agent-one to stop remote far-agy.
+	p.types("\x1b[19~")
+	eventually(t, "remote away control WS received /voice stop and local passive audio restored", func() bool {
+		return hasData(&remoteConns, "far-agy", "/voice stop\r") && !isActive("far-agy") && dialsOf("agent-one") == 1 && !p.shows("F8 voice: qits-9")
+	})
+	mu.Lock()
+	foundZeroResizeRemote := false
+	for _, r := range remoteConns {
+		if r.agent == "far-agy" && strings.Contains(strings.Join(r.data, ""), "/voice stop\r") {
+			if r.resizes != 0 {
+				t.Errorf("remote away control WS for /voice stop sent %d resize frames, want 0", r.resizes)
+			}
+			foundZeroResizeRemote = true
+		}
+	}
+	mu.Unlock()
+	if !foundZeroResizeRemote {
+		t.Fatal("did not find remote away control WS receiving /voice stop")
+	}
+
+	p.types("\x1d")
+	if err := result(t, done); err != nil {
+		t.Fatalf("restore exit: %v", err)
+	}
+}
+
+// TestPinnedVoiceF7DiscussionTargetAcrossF3AndF4 verifies qits-6101 test plan #6:
+//   - While F8 is pinned on agent A and viewing agent B (local or remote workspace),
+//     F7 fetches images from agent A's (site, agentID) and indicates pinned agent A in the popup header.
+//   - Pressing 'r' refreshes agent A's images.
+//   - Stopping F8 closes an open F7 popup showing agent A while viewing agent B,
+//     and subsequent F7 targets the currently viewed agent B.
+func TestPinnedVoiceF7DiscussionTargetAcrossF3AndF4(t *testing.T) {
+	imgPinned := solidPNG(t, 16, 8, color.RGBA{R: 220, G: 60, B: 40, A: 255})
+	imgPinned2 := solidPNG(t, 18, 10, color.RGBA{R: 40, G: 200, B: 80, A: 255})
+	imgFar := solidPNG(t, 20, 10, color.RGBA{R: 60, G: 110, B: 230, A: 255})
+	ts := time.Date(2026, 12, 31, 21, 0, 0, 0, time.UTC)
+
+	var (
+		mu         sync.Mutex
+		localLists = map[string]int{}
+		farLists   = map[string]int{}
+		pinnedImgs = []agentImageMeta{
+			{ID: "pin-1.png", Filename: "pin-1.png", ContentType: "image/png", Size: int64(len(imgPinned)), CreatedAt: ts, Width: 16, Height: 8},
+		}
+	)
+
+	b := newBench(t, echo)
+	b.call.Platform.Env["QITS_IMAGE_PROTOCOL"] = "halfblock"
+	serveAudio := func(_ string, w http.ResponseWriter, r *http.Request) {
+		conn, err := websocket.Accept(w, r, nil)
+		if err != nil {
+			return
+		}
+		defer conn.CloseNow()
+		for {
+			if _, _, err := conn.Read(r.Context()); err != nil {
+				return
+			}
+		}
+	}
+	b.inside.audioServe = serveAudio
+	b.cloud.audioProxied = serveAudio
+	b.inside.imagesServe = func(agent, imageID string, rw http.ResponseWriter, _ *http.Request) {
+		mu.Lock()
+		defer mu.Unlock()
+		if imageID == "" {
+			localLists[agent]++
+			if agent == "agent-two" {
+				_ = json.NewEncoder(rw).Encode(map[string]any{"images": pinnedImgs})
+				return
+			}
+			_ = json.NewEncoder(rw).Encode(map[string]any{"images": []agentImageMeta{}})
+			return
+		}
+		switch imageID {
+		case "pin-1.png":
+			rw.Header().Set("Content-Type", "image/png")
+			_, _ = rw.Write(imgPinned)
+		case "pin-2.png":
+			rw.Header().Set("Content-Type", "image/png")
+			_, _ = rw.Write(imgPinned2)
+		default:
+			rw.WriteHeader(http.StatusNotFound)
+		}
+	}
+
+	b.cloud.do(func() {
+		b.cloud.agents["agent-one"] = &placed{ID: "agent-one", Name: "adhoc-one", Project: "qits", Harness: "CLAUDE", Workspace: "ws-7", Lease: "lease-1", Running: true, Created: time.Now().Add(-time.Hour)}
+		b.cloud.agents["agent-two"] = &placed{ID: "agent-two", Name: "adhoc-two", Project: "qits", Harness: "AGY", Workspace: "ws-7", Lease: "lease-1", Running: true, Created: time.Now()}
+		b.cloud.leases["lease-1"] = "QUEUED"
+		b.cloud.commands["agent-one"], b.cloud.commands["agent-two"] = "command-one", "command-two"
+		b.cloud.runs["agent-one"], b.cloud.runs["agent-two"] = 1, 1
+		b.cloud.commands["far-1"] = "runs"
+		b.cloud.placed = []any{
+			map[string]any{
+				"agentId": "far-1", "entityId": "qits-9", "entityTitle": "Remote",
+				"workspaceRowId": 20, "runState": "RUNNING", "phase": "READY", "activity": "IDLE",
+				"harness": "CLAUDE", "createdAt": "2026-12-30T10:00:00Z",
+			},
+		}
+	})
+	b.cloud.proxied = func(sub string, rw http.ResponseWriter, r *http.Request) {
+		if sub == "far-1/images" {
+			mu.Lock()
+			farLists["far-1"]++
+			mu.Unlock()
+			_ = json.NewEncoder(rw).Encode(map[string]any{
+				"images": []agentImageMeta{{ID: "far-1.png", ContentType: "image/png", Size: int64(len(imgFar)), CreatedAt: ts, Width: 20, Height: 10}},
+			})
+			return
+		}
+		if sub == "far-1/images/far-1.png" {
+			rw.Header().Set("Content-Type", "image/png")
+			_, _ = rw.Write(imgFar)
+			return
+		}
+		socket, err := websocket.Accept(rw, r, nil)
+		if err != nil {
+			return
+		}
+		defer socket.CloseNow()
+		tell(socket, "ready-"+sub)
+		for {
+			if _, err := frameOf(r, socket); err != nil {
+				return
+			}
+		}
+	}
+
+	p := newPersonSized(t, b, 140, 30)
+	b.line(map[string]any{"agent": "adhoc-two"})
+	done := make(chan error, 1)
+	go func() { done <- restore(t.Context(), b.call) }()
+	eventually(t, "agent-two ready", func() bool { return p.sees("ready-command-two") })
+
+	// Pin F8 on local agent-two.
+	p.types("\x1b[19~")
+	eventually(t, "F8 pinned on adhoc-two", func() bool { return p.shows("F8 voice: adhoc-two") })
+
+	// Switch via F3 to local agent-one and press F7: fetches agent-two's images with pinned label.
+	p.types("\x1bOR")
+	eventually(t, "F3 open", func() bool { return p.shows("new agent") })
+	p.types("1")
+	eventually(t, "on agent-one", func() bool { return p.sees("ready-command-one") })
+	p.types("\x1b[18~")
+	eventually(t, "F7 shows pinned agent-two image", func() bool {
+		return p.shows("F7 image (adhoc-two) · 1/1 · 16×8")
+	})
+	mu.Lock()
+	if localLists["agent-one"] != 0 || localLists["agent-two"] != 1 {
+		t.Fatalf("F7 queried wrong local agent: lists=%v", localLists)
+	}
+	pinnedImgs = append([]agentImageMeta{{ID: "pin-2.png", Filename: "pin-2.png", ContentType: "image/png", Size: int64(len(imgPinned2)), CreatedAt: ts.Add(time.Minute), Width: 18, Height: 10}}, pinnedImgs...)
+	mu.Unlock()
+
+	// Press 'r' to refresh: still targets pinned agent-two.
+	p.types("r")
+	eventually(t, "F7 refreshed pinned agent-two to 1/2", func() bool {
+		return p.shows("F7 image (adhoc-two) · 1/2 · 18×10")
+	})
+	p.types("\x1b[18~")
+	eventually(t, "F7 closed", func() bool { return !p.shows("Esc/F7 close") })
+
+	// Switch via F4 to remote far-1 and press F7: STILL targets local pinned agent-two!
+	p.types("\x1bOS")
+	eventually(t, "F4 open", func() bool { return p.shows("ws-proof ws-20") })
+	p.types("2")
+	eventually(t, "on remote far-1", func() bool { return p.sees("ready-far-1") })
+	p.types("\x1b[18~")
+	eventually(t, "F7 from remote workspace still shows pinned local agent-two", func() bool {
+		return p.shows("F7 image (adhoc-two) · 1/2 · 18×10")
+	})
+	mu.Lock()
+	if farLists["far-1"] != 0 {
+		t.Fatalf("F7 should not have queried far-1 while pinned to agent-two: farLists=%v", farLists)
+	}
+	mu.Unlock()
+
+	// Press F8 while F7 popup is open on remote far-1: stops pinned voice AND closes the stale F7 popup.
+	p.types("\x1b[19~")
+	eventually(t, "F8 stopped and stale pinned F7 popup closed", func() bool {
+		return !p.shows("F8 voice: adhoc-two") && !p.shows("Esc/F7 close")
+	})
+
+	// Press F7 again on remote far-1: now fetches far-1's images with normal header.
+	p.types("\x1b[18~")
+	eventually(t, "F7 returns to currently viewed far-1", func() bool {
+		return p.shows("F7 image · 1/1 · 20×10")
+	})
+	p.types("\x1b[18~")
+
+	p.types("\x1d")
+	if err := result(t, done); err != nil {
+		t.Fatalf("restore exit: %v", err)
+	}
+}
+
+// TestPinnedVoiceRemoteCloseAndExitCleanup verifies qits-6101 test plan #7:
+//   - 1000 "superseded" on same agent clears pinned state without ping-pong re-dial and allows F8 reclaim.
+//   - 1000 "superseded" on different agent clears pinned state, shows reclaim hint, restores passive audio on viewed agent.
+//   - 1001 "agent removed" clears pinned state with zero reconnects, shows removed hint, restores passive audio.
+//   - Ctrl-] and F4 -> q cancel the pinned bridge and close its audio WebSocket cleanly.
+func TestPinnedVoiceRemoteCloseAndExitCleanup(t *testing.T) {
+	type audioConn struct {
+		ws   *websocket.Conn
+		done chan struct{}
+	}
+	setup := func(t *testing.T) (*bench, *person, chan error, func(string) int, func(string) *audioConn, func(string) bool) {
+		t.Helper()
+		var (
+			mu     sync.Mutex
+			dials  = map[string]int{}
+			active = map[string]*audioConn{}
+		)
+		b := newBench(t, echo)
+		b.inside.audioServe = func(agent string, w http.ResponseWriter, r *http.Request) {
+			conn, err := websocket.Accept(w, r, nil)
+			if err != nil {
+				return
+			}
+			ac := &audioConn{ws: conn, done: make(chan struct{})}
+			mu.Lock()
+			dials[agent]++
+			active[agent] = ac
+			mu.Unlock()
+			defer func() {
+				mu.Lock()
+				if active[agent] == ac {
+					delete(active, agent)
+				}
+				mu.Unlock()
+				_ = conn.CloseNow()
+				close(ac.done)
+			}()
+			for {
+				if _, _, err := conn.Read(r.Context()); err != nil {
+					return
+				}
+			}
+		}
+		b.cloud.do(func() {
+			b.cloud.agents["agent-one"] = &placed{ID: "agent-one", Name: "adhoc-one", Project: "qits", Harness: "CLAUDE", Workspace: "ws-7", Lease: "lease-1", Running: true, Created: time.Now().Add(-time.Hour)}
+			b.cloud.agents["agent-two"] = &placed{ID: "agent-two", Name: "adhoc-two", Project: "qits", Harness: "AGY", Workspace: "ws-7", Lease: "lease-1", Running: true, Created: time.Now()}
+			b.cloud.leases["lease-1"] = "QUEUED"
+			b.cloud.commands["agent-one"], b.cloud.commands["agent-two"] = "command-one", "command-two"
+			b.cloud.runs["agent-one"], b.cloud.runs["agent-two"] = 1, 1
+		})
+		p := newPersonSized(t, b, 140, 30)
+		b.line(map[string]any{"agent": "adhoc-two"})
+		done := make(chan error, 1)
+		go func() { done <- restore(t.Context(), b.call) }()
+		eventually(t, "agent-two ready with passive audio", func() bool {
+			mu.Lock()
+			n := dials["agent-two"]
+			mu.Unlock()
+			return p.sees("ready-command-two") && n == 1
+		})
+		return b, p, done,
+			func(agent string) int {
+				mu.Lock()
+				defer mu.Unlock()
+				return dials[agent]
+			},
+			func(agent string) *audioConn {
+				mu.Lock()
+				defer mu.Unlock()
+				return active[agent]
+			},
+			func(agent string) bool {
+				mu.Lock()
+				defer mu.Unlock()
+				return active[agent] != nil
+			}
+	}
+
+	t.Run("superseded_same_agent_no_pingpong", func(t *testing.T) {
+		_, p, done, dialsOf, connOf, _ := setup(t)
+		p.types("\x1b[19~")
+		eventually(t, "pinned on adhoc-two", func() bool { return p.shows("F8 voice: adhoc-two") })
+		ac := connOf("agent-two")
+		_ = ac.ws.Close(websocket.StatusNormalClosure, "superseded")
+		<-ac.done
+
+		eventually(t, "same-agent superseded hint and F8 cleared", func() bool {
+			return p.shows("press F8 or select in F3 to reclaim") && !p.shows("F8 voice: adhoc-two")
+		})
+		time.Sleep(50 * time.Millisecond)
+		if got := dialsOf("agent-two"); got != 1 {
+			t.Fatalf("ping-pong re-dial occurred after same-agent superseded: dials=%d", got)
+		}
+		// Pressing F8 reclaims audio cleanly.
+		p.types("\x1b[19~")
+		eventually(t, "reclaimed pinned audio via F8", func() bool {
+			return p.shows("F8 voice: adhoc-two") && dialsOf("agent-two") == 2
+		})
+		p.types("\x1d")
+		if err := result(t, done); err != nil {
+			t.Fatalf("exit: %v", err)
+		}
+	})
+
+	t.Run("superseded_other_agent_restores_passive", func(t *testing.T) {
+		_, p, done, dialsOf, connOf, _ := setup(t)
+		p.types("\x1b[19~")
+		eventually(t, "pinned on adhoc-two", func() bool { return p.shows("F8 voice: adhoc-two") })
+		p.types("\x1bOR")
+		eventually(t, "F3 open", func() bool { return p.shows("new agent") })
+		p.types("1")
+		eventually(t, "viewing adhoc-one", func() bool { return p.sees("ready-command-one") })
+
+		ac := connOf("agent-two")
+		_ = ac.ws.Close(websocket.StatusNormalClosure, "superseded")
+		<-ac.done
+
+		eventually(t, "other-agent superseded hint and passive audio restored", func() bool {
+			return p.shows("press F8 on adhoc-two to reclaim") && !p.shows("F8 voice: adhoc-two") && dialsOf("agent-one") == 1
+		})
+		if got := dialsOf("agent-two"); got != 1 {
+			t.Fatalf("unexpected reconnect to superseded agent-two: dials=%d", got)
+		}
+		p.types("\x1d")
+		if err := result(t, done); err != nil {
+			t.Fatalf("exit: %v", err)
+		}
+	})
+
+	t.Run("agent_removed_clears_pinned_no_reconnect", func(t *testing.T) {
+		_, p, done, dialsOf, connOf, _ := setup(t)
+		p.types("\x1b[19~")
+		eventually(t, "pinned on adhoc-two", func() bool { return p.shows("F8 voice: adhoc-two") })
+		p.types("\x1bOR")
+		eventually(t, "F3 open", func() bool { return p.shows("new agent") })
+		p.types("1")
+		eventually(t, "viewing adhoc-one", func() bool { return p.sees("ready-command-one") })
+
+		ac := connOf("agent-two")
+		_ = ac.ws.Close(websocket.StatusGoingAway, "agent removed")
+		<-ac.done
+
+		eventually(t, "agent removed hint and passive audio restored", func() bool {
+			return p.shows("adhoc-two was removed") && !p.shows("F8 voice: adhoc-two") && dialsOf("agent-one") == 1
+		})
+		time.Sleep(50 * time.Millisecond)
+		if got := dialsOf("agent-two"); got != 1 {
+			t.Fatalf("unexpected reconnect after 1001 agent removed: dials=%d", got)
+		}
+		p.types("\x1d")
+		if err := result(t, done); err != nil {
+			t.Fatalf("exit: %v", err)
+		}
+	})
+
+	t.Run("exit_ctrl_bracket_and_f4_q_close_pinned_bridge", func(t *testing.T) {
+		for _, tc := range []struct {
+			name string
+			exit func(p *person)
+		}{
+			{"ctrl_bracket", func(p *person) { p.types("\x1d") }},
+			{"f4_q", func(p *person) {
+				p.types("\x1bOS")
+				eventually(t, "F4 open", func() bool { return p.shows("q closes qits") })
+				p.types("q")
+			}},
+		} {
+			t.Run(tc.name, func(t *testing.T) {
+				_, p, done, _, connOf, isActive := setup(t)
+				p.types("\x1b[19~")
+				eventually(t, "pinned on adhoc-two", func() bool { return p.shows("F8 voice: adhoc-two") })
+				ac := connOf("agent-two")
+				if ac == nil {
+					t.Fatal("missing pinned audio connection")
+				}
+				tc.exit(p)
+				if err := result(t, done); err != nil {
+					t.Fatalf("exit: %v", err)
+				}
+				select {
+				case <-ac.done:
+				case <-time.After(3 * time.Second):
+					t.Fatal("pinned audio bridge was not closed on qits exit")
+				}
+				if isActive("agent-two") {
+					t.Fatal("pinned audio bridge still active after exit")
+				}
+			})
+		}
+	})
 }

@@ -298,6 +298,7 @@ func (a *agent) loop(ctx context.Context) {
 			if piece.fresh {
 				if a.crew != nil {
 					a.crew.at.Command = piece.command
+					a.crew.updatePinnedCommand(a.crew.at.ID, piece.command)
 				}
 				a.head.note = ""
 				a.block, a.blockKnown, a.dialog, a.dialogKnown = "", false, false, false // the daemon tells it anew
@@ -356,6 +357,9 @@ func (a *agent) loop(ctx context.Context) {
 			paint()
 		case hint := <-a.crew.audioHint():
 			a.head.news = safetext.Line(hint) + " "
+			paint()
+		case ev := <-a.crew.voiceEndedChan():
+			a.onVoiceEnded(ev)
 			paint()
 		case harnesses := <-a.crew.harnessesLoaded():
 			a.crew.harnesses = harnesses
@@ -533,6 +537,7 @@ func (a *agent) paint() {
 	}
 	a.head.boxOpen = a.box() != nil
 	a.head.imageOpen = a.imageView.open
+	a.head.voiceAgent = a.crew.voiceLabel()
 	lines := a.head.render(width, height)
 	a.screen.foot, a.screen.caret = nil, nil
 	if b := a.box(); b != nil {
@@ -607,8 +612,10 @@ func (a *agent) press(ctx context.Context, tokens []token) {
 			a.showPlaces(ctx)
 		case t.key == "f6" && a.crew != nil:
 			a.toggleBox()
-		case (t.key == "f7" || t.key == "ctrl-f7") && a.crew != nil && a.crew.at.ID != "" && !a.head.pending:
+		case (t.key == "f7" || t.key == "ctrl-f7") && a.crew != nil:
 			a.triggerImages(ctx)
+		case t.key == "f8" || t.key == "ctrl-f8":
+			a.toggleVoice(ctx)
 		case !a.web && (t.key == "ctrl-]" || (a.head.open == agentTile || a.head.open == placeTile) && isKey(t.raw, 'q')): // many keyboards have no key for ]
 			a.detached = true
 			return
@@ -893,9 +900,11 @@ func (a *agent) mouse(ctx context.Context, m mouse) {
 					a.toggleBox()
 				}
 			} else if spot.menu && spot.tile == imageTile {
-				if a.crew != nil && a.crew.at.ID != "" && !a.head.pending {
+				if a.crew != nil {
 					a.triggerImages(ctx)
 				}
+			} else if spot.menu && spot.tile == voiceTile {
+				a.toggleVoice(ctx)
 			} else if spot.menu {
 				a.cancelPendingQuestion()
 				a.head.toggle(spot.tile)
