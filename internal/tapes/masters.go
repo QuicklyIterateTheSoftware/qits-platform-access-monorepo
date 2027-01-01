@@ -18,7 +18,6 @@ import (
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/golden"
 	projects "qits.wohlben.eu/qits-projects-goservice-golden-masters"
 	release "qits.wohlben.eu/qits-release-golden-masters"
-	system "qits.wohlben.eu/qits-system-golden-masters"
 	toggles "qits.wohlben.eu/qits-toggles-golden-masters"
 	daemon "qits.wohlben.eu/qits-workspace-daemon-golden-masters"
 	workspaces "qits.wohlben.eu/qits-workspaces-golden-masters"
@@ -40,7 +39,6 @@ var masters = map[string]func() ([]*golden.Recording, error){
 	"projects":      read(projects.FS, daemon.FS),
 	"registry":      read(artifacts.FS),
 	"release":       read(release.FS),
-	"system":        read(system.FS),
 	"toggles":       read(toggles.FS),
 	"workspaces":    read(workspaces.FS, daemon.FS),
 }

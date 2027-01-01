@@ -282,126 +282,9 @@ allowed:
     why: a hint for each refusal; Go has the service's own message, and the help lists them
     ticket: qits-4412
 
-  - command: targets
-    is: "(exit: Go .* Java 2 after GET /system/api/targets «No target named .*|request: Go [A-Z]+ \\S+.*, Java GET /system/api/targets \\+ [A-Z]+ \\S+.*)"
-    why: the service finds a target by its name; an unknown one is its 404 (exit 1)
-    ticket: qits-4393
-  - command: targets work-volumes list
-    is: 'stderr: Go «.*targetId=lab.*», Java «.*targetId=00000000-0000-4000-8000-000000000001.*»'
-    why: the message shows the request, and Go sends the name
-    ticket: qits-4393
-  - command: targets
-    is: "stderr: used wrongly, Go «(Missing required parameter for )?option '--(keep|keep-prefix|days|type|mirror)' .*"
-    why: Java's text describes the option's value in another way
-    ticket: qits-4393
-  - command: targets update
-    is: "(help: only Go has --name=|mcp: only Go has name: string)"
-    why: renaming a target is newer than the Java CLI
-    ticket: qits-4999
-  - command: targets update
-    is: "(stderr: used wrongly, Go «Nothing to change: give .*|table: Go «name .*», Java «Target .*)"
-    why: the command comes from the spec, so its options stand in another order and its table has plain columns
-    ticket: qits-5029
-  - command: targets delete
-    is: 'table: Go «», Java «Deleted target \S+\.»'
-    why: Go says on stderr that it is done
-    ticket: qits-4393
-  - command: targets maintenance schedule remove
-    is: 'table: Go «», Java «Removed maintenance schedule .*»'
-    why: Go says on stderr that it is done
-    ticket: qits-4393
-  - command: targets docker gc
-    is: "exit: Go .* Java 2 after nothing «--min-age must be an ISO-8601 duration.*"
-    why: the service checks it (400, exit 1); a blank one is as if not given
-    ticket: qits-4393
-  - command: targets docker gc images
-    is: 'request: POST \S+: Go .*, Java .*"keep":\[.*'
-    why: a list that is not given is left out, and a blank item too; the service reads both as empty
-    ticket: qits-4393
-  - command: targets leases
-    is: 'help: only Java has example qits targets leases (show|end) .*'
-    why: these commands have the examples themselves
-    ticket: qits-4393
-  - command: targets leases
-    is: 'mcp: only (Go|Java) has (state|type): string.*'
-    why: Go lists the values
-    ticket: qits-4393
-  - command: targets leases
-    is: "exit: Go 2 after nothing «Invalid value for option '--(type|state)'.*"
-    why: the spec lists the values, so Go refuses another one before it sends anything
-    ticket: qits-4393
-  - command: targets leases
-    is: 'request: GET /system/api/leases: Go \?(slotType=WORKSPACE|state=QUEUED)\S*, Java \?(slotType=workspace|state=queued)\S*'
-    why: Go sends the value as the spec writes it; the service takes any case
-    ticket: qits-4393
-  - command: targets leases
-    is: "stderr: .*Unmatched argument at index 3.*Did you mean: leases end.*"
-    why: Go guesses no command
-    ticket: qits-4393
-  - command: targets reset-mirror
-    is: "(mcp: only (Go|Java) has mirror: string.*|exit: Go 2 after nothing «(Invalid value for option '--mirror'|--mirror needs a value).*)"
-    why: the spec lists the mirrors, so Go refuses another one before it sends anything
-    ticket: qits-4393
-  - command: targets maintenance schedule add
-    is: 'request: POST \S+/schedules: Go .*'
-    why: the service reads MON as MONDAY, a day given twice as one, and no reason as a blank one
-    ticket: qits-4393
-  - command: targets maintenance schedule add
-    is: 'exit: Go .* Java 2 after nothing «--(days takes|start must|end must) .*'
-    why: the service checks the times (400, exit 1); blank days are as if not given
-    ticket: qits-4393
-  - command: targets maintenance start
-    is: 'request: POST \S+/maintenance: Go .*'
-    why: the service reads durations and endLeases; no reason is as a blank one
-    ticket: qits-4393
-  - command: targets maintenance start
-    is: 'exit: Go .* Java 2 after nothing «--(starts-at|until) must be an instant .*'
-    why: the service checks the times (400, exit 1); a blank one is as if not given
-    ticket: qits-4393
-  - command: targets runner-image set
-    is: 'help: only Java has example .*--image <registry>.*'
-    why: Go's example names a real image, so that it can be tried
-    ticket: qits-4393
-  - command: targets docker
-    is: 'exit: Go 2 after nothing «--output is table or json, .*'
-    why: Java does not check -o here
-    ticket: qits-4419
-  - command: targets docker audit
-    is: "exit: Go .* Java 2 after nothing «Invalid value for option '--limit': '99999999999' is not an int»"
-    why: Java reads 32 bits, Go 64; the service refuses what is too much for it
-    ticket: qits-4419
-  - command: targets leases
-    is: 'exit: Go .* Java 2 after nothing «Name the lease by its id, a UUID.*'
-    why: the service checks the id
-    ticket: qits-4419
-  - command: targets work-volumes purge
-    is: 'help: only Java has example qits targets work-volumes purge qits-workspaces ws-17.*'
-    why: the owner in Java's example is the old name of the service
-    ticket: qits-4419
-
-  - command: targets docker logs
-    is: 'json: only the layout'
-    why: the log is a text with -o json too; Go keeps its bytes in a pipe, Java adds a line break
-    ticket: qits-4393
-  - command: targets docker exec
-    is: 'json: Go prints text, Java text'
-    why: what follows -- is the command in the container; Go keeps the bytes of its output in a pipe
-    ticket: qits-4393
   - command: toggles set-rules
     is: 'json: Go prints text, Java text'
     why: with nothing on stdin both print an example, laid out differently
-    ticket: qits-4393
-  - command: targets docker exec
-    is: 'help: only Go has exit code .*'
-    why: Java names a range of codes, which the tool does not read
-    ticket: qits-4393
-  - command: targets docker gc
-    is: "(help: only Go has --dry-run|stderr: used wrongly, Go «option '--no-dry-run' should .*)"
-    why: Java writes --[no-]dry-run
-    ticket: qits-4393
-  - command: targets maintenance schedule list
-    is: 'table: Go «», Java «Target \S+ has no maintenance schedules\.»'
-    why: Go says on stderr that a table is empty
     ticket: qits-4393
   - command: dns records
     is: 'table: Go «», Java «No names of .*»'
@@ -785,12 +668,6 @@ allowed:
 values:
   environment: { from: deployments environments, take: name }
   kind: { from: orchestrator processes, take: kind }
-  target: { from: targets usage, take: id, where: { online: true } }
-  target-name: { from: targets usage, take: name, where: { online: true } }
-  service: { from: targets swarm-services, take: name }
-  container: { from: "targets docker ps --target {target}", take: Names }
-  volume: { from: "targets docker inspect --target {target} {container}", take: Mounts Name }
-  lease: { from: targets leases, take: id }
   workspace: { from: workspaces items, take: id, where: { runtimeStatus: RUNNING } }
   work: { from: workspaces items, take: qualifiedId }
   repository: { from: observe rules list, take: repoName }
@@ -827,37 +704,15 @@ live:
   - orchestrator runs --kind {kind}
   - orchestrator runs --kind {kind} --limit 2
   - orchestrator runs --kind nonsense
-  - targets docker audit --target {target}
-  - targets docker audit --target {target-name} --limit 3
-  - targets docker df --target {target}
-  - targets docker df --target {target-name}
-  - targets docker inspect --target {target} {container}
-  - targets docker inspect --target {target} no-such-container
-  - targets docker ps --target {target}
-  - targets docker ps --target {target-name}
-  - targets docker ps --target no-such-target
-  - targets docker volume --target {target} {volume}
-  - targets leases show {lease}
-  - targets leases show 00000000-0000-0000-0000-000000000000
   - workspaces active-process {workspace}
   - workspaces active-process x
   - workspaces agents plugins list --workspace {workspace}
   - workspaces agents sign-in status --workspace {workspace}
   - workspaces history {work}
   - workspaces history no-such-1
-  - targets list
-  - targets show --target {target}
-  - targets show --target {target-name}
-  - targets show --target no-such-target
-  - targets leases
-  - targets leases --target {target-name} --type release
-  - targets docker volumes --target {target-name}
-  - targets work-volumes list
-  - targets work-volumes list --target {target-name} --owner qits-release
-  - targets maintenance schedule list --target {target-name}
   - observe errors --source _service/qits-ci --limit 3
-  - observe slow-spans --source _service/qits-system --limit 2
-  - observe metrics --source _service/qits-system-goservice --name http.server.active_requests
+  - observe slow-spans --source _service/qits-ci --limit 2
+  - observe metrics --source _service/qits-ci --name http.server.active_requests
   - observe memory --days 3
   - observe memory --limits
   - observe memory --limits --service qits-dns
@@ -936,33 +791,6 @@ live:
 # Commands written in Go, with their lines for the fake: `- { line: work create --x y, stdin: "{}" }`.
 # The words of a line are split at spaces.
 written:
-  targets create:
-    - { line: "targets create --name box" }
-    - { line: "targets create --name box --description d --reserved-workspace 2 --reserved-desk 1 --slots 4" }
-    - { line: "targets create" }
-    - { line: "targets create --name=" }
-    - { line: "targets create --name box --slots x" }
-  targets rotate-token:
-    - { line: "targets rotate-token --target 00000000-0000-4000-8000-000000000001" }
-    - { line: "targets rotate-token --target 00000000-0000-4000-8000-000000000001 --slots 8" }
-    - { line: "targets rotate-token --target nobody" }
-  targets docker logs:
-    - { line: "targets docker logs --target 00000000-0000-4000-8000-000000000001 box" }
-    - { line: "targets docker logs --target 00000000-0000-4000-8000-000000000001 box --tail 50 --since 2026-12-01T00:00:00Z" }
-    - { line: "targets docker logs --lease 00000000-0000-4000-8000-000000000001" }
-    - { line: "targets docker logs --lease 00000000-0000-4000-8000-000000000001 box" }
-    - { line: "targets docker logs box" }
-    - { line: "targets docker logs --target 00000000-0000-4000-8000-000000000001" }
-    - { line: "targets docker logs --lease 00000000-0000-4000-8000-000000000001 --target 00000000-0000-4000-8000-000000000001 box" }
-    - { line: "targets docker logs --lease x" }
-  targets docker exec:
-    - { line: "targets docker exec --target 00000000-0000-4000-8000-000000000001 box -- ls -la" }
-    - { line: "targets docker exec --target 00000000-0000-4000-8000-000000000001 --timeout 5 box -- ls -la a,b" }
-    - { line: "targets docker exec --target 00000000-0000-4000-8000-000000000001 box" }
-    - { line: "targets docker exec --target 00000000-0000-4000-8000-000000000001" }
-  targets docker volumes:
-    - { line: "targets docker volumes --target 00000000-0000-4000-8000-000000000001" }
-    - { line: "targets docker volumes --target 00000000-0000-4000-8000-000000000001 --size" }
   observe:
     - { line: "observe" }
     - { line: "observe --filter=" }

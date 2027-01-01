@@ -27,7 +27,7 @@ func play(t *testing.T, text string) (*Recording, error) {
 func TestPlay(t *testing.T) {
 	got, err := play(t, `
 # A question, the home, colours, and Ctrl+C.
-state no such lease
+state a toggle slug is not declared
 $ printf 'na%s? ' me; read name; echo "$name in $HOME"; exit 3
 see name?
 type jo
@@ -41,12 +41,12 @@ press Ctrl+C
 		t.Fatal(err)
 	}
 	want := `==== $ printf 'na%s? ' me; read name; echo "$name in $HOME"; exit 3
-  # no such lease
+  # a toggle slug is not declared
   $ printf 'na%s? ' me; read name; echo "$name in $HOME"; exit 3
   name?
 
 ==== type jo, press Enter (exit 3)
-  # no such lease
+  # a toggle slug is not declared
   $ printf 'na%s? ' me; read name; echo "$name in $HOME"; exit 3
   name? jo
   jo in /home/jordan
@@ -254,32 +254,32 @@ func TestTheHomeInParts(t *testing.T) {
 }
 
 func TestThePlatform(t *testing.T) {
-	f := &fake{states: []string{"no such lease"}}
+	f := &fake{states: []string{"a toggle slug is not declared"}}
 	ask := func(method, url, bearer string) int {
 		request, answer := httptest.NewRequest(method, url, nil), httptest.NewRecorder()
 		request.Header.Set("Authorization", "Bearer "+bearer)
 		f.ServeHTTP(answer, request)
 		return answer.Code
 	}
-	const lease = "https://system.qits.example.test/system/api/leases/00000000-0000-4000-8000-000000000002"
-	if got := ask("GET", lease, token); got != 404 || f.faults() != nil {
+	const toggle = "https://toggles.qits.example.test/toggles/api/toggles/toggles-smoke"
+	if got := ask("GET", toggle, token); got != 404 || f.faults() != nil {
 		t.Error("the state's refusal:", got, f.faults())
 	}
-	if err := f.be("an unused work volume + no such lease"); err != nil || ask("GET", lease, token) != 404 {
+	if err := f.be("a toggle no deployed pact has used for three days, asked by a service + a toggle slug is not declared"); err != nil || ask("GET", toggle, token) != 404 {
 		t.Error("the second state:", err)
 	}
-	if err := f.be("an unused work volume + nonsense"); err == nil {
+	if err := f.be("a toggle no deployed pact has used for three days, asked by a service + nonsense"); err == nil {
 		t.Error("nonsense is no state")
 	}
-	f.states = []string{"an unused work volume"}
-	if got := ask("GET", lease, token); got != 200 || f.faults() != nil {
+	f.states = []string{"a toggle no deployed pact has used for three days, asked by a service"}
+	if got := ask("GET", toggle, token); got != 200 || f.faults() != nil {
 		t.Error("any success:", got, f.faults())
 	}
-	ask("GET", lease, "another")
-	ask("GET", "https://system.qits.example.test/system/api/nonsense", token)
+	ask("GET", toggle, "another")
+	ask("GET", "https://toggles.qits.example.test/toggles/api/nonsense", token)
 	ask("GET", "https://unknown.qits.example.test/unknown/api", token)
 	err := f.faults()
-	for _, want := range []string{"without the caller's token", "no golden master of system answers GET /system/api/nonsense", "no golden masters of unknown"} {
+	for _, want := range []string{"without the caller's token", "no golden master of toggles answers GET /toggles/api/nonsense", "no golden masters of unknown"} {
 		if err == nil || !strings.Contains(err.Error(), want) {
 			t.Error(want, "is not in", err)
 		}
@@ -292,7 +292,7 @@ func TestWhichRecordingAnswers(t *testing.T) {
 	f := &fake{states: []string{"a reported ticket", "a workspace daemon with an agent whose worktree holds files"}}
 	for path, want := range map[string]string{
 		"projects /projects/api/work/archetypes":                                                      `"archetypes"`,
-		"system /system/api/leases/1/logs":                                                            "starting the workspace\nready on /work\n",
+		"registry /artifacts/go/go/qits.wohlben.eu%2Fexample/@v/list":                                 "v0.21000101.10101\n",
 		"workspaces /workspaces/agent/00000000-0000-4000-8000-0000000000a1/files":                     "Login.java",
 		"registry /artifacts/docs/docs/@contracts/qits-projects/-/2100.1.0/golden-masters/index.json": "states",
 	} {

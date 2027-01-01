@@ -145,49 +145,6 @@ func TestAnOptionThatSendsFalse(t *testing.T) {
 	}
 }
 
-// A clean-up removes nothing unless dry-run is false.
-func TestACleanUpIsADryRun(t *testing.T) {
-	shipped, err := index.Shipped()
-	if err != nil {
-		t.Fatal(err)
-	}
-	system := shipped.Services[slices.IndexFunc(shipped.Services, func(p index.Part) bool { return p.Service == "system" })]
-	w := newWorldOf(t, []index.Part{system})
-	alice := w.alice()
-	list, err := alice.ListTools(context.Background(), nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, kind := range []string{"images", "build-cache"} {
-		name := "targets_docker_gc_" + kind
-		i := slices.IndexFunc(list.Tools, func(tool *mcp.Tool) bool { return tool.Name == name })
-		if i < 0 {
-			t.Fatal("no tool ", name)
-		}
-		raw, _ := json.Marshal(list.Tools[i].InputSchema)
-		var schema struct{ Properties map[string]map[string]any }
-		_ = json.Unmarshal(raw, &schema)
-		if dry := schema.Properties["dry-run"]; dry["default"] != true || dry["type"] != "boolean" || schema.Properties["no-dry-run"] != nil {
-			t.Errorf("%s: %s", name, raw)
-		}
-		path := "alice POST /system/api/targets/lab/docker/gc/" + kind
-		for arguments, want := range map[string]string{
-			``:                                    path + ` {"dryRun":true}`,
-			`,"dry-run":null`:                     path + ` {"dryRun":true}`,
-			`,"dry-run":true`:                     path + ` {"dryRun":true}`,
-			`,"dry-run":false`:                    path + ` {"dryRun":false}`,
-			`,"no-dry-run":true`:                  "",
-			`,"no-dry-run":false`:                 "",
-			`,"dry-run":false,"no-dry-run":false`: "",
-		} {
-			said, failed := call(t, alice, name, `{"target":"lab"`+arguments+`}`)
-			if got := w.seen(); got != want || failed != (want == "") || failed && said != "Unknown argument 'no-dry-run' for "+name+".|exit 2" {
-				t.Errorf("%s %s: sent %q, said %q", name, arguments, got, said)
-			}
-		}
-	}
-}
-
 // The queue and its workers can be read by a read-only connection, and only read. An end is orderly
 // unless force is asked for.
 func TestTheWorkersAreTools(t *testing.T) {
@@ -253,6 +210,12 @@ func TestTheCleanUpOfANodeIsATool(t *testing.T) {
 			t.Errorf("%s %s: sent %q, said %q", c.tool, c.arguments, got, said)
 		}
 	}
+	for _, arguments := range []string{`{"node":"laptop","no-dry-run":true}`, `{"node":"laptop","no-dry-run":false}`, `{"node":"laptop","dry-run":false,"no-dry-run":false}`} {
+		said, failed := call(t, alice, "nodes_cleanups_run", arguments)
+		if got := w.seen(); got != "" || !failed || said != "Unknown argument 'no-dry-run' for nodes_cleanups_run.|exit 2" {
+			t.Errorf("nodes_cleanups_run %s: sent %q, said %q", arguments, got, said)
+		}
+	}
 }
 
 // The windows of a node can be read by a read-only connection, and only read. Who may not set one reads
@@ -316,20 +279,31 @@ func TestTheMaintenanceOfNodesIsATool(t *testing.T) {
 // A word for null or a boolean, and a blank text, go through a tool as they do
 // on the command line. A property that takes a word is a string.
 func TestWordsForValues(t *testing.T) {
-	shipped, err := index.Shipped()
-	if err != nil {
-		t.Fatal(err)
-	}
-	system := shipped.Services[slices.IndexFunc(shipped.Services, func(p index.Part) bool { return p.Service == "system" })]
-	w := newWorldOf(t, []index.Part{system})
+	part := index.Part{Service: "parts", Commands: []index.Command{{
+		Command: "boxes update", Summary: "Update a box.", Method: "PATCH", Path: "/parts/api/boxes/{id}",
+		BodyType: "application/json", BodyRequired: true, MinFields: 1,
+		Args: []index.Arg{
+			{Key: "id", In: "path", Name: "id", Options: []string{"--box"}, Type: "string", Required: true},
+			{Key: "body.name", In: "body", Name: "name", Options: []string{"--name"}, Type: "string"},
+			{Key: "body.description", In: "body", Name: "description", Options: []string{"--description"}, Type: "string", Blank: true},
+			{Key: "body.slots", In: "body", Name: "slots", Options: []string{"--slots"}, Type: "integer", Values: map[string]any{"none": nil}},
+			{Key: "body.maximums.desk", In: "body", Name: "maximums.desk", Options: []string{"--max-desk"}, Type: "integer", Values: map[string]any{"none": nil}},
+			{Key: "body.maximums.workspace", In: "body", Name: "maximums.workspace", Options: []string{"--max-workspace"}, Type: "integer", Values: map[string]any{"none": nil}},
+			{Key: "body.reservations.desk", In: "body", Name: "reservations.desk", Options: []string{"--reserved-desk"}, Type: "integer"},
+			{Key: "body.gitMirror", In: "body", Name: "gitMirror", Options: []string{"--git-mirror"}, Type: "boolean", Values: map[string]any{"on": true, "off": false}},
+			{Key: "body.imageMirror", In: "body", Name: "imageMirror", Options: []string{"--image-mirror"}, Type: "boolean", Values: map[string]any{"on": true, "off": false}},
+			{Key: "body.hostCleanup", In: "body", Name: "hostCleanup", Options: []string{"--host-cleanup"}, Type: "string", Enum: []any{"OWN", "NODE"}},
+		},
+	}}}
+	w := newWorldOf(t, []index.Part{part})
 	alice := w.alice()
 	list, err := alice.ListTools(context.Background(), nil)
 	if err != nil {
 		t.Fatal(err)
 	}
-	i := slices.IndexFunc(list.Tools, func(tool *mcp.Tool) bool { return tool.Name == "targets_update" })
+	i := slices.IndexFunc(list.Tools, func(tool *mcp.Tool) bool { return tool.Name == "boxes_update" })
 	if i < 0 {
-		t.Fatal("no tool targets_update")
+		t.Fatal("no tool boxes_update")
 	}
 	raw, _ := json.Marshal(list.Tools[i].InputSchema)
 	var schema struct{ Properties map[string]map[string]any }
@@ -348,9 +322,9 @@ func TestWordsForValues(t *testing.T) {
 		`"git-mirror":"maybe"`: "",
 	} {
 		if want != "" {
-			want = "alice PATCH /system/api/targets/lab " + want
+			want = "alice PATCH /parts/api/boxes/lab " + want
 		}
-		said, failed := call(t, alice, "targets_update", `{"target":"lab",`+arguments+`}`)
+		said, failed := call(t, alice, "boxes_update", `{"box":"lab",`+arguments+`}`)
 		if got := w.seen(); got != want || failed != (want == "") {
 			t.Errorf("%s: sent %q, said %q", arguments, got, said)
 		}

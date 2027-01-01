@@ -1,52 +1,55 @@
-==== $ qits targets leases --help (exit 0)
+==== $ qits nodes maintenance --help (exit 0)
+  $ qits nodes maintenance --help
+  Usage: qits nodes maintenance [-hV] [-o=table|json] [COMMAND]
+  The maintenance windows of a node: while one holds, the node gets no new
+  container and starts no stopped one.
     -h, --help               Show this help message and exit.
     -o, --output=table|json  table (the default) is for people. json: the
                                service's answer, pretty-printed.
-        --state=<state>      Only the leases in this state. One of: QUEUED,
-                               GRANTED, RUNNING, EXITED, FAILED, ENDING, ENDED.
-        --target=<target>    Only the leases on this target, by its name.
-        --type=<type>        Only the leases of this slot type. One of:
-                               WORKSPACE, RELEASE, IMAGE_BUILD.
     -V, --version            Print version information and exit.
   Commands:
-    end   End a lease, then show it.
-    show  Show one lease: its slot type, owner, state and detail, its resolvers
-            and whether they are stale, its target, its OOM kills and peak
-            memory, and when it was requested, granted, started and ended.
+    end       End the maintenance window by hand of a node, also before it has
+                started. What it has stopped starts again.
+    schedule  The recurring maintenance windows of a node: on some days of the
+                week, from a start to an end in a time zone. They begin and end
+                by themselves.
+    show      Show the maintenance windows of a node, whether one holds and until
+                when, and the containers that one would stop.
+    start     Put a node in maintenance, now or from --starts-at, until --until
+                or until `qits nodes maintenance end`: it gets no new container
+                and starts no stopped one.
 
   Notes:
-  - qits:system reads only its own leases.
-  - Takes one of the roles qits:admin, qits:admin-agent, qits:agent,
-  qits:desk-admin, qits:system.
+  - The containers that run keep running, or a window stops them when it starts
+  and starts them again when the maintenance ends: that is chosen for each window.
+  - Swarm services are not touched. Drain the machine in its swarm for them,
+  `docker node update --availability drain <machine>`.
+  - Reading is open to qits:agent and qits:desk. Everything else needs qits:admin,
+  qits:admin-agent or qits:desk-admin.
+  - `qits targets maintenance` is about the targets of qits-system: other windows,
+  which nothing here heeds.
 
-  Exit codes:
-    0   Done.
-    1   The platform refused (the message names the status), or cannot be reached.
-    2   Used wrongly, not signed in, or the session ended (run `qits login`).
-
-  Examples:
-    qits targets leases
-    qits targets leases --target localhost
-    qits targets leases --type workspace --state RUNNING
-
-==== $ qits targets leases show --help (exit 0)
-  $ qits targets leases show --help
-  Usage: qits targets leases show [-hV] [-o=table|json] <lease id>
-  Show one lease: its slot type, owner, state and detail, its resolvers and
-  whether they are stale, its target, its OOM kills and peak memory, and when it
-  was requested, granted, started and ended.
-        <lease id>           The lease's id.
+==== $ qits nodes maintenance show --help (exit 0)
+  $ qits nodes maintenance show --help
+  Usage: qits nodes maintenance show [-hV] --node=<node> [-o=table|json]
+  Show the maintenance windows of a node, whether one holds and until when, and
+  the containers that one would stop.
     -h, --help               Show this help message and exit.
+        --node=<node>        The node's target, by its name in qits-system or its
+                               id.
     -o, --output=table|json  table (the default) is for people. json: the
                                service's answer, pretty-printed.
     -V, --version            Print version information and exit.
 
   Notes:
-  - A lease the ENDING deadline or an operator ended says so in its detail.
-  - qits:admin, qits:admin-agent, qits:desk-admin and qits:agent read any lease;
-  qits:system reads only its own.
-  - Takes one of the roles qits:admin, qits:admin-agent, qits:agent,
-  qits:desk-admin, qits:system.
+  - running are the containers that `qits nodes maintenance start --containers
+  stop` would stop now. stopped are those that a window has stopped: they start
+  again when it ends.
+  - window is the one by hand, also while it is only planned. `qits nodes
+  maintenance schedule list` has the recurring ones.
+  - `qits nodes list` has maintenance.since and maintenance.until of every node.
+  - Takes one of the roles qits:admin, qits:admin-agent, qits:agent, qits:desk,
+  qits:desk-admin.
 
   Exit codes:
     0   Done.
@@ -54,17 +57,19 @@
     2   Used wrongly, not signed in, or the session ended (run `qits login`).
 
   Examples:
-    qits targets leases show 3f2a9c1e-0000-4000-8000-000000000001
-    qits targets leases show 3f2a9c1e-0000-4000-8000-000000000001 -o json
+    qits nodes maintenance show --node buildbox
+    qits nodes maintenance show --node buildbox -o json
 
-==== $ qits targets lease (exit 2)
-  $ qits targets lease
-  Unmatched argument at index 1: 'lease'
-  Usage: qits targets [-hV] [-o=table|json] [COMMAND]
-  Commands: create, delete, disk-history, docker, greenlight, healthcheck, leases,
-    list, maintenance, mirror-image, recalculate, reset-mirror, rotate-token,
-    runner-image, show, swarm-services, update, usage, use-off, work-volumes
-  `qits targets --help` says more.
+==== $ qits nodes maint (exit 2)
+  $ qits nodes maint
+  Unmatched argument at index 1: 'maint'
+  Usage: qits nodes [-hV] [-o=table|json] [COMMAND]
+  Commands: address, allotments, backup, cleanups, configs, containers, create,
+    delete, direct, disk-history, images, invite, list, maintenance, memory,
+    mirrors, orphans, paths, ports, proxy, public-endpoint, remove, rename,
+    resources, revoke-invite, secrets, services, shares, show, subnets,
+    suggestions, swarms, update, usable-memory, volumes
+  `qits nodes --help` says more.
 
 ==== $ echo | qits tui (exit 2)
   $ echo | qits tui

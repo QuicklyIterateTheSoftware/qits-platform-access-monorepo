@@ -10,13 +10,13 @@ A test holds the verdicts and their numbers to the commands `qits` has.
 
 | Verdict | Meaning | Commands |
 |---|---|---|
-| generated | One operation. Its options are parameters or body fields, and the JSON passes through. | 363 |
-| hand-written | Needs logic, a local file, a program, a terminal, a secret on stdout, or more than a plain stream. | 103 |
+| generated | One operation. Its options are parameters or body fields, and the JSON passes through. | 328 |
+| hand-written | Needs logic, a local file, a program, a terminal, a secret on stdout, or more than a plain stream. | 98 |
 | hand-written, "until ..." | Generated once the service has the named change. S: a parameter, a name beside an id, or a returned field (0). M: one new combined operation (2). L: more (2). Or its spec only lacks the command (2). | 6 |
-| change S, M, L | Not there yet: generated once the service has the named change. | 10 |
+| change S, M, L | Not there yet: generated once the service has the named change. | 9 |
 | planned | Not there yet: will be hand-written. | 1 |
 
-`qits` has 472 commands, 11 more are planned, and 17 [left it](#commands-that-leave-qits).
+`qits` has 432 commands, 10 more are planned, and 17 [left it](#commands-that-leave-qits).
 
 The verdict judges `-o json`. Tables may get plainer. "Table only" marks a change that just keeps a fact in the table.
 
@@ -44,13 +44,13 @@ What follows from generating a command: an unknown name is the service's 404 wit
 
 ## What the format must also express
 
-- a flag that sends a fixed or a negated value: `work block`, `work unblock`, `release-request hold-deploy --off`, `targets docker gc ... --no-dry-run`
+- a flag that sends a fixed or a negated value: `work block`, `work unblock`, `release-request hold-deploy --off`, `nodes cleanups run --no-dry-run`
 - a default that differs from the service's: `orchestrator run` sends `bodies=false`
-- a comma list: `targets maintenance schedule add --days`
+- a comma list: `nodes maintenance schedule add --days`
 - exactly one of several options: `ideas rank`
 - positional words joined into one field: `projects desk prompt`, `projects agents prompt`
-- a word that stands for null or a boolean, a text that a blank clears, and at least one change: `targets update`
-- a time limit per command: `targets docker df`, `targets docker gc ...`
+- a word that stands for null or a boolean, a text that a blank clears, and at least one change
+- a time limit per command: `nodes cleanups run`
 - a stderr note when the answer says `truncated`: `repositories commits`, `commit-changes`, `commit-diff`
 - enum values in any case, when the service takes them: `users invitations list`
 - operations from the spec of `qits-workspace-godaemon`: `workspaces agents ...`
@@ -451,53 +451,6 @@ The holder is `--agent`, `--desk` (a slug, name or id), else the one the caller'
 | `workers memory refuse` | `POST /workspaces/api/workers/memory/requests/{id}/refuse` | - | none | no | - | write | generated | - |
 | `workers memory release` | `POST /workspaces/api/workers/memory/release` | - | none | no | - | write | generated | - |
 
-## targets
-
-`--target` takes the target's name, or its id. The service resolves it.
-
-| Command | Operations | Not in the spec | stdin | JSON differs | Notes | MCP | Verdict | Reason or service change |
-|---|---|---|---|---|---|---|---|---|
-| `targets list` | `GET /system/api/targets` | - | none | no | - | write (should be read) | generated | - |
-| `targets show` | `GET /system/api/targets/{id}` | - | none | no | - | write (should be read) | generated | - |
-| `targets create` | `POST /system/api/targets` | `--reserved-workspace` and `--reserved-desk` are nested body paths (fine) | none | no, but it holds the token | prints the install line with a one-time token on stdout, a note on stderr; exit 1 when the answer has no line | no tool | hand-written | a secret on stdout |
-| `targets rotate-token` | `POST /system/api/targets/{id}/registration-token` | no body at all without `--slots` | none | no, but it holds the token | prints the install line with a one-time token on stdout, a note on stderr | no tool | hand-written | a secret on stdout |
-| `targets update` | `PATCH /system/api/targets/{id}` | - | none | no | the spec has the words: `none` sends null, on and off a boolean, a blank `--description` clears it; a call that changes nothing is refused before sending; `--name` renames the target, whose id stays | write | generated | written in Go until qits-5029 |
-| `targets recalculate` | `POST /system/api/targets/{id}/slots/recalculate` | - | none | no | - | write | generated | the service takes the name |
-| `targets reset-mirror` | `POST /system/api/targets/{id}/node-mirror/reset` | - | none | no | - | write | generated | the mirror is an enum, in any case |
-| `targets mirror-image set` | `PUT /system/api/targets/{id}/mirror-image` | `--image` is the body's nodeMirrorImage | none | no | - | write | generated | the service takes the name |
-| `targets mirror-image clear` | `DELETE /system/api/targets/{id}/mirror-image` | - | none | no | - | write | generated | the service takes the name |
-| `targets greenlight` | `POST /system/api/targets/{id}/greenlight` | - | none | no | - | write | generated | the service takes the name |
-| `targets healthcheck` | `POST /system/api/targets/{id}/healthcheck` | - | none | no | - | write | generated | the service takes the name |
-| `targets delete` | `DELETE /system/api/targets/{id}` | - | none | 204: json prints nothing | - | write | generated | the service takes the name |
-| `targets leases` | `GET /system/api/leases` | `--type` is slotType | none | no | - | write (should be read) | generated | each row has the target's name |
-| `targets leases show` | `GET /system/api/leases/{id}` | - | none | no | a non-uuid is refused before sending (the service answers 404) | write (should be read) | generated | - |
-| `targets leases end` | `DELETE /system/api/leases/{id}` | - | none | no | - | write | generated | reason is a query parameter |
-| `targets docker ps` | `GET /system/api/targets/{id}/docker/containers` | - | none | no | - | write (should be read) | generated | the service takes the name |
-| `targets docker inspect` | `GET /system/api/targets/{id}/docker/containers/{name}` | - | none | no (always json) | the service masks secrets | write (should be read) | generated | - |
-| `targets docker logs` | `GET /system/api/targets/{id}/docker/containers/{name}/logs`; `GET /system/api/leases/{id}/logs` | `--target` with `<name>`, or `--lease` without it: the options choose the operation | none | has no json form (text) | the X-Qits-Truncated header becomes a stderr note | write (should be read) | hand-written | the options choose between two operations, and a header says that the log was cut off |
-| `targets docker exec` | `POST /system/api/targets/{id}/docker/containers/{name}/exec` | argv is everything after -- | none | no | the command's stderr goes to stderr; exit code is the answer's exitCode when 0..125, else 0; truncation note | write | hand-written | the exit code and the split of stdout and stderr come from the answer |
-| `targets docker stop` | `POST /system/api/targets/{id}/docker/containers/{name}/stop` | - | none | no | - | write | generated | - |
-| `targets docker rm` | `DELETE /system/api/targets/{id}/docker/containers/{name}` | - | none | no | - | write | generated | - |
-| `targets docker volumes` | `GET /system/api/targets/{id}/docker/volumes`; with `--size` also `GET /system/api/targets/{id}/docker/volume-sizes` | `--size` adds a second call | none | yes with `--size`: sizeBytes and links are joined in by volume name | notes on stderr when sizes are cut off or cannot be read; that is not an error; the sizes call waits up to 150 s | write (should be read) | hand-written | `--size` joins two answers; the list of volumes has no place to say why sizes are missing |
-| `targets docker volume` | `GET /system/api/targets/{id}/docker/volumes/{name}` | - | none | no (always json) | - | write (should be read) | generated | - |
-| `targets docker df` | `GET /system/api/targets/{id}/docker/disk-usage` | - | none | no | waits up to 150 s (default is 30 s) | write (should be read) | generated | the format needs a per-command time limit |
-| `targets docker gc images` | `POST /system/api/targets/{id}/docker/gc/images` | `--no-dry-run` is a negated flag; `--keep` and `--keep-prefix` repeat | none | no | waits up to 620 s | write | generated | a negated flag and a time limit |
-| `targets docker gc build-cache` | `POST /system/api/targets/{id}/docker/gc/build-cache` | `--no-dry-run` is a negated flag | none | no | waits up to 620 s | write | generated | a negated flag and a time limit |
-| `targets docker audit` | `GET /system/api/targets/{id}/docker/audit` | - | none | no | - | write (should be read) | generated | - |
-| `targets work-volumes list` | `GET /system/api/work-volumes` | `--owner` is ownerApp | none | no | - | read | generated | each row has the target's name |
-| `targets work-volumes purge` | `DELETE /system/api/work-volumes/{ownerApp}/{workKey}` | - | none | no | - | write | generated | two positionals |
-| `targets swarm-services` | `GET /system/api/swarm/services` | - | none | no | - | read | generated | - |
-| `targets usage` | `GET /system/api/targets/usage` | - | none | no | the table also prints unplacedQueued in a line below, and computed cells (percent, sizes) | read | generated | the table gets plain cells |
-| `targets disk-history` | `GET /system/api/targets/{id}/disk-history` | - | none | no | - | read | generated | the service takes the name |
-| `targets maintenance start` | `POST /system/api/targets/{id}/maintenance` | - | none | no | - | write | generated | the service takes durations and endLeases |
-| `targets maintenance end` | `DELETE /system/api/targets/{id}/maintenance` | - | none | no | - | write | generated | the service takes the name |
-| `targets maintenance schedule add` | `POST /system/api/targets/{id}/maintenance/schedules` | `--days` is split at commas and MON becomes MONDAY (the service takes both) | none | no | - | write | generated | the days are an enum, split at commas |
-| `targets maintenance schedule list` | `GET /system/api/targets/{id}/maintenance/schedules` | - | none | no | - | read | generated | the service takes the name |
-| `targets maintenance schedule remove` | `DELETE /system/api/targets/{id}/maintenance/schedules/{scheduleId}` | - | none | 204: json prints nothing | - | write | generated | the service takes the name |
-| `targets runner-image set` | `PUT /system/api/targets/{id}/runner-image` | `--image` is body runnerImage | none | no | - | write | generated | the service takes the name |
-| `targets runner-image clear` | `DELETE /system/api/targets/{id}/runner-image` | - | none | no | - | write | generated | the service takes the name |
-| `targets use-off` | `POST /system/api/targets/{id}/use-off` | - | none | no | - | write | generated | - |
-
 ## nodes
 
 The service answers at nodes.<domain>, not below qits.<domain>.
@@ -755,8 +708,6 @@ The landing app calls these operations, and no command offers them (`contracts.m
 | qits-release-service | `getReleaseRequestSubmoduleChangeDiff` | `release-request changes submodule-diff` | `--request`, `--path`, `--file` | read | generated | without `--repository` it is the request's own |
 | qits-release-service | `setReleaseSourcePriority` | `release-request set-priority` | `--request`, `--branch`, `--priority` | write | generated | without `--repository` it is the request's own |
 | qits-release-service | `waiveReleaseRequestAutomations` | `release-request waive-automations` | `--request`, `--sha`, `--reason` | write | generated | asks for confirmation |
-| qits-system-goservice | `getTargetHealth` | `targets health` | `--target` | read | change S | accept the target name; declare the answer in the spec |
-| qits-system-goservice | `getTargetInstallScript` | none | - | - | - | `targets create` prints the line that fetches and runs it |
 | qits-workspace-godaemon | `detect` | none | - | - | - | `agents files detect` exists |
 | qits-workspace-godaemon | `listFiles` | none | - | - | - | `agents files list` exists |
 | qits-workspace-godaemon | `readFile` | none | - | - | - | `agents files read` exists |

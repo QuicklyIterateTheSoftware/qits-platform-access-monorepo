@@ -36,7 +36,7 @@ var Commands = []handwritten.Command{{NoMCP: "it prints a one-time token", Run: 
 	Roles:    []string{"qits:admin", "qits:admin-agent", "qits:desk-admin"},
 	BodyType: "application/json",
 	Args: []index.Arg{
-		{Key: "node", In: "body", Name: "target", Options: []string{"--node"}, Type: "string", Label: "name|id", Required: true, Completes: "targets list", Description: "The target the node is, by its name or id."},
+		{Key: "node", In: "body", Name: "target", Options: []string{"--node"}, Type: "string", Label: "name|id", Required: true, Completes: "nodes list", Description: "The target the node is, by its name or id."},
 		{Key: "ttl", In: "body", Name: "ttlMinutes", Options: []string{"--ttl"}, Type: "integer", Label: "minutes", Minimum: new(5.0), Maximum: new(1440.0), Description: "How many minutes the token works. Default: the service's, 60."},
 		{Key: "memory", In: "body", Name: "memoryLimitMb", Options: []string{"--memory"}, Type: "integer", Label: "MB", Minimum: new(64.0), Maximum: new(4096.0), Description: "The memory in MiB that the node's agent may use, from this join on. Default: what the node has, at first 128."},
 		{Key: "outside", In: "body", Name: "outside", Options: []string{"--outside"}, Type: "boolean", Description: "The machine has no way to the private network: the line joins at the public address."},

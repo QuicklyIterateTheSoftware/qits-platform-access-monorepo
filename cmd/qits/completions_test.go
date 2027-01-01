@@ -228,7 +228,7 @@ func TestTABInOddPlaces(t *testing.T) {
 				"qits projects desk answer 2>/dev/null --project ac\t":                                     "projects|desk|answer|--project|acme",
 				"qits signing-keys export --out my\t":                                                      "signing-keys|export|--out|my file.txt",
 				"qits signing-keys export --out=my\t":                                                      "signing-keys|export|--out=my file.txt",
-				"qits targets maintenance schedule add --days mon,t\tu\t":                                  "targets|maintenance|schedule|add|--days|mon,TUE",
+				"qits nodes maintenance schedule add --days mon,t\tu\t":                                    "nodes|maintenance|schedule|add|--days|mon,TUE",
 				answer + "a\\ \t": "projects|desk|answer|--project|a b",
 				answer + "\"a \t": "projects|desk|answer|--project|a b",
 				answer + "'a \t":  "projects|desk|answer|--project|a b",

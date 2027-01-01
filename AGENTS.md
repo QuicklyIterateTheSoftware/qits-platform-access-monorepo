@@ -18,8 +18,7 @@ revoke; qits-1944), `qits service-clients` (the idp's service clients: list; qit
 `qits network-access` (this workstation onto the private network through a
 Docker companion and the WireGuard gateway; epic qits-1977), `qits events` (the live event
 stream), `qits wait` (an agent's declared waits in qits-workspaces), `qits workspaces` (every action
-of the landing app's workspace pages, on the same qits-workspaces doors), `qits targets` (execution
-targets and their leases, qits-system-service's doors; epic qits-1481), `qits checkout-daemon` (a local checkout held at what a repository released, root and
+of the landing app's workspace pages, on the same qits-workspaces doors), `qits checkout-daemon` (a local checkout held at what a repository released, root and
 submodules), `qits checkout sync` (a workstation clone of a wrapper fast-forwarded on every
 repository's own `main`, nested submodules included; pure git), `qits worktree` (an item's worktrees and its own Maven
 repository in a long-running agent's container: take, create, remove, finish, show, drop-artifact;
@@ -59,7 +58,7 @@ Go. It replaced a Java CLI: the tag `2026.1222.95213` has its last source.
     internal/testcount the tests a release step ran, in words; the TESTS column of two generated commands
     internal/operation a command of one call that needs a lookup or a check; durations, time windows
     internal/stream    a command that prints until Ctrl-C, and connects again
-    internal/resolve   a project, repository, release request or target from what the user typed
+    internal/resolve   a project, repository or release request from what the user typed
     internal/idp       tokens from the idp's /token, and PKCE
     internal/signin    login, git-login, git-credential
     internal/registry  registry-login and docker-credential: the files of npm, Maven, Go and Docker
@@ -76,7 +75,7 @@ Go. It replaced a Java CLI: the tag `2026.1222.95213` has its last source.
     internal/choices   the values an argument can have, from a table of another command: for the TUI and TAB
     internal/complete  `qits completions`, and the hidden `qits complete!` that its scripts run on TAB
     internal/manual    `qits help skill` and `qits help guide`
-    internal/{targets,observe,deployments,egress,events,dns,toggles,uibuilder,artifacts}  the commands
+    internal/{observe,deployments,egress,events,dns,toggles,uibuilder,artifacts}  the commands
                        of these groups; text.go has their help
     internal/nodes     `qits nodes invite` and `nodes resources`; their pacts are recorded in internal/nodes/pact
     internal/work      `qits work` and `ideas spawn`, as far as they are not generated
@@ -147,7 +146,7 @@ Go. It replaced a Java CLI: the tag `2026.1222.95213` has its last source.
 - **To move a command from Go into a service's spec**, release the service first. Until then a refresh would
   take the command away again. An older CLI keeps its own, which wins, and leaves out a command whose
   `version` it does not know. Then remove the Go code, its calls in `pacts/`, and write the index again.
-  Keep the tests: they run the shipped index (`internal/targets/targets_test.go`).
+  Keep the tests: they run the shipped index (`internal/nodes/nodes_test.go`).
 - **Raise `index.Format`** when the index's form changes, or when an unchanged spec now makes other
   commands. Otherwise old caches stay in use.
 - **Claude Code's hook and status line** run inside people's sessions: no network, no error, exit 0.
@@ -160,7 +159,7 @@ Go. It replaced a Java CLI: the tag `2026.1222.95213` has its last source.
 ## Comparing Go with Java
 
     go run ./cmd/compare                          # every command Go has; about 80 s
-    go run ./cmd/compare targets "observe rules"  # groups or commands
+    go run ./cmd/compare nodes "observe rules"  # groups or commands
     go run ./cmd/compare -checkout <folder of a service> toggles  # its spec before the release
 
 Sign in first. It builds the Go `qits` of this checkout. `-java <file>` names the Java CLI, a file of a
@@ -301,9 +300,9 @@ package does not build. `QITS_GOLDEN_UPDATE=true go test ./internal/nodes/pact` 
   prints. A comment says why, not what.
 - **`docs/commands.md` lists every command**, with the reason when it is written in Go.
 - **Never print or log a token**: not in an error, not in a test failure. Only `git-credential get` and
-  `docker-credential get` print one, on stdout, since Git and Docker ask for it that way. Five commands
-  print another secret for one person, on stdout alone: `users invite`, `users register`,
-  `targets create`, `targets rotate-token` and `nodes invite`. The MCP service offers none of them.
+  `docker-credential get` print one, on stdout, since Git and Docker ask for it that way. Three commands
+  print another secret for one person, on stdout alone: `users invite`, `users register` and `nodes invite`.
+  The MCP service offers none of them.
 - **An ad-hoc workspace is not trusted.** Its container gets Claude's access token, never the refresh
   token, and nothing that stands in the container reaches this machine: not its login file, and no question
   for the clipboard. The lease's spec gives the image, the environment, the user and the limits; mounts, port

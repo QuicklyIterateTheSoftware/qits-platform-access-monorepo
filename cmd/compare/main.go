@@ -2,7 +2,7 @@
 // where they behave differently. Run it in the repository, signed in:
 //
 //	go run ./cmd/compare                        # every command Go has
-//	go run ./cmd/compare targets "observe rules"  # one or more groups or commands
+//	go run ./cmd/compare nodes "observe rules"  # one or more groups or commands
 //	go run ./cmd/compare -checkout ../qits-toggles-goservice toggles  # before the service's release
 //
 // Both programs get a made-up token and only the address of a fake. The fake
