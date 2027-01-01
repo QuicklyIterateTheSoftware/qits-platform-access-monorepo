@@ -23,6 +23,6 @@
     "passedAt" : "2026-01-01T00:00:00Z",
     "settings" : {
       "workersPerWorkspace" : 1,
+      "maxWorkerWorkspaces" : 2,
       "harnesses" : [ "AGY", "CLAUDE" ],
-      "changedBy" : "dev",
 
