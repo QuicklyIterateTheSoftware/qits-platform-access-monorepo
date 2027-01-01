@@ -25,5 +25,5 @@ certificate_reload: restart
 resources: idp:client
 
 # Applies to the MCP service deployment and the CLI (both ship from this repository).
-rollback_floor: 2026.1228.13705
-rollback_floor_reason: qits-release no longer sends technical ids (qits-4928); roll qits-release back to 2026.1228.25948 before lowering
+rollback_floor: 2027.101.100601
+rollback_floor_reason: qits-release removes POST /release/api/signing-keys/android/export (qits-2406)
