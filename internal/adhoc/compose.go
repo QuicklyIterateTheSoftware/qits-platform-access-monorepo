@@ -141,6 +141,8 @@ func (a *agent) refuses() string {
 		return "not sent: not connected to the agent"
 	case !a.dialogKnown:
 		return "not sent: the workspace is too old for messages from here, F12 updates it"
+	case a.starting:
+		return "not sent: the agent is still starting, wait a moment or type in the prompt above"
 	case a.dialog:
 		return "not sent: the agent asks something above, answer that first"
 	case a.block == "MENU":
@@ -203,6 +205,13 @@ func (a *agent) stepped() {
 	switch {
 	case s.begun && (line == nil || line != s.line || !a.blockKnown || !a.dialogKnown): // nobody knows what is open there now
 		a.back(s, "the connection was lost: a part of the message may be in the prompt above")
+		return
+	case s.begun && a.starting && next.enter:
+		a.sending = nil
+		a.boxNote = "the agent is still starting: your message is in its prompt, press Enter there"
+		return
+	case s.begun && a.starting:
+		a.back(s, "the agent is still starting: a part of the message is in its prompt")
 		return
 	case s.begun && a.dialog && next.enter:
 		a.sending = nil

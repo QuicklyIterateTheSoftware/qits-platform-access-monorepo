@@ -257,8 +257,9 @@ func (r *remote) connect(ctx context.Context) (ended, connected bool, err error)
 }
 
 // promptBlock reads the daemon's frame about the prompt (qits-5324). An older
-// daemon does not say whether a dialog is open (qits-5436), or whether the
-// person blocked the messages (qits-5759).
+// daemon does not say whether a dialog is open (qits-5436), whether the
+// person blocked the messages (qits-5759), or whether the harness is still
+// starting (qits-6146).
 func promptBlock(raw []byte) (piece, bool) {
 	said, err := answer.Parse(raw)
 	if err != nil || said.Text("type") != "prompt" {
@@ -272,7 +273,7 @@ func promptBlock(raw []byte) (piece, bool) {
 		return &is
 	}
 	block := said.Text("blocked")
-	return piece{block: &block, dialog: known("dialog"), held: known("notificationsBlocked")}, true
+	return piece{block: &block, dialog: known("dialog"), held: known("notificationsBlocked"), starting: known("starting")}, true
 }
 
 // freePrompt says that the prompt is empty and no menu is open.

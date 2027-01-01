@@ -78,6 +78,7 @@ type agent struct {
 	steps       <-chan time.Time
 	dialog      bool // the harness asks something, as the daemon says
 	dialogKnown bool // it said something: an older one does not
+	starting    bool // the harness is still starting, as the daemon says
 
 	// The F7 image preview popup and background pitch watcher, see image_popup.go.
 	imageView         imagePopup
@@ -177,7 +178,7 @@ func (a *agent) show(ctx context.Context) error {
 func (a *agent) renew() {
 	a.block, a.blockKnown = "", false // of the terminal before
 	a.held, a.heldKnown = false, false
-	a.dialog, a.dialogKnown = false, false
+	a.dialog, a.dialogKnown, a.starting = false, false, false
 	a.layBlock()
 	next, to := newScreen(a.width, max(1, a.height-a.head.height-a.footHeight())), a.term
 	if a.screen != nil {
@@ -310,7 +311,7 @@ func (a *agent) loop(ctx context.Context) {
 					a.crew.updatePinnedCommand(a.crew.at.ID, piece.command)
 				}
 				a.head.note = ""
-				a.block, a.blockKnown, a.dialog, a.dialogKnown = "", false, false, false // the daemon tells it anew
+				a.block, a.blockKnown, a.dialog, a.dialogKnown, a.starting = "", false, false, false, false // the daemon tells it anew
 				a.held, a.heldKnown = false, false
 				a.layBlock()
 				a.renew()
@@ -323,6 +324,7 @@ func (a *agent) loop(ctx context.Context) {
 				if a.dialogKnown = piece.dialog != nil; a.dialogKnown {
 					a.dialog = *piece.dialog
 				}
+				a.starting = piece.starting != nil && *piece.starting
 				a.heldKnown = piece.held != nil
 				a.held = a.heldKnown && *piece.held
 				a.layBlock()

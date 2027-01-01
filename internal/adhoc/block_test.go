@@ -210,13 +210,24 @@ func TestTheHeadingOfBlockedNotifications(t *testing.T) {
 
 func TestTheFrameOfThePrompt(t *testing.T) {
 	yes, no := true, false
-	for raw, want := range map[string]*bool{
-		`{"type":"prompt","blocked":"DRAFT"}`:                              nil, // an older daemon
-		`{"type":"prompt","blocked":"DRAFT","notificationsBlocked":true}`:  &yes,
-		`{"type":"prompt","blocked":"DRAFT","notificationsBlocked":false}`: &no,
+	same := func(got, want *bool) bool {
+		return (got == nil) == (want == nil) && (want == nil || *got == *want)
+	}
+	for raw, want := range map[string]struct {
+		block                  string
+		dialog, held, starting *bool
+	}{
+		`{"type":"prompt","blocked":"DRAFT"}`:                                                           {"DRAFT", nil, nil, nil}, // an older daemon
+		`{"type":"prompt","blocked":"DRAFT","notificationsBlocked":true}`:                               {"DRAFT", nil, &yes, nil},
+		`{"type":"prompt","blocked":"DRAFT","notificationsBlocked":false}`:                              {"DRAFT", nil, &no, nil},
+		`{"type":"prompt","blocked":"","dialog":true}`:                                                  {"", &yes, nil, nil}, // omits starting
+		`{"type":"prompt","blocked":"","dialog":false,"starting":true,"notificationsBlocked":false}`:    {"", &no, &no, &yes},
+		`{"type":"prompt","blocked":"","dialog":false,"starting":false,"notificationsBlocked":false}`:   {"", &no, &no, &no},
+		`{"type":"prompt","blocked":"","dialog":true,"starting":false,"notificationsBlocked":true}`:     {"", &yes, &yes, &no},
+		`{"type":"prompt","blocked":"MENU","dialog":true,"starting":true,"notificationsBlocked":false}`: {"MENU", &yes, &no, &yes},
 	} {
 		got, ok := promptBlock([]byte(raw))
-		if !ok || *got.block != "DRAFT" || got.dialog != nil || (got.held == nil) != (want == nil) || want != nil && *got.held != *want {
+		if !ok || got.block == nil || *got.block != want.block || !same(got.dialog, want.dialog) || !same(got.held, want.held) || !same(got.starting, want.starting) {
 			t.Errorf("%s: %+v %v", raw, got, ok)
 		}
 	}

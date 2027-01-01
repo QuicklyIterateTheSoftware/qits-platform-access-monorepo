@@ -159,11 +159,14 @@ func TestAMessageStopsOnItsWay(t *testing.T) {
 		note   string
 		stays  bool
 	}{
-		"a dialog in the text":      {func(a *agent, _ *remote) { a.dialog = true }, 1, "a part of the message is in its prompt", true},
-		"a dialog before the Enter": {func(a *agent, _ *remote) { a.dialog = true }, 3, "press Enter there", false},
-		"another connection":        {func(_ *agent, r *remote) { r.socket = &websocket.Conn{} }, 1, "connection was lost", true},
-		"no connection":             {func(_ *agent, r *remote) { r.socket = nil }, 3, "connection was lost", true},
-		"nothing known":             {func(a *agent, _ *remote) { a.dialogKnown = false }, 1, "connection was lost", true},
+		"a dialog in the text":               {func(a *agent, _ *remote) { a.dialog = true }, 1, "a part of the message is in its prompt", true},
+		"a dialog before the Enter":          {func(a *agent, _ *remote) { a.dialog = true }, 3, "press Enter there", false},
+		"starting in the text":               {func(a *agent, _ *remote) { a.starting = true }, 1, "the agent is still starting: a part of the message is in its prompt", true},
+		"starting before the Enter":          {func(a *agent, _ *remote) { a.starting = true }, 3, "the agent is still starting: your message is in its prompt, press Enter there", false},
+		"starting before dialog in the text": {func(a *agent, _ *remote) { a.starting, a.dialog = true, true }, 1, "the agent is still starting", true},
+		"another connection":                 {func(_ *agent, r *remote) { r.socket = &websocket.Conn{} }, 1, "connection was lost", true},
+		"no connection":                      {func(_ *agent, r *remote) { r.socket = nil }, 3, "connection was lost", true},
+		"nothing known":                      {func(a *agent, _ *remote) { a.dialogKnown = false }, 1, "connection was lost", true},
 	} {
 		line := &remote{socket: &websocket.Conn{}}
 		a := &agent{crew: newCrew(t.Context(), nil), input: make(chan []byte, 8), width: 80, term: line, blockKnown: true, dialogKnown: true,
@@ -242,13 +245,27 @@ func TestAMessageFromTheBox(t *testing.T) {
 	tells(1, `"blocked":""`)
 	p.types("\r")
 	says("the workspace is too old")
-	tells(2, `"blocked":"","dialog":true`)
+	tells(2, `"blocked":"","dialog":false,"starting":true`)
+	p.types("\r")
+	says("the agent is still starting")
+	if p.shows("the agent asks something above") {
+		t.Fatal("starting was reported as an open dialog")
+	}
+	tells(3, `"blocked":"","dialog":true`)
 	p.types("\r")
 	says("the agent asks something above")
-	tells(3, `"blocked":"DRAFT","dialog":false`)
+	tells(4, `"blocked":"","dialog":true,"starting":true`)
+	p.types("\r")
+	eventually(t, "starting precedes dialog", func() bool {
+		return p.shows("the agent is still starting") && !p.shows("the agent asks something above")
+	})
+	if typed() != "" {
+		t.Fatalf("%q went to the agent", typed())
+	}
+	tells(5, `"blocked":"DRAFT","dialog":false,"starting":false`)
 	p.types("\r")
 	says("there is unsent text")
-	tells(4, `"blocked":"","dialog":false`)
+	tells(6, `"blocked":"","dialog":false,"starting":false`)
 
 	// The text comes as typed, the image as a paste, and then the Enter.
 	p.types("\x1b[13;2uthis: \x16")
@@ -306,6 +323,34 @@ func TestAMessageComesBack(t *testing.T) {
 	a.crew.at.ID = "b"
 	if a.box() == b {
 		t.Error("another agent has the same box")
+	}
+}
+
+func TestRefusesWhileStarting(t *testing.T) {
+	line := &remote{socket: &websocket.Conn{}}
+	for name, c := range map[string]struct {
+		dialogKnown, dialog, starting bool
+		block                         string
+		want                          string
+	}{
+		"starting only":          {true, false, true, "", "not sent: the agent is still starting, wait a moment or type in the prompt above"},
+		"starting before dialog": {true, true, true, "", "not sent: the agent is still starting, wait a moment or type in the prompt above"},
+		"real dialog":            {true, true, false, "", "not sent: the agent asks something above, answer that first"},
+		"ready":                  {true, false, false, "", ""},
+		"older daemon no dialog": {false, false, false, "", "not sent: the workspace is too old for messages from here, F12 updates it"},
+	} {
+		a := &agent{
+			crew:        newCrew(t.Context(), nil),
+			term:        line,
+			blockKnown:  true,
+			block:       c.block,
+			dialogKnown: c.dialogKnown,
+			dialog:      c.dialog,
+			starting:    c.starting,
+		}
+		if got := a.refuses(); got != c.want {
+			t.Errorf("%s: got %q, want %q", name, got, c.want)
+		}
 	}
 }
 

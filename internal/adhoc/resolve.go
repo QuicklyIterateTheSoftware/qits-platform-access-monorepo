@@ -121,7 +121,8 @@ func writes(raw []byte) bool {
 
 // wrote calls off the removal of the agent that is shown when the person writes
 // to it: the platform cannot tell their words in the terminal from its own. What
-// answers a dialog is no word to the agent.
+// answers a dialog is no word to the agent, whereas typing while it is still
+// starting still calls the removal off.
 func (a *agent) wrote(raw []byte) {
 	c := a.crew
 	if c == nil || c.at.ID == "" || c.over || a.dialog || !writes(raw) {

@@ -218,6 +218,10 @@ func TestTypingCallsTheRemovalOff(t *testing.T) {
 			a.head.open, a.head.loaded, a.head.lists.work = workTile, true, []entry{{id: "qits-12"}}
 			press(" ")(a)
 		},
+		"typing while the harness is starting": func(a *agent) {
+			a.dialog, a.dialogKnown, a.starting = false, true, true
+			press("wait")(a)
+		},
 	} {
 		if goes(do) {
 			t.Errorf("%s does not call it off", name)
