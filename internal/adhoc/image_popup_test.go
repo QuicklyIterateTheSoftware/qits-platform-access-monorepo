@@ -454,11 +454,11 @@ func TestF7ImagePopupEndToEndCLI(t *testing.T) {
 	// Press F7 to open image popup.
 	p.types("\x1b[18~")
 	eventually(t, "popup renders newest image", func() bool {
-		return p.shows("F7 image · 1/2 · 16×8") && p.shows("Esc/F7 close") && p.shows("▀")
+		return p.shows("F7 image · 1/2 · 16×8") && p.shows("Esc/F7 close") && p.shows(strings.Repeat("▀", 16))
 	})
 
 	// Type stray keys while popup is open: zero bytes may reach harness PTY, no notifications blocked.
-	p.types("hello-stray\r\x03")
+	p.types("xyz-abc\r\x03")
 	time.Sleep(40 * time.Millisecond)
 	if data := strings.Join(b.inside.data(), ""); data != "" {
 		t.Fatalf("stray keys leaked to harness while popup open: %q", data)
@@ -469,9 +469,13 @@ func TestF7ImagePopupEndToEndCLI(t *testing.T) {
 
 	// Cycle Right (older -> 2/2), then Left (newer -> 1/2, served from cache).
 	p.types("\x1b[C")
-	eventually(t, "cycled to 2/2", func() bool { return p.shows("F7 image · 2/2 · 20×10") })
+	eventually(t, "cycled to 2/2", func() bool {
+		return p.shows("F7 image · 2/2 · 20×10") && p.shows(strings.Repeat("▀", 20))
+	})
 	p.types("\x1b[D")
-	eventually(t, "cycled back to 1/2", func() bool { return p.shows("F7 image · 1/2 · 16×8") })
+	eventually(t, "cycled back to 1/2", func() bool {
+		return p.shows("F7 image · 1/2 · 16×8") && p.shows(strings.Repeat("▀", 16)) && !p.shows(strings.Repeat("▀", 20))
+	})
 	mu.Lock()
 	if getCalls["019c-1.png"] != 1 {
 		t.Errorf("expected cached 019c-1.png (1 fetch), got %d", getCalls["019c-1.png"])
@@ -481,7 +485,9 @@ func TestF7ImagePopupEndToEndCLI(t *testing.T) {
 	mu.Unlock()
 
 	p.types("r")
-	eventually(t, "refreshed to 1/3", func() bool { return p.shows("F7 image · 1/3 · 24×12") })
+	eventually(t, "refreshed to 1/3", func() bool {
+		return p.shows("F7 image · 1/3 · 24×12") && p.shows(strings.Repeat("▀", 24))
+	})
 
 	// Press 'o' to open externally: creates 0600 temp file with exact PNG bytes.
 	p.types("o")
