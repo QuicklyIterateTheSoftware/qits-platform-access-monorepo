@@ -170,41 +170,11 @@ var Commands = []handwritten.Command{
 		Reads: true,
 		Run:   report,
 	},
-	{
-		Command: index.Command{
-			Command: "signing-keys export",
-			Summary: "Write the Android signing key to <dir>: qits-android-signing.p12 (a PKCS#12 keystore, alias qits-release) and qits-android-signing.password. Both are created readable by you alone (mode 0600), and an existing file is never overwritten.",
-			Notes: []string{
-				"The key is handed only to a person with qits:admin or an admin agent (qits:admin-agent) who names its fingerprint: type it back when asked, or pass it with --confirm. Every export is recorded with the name of who made it. The delivery desk and ordinary agents are refused.",
-				"--out is created when it is missing.",
-				"The paths written are printed.",
-			},
-			Examples: []string{
-				"qits signing-keys export --out ~/keys",
-				"qits signing-keys export --out ~/keys --confirm 17:AF:43:...",
-			},
-			ExitCodes: []string{
-				"Both files were written.",
-				"No key is stored, the fingerprint did not match, a file exists already, the platform refused or --out could not be written.",
-				"Used wrongly, not signed in, or the session ended (run `qits login`).",
-			},
-			NoOutput: true,
-			Args: []index.Arg{
-				{Key: "out", Options: []string{"--out"}, Type: "string", Label: "dir", Required: true, Path: true,
-					Description: "Where the two files are written, created when missing."},
-				{Key: "confirm", Options: []string{"--confirm"}, Type: "string", Label: "sha256",
-					Description: "The stored key's fingerprint, as `qits signing-keys show` prints it. Without it you are asked to type it."},
-			},
-		},
-		NoMCP:   "it writes secrets to files of the caller's machine",
-		Behaves: handwritten.Local,
-		Run:     export,
-	},
 }
 
 // Groups are the texts of the words above the commands.
 var Groups = map[string]index.Group{
 	"signing-keys": {
-		Summary: "The platform's Android signing key. show names the stored key by its fingerprint, generate makes it once, export writes it to a local directory. The key is never replaced.",
+		Summary: "The platform's Android signing key. show names the stored key by its fingerprint, generate makes it once. The key is never replaced.",
 	},
 }

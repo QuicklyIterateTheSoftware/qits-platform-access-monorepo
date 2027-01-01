@@ -492,10 +492,6 @@ allowed:
     is: 'mcp: only Go has url: string'
     why: Java leaves out each option that ends in -url, and so this one, which names a repository
     ticket: qits-4393
-  - command: signing-keys export
-    is: '(stderr|table): Go «.*», Java «(The stored key.s fingerprint is .*|No fingerprint was typed; .*)»'
-    why: Go asks on stderr, so that stdout has only the paths
-    ticket: qits-4393
 
   - command: wait
     is: 'mcp: only (Go|Java) has (state|until): string.*'
@@ -1265,12 +1261,6 @@ written:
     - { line: "userflows trace --consumer a --interaction b" }
     - { line: "userflows trace" }
     - { line: "userflows trace --consumer a", says: "GET /maintenance/api/userflows/traces 200", body: "{\"traces\":[]}" }
-  signing-keys export:
-    - { line: "signing-keys export" }
-    - { line: "signing-keys export --out no-such-dir" }
-    - { line: "signing-keys export --out no-such-dir", says: "GET /release/api/signing-keys/android 404" }
-    - { line: "signing-keys export --out no-such-dir --confirm a", says: "POST /release/api/signing-keys/android/export 409" }
-    - { line: "signing-keys export --out no-such-dir --confirm a", says: "POST /release/api/signing-keys/android/export 200", body: "{}" }
   workspaces log:
     - { line: 'workspaces log p-1', says: 'GET /workspaces/api/technical-processes/{id}/events 200', body: 'data: {"kind":"segment-open","segment":"pull"}
 

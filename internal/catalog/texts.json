@@ -284,7 +284,7 @@
  },
  "signing-keys": {
   "description": [
-   "The platform's Android signing key. show names the stored key by its fingerprint, generate makes it once, export writes it to a local directory. The key is never replaced."
+   "The platform's Android signing key. show names the stored key by its fingerprint, generate makes it once. The key is never replaced."
   ]
  },
  "observe issues": {

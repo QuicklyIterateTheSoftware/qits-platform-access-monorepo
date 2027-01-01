@@ -2,8 +2,6 @@ package releases
 
 import (
 	"fmt"
-	"os"
-	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -196,43 +194,6 @@ func TestStepTests(t *testing.T) {
 	world(t, at, aStep+`,"state":"RUNNING","tests":null}}`).Want("", of, 0, "!tests", "!Failed")
 	world(t, at, aStep+`,"state":"RUNNING","tests":{"run":3,"failed":0,"expected":null,"failedTests":[]}}}`).
 		Want("", of, 0, "tests       3 tests\n", "!Failed")
-}
-
-func TestExport(t *testing.T) {
-	const path = signingKey
-	good := `{"keystore":"a2V5\nc3RvcmU=","password":"s3cret"}`
-	dir := filepath.Join(t.TempDir(), "a", "b")
-	keystore, password := filepath.Join(dir, "qits-android-signing.p12"), filepath.Join(dir, "qits-android-signing.password")
-	w := world(t, "GET "+path, `{"certificateSha256":"AA:BB"}`, "POST "+path+"/export", good)
-	sent(t, w.Want("AA:BB\n", "signing-keys export --out "+dir, 0, "fingerprint is AA:BB", keystore+"\n"+password+"\n", "!s3cret", "!a2V5"), "POST "+path+`/export {"confirm":"AA:BB"}`)
-	for file, want := range map[string]string{keystore: "keystore", password: "s3cret\n"} {
-		raw, err := os.ReadFile(file)
-		info, _ := os.Stat(file)
-		if err != nil || string(raw) != want || info.Mode().Perm() != 0o600 {
-			t.Errorf("%s: %q %v %v", file, raw, info.Mode(), err)
-		}
-	}
-	// An existing file is refused before the key leaves the platform.
-	if asked := w.Want("", "signing-keys export --confirm x --out "+dir, 1, keystore+" exists already; nothing was exported."); len(asked) > 0 {
-		t.Error(asked)
-	}
-	os.Remove(keystore)
-	w.Want("", "signing-keys export --confirm x --out "+dir, 1, password+" exists already; nothing was exported.")
-	fresh := func() string { return " --out " + filepath.Join(t.TempDir(), "new") }
-	w.Want("\n", "signing-keys export"+fresh(), 1, "No fingerprint was typed; nothing was exported.")
-	for said, want := range map[string]string{`{"keystore":"===","password":"x"}`: "not base64", `{"keystore":"","password":"x"}`: "without a keystore or a password",
-		`{"keystore":"YQ=="}`: "without a keystore or a password", `409 {"message":"other key"}`: "other key"} {
-		world(t, "POST "+path+"/export", said).Want("", "signing-keys export --confirm x"+fresh(), 1, want)
-	}
-	world(t, "GET "+path, "404 {}").Want("x", "signing-keys export"+fresh(), 1, "there is nothing to export")
-	world(t).Want("x", "signing-keys export"+fresh(), 1, "HTTP 501")
-	taken := filepath.Join(t.TempDir(), "file")
-	os.WriteFile(taken, nil, 0o600)
-	world(t, "POST "+path+"/export", good).Want("", "signing-keys export --confirm x --out "+taken, 1, "Cannot write in "+taken)
-	// One that appears in between is not written over.
-	if err := writeNew(password, []byte("other")); err == nil {
-		t.Error("written over")
-	}
 }
 
 // The log of a running step comes from its container; when it ends, the kept

@@ -116,30 +116,6 @@ func play(t *testing.T, binary string, refreshes bool) {
 			}
 		})
 	}
-	t.Run("export", func(t *testing.T) {
-		t.Parallel()
-		services := testkit.NewServices(t, "GET /release/api/signing-keys/android", `{"certificateSha256":"AA:BB"}`,
-			"POST /release/api/signing-keys/android/export", `{"keystore":"a2V5","password":"s3cret"}`)
-		dir := t.TempDir()
-		out, errs, exit := start(t, binary, services, dir, "AA:BB\n", "signing-keys export --out keys")
-		if exit != 0 || !strings.HasSuffix(out, "keys/qits-android-signing.p12\nkeys/qits-android-signing.password\n") || strings.Contains(out+errs, "s3cret") {
-			t.Error(exit, out, errs)
-		}
-		for name, want := range map[string]string{"p12": "key", "password": "s3cret\n"} {
-			file := filepath.Join(dir, "keys/qits-android-signing."+name)
-			raw, err := os.ReadFile(file)
-			if err != nil || string(raw) != want {
-				t.Errorf("%s: %q %v", name, raw, err)
-			} else if info, _ := os.Stat(file); info.Mode().Perm() != 0o600 {
-				t.Error(name, info.Mode())
-			}
-		}
-		services.Asked()
-		_, errs, exit = start(t, binary, services, dir, "", "signing-keys export --out keys --confirm AA:BB")
-		if want := "keys/qits-android-signing.p12 exists already; nothing was exported. Move it away first.\n"; exit != 1 || errs != want || len(services.Asked()) > 0 {
-			t.Errorf("exit %d %q", exit, errs)
-		}
-	})
 }
 
 // start runs the program in the folder, with a home of its own. It returns when

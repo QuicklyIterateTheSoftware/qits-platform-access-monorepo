@@ -11,12 +11,12 @@ A test holds the verdicts and their numbers to the commands `qits` has.
 | Verdict | Meaning | Commands |
 |---|---|---|
 | generated | One operation. Its options are parameters or body fields, and the JSON passes through. | 328 |
-| hand-written | Needs logic, a local file, a program, a terminal, a secret on stdout, or more than a plain stream. | 98 |
+| hand-written | Needs logic, a local file, a program, a terminal, a secret on stdout, or more than a plain stream. | 97 |
 | hand-written, "until ..." | Generated once the service has the named change. S: a parameter, a name beside an id, or a returned field (0). M: one new combined operation (2). L: more (2). Or its spec only lacks the command (2). | 6 |
 | change S, M, L | Not there yet: generated once the service has the named change. | 9 |
 | planned | Not there yet: will be hand-written. | 1 |
 
-`qits` has 432 commands, 10 more are planned, and 17 [left it](#commands-that-leave-qits).
+`qits` has 431 commands, 10 more are planned, and 17 [left it](#commands-that-leave-qits).
 
 The verdict judges `-o json`. Tables may get plainer. "Table only" marks a change that just keeps a fact in the table.
 
@@ -369,7 +369,6 @@ A project's image store (qits-5210): PNG, JPEG, GIF and WebP up to 5 MiB, readab
 |---|---|---|---|---|---|---|---|---|
 | `signing-keys show` | `GET /release/api/signing-keys/android` | - | none | no | 404 reworded with the command to run; text says fingerprint only | read | generated | the 404 hint is lost unless the service says it |
 | `signing-keys generate` | `POST /release/api/signing-keys/android` | `--yes` skips the question; no `-o json` today | none; the answer yes is read from stdin | no JSON output today | exit 1 when the answer is not yes | no tool | generated | one operation with confirm |
-| `signing-keys export` | `GET /release/api/signing-keys/android` (without `--confirm`); `POST /release/api/signing-keys/android/export` | `--out` names a directory | none; the typed fingerprint without `--confirm` | no JSON output; prints two file paths | the answer holds the keystore and its password: secrets, never printed | no tool | hand-written | writes the keystore and its password into two new local files with mode 0600, decodes base64, refuses to overwrite |
 
 ## events
 

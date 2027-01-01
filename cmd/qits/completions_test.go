@@ -226,8 +226,8 @@ func TestTABInOddPlaces(t *testing.T) {
 				"HOME=$HOME qits projects desk ans\t":                                                      "projects|desk|answer",
 				"true; qits projects desk ans\t":                                                           "projects|desk|answer",
 				"qits projects desk answer 2>/dev/null --project ac\t":                                     "projects|desk|answer|--project|acme",
-				"qits signing-keys export --out my\t":                                                      "signing-keys|export|--out|my file.txt",
-				"qits signing-keys export --out=my\t":                                                      "signing-keys|export|--out=my file.txt",
+				"qits images download --out my\t":                                                          "images|download|--out|my file.txt",
+				"qits images download --out=my\t":                                                          "images|download|--out=my file.txt",
 				"qits nodes maintenance schedule add --days mon,t\tu\t":                                    "nodes|maintenance|schedule|add|--days|mon,TUE",
 				answer + "a\\ \t": "projects|desk|answer|--project|a b",
 				answer + "\"a \t": "projects|desk|answer|--project|a b",
@@ -281,8 +281,8 @@ func TestTABInOddShells(t *testing.T) {
 					"qits projec\t desk ans\t --project=ac\t": "projects|desk|answer|--project=acme",
 					answer + "c:\t": "projects|desk|answer|--project|c:d:e",
 					"qits projects desk answer --project=c:d\t": "projects|desk|answer|--project=c:d:e",
-					answer + "a\\ \t":                     "projects|desk|answer|--project|a b",
-					"qits signing-keys export --out my\t": "signing-keys|export|--out|my file.txt",
+					answer + "a\\ \t":                 "projects|desk|answer|--project|a b",
+					"qits images download --out my\t": "images|download|--out|my file.txt",
 				} {
 					if got := p.runs(line); got != want {
 						t.Errorf("%s: %q: %s", start, line, got)

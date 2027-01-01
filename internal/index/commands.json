@@ -14453,7 +14453,7 @@
     "signing-keys": {
      "summary": "The platform's Android signing key.",
      "notes": [
-      "show names the stored key by its fingerprint, generate makes it once, export writes it to a local directory.",
+      "show names the stored key by its fingerprint, generate makes it once.",
       "The key is never replaced."
      ]
     }
