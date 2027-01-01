@@ -8438,6 +8438,12 @@
       "response": {
         "body": {
           "content": {
+            "blockReason": "Waiting on unmet needs: contract-00000001-1 at VERIFIED (now REFINED)",
+            "blockSource": "UNMET_NEEDS",
+            "blockSources": [
+              "UNMET_NEEDS"
+            ],
+            "blocked": true,
             "needs": [
               {
                 "currentStatus": "REFINED",
@@ -8459,6 +8465,47 @@
         },
         "matchingRules": {
           "body": {
+            "$.blockReason": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.blockSource": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.blockSources": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "min": 1
+                }
+              ]
+            },
+            "$.blockSources[*]": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.blocked": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
             "$.needs": {
               "combine": "AND",
               "matchers": [

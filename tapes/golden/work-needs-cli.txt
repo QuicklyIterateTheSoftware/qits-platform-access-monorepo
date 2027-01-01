@@ -1,15 +1,15 @@
 ==== $ qits work list --project 00000000-0000-4000-8000-000000000001 (exit 0)
   # a ticket that waits for a release
   $ qits work list --project 00000000-0000-4000-8000-000000000001
-  ID                   ARCHETYPE  STATUS    NEEDS                    TITLE               UPDATED
-  contract-00000001-1  TICKET     REPORTED  contract-00000001/cont…  Read the new field  2026-01-01 00:00:00 UTC
+  ID                   ARCHETYPE  STATUS    BLOCKED  NEEDS             TITLE             UPDATED
+  contract-00000001-1  TICKET     REPORTED  needs    contract-000000…  Read the new fi…  2026-01-01 00:00:00 UTC
 
 ==== $ qits work details --entity contract-00000001-1 (exit 0)
   $ qits work details --entity contract-00000001-1
   TICKET contract-00000001-1
   title        Read the new field
   status       REPORTED
-  blocked      no
+  blocked      yes (unmet needs)
   needs        contract-00000001/contract-service:ticket/contract-9 at LIVE (now JOINED)
                2026-01-01 00:00:00 UTC
                contract-service-rr-2 at FINALIZED (can no longer be met: release request contract-service-rr-2 w
@@ -38,7 +38,7 @@
   archetype    TICKET
   status       REPORTED
   outcome      -
-  blocked      no
+  blocked      yes
   unmetNeeds   3
   tags         -
   assignee     -

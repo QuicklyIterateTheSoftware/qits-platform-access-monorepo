@@ -210,11 +210,36 @@ func TestDetailsCloseAcrossProjects(t *testing.T) {
 }
 
 func TestBlocks(t *testing.T) {
-	for more, want := range map[string]string{
-		`"blocked":true`: "blocked     yes\n", `"blocked":true,"blockSource":"AGENT_WAITING"`: "blocked     yes (agent waiting)\n", `"blocked":null`: "!blocked"} {
-		w := clitest.New(t, Commands, "GET "+one, `{"id":"u1",`+more+`}`, "GET "+one+"/comments", `{}`, "GET "+one+"/children", `{"children":[{"id":"u3",`+more+`,"unmetNeeds":2}]}`)
-		w.Want("", "work details --entity qits-1", 0, want, "2 unmet")
+	for more, want := range map[string]struct{ detail, cell string }{
+		`"blocked":true`:                                                                                                               {"blocked     yes\n", "yes"},
+		`"blocked":true,"blockSource":"AGENT_WAITING"`:                                                                                 {"blocked     yes (agent waiting)\n", "waiting"},
+		`"blocked":true,"blockSource":"AGENT_WAITING","blockSources":["AGENT_WAITING","UNMET_NEEDS"]`:                                  {"blocked     yes (agent waiting), unmet needs\n", "waiting"},
+		`"blocked":true,"blockSource":"UNMET_NEEDS","blockSources":["UNMET_NEEDS"],"blockReason":"Waiting on unmet needs: qits-3"`:     {"blocked     yes (unmet needs)\n", "needs"},
+		`"blocked":true,"blockSource":"EXPLICIT","blockSources":["EXPLICIT","UNMET_NEEDS"],"blockReason":"no disk","blockedBy":"qits-8"`: {"blocked     yes: no disk (by qits-8), unmet needs\n", "yes"},
+		`"blocked":true,"blockSource":"EXPLICIT","blockSources":["EXPLICIT","UNMET_NEEDS"]`:                                            {"blocked     yes, unmet needs\n", "yes"},
+		`"blocked":true,"blockSource":"BOTH","blockSources":["EXPLICIT","AGENT_WAITING","UNMET_NEEDS"],"blockReason":"no disk","blockedBy":"qits-8"`: {
+			"blocked     yes: no disk (by qits-8), agent waiting, unmet needs\n", "yes",
+		},
+		`"blocked":null`: {"!blocked", ""},
+	} {
+		w := clitest.New(t, Commands, "GET "+one, `{"id":"u1",`+more+`}`, "GET "+one+"/comments", `{}`, "GET "+one+"/children",
+			`{"children":[{"id":"u3","qualifiedId":"qits-3","archetype":"TICKET","status":"REPORTED",`+more+`,"unmetNeeds":2}]}`)
+		wants := []string{want.detail, "2 unmet"}
+		if want.cell != "" {
+			wants = append(wants, "BLOCKED", "qits-3  TICKET     REPORTED  "+want.cell+" ")
+		}
+		w.Want("", "work details --entity qits-1", 0, wants...)
 	}
+	w := clitest.New(t, Commands, "GET /projects/api/projects/qits/work", `{"entities":[`+
+		`{"qualifiedId":"qits-1","archetype":"TICKET","status":"REPORTED","title":"A","blocked":true,"blockSource":"EXPLICIT"},`+
+		`{"qualifiedId":"qits-2","archetype":"TICKET","status":"REPORTED","title":"B","blocked":true,"blockSource":"AGENT_WAITING"},`+
+		`{"qualifiedId":"qits-3","archetype":"TICKET","status":"REPORTED","title":"C","blocked":true,"blockSource":"UNMET_NEEDS","blockSources":["UNMET_NEEDS"]},`+
+		`{"qualifiedId":"qits-4","archetype":"TICKET","status":"REPORTED","title":"D","blocked":false}]}`)
+	w.Want("", "work list --project qits", 0,
+		"qits-1  TICKET     REPORTED  yes ",
+		"qits-2  TICKET     REPORTED  waiting ",
+		"qits-3  TICKET     REPORTED  needs ",
+		"qits-4  TICKET     REPORTED  - ")
 }
 
 const (

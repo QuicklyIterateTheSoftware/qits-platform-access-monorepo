@@ -3,6 +3,7 @@ package work
 import (
 	"cmp"
 	"fmt"
+	"slices"
 	"strings"
 
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/answer"
@@ -11,8 +12,11 @@ import (
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/rest"
 )
 
-// agentWaiting is a block that is only an agent waiting for a person.
-const agentWaiting = "AGENT_WAITING"
+// Block sources that carry a distinct label in work list and work details.
+const (
+	agentWaiting = "AGENT_WAITING"
+	unmetNeeds   = "UNMET_NEEDS"
+)
 
 // table shows a row an item. A column that no item uses is left out.
 func table(call *handwritten.Call, items []*answer.Value) {
@@ -28,8 +32,13 @@ func table(call *handwritten.Call, items []*answer.Value) {
 			needs = append(needs, fmt.Sprint(count, " unmet"))
 		}
 		blocked := rest.Yes(i.True("blocked"))
-		if blocked != "" && i.Text("blockSource") == agentWaiting {
-			blocked = "waiting"
+		if blocked != "" {
+			switch i.Text("blockSource") {
+			case agentWaiting:
+				blocked = "waiting"
+			case unmetNeeds:
+				blocked = "needs"
+			}
 		}
 		rows = append(rows, []string{label(i), i.Text("archetype"), state(i), blocked, strings.Join(needs, ", "), tags(i),
 			i.Text("assignee"), i.Text("title"), i.Text("updatedAt")})
@@ -106,12 +115,18 @@ func tags(i *answer.Value) string {
 
 func block(i *answer.Value) string {
 	source := i.Text("blockSource")
+	hasUnmetNeeds := slices.Contains(i.Texts("blockSources"), unmetNeeds)
 	switch {
 	case i.At("blocked").Null():
 		return ""
 	case !i.True("blocked"):
 		return "no"
+	case source == unmetNeeds:
+		return "yes (unmet needs)"
 	case source == agentWaiting:
+		if hasUnmetNeeds {
+			return "yes (agent waiting), unmet needs"
+		}
 		return "yes (agent waiting)"
 	}
 	text := "yes"
@@ -123,6 +138,9 @@ func block(i *answer.Value) string {
 	}
 	if source == "BOTH" {
 		text += ", agent waiting"
+	}
+	if hasUnmetNeeds {
+		text += ", unmet needs"
 	}
 	return text
 }
