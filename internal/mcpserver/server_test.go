@@ -164,6 +164,7 @@ func TestTheWorkersAreTools(t *testing.T) {
 		{"work_queue", `{}`, "GET " + settings, true},
 		{"work_queue_set", `{"mode":"DRY"}`, "PATCH " + settings + ` {"mode":"DRY"}`, false},
 		{"work_queue_set", `{"per-worker":10,"new-worker-at":0}`, "PATCH " + settings + ` {"newWorkerAt":0,"perWorker":10}`, false},
+		{"work_queue_set", `{"max-worker-workspaces":3}`, "PATCH " + settings + ` {"maxWorkerWorkspaces":3}`, false},
 		{"work_queue_set", `{"harnesses":["CLAUDE","AGY"]}`, "PATCH " + settings + ` {"harnesses":["CLAUDE","AGY"]}`, false},
 		{"workers_list", `{}`, "GET " + workers, true},
 		{"workers_create", `{}`, "POST " + workers + ` {}`, false},

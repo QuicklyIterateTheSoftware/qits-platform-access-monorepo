@@ -12421,6 +12421,18 @@
        ]
       },
       {
+       "key": "body.maxWorkerWorkspaces",
+       "in": "body",
+       "name": "maxWorkerWorkspaces",
+       "options": [
+        "--max-worker-workspaces"
+       ],
+       "type": "integer",
+       "description": "Maximum number of parallel active worker workspaces, 1 to 50.",
+       "minimum": -2147483648,
+       "maximum": 2147483647
+      },
+      {
        "key": "body.mode",
        "in": "body",
        "name": "mode",
