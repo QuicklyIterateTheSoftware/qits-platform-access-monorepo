@@ -358,9 +358,8 @@ func (h *head) render(width, height int) []string {
 	tile := func(which int, key, noun string, list []entry, loaded bool) {
 		n, alarm := 0, false
 		for _, e := range list {
-			// Work that is closed is off the agent's hands; its requests are
-			// what it has done so far.
-			if !e.ended || which == requestTile {
+			// Work that is closed and requests that have ended are off the agent's hands.
+			if !e.ended {
 				n++
 			}
 			alarm = alarm || e.alarm
