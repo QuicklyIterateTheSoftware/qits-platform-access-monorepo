@@ -29,7 +29,7 @@ require (
 	qits.wohlben.eu/qits-observability-golden-masters v0.20261230.114627
 	qits.wohlben.eu/qits-orchestrator-golden-masters v0.20261231.120602
 	qits.wohlben.eu/qits-projects-goservice-golden-masters v0.20270101.104512
-	qits.wohlben.eu/qits-release-golden-masters v0.20270101.113048
+	qits.wohlben.eu/qits-release-golden-masters v0.20270101.143042
 	qits.wohlben.eu/qits-toggles-golden-masters v0.20261230.12652
 	qits.wohlben.eu/qits-workspace-daemon-golden-masters v0.20270101.14105
 	qits.wohlben.eu/qits-workspaces-golden-masters v0.20270101.15520
