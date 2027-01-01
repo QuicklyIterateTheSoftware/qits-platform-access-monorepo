@@ -11,12 +11,12 @@ A test holds the verdicts and their numbers to the commands `qits` has.
 | Verdict | Meaning | Commands |
 |---|---|---|
 | generated | One operation. Its options are parameters or body fields, and the JSON passes through. | 367 |
-| hand-written | Needs logic, a local file, a program, a terminal, a secret on stdout, or more than a plain stream. | 102 |
+| hand-written | Needs logic, a local file, a program, a terminal, a secret on stdout, or more than a plain stream. | 104 |
 | hand-written, "until ..." | Generated once the service has the named change. S: a parameter, a name beside an id, or a returned field (0). M: one new combined operation (2). L: more (2). Or its spec only lacks the command (2). | 6 |
 | change S, M, L | Not there yet: generated once the service has the named change. | 10 |
 | planned | Not there yet: will be hand-written. | 1 |
 
-`qits` has 475 commands, 11 more are planned, and 17 [left it](#commands-that-leave-qits).
+`qits` has 477 commands, 11 more are planned, and 17 [left it](#commands-that-leave-qits).
 
 The verdict judges `-o json`. Tables may get plainer. "Table only" marks a change that just keeps a fact in the table.
 
@@ -664,6 +664,8 @@ An agent is named by its id or by a work item, as the first word or with `--work
 | `agents files list` | `GET /workspaces/agent/{agentId}/files` | - | none | no | - | read | hand-written | the answer is a list of texts: the format has no table of plain texts |
 | `agents files read` | `GET /workspaces/agent/{agentId}/files/content` | - | none | no | a binary file is named, not printed | read | generated | `{id}` also takes a work item; proxied to the daemon |
 | `agents files detect` | `GET /workspaces/agent/{agentId}/detection` | - | none | no | - | read | generated | `{id}` also takes a work item; proxied to the daemon |
+| `agents images list` | `GET /workspaces/agent/{agentId}/images` | defaults agent to `QITS_AGENT_ID` (or token `agent` claim on MCP) | none | no | lists submitted element captures and their pitch counts/notes | read | hand-written | defaults agent from `QITS_AGENT_ID`/token claim and formats pitch summary columns |
+| `agents images pitch` | `POST /workspaces/agent/{agentId}/images/{imageId}/pitches` | defaults agent to `QITS_AGENT_ID` (or token `agent` claim on MCP); accepts container path or filename in `--image`; local files via `--html`/`--png`/`--html-stdin` on CLI or inline `--html-content`/`--image-base64` on MCP | optional (`--html-stdin` on CLI) | no | submits a versioned scriptless HTML and/or PNG pitch revision for F7 preview | write | hand-written | reads local HTML/PNG files or stdin on CLI, normalizes `--image` container paths, and blocks local file reads on MCP |
 | `agents discard` | `POST /workspaces/api/agents/{id}/discard` | - | none | no | - | write | generated | `{id}` also takes a work item |
 | `agents draft show` | `GET /workspaces/api/agents/{id}/prompt-draft` | - | none | yes: a 404 becomes {"draft": null} with exit 0; the text form reads JSON inside the content string | - | read | hand-written | a 404 becomes `{"draft": null}` with exit 0, and the text is inside a JSON string |
 | `agents draft save` | `PUT /workspaces/api/agents/{id}/prompt-draft` | - | none | no | - | write | generated | `{id}` also takes a work item; the body takes the plain `text` |

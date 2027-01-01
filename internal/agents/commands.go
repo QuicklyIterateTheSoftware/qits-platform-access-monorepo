@@ -10,9 +10,16 @@ import (
 var (
 	agent = index.Arg{Key: "agent", Position: 1, Type: "string", Label: "agent", Completes: "agents list",
 		Description: "The agent's id, as `qits agents list` shows it. Leave it out with --work."}
+	imageAgentArg = index.Arg{Key: "agent", Position: 1, Options: []string{"--agent"}, Type: "string", Label: "agent", Completes: "agents list",
+		Description: "The agent's id, as `qits agents list` shows it. Leave it out with --work, or to default to QITS_AGENT_ID (or the caller's token agent claim on the MCP server)."}
 	work = index.Arg{Key: "work", Options: []string{"--work"}, Type: "string", Label: "work", Completes: "agents list", Column: "ENTITY ID",
 		Description: "Instead of <agent>: a work item, by its qualified id (qits-123) or its id. It means the one active agent that was dispatched on it, else the one it is assigned to. With none it is refused (exit 1)."}
 )
+
+// Groups are the texts of command groups owned by this package.
+var Groups = map[string]index.Group{
+	"agents images": {Summary: "Submitted element captures and versioned design pitches stored for an agent: list captures and submit new pitch revisions for F7 preview."},
+}
 
 // Commands are those of this package.
 var Commands = []handwritten.Command{
@@ -135,5 +142,69 @@ var Commands = []handwritten.Command{
 		},
 		Reads: true,
 		Run:   showDraft,
+	},
+	{
+		Command: index.Command{
+			Command: "agents images list",
+			Summary: "List submitted element captures and their versioned pitches stored for an agent, newest first.",
+			Notes: []string{
+				"GET /workspaces/agent/{id}/images. Without <agent>, --agent or --work, defaults to QITS_AGENT_ID in an agent container (or the caller's token agent claim on the MCP server).",
+				"qits:system, qits:admin and qits:admin-agent reach every agent; qits:agent only its own; qits:desk and qits:desk-admin read platform agents. Ad-hoc agents answer only their leader, qits:system and themselves.",
+			},
+			Examples: []string{
+				"qits agents images list",
+				"qits agents images list 00000000-0000-4000-8000-0000000000a1",
+				"qits agents images list --work qits-123 -o json",
+			},
+			ExitCodes: []string{
+				"Done.",
+				"The platform refused (the message names the status), cannot be reached, or --work names an item with no active agent.",
+				"Used wrongly, not signed in, or the session ended (run `qits login`).",
+			},
+			Args: []index.Arg{
+				imageAgentArg,
+				work,
+			},
+		},
+		Reads: true,
+		Run:   listImages,
+	},
+	{
+		Command: index.Command{
+			Command: "agents images pitch",
+			Summary: "Submit a versioned design pitch (scriptless HTML and/or PNG) for one of an agent's submitted element captures, shown below the original in F7.",
+			Notes: []string{
+				"POST /workspaces/agent/{id}/images/{imageId}/pitches. Without <agent>, --agent or --work, defaults to QITS_AGENT_ID in an agent container (or the caller's token agent claim on the MCP server).",
+				"--image accepts either the capture filename (<uuidv7>.png or <uuidv7>.jpg) or its full container path (/var/tmp/qits-agent-images/<agent>/<uuidv7>.png).",
+				"Give scriptless HTML (--html <file>, --html-stdin, or --html-content <html...>) and/or a PNG (--png <file> or --image-base64 <base64>). On the MCP server, pass inline --html-content or --image-base64 (local files and stdin are refused).",
+				"When HTML is submitted without a PNG, the workspace daemon validates that it is scriptless and rasterizes it to PNG in headless Chromium with zero script execution and zero network access.",
+			},
+			Examples: []string{
+				`qits agents images pitch --image 019c0000-0000-7000-8000-000000000001.png --html /tmp/pitch.html --note "Tighter padding"`,
+				`qits agents images pitch --image /var/tmp/qits-agent-images/00000000-0000-4000-8000-0000000000a1/019c0000-0000-7000-8000-000000000001.png --html-stdin --note "Dark header" < /tmp/pitch.html`,
+				`qits agents images pitch --agent 00000000-0000-4000-8000-0000000000a1 --image 019c0000-0000-7000-8000-000000000001.png --html-content "<div>Updated</div>" --width 640 --height 320 -o json`,
+			},
+			ExitCodes: []string{
+				"Pitch stored (HTTP 201).",
+				"The platform refused (HTTP 400: invalid/scripted HTML or PNG; HTTP 403: not your agent; HTTP 404: image not found; HTTP 409: pitch cap reached or agent waiting for workspace), or cannot be reached.",
+				"Used wrongly, not signed in, or the session ended (run `qits login`).",
+			},
+			Args: []index.Arg{
+				imageAgentArg,
+				work,
+				{Key: "image", Options: []string{"--image"}, Type: "string", Label: "image", Required: true, Description: "Capture image id (<uuidv7>.png or <uuidv7>.jpg) or its full container path."},
+				{Key: "html", Options: []string{"--html"}, Type: "string", Label: "file", Path: true, Description: "Path to a local scriptless HTML file to pitch (at most 4 MiB; CLI only — use --html-content on MCP)."},
+				{Key: "html-content", Options: []string{"--html-content"}, Type: "string", Label: "html", Description: "Inline scriptless HTML document or fragment to pitch (at most 4 MiB; works on CLI and MCP)."},
+				{Key: "html-stdin", Options: []string{"--html-stdin"}, Type: "boolean", Description: "Read scriptless HTML from standard input (at most 4 MiB; CLI only — use --html-content on MCP)."},
+				{Key: "png", Options: []string{"--png"}, Type: "string", Label: "file", Path: true, Description: "Path to a local PNG image file to pitch (at most 20 MiB; CLI only — use --image-base64 on MCP)."},
+				{Key: "image-base64", Options: []string{"--image-base64"}, Type: "string", Label: "base64", Description: "Inline base64-encoded PNG image to pitch (at most 20 MiB decoded; works on CLI and MCP)."},
+				{Key: "note", Options: []string{"--note"}, Type: "string", Label: "text", Description: "Optional short pitch note shown in F7 (at most 500 characters)."},
+				{Key: "width", Options: []string{"--width"}, Type: "integer", Label: "px", Description: "Optional rasterization viewport width in CSS pixels (16 to 2048)."},
+				{Key: "height", Options: []string{"--height"}, Type: "integer", Label: "px", Description: "Optional rasterization viewport height in CSS pixels (16 to 2048)."},
+				{Key: "backdrop", Options: []string{"--backdrop"}, Type: "string", Label: "color", Description: "Optional CSS backdrop color override for rasterization."},
+				{Key: "color-scheme", Options: []string{"--color-scheme"}, Type: "string", Label: "scheme", Enum: []any{"light", "dark"}, Description: "Optional color scheme override (light or dark)."},
+			},
+		},
+		Run: pitchImage,
 	},
 }

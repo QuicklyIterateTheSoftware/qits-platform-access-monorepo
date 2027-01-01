@@ -157,8 +157,12 @@ func TestImageEncodersAndFallback(t *testing.T) {
 	if !strings.Contains(multiKitty, ",m=1;") || !strings.Contains(multiKitty, "\x1b_Gm=0,q=2;") {
 		t.Errorf("expected multi-chunk kitty APC: len=%d", len(multiKitty))
 	}
-	if del := kittyDeleteSequence(); del != fmt.Sprintf("\x1b_Ga=d,d=I,i=%d,q=2\x1b\\", kittyImageID) {
+	if del := kittyDeleteSequence(); del != fmt.Sprintf("\x1b_Ga=d,d=I,i=%d,q=2\x1b\\\x1b_Ga=d,d=I,i=%d,q=2\x1b\\", kittyImageID, kittyPitchImageID) {
 		t.Errorf("kittyDeleteSequence = %q", del)
+	}
+	kittyPitch, err := encodeKittyWithID(kittyPitchImageID, pngBytes, "image/png", img, 12, 4)
+	if err != nil || !strings.HasPrefix(kittyPitch, fmt.Sprintf("\x1b_Ga=T,f=100,i=%d,c=12,r=4,q=2,m=0;", kittyPitchImageID)) {
+		t.Errorf("encodeKittyWithID pitch mismatch: %v %q", err, kittyPitch)
 	}
 
 	// iTerm2 OSC 1337.

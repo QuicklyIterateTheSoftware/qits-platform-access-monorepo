@@ -973,8 +973,8 @@ func (i *inside) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			i.imagesServe(agent, "", w, r)
 			return
 		}
-		if agent, imageID, ok := strings.Cut(sub, "/images/"); ok && !strings.Contains(agent, "/") && !strings.Contains(imageID, "/") {
-			i.imagesServe(agent, imageID, w, r)
+		if agent, imageRest, ok := strings.Cut(sub, "/images/"); ok && !strings.Contains(agent, "/") && imageRest != "" {
+			i.imagesServe(agent, imageRest, w, r)
 			return
 		}
 	}

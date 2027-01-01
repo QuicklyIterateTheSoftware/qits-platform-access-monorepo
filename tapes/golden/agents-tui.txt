@@ -30,8 +30,8 @@
    │   discard               Remove an agent: its worktrees, credential and draft go.                          │
    │   draft                 An agent's saved prompt draft: what the prompt box on its Chat tab holds, kept on │
    │   files                 The agent's worktree, as its Files tab shows it: the tree, one file, and the fram │
+   │   images                Submitted element captures and versioned design pitches stored for an agent: list │
    │   interrupt             Interrupt the agent's current turn: ESC into its running harness, as a person at  │
-   │   list                  Agents, newest first: what each works on, its slot, how it runs (RUNNING, STOPPED │
 .  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                                  │
    └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
    $ qits agents

@@ -40,11 +40,12 @@ func (p imageProtocol) String() string {
 }
 
 const (
-	kittyImageID    = 6094
-	kittyChunkSize  = 4096
-	sixelMaxWidth   = 1280
-	sixelMaxHeight  = 720
-	imageBackdropBG = "\x1b[48;2;28;28;28m"
+	kittyImageID      = 6094
+	kittyPitchImageID = 6095
+	kittyChunkSize    = 4096
+	sixelMaxWidth     = 1280
+	sixelMaxHeight    = 720
+	imageBackdropBG   = "\x1b[48;2;28;28;28m"
 )
 
 var imageBackdrop = color.RGBA{R: 0x1c, G: 0x1c, B: 0x1c, A: 0xff}
@@ -183,8 +184,14 @@ func renderHalfblock(img image.Image, innerCols, innerRows int) (lines []string,
 }
 
 // encodeKitty encodes an image using the Kitty Graphics Protocol (f=100 PNG,
-// chunked APC with q=2 so the terminal emits no replies).
+// chunked APC with q=2 so the terminal emits no replies) under kittyImageID.
 func encodeKitty(raw []byte, contentType string, img image.Image, cols, rows int) (string, error) {
+	return encodeKittyWithID(kittyImageID, raw, contentType, img, cols, rows)
+}
+
+// encodeKittyWithID encodes an image using the Kitty Graphics Protocol under
+// the given image ID so Original (6094) and Proposed (6095) coexist cleanly.
+func encodeKittyWithID(id int, raw []byte, contentType string, img image.Image, cols, rows int) (string, error) {
 	pngBytes := raw
 	if contentType != "image/png" || !bytes.HasPrefix(raw, []byte("\x89PNG\r\n\x1a\n")) {
 		var buf bytes.Buffer
@@ -196,7 +203,7 @@ func encodeKitty(raw []byte, contentType string, img image.Image, cols, rows int
 	encoded := base64.StdEncoding.EncodeToString(pngBytes)
 	var out strings.Builder
 	if len(encoded) == 0 {
-		fmt.Fprintf(&out, "\x1b_Ga=T,f=100,i=%d,c=%d,r=%d,q=2,m=0;\x1b\\", kittyImageID, cols, rows)
+		fmt.Fprintf(&out, "\x1b_Ga=T,f=100,i=%d,c=%d,r=%d,q=2,m=0;\x1b\\", id, cols, rows)
 		return out.String(), nil
 	}
 	for off := 0; off < len(encoded); off += kittyChunkSize {
@@ -207,7 +214,7 @@ func encodeKitty(raw []byte, contentType string, img image.Image, cols, rows int
 		}
 		chunk := encoded[off:end]
 		if off == 0 {
-			fmt.Fprintf(&out, "\x1b_Ga=T,f=100,i=%d,c=%d,r=%d,q=2,m=%d;%s\x1b\\", kittyImageID, cols, rows, more, chunk)
+			fmt.Fprintf(&out, "\x1b_Ga=T,f=100,i=%d,c=%d,r=%d,q=2,m=%d;%s\x1b\\", id, cols, rows, more, chunk)
 		} else {
 			fmt.Fprintf(&out, "\x1b_Gm=%d,q=2;%s\x1b\\", more, chunk)
 		}
@@ -215,9 +222,10 @@ func encodeKitty(raw []byte, contentType string, img image.Image, cols, rows int
 	return out.String(), nil
 }
 
-// kittyDeleteSequence removes the popup's Kitty graphics image by ID.
+// kittyDeleteSequence removes both the Original (6094) and Proposed (6095)
+// Kitty graphics images by ID.
 func kittyDeleteSequence() string {
-	return fmt.Sprintf("\x1b_Ga=d,d=I,i=%d,q=2\x1b\\", kittyImageID)
+	return fmt.Sprintf("\x1b_Ga=d,d=I,i=%d,q=2\x1b\\\x1b_Ga=d,d=I,i=%d,q=2\x1b\\", kittyImageID, kittyPitchImageID)
 }
 
 // encodeITerm2 encodes raw PNG/JPEG bytes as an iTerm2 OSC 1337 inline image.

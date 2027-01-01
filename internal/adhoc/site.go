@@ -33,6 +33,8 @@ type site interface {
 	listImages(ctx context.Context, agent string) ([]agentImageMeta, error)
 	// getImage fetches the raw bytes and content type of a submitted image.
 	getImage(ctx context.Context, agent, imageID string) ([]byte, string, error)
+	// getPitchImage fetches the rendered PNG bytes of a pitch version for an image.
+	getPitchImage(ctx context.Context, agent, imageID string, version int) ([]byte, string, error)
 }
 
 func (w *workspace) dial(ctx context.Context, _, command string) (*websocket.Conn, error) {

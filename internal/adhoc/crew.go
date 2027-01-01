@@ -1113,7 +1113,8 @@ func (a *agent) turn(next opened) {
 		c.keeps(c.w)
 	}
 	before := a.head
-	a.head = head{name: at.Name, title: at.Title, admin: at.Admin, web: a.web, landing: a.source.landing, login: a.head.login, number: max(1, a.head.number), news: cmp.Or(next.news, c.farewell), lists: one.lists, loaded: one.loaded, voiceAgent: c.voiceLabel()}
+	delete(a.pitchUnsupported, at.ID)
+	a.head = head{name: at.Name, title: at.Title, admin: at.Admin, web: a.web, landing: a.source.landing, login: a.head.login, number: max(1, a.head.number), news: cmp.Or(next.news, c.farewell), lists: one.lists, loaded: one.loaded, voiceAgent: c.voiceLabel(), pitchNew: a.hasUnreadPitch()}
 	c.farewell = ""
 	a.owner, a.guard = false, guard{}
 	a.pasting, a.waited, a.began = false, nil, false

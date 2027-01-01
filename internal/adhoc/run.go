@@ -79,9 +79,17 @@ type agent struct {
 	dialog      bool // the harness asks something, as the daemon says
 	dialogKnown bool // it said something: an older one does not
 
-	// The F7 image preview popup, see image_popup.go.
-	imageView      imagePopup
-	imageTempFiles []string
+	// The F7 image preview popup and background pitch watcher, see image_popup.go.
+	imageView         imagePopup
+	imageTempFiles    []string
+	pitchCheck        chan pitchPollResult
+	pitchPolledAt     time.Time
+	pitchPollInFlight bool
+	pitchBaselined    map[string]bool
+	pitchSeen         map[string]map[string]int
+	pitchLatest       map[string]map[string]int
+	pitchUnread       map[string]bool
+	pitchUnsupported  map[string]bool
 }
 
 // open is a new pseudo terminal: ours, and the harness's end of it.
@@ -254,6 +262,7 @@ func (a *agent) loop(ctx context.Context) {
 	a.crew.loadHarnesses(ctx)
 	a.crew.loadQuotas(ctx, false)
 	a.crew.askNewest(ctx)
+	a.pitchPolledAt = time.Now()
 	tick := time.NewTicker(500 * time.Millisecond)
 	defer tick.Stop()
 	var frame, escape <-chan time.Time
@@ -427,6 +436,12 @@ func (a *agent) loop(ctx context.Context) {
 		case res := <-a.imageView.fetched:
 			a.onImageFetched(res)
 			paint()
+		case res := <-a.imageView.pitchFetched:
+			a.onPitchImageFetched(res)
+			paint()
+		case res := <-a.pitchCheck:
+			a.onPitchesPolled(ctx, res)
+			paint()
 		case one := <-a.gets:
 			a.got(one)
 			paint()
@@ -500,6 +515,7 @@ func (a *agent) loop(ctx context.Context) {
 			if a.crew != nil && time.Since(a.crew.looked) > lookEvery {
 				a.crew.look(ctx)
 			}
+			a.maybePollPitches(ctx)
 			if !a.web {
 				viaEgress := a.crew.w != nil && a.crew.w.about().AgyLogin == agyEgressMark
 				if note := harnessLoginNote(a.call.Platform.Env, a.crew.at.Harness, viaEgress); note != a.head.login {
@@ -538,6 +554,7 @@ func (a *agent) paint() {
 	a.head.boxOpen = a.box() != nil
 	a.head.imageOpen = a.imageView.open
 	a.head.voiceAgent = a.crew.voiceLabel()
+	a.head.pitchNew = a.hasUnreadPitch()
 	lines := a.head.render(width, height)
 	a.screen.foot, a.screen.caret = nil, nil
 	if b := a.box(); b != nil {

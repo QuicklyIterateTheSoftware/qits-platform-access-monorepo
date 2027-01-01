@@ -47,16 +47,39 @@ var errNoImage = errors.New("there is no image in the clipboard")
 // does not yet support listing or reading submitted agent images.
 var errImagesUnsupported = errors.New("this workspace is too old to preview images; update via F12")
 
+// agentImagePitchMeta describes one versioned pitch revision for a capture image.
+type agentImagePitchMeta struct {
+	Version   int       `json:"version"`
+	Note      string    `json:"note,omitempty"`
+	HasHTML   bool      `json:"hasHtml"`
+	Width     int       `json:"width,omitempty"`
+	Height    int       `json:"height,omitempty"`
+	ImageSize int64     `json:"imageSize"`
+	HTMLBytes int64     `json:"htmlBytes,omitempty"`
+	CreatedAt time.Time `json:"createdAt"`
+	ImagePath string    `json:"imagePath"`
+	HTMLPath  string    `json:"htmlPath,omitempty"`
+}
+
 // agentImageMeta describes a submitted PNG/JPEG screenshot stored for an agent.
 type agentImageMeta struct {
-	ID          string    `json:"id"`
-	Filename    string    `json:"filename"`
-	ContentType string    `json:"contentType"`
-	Size        int64     `json:"size"`
-	CreatedAt   time.Time `json:"createdAt"`
-	Width       int       `json:"width,omitempty"`
-	Height      int       `json:"height,omitempty"`
-	Path        string    `json:"path"`
+	ID                 string                `json:"id"`
+	Filename           string                `json:"filename"`
+	ContentType        string                `json:"contentType"`
+	Size               int64                 `json:"size"`
+	CreatedAt          time.Time             `json:"createdAt"`
+	Width              int                   `json:"width,omitempty"`
+	Height             int                   `json:"height,omitempty"`
+	Path               string                `json:"path"`
+	HasHTML            bool                  `json:"hasHtml,omitempty"`
+	HTMLPath           string                `json:"htmlPath,omitempty"`
+	CSSWidth           int                   `json:"cssWidth,omitempty"`
+	CSSHeight          int                   `json:"cssHeight,omitempty"`
+	BackdropColor      string                `json:"backdropColor,omitempty"`
+	ColorScheme        string                `json:"colorScheme,omitempty"`
+	Pitches            []agentImagePitchMeta `json:"pitches,omitempty"`
+	LatestPitchVersion int                   `json:"latestPitchVersion,omitempty"`
+	LatestPitchAt      time.Time             `json:"latestPitchAt,omitempty"`
 }
 
 // goodPath is a path that is safe to type: no byte of it is a key.
@@ -316,6 +339,53 @@ func (w *workspace) getImage(ctx context.Context, agent, imageID string) ([]byte
 	return raw, kind, nil
 }
 
+func (w *workspace) getPitchImage(ctx context.Context, agent, imageID string, version int) ([]byte, string, error) {
+	address, err := w.address(ctx)
+	if err != nil {
+		return nil, "", err
+	}
+	endpoint := fmt.Sprintf("http://%s%sagent-worktrees/%s/images/%s/pitches/%d/image",
+		address, w.daemon.base, url.PathEscape(agent), url.PathEscape(imageID), version)
+	request, err := http.NewRequestWithContext(ctx, http.MethodGet, endpoint, nil)
+	if err != nil {
+		return nil, "", errors.New("the daemon has no usable address")
+	}
+	request.Header.Set("Authorization", "Bearer "+w.daemon.token)
+	response, err := loopback.Do(request)
+	if err != nil {
+		return nil, "", errors.New("the daemon does not answer")
+	}
+	defer response.Body.Close()
+	if response.StatusCode == http.StatusMethodNotAllowed {
+		return nil, "", errImagesUnsupported
+	}
+	if response.StatusCode == http.StatusNotFound {
+		raw, _ := io.ReadAll(io.LimitReader(response.Body, mostAnswer))
+		if said, err := answer.Parse(raw); err == nil {
+			msg := said.Text("message")
+			if strings.Contains(msg, "No such pitch") || strings.Contains(msg, "No such image") {
+				return nil, "", errors.New("pitch image is no longer available")
+			}
+		}
+		return nil, "", errImagesUnsupported
+	}
+	if response.StatusCode != http.StatusOK {
+		return nil, "", fmt.Errorf("the daemon answered HTTP %d", response.StatusCode)
+	}
+	raw, err := io.ReadAll(io.LimitReader(response.Body, mostImage+1))
+	if err != nil {
+		return nil, "", errors.New("could not read pitch image from daemon")
+	}
+	if len(raw) > mostImage {
+		return nil, "", fmt.Errorf("the pitch image exceeds %d MB", mostImage>>20)
+	}
+	kind := kindOf(raw)
+	if kind == "" {
+		return nil, "", errors.New("the daemon did not return a PNG or JPEG pitch image")
+	}
+	return raw, kind, nil
+}
+
 func (a away) listImages(ctx context.Context, agent string) ([]agentImageMeta, error) {
 	response, err := a.p.Do(ctx, platform.Request{
 		App:     "workspaces",
@@ -379,6 +449,44 @@ func (a away) getImage(ctx context.Context, agent, imageID string) ([]byte, stri
 	kind := kindOf(raw)
 	if kind == "" {
 		return nil, "", errors.New("the workspace did not return a PNG or JPEG image")
+	}
+	return raw, kind, nil
+}
+
+func (a away) getPitchImage(ctx context.Context, agent, imageID string, version int) ([]byte, string, error) {
+	response, err := a.p.Do(ctx, platform.Request{
+		App:     "workspaces",
+		Method:  http.MethodGet,
+		Path:    answer.Path("/workspaces/agent/{}/images/{}/pitches/{}/image", agent, imageID, fmt.Sprintf("%d", version)),
+		Header:  http.Header{"Accept": {"image/png, */*"}},
+		Timeout: imageLimit,
+		Stream:  true,
+	})
+	if err != nil {
+		var refused *failure.Error
+		if errors.As(err, &refused) {
+			switch {
+			case refused.Status == http.StatusMethodNotAllowed:
+				return nil, "", errImagesUnsupported
+			case refused.Status == http.StatusNotFound && (strings.Contains(refused.Message, "No such pitch") || strings.Contains(refused.Message, "No such image")):
+				return nil, "", errors.New("pitch image is no longer available")
+			case refused.Status == http.StatusNotFound && strings.Contains(refused.Message, "No such "):
+				return nil, "", errImagesUnsupported
+			}
+		}
+		return nil, "", err
+	}
+	defer response.Body.Close()
+	raw, err := io.ReadAll(io.LimitReader(response.Body, mostImage+1))
+	if err != nil {
+		return nil, "", errors.New("could not read pitch image")
+	}
+	if len(raw) > mostImage {
+		return nil, "", fmt.Errorf("the pitch image exceeds %d MB", mostImage>>20)
+	}
+	kind := kindOf(raw)
+	if kind == "" {
+		return nil, "", errors.New("the workspace did not return a PNG or JPEG pitch image")
 	}
 	return raw, kind, nil
 }

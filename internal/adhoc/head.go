@@ -160,6 +160,7 @@ type head struct {
 	open       int    // the tile, whose list has the keys while it is open
 	boxOpen    bool   // the compose box below the harness is open
 	imageOpen  bool   // the F7 image preview popup is open
+	pitchNew   bool   // a newer agent pitch is waiting for F7 on the active discussion target
 	voiceAgent string // pinned F8 Voice Live agent label when active, "" when idle
 	selected   int
 	top        int
@@ -401,6 +402,11 @@ func (h *head) render(width, height int) []string {
 		put(placeTile, text, style)
 	}
 	const voiceActiveStyle = "\x1b[48;5;28;38;5;231m"
+	const pitchNewStyle = "\x1b[48;5;28;38;5;231m"
+	imgStyle := ""
+	if h.pitchNew {
+		imgStyle = pitchNewStyle
+	}
 	tileCost := func(text string) int {
 		if tiles.used > 0 {
 			return 3 + cells(text)
@@ -419,16 +425,16 @@ func (h *head) render(width, height int) []string {
 			switch {
 			case msgCost+imgCost+fullCost+sysCost <= room:
 				put(messageTile, msgText, "")
-				put(imageTile, imgText, "")
+				put(imageTile, imgText, imgStyle)
 				put(voiceTile, fullVoice, voiceActiveStyle)
 				put(systemTile, sysText, "")
 			case msgCost+imgCost+fullCost <= room:
 				put(messageTile, msgText, "")
-				put(imageTile, imgText, "")
+				put(imageTile, imgText, imgStyle)
 				put(voiceTile, fullVoice, voiceActiveStyle)
 			case msgCost+imgCost+shortCost <= room:
 				put(messageTile, msgText, "")
-				put(imageTile, imgText, "")
+				put(imageTile, imgText, imgStyle)
 				put(voiceTile, shortVoice, voiceActiveStyle)
 			case msgCost+shortCost <= room:
 				put(messageTile, msgText, "")
@@ -441,7 +447,7 @@ func (h *head) render(width, height int) []string {
 		} else if text := "F6 message"; tiles.used+3+cells(text) <= width {
 			put(messageTile, text, "")
 			if text := "F7 image"; tiles.used+3+cells(text) <= width {
-				put(imageTile, text, "")
+				put(imageTile, text, imgStyle)
 				if h.web {
 					if text := "F12 system"; tiles.used+3+cells(text) <= width { // the first to go
 						put(systemTile, text, "")
