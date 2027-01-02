@@ -811,10 +811,11 @@ func (w *workspace) upLocked(ctx context.Context, call *handwritten.Call, memory
 	}
 	s.limit(memory)
 	w.has = w.has.and(before.extras)
+	prevLogin := before.Login
 	if err := w.keep(kept{Lease: w.lease.id, Uid: s.uid, Gid: s.gid, extras: w.has, Memory: memory, Filler: before.Filler, Filled: before.Filled}); err != nil {
 		return failure.Failedf("Cannot keep workspace %s: %v", w.id, err)
 	}
-	if err := w.launch(ctx, call, s); err != nil {
+	if err := w.launch(ctx, call, s, prevLogin); err != nil {
 		w.away(context.WithoutCancel(ctx))
 		if w.legacyAmbiguous && before.Lease == "" && !w.about().Filled && w.about().Filler == "" {
 			_ = os.Remove(w.file(".json"))
@@ -843,7 +844,7 @@ func (w *workspace) allowed(s *spec) error {
 	return nil
 }
 
-func (w *workspace) launch(ctx context.Context, call *handwritten.Call, s *spec) error {
+func (w *workspace) launch(ctx context.Context, call *handwritten.Call, s *spec, prevLogin string) error {
 	there, err := w.engine.hasImage(ctx, s.image)
 	if err != nil {
 		return failure.Failedf("Cannot look for the image: %v", err)
@@ -879,9 +880,12 @@ func (w *workspace) launch(ctx context.Context, call *handwritten.Call, s *spec)
 	if err := w.tellOfExtras(ctx); err != nil {
 		return refused(err)
 	}
-	w.renewLogin(ctx)
-	if err := w.giveLogin(ctx, &a.Login, false); err != nil {
+	replacedContainer, err := w.giveLogin(ctx, &a.Login, false, prevLogin)
+	if err != nil {
 		return refused(err)
+	}
+	if replacedContainer {
+		call.Warn("Workspace %s had a Claude login made in the container; restored qits-egress's login.", w.id)
 	}
 	w.renewAgyLogin(ctx)
 	if err := w.giveAgyLogin(ctx, &a.AgyLogin, false); err != nil {
@@ -890,7 +894,7 @@ func (w *workspace) launch(ctx context.Context, call *handwritten.Call, s *spec)
 	if err := w.giveAgySettings(ctx); err != nil { // the agent runs without it
 		call.Warn("Antigravity may not let you select text in its terminal: %v", err)
 	}
-	if machineLogin(w.env) == nil && machineAgyLogin(w.env) == nil {
+	if a.Login == "" && a.AgyLogin == "" {
 		call.Warn("There is no Claude login on this machine (%s). Run `claude` here and sign in with /login, then restore the agent.", loginFile(w.env))
 	}
 	if err := w.keep(a); err != nil {
@@ -1108,11 +1112,16 @@ func (w *workspace) watch(ctx context.Context) {
 		}
 		if now := wall(); !now.Before(renewed.Add(waitRenew)) || now.Before(renewed) {
 			renewed = now
-			w.renewLogin(ctx)
-			w.renewAgyLogin(ctx)
+			if !isClaudeEgressMark(a.Login) && a.Login != claudeContainerLoginMark {
+				w.renewLogin(ctx)
+			}
+			if a.AgyLogin != agyEgressMark {
+				w.renewAgyLogin(ctx)
+			}
 		}
 		saved := false
-		if before := a.Login; w.giveLogin(ctx, &a.Login, true) == nil && a.Login != before {
+		before := a.Login
+		if _, err := w.giveLogin(ctx, &a.Login, true, a.Login); err == nil && a.Login != before {
 			saved = true
 		}
 		if before := a.AgyLogin; w.giveAgyLogin(ctx, &a.AgyLogin, true) == nil && a.AgyLogin != before {

@@ -126,25 +126,25 @@ func TestAnOldAgyLoginIsRenewedHere(t *testing.T) {
 func TestTheNoteOnTheAgyLogin(t *testing.T) {
 	b := newBench(t, nobody)
 	env := b.call.Platform.Env
-	if note := harnessLoginNote(env, "AGY", false); !strings.Contains(note, "no Antigravity login") {
+	if note := harnessLoginNote(env, "AGY", "", ""); !strings.Contains(note, "no Antigravity login") {
 		t.Errorf("missing login: %q", note)
 	}
-	if note := harnessLoginNote(env, "AGY", true); note != "" {
+	if note := harnessLoginNote(env, "AGY", "", agyEgressMark); note != "" {
 		t.Errorf("via egress wants no workstation warning, got: %q", note)
 	}
 	b.signInAgy(t, agyTokenUnified, "one", time.Hour)
-	if note := harnessLoginNote(env, "AGY", false); note != "" {
+	if note := harnessLoginNote(env, "AGY", "", ""); note != "" {
 		t.Errorf("valid login: %q", note)
 	}
 	b.signInAgy(t, agyTokenUnified, "one", 4*time.Minute)
-	if note := harnessLoginNote(env, "AGY", false); note != "" {
+	if note := harnessLoginNote(env, "AGY", "", ""); note != "" {
 		t.Errorf("still time to renew: %q", note)
 	}
 	b.signInAgy(t, agyTokenUnified, "one", time.Minute)
-	if note := harnessLoginNote(env, "AGY", false); !strings.Contains(note, "not renewed") {
+	if note := harnessLoginNote(env, "AGY", "", ""); !strings.Contains(note, "not renewed") {
 		t.Errorf("near expiry: %q", note)
 	}
-	if note := harnessLoginNote(env, "CLAUDE", false); note != "" {
+	if note := harnessLoginNote(env, "CLAUDE", "", ""); note != "" {
 		t.Errorf("CLAUDE harness still uses Claude login note: %q", note)
 	}
 }
