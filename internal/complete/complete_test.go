@@ -311,6 +311,7 @@ func TestLists(t *testing.T) {
 	if got := of("a", "u").Get(line, "", "RUN STATE=RUNNING"); len(got) != 1 || got[0].Value != "x" {
 		t.Errorf("filtered list = %+v", got)
 	}
+	aged(t, file, fresh-1)
 	if got := of("a", "u").Get(line, "", ""); len(got) != 2 {
 		t.Errorf("unfiltered list changed after filtered fill: %+v", got)
 	}
