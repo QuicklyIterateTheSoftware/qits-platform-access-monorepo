@@ -6,8 +6,12 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"os"
 	"slices"
 
+	"golang.org/x/term"
+
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/adhoc"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/answer"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/attach"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/failure"
@@ -110,9 +114,18 @@ func attachAgent(ctx context.Context, call *handwritten.Call) error {
 	if err != nil {
 		return err
 	}
+	if !call.On("raw") && isInteractive(call) {
+		return adhoc.Attach(ctx, call, id, call.Text("work") != "")
+	}
 	_, err = attach.Run(ctx, call, attach.Target{App: "workspaces", Path: answer.Path("/workspaces/agent/{}/terminal", id),
 		Label: "agent " + id, Noun: "the harness"})
 	return err
+}
+
+func isInteractive(call *handwritten.Call) bool {
+	in, inOK := call.In.(*os.File)
+	out, outOK := call.Out.(*os.File)
+	return inOK && outOK && term.IsTerminal(int(in.Fd())) && term.IsTerminal(int(out.Fd()))
 }
 
 // An agent without a saved draft is no failure.

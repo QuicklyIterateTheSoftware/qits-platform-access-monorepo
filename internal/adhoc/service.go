@@ -295,7 +295,11 @@ func (s service) list(ctx context.Context) ([]placed, error) {
 	said, err := s.call(ctx, http.MethodGet, adhocPath, nil)
 	var refused *failure.Error
 	if isMissing(err) && errors.As(err, &refused) {
-		return nil, failure.Failedf("This platform has no ad-hoc workspaces yet (%s).", refused.Message)
+		return nil, &failure.Error{
+			Message: fmt.Sprintf("This platform has no ad-hoc workspaces yet (%s).", refused.Message),
+			Exit:    failure.Failed,
+			Status:  refused.Status,
+		}
 	}
 	if err != nil {
 		return nil, err

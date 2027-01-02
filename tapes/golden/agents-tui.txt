@@ -23,7 +23,7 @@
    qits tui · qits.example.test · signed in as jordan
    ┌ agents ───────────────────────────────────────────────────────────────────────────────────────────────────┐
 >  │   adhoc               ▸ Ad-hoc agents: Claude Code in this terminal as an agent that you lead, in a works │
-   │   attach                Attach this terminal to the agent's harness terminal: what you type goes to the h │
+   │   attach                Attach this terminal to the agent's harness in the wrapped qits TUI (header bar,  │
    │   cancel-renew-token    Take back a token renewal that waits until the agent is at rest. The agent keeps  │
    │   chat                  Read the agent's conversation: its harness command's transcript, in order. The ag │
    │   claude                What Claude Code runs on this machine. A person does not run these.               │

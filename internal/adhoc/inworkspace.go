@@ -19,15 +19,16 @@ import (
 
 // local is what a run in a workspace needs of this machine and the platform.
 type local struct {
-	call   *handwritten.Call
-	store  store
-	engine *engine
-	all    workspaces
-	memory int64
-	asked  extras
-	wide   bool // the platform's own agents too
-	web    bool // running inside a browser terminal (--web)
-	refill bool // of the workspace that is opened first
+	call     *handwritten.Call
+	store    store
+	engine   *engine
+	all      workspaces
+	memory   int64
+	asked    extras
+	wide     bool // the platform's own agents too
+	web      bool // running inside a browser terminal (--web)
+	directOK bool // allow direct-resolved agents and 403/missing list fallback
+	refill   bool // of the workspace that is opened first
 }
 
 func localOf(ctx context.Context, call *handwritten.Call, s store) (*local, error) {

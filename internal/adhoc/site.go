@@ -145,8 +145,8 @@ func (l *local) unsorted(ctx context.Context, hosts *hosts) ([]placed, error) {
 	}
 	said, failed := answer.Get(ctx, l.call.Platform, "workspaces", agentsPath+"?state=ACTIVE")
 	if failed != nil {
-		if l.web {
-			return all, cmp.Or(refusedOnly(err), refusedOnly(failed))
+		if l.directOK {
+			return all, cmp.Or(refusedOrMissing(err), refusedOnly(failed))
 		}
 		return all, cmp.Or(err, refusedOnly(failed))
 	}
@@ -171,6 +171,15 @@ func (l *local) unsorted(ctx context.Context, hosts *hosts) ([]placed, error) {
 func refusedOnly(err error) error {
 	var refused *failure.Error
 	if errors.As(err, &refused) && refused.Status == http.StatusForbidden {
+		return nil
+	}
+	return err
+}
+
+// refusedOrMissing forgets a refusal or missing ad-hoc endpoint when direct
+// agent lookup is enabled.
+func refusedOrMissing(err error) error {
+	if refusedOnly(err) == nil || isMissing(err) {
 		return nil
 	}
 	return err
@@ -201,30 +210,43 @@ func platformAgent(v *answer.Value) (placed, bool) {
 // direct reads one running agent by id when the list omitted it (for example
 // while its phase is still STARTING, or when the caller cannot list all agents).
 func (l *local) direct(ctx context.Context, hosts *hosts, id string) (placed, bool, error) {
+	at, _, _, ok, err := l.directDetail(ctx, hosts, id)
+	return at, ok, err
+}
+
+// directDetail reads one agent by id or work item and also reports its raw
+// runState and workspaceRowId so callers can produce clear refusal messages.
+func (l *local) directDetail(ctx context.Context, hosts *hosts, id string) (placed, string, int64, bool, error) {
 	said, err := answer.Get(ctx, l.call.Platform, "workspaces", answer.Path(agentsPath+"/{}", id))
 	if err != nil {
-		return placed{}, false, err
+		return placed{}, "", 0, false, err
 	}
-	at, ok := directAgent(said)
+	at, runState, row, ok := directAgentDetail(said)
 	if !ok {
-		return placed{}, false, nil
+		return at, runState, row, false, nil
 	}
 	if at.Host == "" {
 		at.Host = hosts.of(ctx, l.call.Platform, at.Workspace)
 	}
-	return at, true, nil
+	return at, runState, row, true, nil
 }
 
 // directAgent accepts any running agent placed in a workspace, regardless of
 // phase (including STARTING) or kind (including ADHOC).
 func directAgent(v *answer.Value) (placed, bool) {
+	at, _, _, ok := directAgentDetail(v)
+	return at, ok
+}
+
+func directAgentDetail(v *answer.Value) (at placed, runState string, row int64, ok bool) {
 	if one := v.At("agent"); one.Object() {
 		v = one
 	}
 	line := func(name string) string { return safetext.Line(v.Text(name)) }
-	row := v.Int("workspaceRowId")
+	row = v.Int("workspaceRowId")
+	runState = line("runState")
 	adhoc := v.Text("kind") == "ADHOC" || v.True("adhoc")
-	at := placed{
+	at = placed{
 		ID:        line("agentId"),
 		Name:      cmp.Or(line("entityId"), line("name"), line("wrapperBranch"), "agent"),
 		Title:     cmp.Or(line("sessionName"), line("displayName")),
@@ -237,15 +259,15 @@ func directAgent(v *answer.Value) (placed, bool) {
 		Session:   line("sessionId"),
 		Workspace: "ws-" + strconv.FormatInt(row, 10),
 		Host:      line("host"),
-		Running:   true,
+		Running:   runState == "RUNNING",
 		Command:   "runs",
 		Activity:  line("activity"),
 		Attention: attention(v.At("attention")),
 		Awaits:    line("waitingOn"),
 		Unheard:   v.True("messageUnheard"),
 	}
-	if v.Text("runState") != "RUNNING" || row <= 0 || at.ID == "" {
-		return at, false
+	if runState != "RUNNING" || row <= 0 || at.ID == "" {
+		return at, runState, row, false
 	}
 	if title := line("entityTitle"); title != "" {
 		at.Work = []string{title}
@@ -254,7 +276,7 @@ func directAgent(v *answer.Value) (placed, bool) {
 	at.Waiting, _ = time.Parse(time.RFC3339, v.Text("waitingSince"))
 	at.Transition = parseTransition(v.At("transition"))
 	at.Pushes, at.Waits, at.Heard = pushesOf(v), waitsOf(v), true
-	return at, true
+	return at, runState, row, true
 }
 
 // attention is why the agent needs a person, or "".

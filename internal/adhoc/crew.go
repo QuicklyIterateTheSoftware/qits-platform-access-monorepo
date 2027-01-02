@@ -975,19 +975,20 @@ func (c *crew) look(ctx context.Context) {
 	}
 	c.looking, c.looked = true, time.Now()
 	gen := c.lookGen
-	go func(before []placed, current placed) {
+	gone := c.gone[c.at.ID]
+	go func(before []placed, current placed, gone bool) {
 		all, err := c.l.everyone(ctx, c.hosts)
 		if err != nil {
 			c.looks <- lookResult{all: before, gen: gen}
 			return
 		}
-		if c.l.web && current.ID != "" && !slices.ContainsFunc(all, func(one placed) bool { return one.ID == current.ID }) {
+		if c.l.directOK && current.ID != "" && !gone && !slices.ContainsFunc(all, func(one placed) bool { return one.ID == current.ID }) {
 			if direct, ok, err := c.l.direct(ctx, c.hosts, current.ID); err == nil && ok {
 				all = append(all, direct)
 			}
 		}
 		c.looks <- lookResult{all: all, gen: gen}
-	}(c.all, c.at)
+	}(c.all, c.at, gone)
 }
 
 // siteOf finds the agent's workspace: on this machine, or anywhere else by way
@@ -1065,6 +1066,27 @@ func (c *crew) comes(ctx context.Context, w *workspace, agent string, show *pend
 	})
 }
 
+// readyAttach connects to an already-running agent for `qits agents attach`,
+// using a local Docker workspace when present and away otherwise, without ever
+// starting a stopped agent.
+func (c *crew) readyAttach(ctx context.Context, at placed, from source) opened {
+	if at.Platform {
+		from, err := c.l.sourceOf(ctx, at, from)
+		return opened{at: at, site: away{c.l.call.Platform}, source: from, err: err}
+	}
+	where := c.siteOf(ctx, nil, at)
+	if w, here := where.(*workspace); here && at.Command == "" {
+		var err error
+		if at.Command, err = c.comes(ctx, w, at.ID, nil); err != nil {
+			return opened{err: err}
+		}
+	} else if !here && at.Command == "" {
+		at.Command = "runs"
+	}
+	from, err := c.l.sourceOf(ctx, at, from)
+	return opened{at: at, site: where, source: from, err: err}
+}
+
 // sourceOf is what the heading reads for the agent. before is that of another.
 func (l *local) sourceOf(ctx context.Context, at placed, before source) (source, error) {
 	project := at.Project
@@ -1073,10 +1095,10 @@ func (l *local) sourceOf(ctx context.Context, at placed, before source) (source,
 	}
 	unplaced := project == ""
 	if unplaced {
-		project = cmp.Or(before.slug, "qits")
+		project = before.slug
 	}
 	from := before
-	if project != before.slug {
+	if project != "" && project != before.slug {
 		var err error
 		if from, err = prepare(ctx, l.call, at.Name, project); err != nil {
 			return from, err
@@ -1556,11 +1578,10 @@ func (a *agent) pickHarness(ctx context.Context, idx int) {
 	a.open(ctx, want, "", false)
 }
 
-// actionsFor builds the F3 right-arrow submenu actions for an ad-hoc agent.
+// actionsFor builds the F3 right-arrow submenu actions for an agent.
+// Backend-driven transitions are offered for both ad-hoc and platform agents,
+// while ad-hoc deletion stays restricted to ad-hoc agents.
 func (c *crew) actionsFor(one placed) []subItem {
-	if one.Platform {
-		return nil
-	}
 	var actions []subItem
 	switch {
 	case one.Transition != nil && one.Transition.Status == "HANDOVER":
@@ -1568,7 +1589,9 @@ func (c *crew) actionsFor(one placed) []subItem {
 	case one.Running && !one.leaving() && (one.Transition == nil || one.Transition.Status != "REPLACING"):
 		actions = append(actions, subItem{id: "transition", label: "Transition ›"})
 	}
-	actions = append(actions, subItem{id: "delete", label: "Delete ›"})
+	if !one.Platform {
+		actions = append(actions, subItem{id: "delete", label: "Delete ›"})
+	}
 	return actions
 }
 

@@ -939,3 +939,70 @@ func TestStaleTransitionTargetsAndRefreshSubmenu(t *testing.T) {
 		t.Errorf("expected F3 list to render replacing with Admin, got %q", a.head.crew[0].text)
 	}
 }
+
+func TestActionsForPlatformAgents(t *testing.T) {
+	c := &crew{}
+	ids := func(items []subItem) []string {
+		out := make([]string, len(items))
+		for i, it := range items {
+			out[i] = it.id
+		}
+		return out
+	}
+
+	// Running platform agent (worker, desk, refiner): offers Transition ›, omits Delete ›.
+	for _, one := range []placed{
+		{ID: "w1", Name: "qits-9", Platform: true, Running: true},
+		{ID: "d1", Name: "desk", Platform: true, Running: true},
+		{ID: "r1", Name: "refiner", Platform: true, Running: true},
+	} {
+		got := ids(c.actionsFor(one))
+		if len(got) != 1 || got[0] != "transition" {
+			t.Errorf("%s: actionsFor = %v, want [transition]", one.Name, got)
+		}
+	}
+
+	// Platform agent in HANDOVER: offers Cancel transition, omits Delete ›.
+	handover := placed{
+		ID:         "w1",
+		Name:       "qits-9",
+		Platform:   true,
+		Running:    true,
+		Transition: &agentTransition{Status: "HANDOVER", TargetID: "harness:AGY", TargetLabel: "Antigravity"},
+	}
+	if got := ids(c.actionsFor(handover)); len(got) != 1 || got[0] != "cancel-transition" {
+		t.Errorf("platform HANDOVER: actionsFor = %v, want [cancel-transition]", got)
+	}
+
+	// Platform agent in REPLACING or stopped: no actions offered (no Delete ›).
+	replacing := placed{
+		ID:         "w1",
+		Name:       "qits-9",
+		Platform:   true,
+		Running:    true,
+		Transition: &agentTransition{Status: "REPLACING"},
+	}
+	if got := c.actionsFor(replacing); len(got) != 0 {
+		t.Errorf("platform REPLACING: actionsFor = %v, want empty", got)
+	}
+	stopped := placed{ID: "w1", Name: "qits-9", Platform: true, Running: false}
+	if got := c.actionsFor(stopped); len(got) != 0 {
+		t.Errorf("platform stopped: actionsFor = %v, want empty", got)
+	}
+
+	// Ad-hoc agent still offers both Transition › / Cancel transition AND Delete ›.
+	adhocRunning := placed{ID: "a1", Name: "adhoc-one", Platform: false, Running: true}
+	if got := ids(c.actionsFor(adhocRunning)); len(got) != 2 || got[0] != "transition" || got[1] != "delete" {
+		t.Errorf("adhoc running: actionsFor = %v, want [transition delete]", got)
+	}
+	adhocHandover := placed{
+		ID:         "a1",
+		Name:       "adhoc-one",
+		Platform:   false,
+		Running:    true,
+		Transition: &agentTransition{Status: "HANDOVER"},
+	}
+	if got := ids(c.actionsFor(adhocHandover)); len(got) != 2 || got[0] != "cancel-transition" || got[1] != "delete" {
+		t.Errorf("adhoc HANDOVER: actionsFor = %v, want [cancel-transition delete]", got)
+	}
+}

@@ -91,3 +91,24 @@ func TestThePartsOfATranscript(t *testing.T) {
 	}
 	w.Want("", "agents transcript a1 s1 --limit 0", 1, "limit is a number from 1 to 2000")
 }
+
+func TestAttachRawAndValidation(t *testing.T) {
+	const at = "/workspaces/agent/"
+	w := clitest.New(t, Commands,
+		"GET "+at+"a1/terminal", "404 {}",
+		"GET "+at+"qits-1/terminal", "404 {}")
+	w.Want("", "agents attach --raw a1", 1, "/workspaces/agent/a1/terminal answered HTTP 404")
+	w.Want("", "agents attach --raw --work qits-1", 1, "/workspaces/agent/qits-1/terminal answered HTTP 404")
+	w.Want("", "agents attach --raw", 2, "Name the agent: its id")
+	w.Want("", "agents attach --raw a1 --work qits-1", 2, "not both")
+
+	out, errs, exit := w.Run("", "agents attach -h")
+	if exit != 0 || errs != "" {
+		t.Fatalf("agents attach -h: exit=%d errs=%q", exit, errs)
+	}
+	for _, want := range []string{"--raw", "wrapped", "F3", "F7", "F8", "F12"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("agents attach -h missing %q:\n%s", want, out)
+		}
+	}
+}

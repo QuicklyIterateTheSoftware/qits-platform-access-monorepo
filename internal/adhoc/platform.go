@@ -117,6 +117,10 @@ func (s source) read(ctx context.Context, known []string, shown []entry) (out li
 		out.work = append(out.work, one)
 	}
 	items := ids(out.work)
+	if s.slug == "" {
+		slices.SortStableFunc(out.work, func(a, b entry) int { return rank(a) - rank(b) })
+		return out
+	}
 	open, err := answer.Get(ctx, s.p, "release", answer.Path("/release/api/projects/{}/release-requests", s.slug))
 	if err != nil {
 		return lists{err: err}
