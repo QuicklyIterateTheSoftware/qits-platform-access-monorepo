@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "repository": "qits-platform-access-monorepo",
+  "projectSlug": "qits",
+  "version": "2027.102.162435",
+  "tag": "2027.102.162435",
+  "previousTag": "2027.102.140128",
+  "foldSha": "f9c45d7a81e7384734ca8fd8cd2264e22bbc3198",
+  "releaseRequest": {
+    "id": "01a2d734-0e27-73ce-af36-319f1496f58b",
+    "qualifiedId": "qplam-rr-391",
+    "url": "https://qits.wohlben.eu/releases/requests/qplam-rr-391"
+  },
+  "sourceBranches": [
+    "ticket/qits-6214"
+  ],
+  "tickets": [
+    "qits-6214"
+  ],
+  "reports": [
+    "changed-coverage.json",
+    "contracts.json",
+    "parity.json",
+    "tests.json"
+  ]
+}

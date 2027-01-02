@@ -1,0 +1,81 @@
+{
+  "state": "UNCOVERED",
+  "base": "0165db3077e19a3c2665f7d7eacb55714352ab52",
+  "baseTag": "2027.102.140128",
+  "changedFiles": 21,
+  "measuredFiles": 10,
+  "uncoveredLines": 15,
+  "files": [
+    {
+      "path": "internal/adhoc/crew.go",
+      "lines": 1261,
+      "covered": 1014,
+      "uncovered": [
+        [
+          825,
+          826
+        ],
+        [
+          1670,
+          1670
+        ],
+        [
+          1678,
+          1679
+        ]
+      ]
+    },
+    {
+      "path": "internal/adhoc/head.go",
+      "lines": 515,
+      "covered": 482,
+      "uncovered": [
+        [
+          237,
+          238
+        ]
+      ]
+    },
+    {
+      "path": "internal/adhoc/run.go",
+      "lines": 635,
+      "covered": 563,
+      "uncovered": [
+        [
+          910,
+          910
+        ]
+      ]
+    },
+    {
+      "path": "internal/adhoc/service.go",
+      "lines": 281,
+      "covered": 255,
+      "uncovered": [
+        [
+          394,
+          395
+        ],
+        [
+          400,
+          400
+        ],
+        [
+          404,
+          405
+        ]
+      ]
+    },
+    {
+      "path": "internal/adhoc/transition.go",
+      "lines": 67,
+      "covered": 63,
+      "uncovered": [
+        [
+          47,
+          48
+        ]
+      ]
+    }
+  ]
+}
