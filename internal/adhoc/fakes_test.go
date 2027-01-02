@@ -451,7 +451,13 @@ type cloud struct {
 	quotas        []map[string]any                                             // served at /workspaces/api/quotas
 	quotaHarnesses []map[string]any                                            // harnesses[] served at /workspaces/api/quotas
 	created       []string                                                     // harnesses requested on POST adhocPath
-	agyEgressHeld bool                                                         // served at /egress/api/agy-credential
+	agyEgressHeld        bool     // served at /egress/api/agy-credential
+	claudeEgressHeld     bool     // served at /egress/api/claude-credential
+	claudeEgressUnusable bool     // when true with claudeEgressHeld, serves held: true, usable: false
+	claudeEgressScopes   []string // optional scopes; defaults to ["user:inference", "user:voice"] when held
+	claudeEgressSub      string   // optional subscriptionType
+	claudeEgressTier     string   // optional rateLimitTier
+	claudeEgressStatus   int      // non-zero overrides HTTP status for /egress/api/claude-credential
 	first         func(w http.ResponseWriter, r *http.Request) (answered bool) // sees each request first; set before the first one
 }
 
@@ -899,6 +905,30 @@ func (c *cloud) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		if c.agyEgressHeld {
 			answer(200, map[string]any{"held": true, "usable": true, "authMethod": "gcp", "idTokenEmail": "egress@example.test"})
 		} else {
+			answer(200, map[string]any{"held": false, "usable": false})
+		}
+	case r.URL.Path == "/egress/api/claude-credential":
+		switch {
+		case c.claudeEgressStatus != 0:
+			answer(c.claudeEgressStatus, map[string]string{"message": "egress unavailable"})
+		case c.claudeEgressHeld:
+			scopes := c.claudeEgressScopes
+			if scopes == nil {
+				scopes = []string{"user:inference", "user:voice"}
+			}
+			body := map[string]any{
+				"held":   true,
+				"usable": !c.claudeEgressUnusable,
+				"scopes": scopes,
+			}
+			if c.claudeEgressSub != "" {
+				body["subscriptionType"] = c.claudeEgressSub
+			}
+			if c.claudeEgressTier != "" {
+				body["rateLimitTier"] = c.claudeEgressTier
+			}
+			answer(200, body)
+		default:
 			answer(200, map[string]any{"held": false, "usable": false})
 		}
 	case strings.HasPrefix(r.URL.Path, "/events/"):

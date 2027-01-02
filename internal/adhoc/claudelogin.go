@@ -9,18 +9,22 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
+	"strings"
 	"time"
 
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/answer"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/platform"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/private"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/program"
 )
 
-// The container gets the access token of the person's Claude login, which ends
-// after some hours, and never the token that renews it. Nothing comes back:
-// what stands in the container's file is not believed. Claude on this machine
-// renews the login, and each new one is copied in. A Claude that runs in the
-// container takes the new file at its next request.
+// When qits-egress holds a usable Claude login, the container gets only the
+// qits-egress-placeholder credential and qits-egress supplies the real token
+// on outbound calls. Otherwise the container gets the access token of the
+// person's Claude login, which ends after some hours, and never the token
+// that renews it. Nothing comes back: what stands in the container's file is
+// never written to this machine.
 
 // login is Claude's file. An error or a message never holds any of it.
 type login struct {
@@ -30,7 +34,22 @@ type login struct {
 	inside  json.RawMessage // what the container gets
 }
 
-const loginKey = "claudeAiOauth"
+const (
+	loginKey = "claudeAiOauth"
+
+	// Matched field for field with qits-workspace-godaemon/internal/workspacemode/egress_placeholders.go
+	// so the container daemon sees a whole placeholder with zero churn.
+	claudeEgressPlaceholder    = "qits-egress-placeholder"
+	claudePlaceholderExpiresAt = int64(4102444800000) // 2100-01-01T00:00:00Z
+	claudeEgressMarkPrefix     = "egress:placeholder:"
+	claudeContainerLoginMark   = "container:login"
+	claudeContainerLoginNote   = "container uses its own Claude login; next restart restores qits-egress"
+	claudeEgressCheckLimit     = 5 * time.Second
+)
+
+func isClaudeEgressMark(mark string) bool {
+	return strings.HasPrefix(mark, claudeEgressMarkPrefix)
+}
 
 // copied are the fields for the container. A new one of Claude's stays here
 // until somebody has looked at it.
@@ -69,17 +88,23 @@ func (l *login) mark() string {
 	return fmt.Sprintf("%x", sha256.Sum256([]byte(l.access)))
 }
 
-// into is the container's file with this login. Its logins for MCP servers
-// stay.
-func (l *login) into(before []byte) []byte {
+// mergeClaudeLogin puts inside into the container's credentials file under
+// claudeAiOauth, keeping MCP server logins and any other top-level members.
+func mergeClaudeLogin(before []byte, inside json.RawMessage) []byte {
 	whole := map[string]json.RawMessage{}
 	_ = json.Unmarshal(before, &whole)
 	if whole == nil {
 		whole = map[string]json.RawMessage{}
 	}
-	whole[loginKey] = l.inside
+	whole[loginKey] = inside
 	raw, _ := json.Marshal(whole)
 	return raw
+}
+
+// into is the container's file with this login. Its logins for MCP servers
+// stay.
+func (l *login) into(before []byte) []byte {
+	return mergeClaudeLogin(before, l.inside)
 }
 
 // loginFile is Claude's file on this machine. qits only reads it.
@@ -142,31 +167,215 @@ func loginNote(env platform.Env) string {
 	return ""
 }
 
-// giveLogin copies this machine's login in, unless the container has it. given
-// is the mark of the last one that went in.
-func (w *workspace) giveLogin(ctx context.Context, given *string, running bool) error {
-	machine := machineLogin(w.env)
-	if machine == nil || machine.mark() == *given {
-		return nil
+// claudeLoginNote is what the heading says about Claude's login.
+// When qits-egress serves the login, workstation login problems do not apply.
+func claudeLoginNote(env platform.Env, mark string) string {
+	switch {
+	case isClaudeEgressMark(mark):
+		return ""
+	case mark == claudeContainerLoginMark:
+		return claudeContainerLoginNote
+	default:
+		return loginNote(env)
 	}
-	const path = claudeFolder + "/" + loginName
-	before, err := w.engine.get(ctx, w.name, path)
+}
+
+type claudeEgressStatus int
+
+const (
+	claudeEgressUnavailable claudeEgressStatus = iota // companion mode, not held, or not usable
+	claudeEgressUsable                                // held and usable; payload and mark are set
+	claudeEgressTransient                             // network error or non-2xx answer
+)
+
+type claudeEgressResult struct {
+	status  claudeEgressStatus
+	payload json.RawMessage
+	mark    string
+}
+
+type claudeEgressOAuth struct {
+	AccessToken           string   `json:"accessToken"`
+	RefreshToken          string   `json:"refreshToken"`
+	ExpiresAt             int64    `json:"expiresAt"`
+	RefreshTokenExpiresAt int64    `json:"refreshTokenExpiresAt"`
+	Scopes                []string `json:"scopes"`
+	SubscriptionType      string   `json:"subscriptionType,omitempty"`
+	RateLimitTier         string   `json:"rateLimitTier,omitempty"`
+}
+
+// egressClaude asks qits-egress whether it holds a usable Claude login and, if
+// so, builds the placeholder payload and a deterministic mark over its fields.
+func (w *workspace) egressClaude(ctx context.Context) claudeEgressResult {
+	if w == nil || w.lease.p == nil || w.about().Companion != "" {
+		return claudeEgressResult{status: claudeEgressUnavailable}
+	}
+	qctx, cancel := context.WithTimeout(ctx, claudeEgressCheckLimit)
+	defer cancel()
+	said, err := answer.Get(qctx, w.lease.p, "egress", "/egress/api/claude-credential")
 	if err != nil {
-		return err
+		return claudeEgressResult{status: claudeEgressTransient}
 	}
-	content := machine.into(before)
-	if !running {
-		err = w.engine.put(ctx, w.name, claudeFolder, w.uid, w.gid, file{loginName, content})
-	} else { // in one step, for Claude may read it now
-		const next = loginName + ".qits"
-		if err = w.engine.put(ctx, w.name, claudeFolder, w.uid, w.gid, file{next, content}); err == nil {
-			err = w.engine.exec(ctx, w.name, fmt.Sprintf("%d:%d", w.uid, w.gid), "mv", "-f", claudeFolder+"/"+next, path)
+	if said == nil || !said.True("held") || !said.True("usable") {
+		return claudeEgressResult{status: claudeEgressUnavailable}
+	}
+	scopes := make([]string, 0, len(said.Items("scopes")))
+	for _, item := range said.Items("scopes") {
+		if item.IsText() {
+			scopes = append(scopes, item.String())
 		}
 	}
-	if err == nil {
-		*given = machine.mark()
+	doc := claudeEgressOAuth{
+		AccessToken:           claudeEgressPlaceholder,
+		RefreshToken:          claudeEgressPlaceholder,
+		ExpiresAt:             claudePlaceholderExpiresAt,
+		RefreshTokenExpiresAt: claudePlaceholderExpiresAt,
+		Scopes:                scopes,
 	}
-	return err
+	if f := said.At("subscriptionType"); f != nil && f.IsText() {
+		doc.SubscriptionType = strings.TrimSpace(f.String())
+	}
+	if f := said.At("rateLimitTier"); f != nil && f.IsText() {
+		doc.RateLimitTier = strings.TrimSpace(f.String())
+	}
+	payload, err := json.Marshal(doc)
+	if err != nil {
+		return claudeEgressResult{status: claudeEgressTransient}
+	}
+	canonical := doc
+	canonical.Scopes = slices.Clone(scopes)
+	slices.Sort(canonical.Scopes)
+	canonRaw, err := json.Marshal(canonical)
+	if err != nil {
+		return claudeEgressResult{status: claudeEgressTransient}
+	}
+	return claudeEgressResult{
+		status:  claudeEgressUsable,
+		payload: payload,
+		mark:    fmt.Sprintf("%s%x", claudeEgressMarkPrefix, sha256.Sum256(canonRaw)),
+	}
+}
+
+type claudeTokens struct {
+	access  string
+	refresh string
+}
+
+func claudeTokensOf(raw []byte) claudeTokens {
+	var doc struct {
+		Own struct {
+			AccessToken  string `json:"accessToken"`
+			RefreshToken string `json:"refreshToken"`
+		} `json:"claudeAiOauth"`
+	}
+	if json.Unmarshal(raw, &doc) != nil {
+		return claudeTokens{}
+	}
+	return claudeTokens{
+		access:  strings.TrimSpace(doc.Own.AccessToken),
+		refresh: strings.TrimSpace(doc.Own.RefreshToken),
+	}
+}
+
+// hasRealContainerLogin reports whether the container's credentials file holds
+// a real Claude login made inside the container rather than the placeholder or
+// a login copied from this machine (which strips refreshToken).
+func hasRealContainerLogin(raw []byte, prevMark string) bool {
+	tok := claudeTokensOf(raw)
+	if tok.access == "" || tok.access == claudeEgressPlaceholder {
+		return false
+	}
+	if tok.refresh != "" && tok.refresh != claudeEgressPlaceholder {
+		return true
+	}
+	return isClaudeEgressMark(prevMark) || prevMark == claudeContainerLoginMark
+}
+
+func hasClaudePlaceholder(raw []byte) bool {
+	tok := claudeTokensOf(raw)
+	return tok.access == claudeEgressPlaceholder && tok.refresh == claudeEgressPlaceholder
+}
+
+func (w *workspace) writeClaudeLogin(ctx context.Context, content []byte, running bool) error {
+	const path = claudeFolder + "/" + loginName
+	if !running {
+		return w.engine.put(ctx, w.name, claudeFolder, w.uid, w.gid, file{loginName, content})
+	}
+	// In one step, for Claude may read it now.
+	const next = loginName + ".qits"
+	if err := w.engine.put(ctx, w.name, claudeFolder, w.uid, w.gid, file{next, content}); err != nil {
+		return err
+	}
+	return w.engine.exec(ctx, w.name, fmt.Sprintf("%d:%d", w.uid, w.gid), "mv", "-f", claudeFolder+"/"+next, path)
+}
+
+// giveLogin ensures the container holds a Claude credential:
+//   - when qits-egress holds a usable Claude login, writes the placeholder
+//     (preserving MCP logins) unless the person ran /login in a running
+//     container; on restart (!running), restores the placeholder and reports
+//     replacedContainer so the caller can warn the person;
+//   - on a transient egress error while running in egress or container-login
+//     mode, keeps the current state rather than replacing it with this
+//     machine's token;
+//   - otherwise falls back to copying this machine's access token.
+func (w *workspace) giveLogin(ctx context.Context, given *string, running bool, prevMark string) (replacedContainer bool, err error) {
+	const path = claudeFolder + "/" + loginName
+	egress := w.egressClaude(ctx)
+	switch egress.status {
+	case claudeEgressUsable:
+		before, err := w.engine.get(ctx, w.name, path)
+		if err != nil {
+			return false, err
+		}
+		if !running {
+			replacedContainer = hasRealContainerLogin(before, prevMark)
+			if err := w.writeClaudeLogin(ctx, mergeClaudeLogin(before, egress.payload), false); err != nil {
+				return false, err
+			}
+			*given = egress.mark
+			return replacedContainer, nil
+		}
+		if hasRealContainerLogin(before, *given) {
+			*given = claudeContainerLoginMark
+			return false, nil
+		}
+		if *given == egress.mark && hasClaudePlaceholder(before) {
+			return false, nil
+		}
+		if err := w.writeClaudeLogin(ctx, mergeClaudeLogin(before, egress.payload), true); err != nil {
+			return false, err
+		}
+		*given = egress.mark
+		return false, nil
+
+	case claudeEgressTransient:
+		if running && (isClaudeEgressMark(*given) || *given == claudeContainerLoginMark) {
+			return false, nil
+		}
+	}
+
+	if !running {
+		w.renewLogin(ctx)
+	}
+	machine := machineLogin(w.env)
+	if machine == nil {
+		if egress.status == claudeEgressUnavailable && (isClaudeEgressMark(*given) || *given == claudeContainerLoginMark) {
+			*given = ""
+		}
+		return false, nil
+	}
+	if machine.mark() == *given {
+		return false, nil
+	}
+	before, err := w.engine.get(ctx, w.name, path)
+	if err != nil {
+		return false, err
+	}
+	if err := w.writeClaudeLogin(ctx, machine.into(before), running); err != nil {
+		return false, err
+	}
+	*given = machine.mark()
+	return false, nil
 }
 
 const voiceRequestsWhileLockedKey = "voiceRequestsWhileLocked"

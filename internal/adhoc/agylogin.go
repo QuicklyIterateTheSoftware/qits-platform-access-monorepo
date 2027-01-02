@@ -192,14 +192,14 @@ func agyLoginNote(env platform.Env) string {
 	return ""
 }
 
-func harnessLoginNote(env platform.Env, harness string, agyViaEgress bool) string {
+func harnessLoginNote(env platform.Env, harness, claudeMark, agyMark string) string {
 	if strings.EqualFold(harness, "AGY") {
-		if agyViaEgress {
+		if agyMark == agyEgressMark {
 			return ""
 		}
 		return agyLoginNote(env)
 	}
-	return loginNote(env)
+	return claudeLoginNote(env, claudeMark)
 }
 
 // egressAgyPlaceholder asks qits-egress whether it holds a usable Antigravity login
@@ -324,11 +324,16 @@ func (w *workspace) syncIfRunning(ctx context.Context) {
 	}
 	w.uid, w.gid = a.Uid, a.Gid
 	changed := false
-	w.renewLogin(ctx)
-	if before := a.Login; w.giveLogin(ctx, &a.Login, true) == nil && a.Login != before {
+	if !isClaudeEgressMark(a.Login) && a.Login != claudeContainerLoginMark {
+		w.renewLogin(ctx)
+	}
+	before := a.Login
+	if _, err := w.giveLogin(ctx, &a.Login, true, a.Login); err == nil && a.Login != before {
 		changed = true
 	}
-	w.renewAgyLogin(ctx)
+	if a.AgyLogin != agyEgressMark {
+		w.renewAgyLogin(ctx)
+	}
 	if before := a.AgyLogin; w.giveAgyLogin(ctx, &a.AgyLogin, true) == nil && a.AgyLogin != before {
 		changed = true
 	}

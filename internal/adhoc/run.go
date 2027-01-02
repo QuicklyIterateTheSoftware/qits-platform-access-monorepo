@@ -519,8 +519,15 @@ func (a *agent) loop(ctx context.Context) {
 			}
 			a.maybePollPitches(ctx)
 			if !a.web {
-				viaEgress := a.crew.w != nil && a.crew.w.about().AgyLogin == agyEgressMark
-				if note := harnessLoginNote(a.call.Platform.Env, a.crew.at.Harness, viaEgress); note != a.head.login {
+				var k kept
+				if a.crew != nil && a.crew.w != nil {
+					k = a.crew.w.about()
+				}
+				harness := ""
+				if a.crew != nil {
+					harness = a.crew.at.Harness
+				}
+				if note := harnessLoginNote(a.call.Platform.Env, harness, k.Login, k.AgyLogin); note != a.head.login {
 					a.head.login = note
 					paint()
 				}
