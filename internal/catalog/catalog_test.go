@@ -120,10 +120,14 @@ func TestTheSourcesOfValues(t *testing.T) {
 	written := []string{"repositories list", "repositories branches"} // in Go, so not in the tree
 	all(made, "", func(name string, c *Command) {
 		for _, arg := range c.Args {
-			if arg.Completes == "" || slices.Contains(written, arg.Completes) {
+			if arg.Completes == "" {
 				continue
 			}
-			if source := made.Find(arg.Completes); source == nil || !source.Runs || !source.Reads {
+			cmd, _ := index.SplitCompletes(arg.Completes)
+			if slices.Contains(written, cmd) {
+				continue
+			}
+			if source := made.Find(cmd); source == nil || !source.Runs || !source.Reads {
 				t.Errorf("%s %s: no command that reads is %q", name, arg.Name, arg.Completes)
 			}
 		}

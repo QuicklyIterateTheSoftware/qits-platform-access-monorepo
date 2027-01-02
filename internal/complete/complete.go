@@ -31,9 +31,10 @@ type Answer struct {
 type Finder struct {
 	Tree *command.Node
 	Root *catalog.Command
-	// List runs a command that only reads, and returns its table's column. It
-	// is quick, or it returns nothing.
-	List func(args []string, column string) []choices.Choice
+	// List runs a command that only reads, and returns its table's column
+	// (optionally filtered by where, e.g. "RUN STATE=RUNNING"). It is quick,
+	// or it returns nothing.
+	List func(args []string, column, where string) []choices.Choice
 }
 
 // Find is the answer for a line.
@@ -215,7 +216,7 @@ func (p place) values(of *catalog.Command, arg catalog.Arg, head, typed string) 
 
 // within completes a value such as qits-12: first its project, then the item.
 func (p place) within(from choices.Of, arg catalog.Arg, answer Answer, typed string) Answer {
-	source := p.Root.Find(arg.Completes)
+	source := p.Root.Find(choices.Command(arg.Completes))
 	if source == nil || source.Arg(arg.Within) == nil {
 		return answer
 	}
@@ -253,7 +254,7 @@ func (p place) list(from choices.Of, arg catalog.Arg) []choices.Choice {
 			return nil
 		}
 	}
-	return slices.DeleteFunc(p.List(from.Line(arg), arg.Column), func(c choices.Choice) bool {
+	return slices.DeleteFunc(p.List(from.Line(arg), arg.Column, arg.Where), func(c choices.Choice) bool {
 		return strings.HasPrefix(c.Value, "-") || arg.Repeats && !arg.Rest && strings.Contains(c.Value, ",")
 	})
 }

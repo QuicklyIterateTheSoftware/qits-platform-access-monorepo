@@ -64,6 +64,7 @@ func commands() *catalog.Command {
 		}},
 		leaf("pick", "",
 			with(option("--part"), func(a *catalog.Arg) { a.Completes, a.Column, a.Required = "parts", "THE ID", true }),
+			with(option("--live-part"), func(a *catalog.Arg) { a.Completes, a.Column, a.Where = "parts", "THE ID", "STATE=LIVE" }),
 			option("--other"), thing),
 		reader("things", with(option("--output"), func(a *catalog.Arg) { a.Values = []string{"table"} })),
 		reader("parts", with(option("--thing"), func(a *catalog.Arg) { a.Needed = true }), option("--other")),
@@ -319,7 +320,7 @@ func TestEditing(t *testing.T) {
 func TestThePlatformFillsAList(t *testing.T) {
 	w := newWorld(t)
 	w.on("pick", "")
-	if got := w.names(); got != "--thing --part --other" {
+	if got := w.names(); got != "--thing --part --live-part --other" {
 		t.Error("what a list needs stands above it:", got)
 	}
 	w.on("pick", "--part")
@@ -353,6 +354,14 @@ func TestThePlatformFillsAList(t *testing.T) {
 		t.Error(got)
 	}
 
+	// --live-part filters STATE=LIVE and keeps a separate cache entry from --part.
+	w.jump("--live-part")
+	w.keys("enter")
+	w.until("▸ LIVE    p1")
+	w.not("FAILED")
+	w.keys("enter")
+	w.shows("--live-part p1")
+
 	// Another thing has other parts.
 	w.jump("--thing")
 	w.keys("enter down enter")
@@ -368,7 +377,7 @@ func TestThePlatformFillsAList(t *testing.T) {
 	w.shows("▸ not in the list: three")
 	w.keys("enter")
 	w.shows("--thing three")
-	if got := w.calls(); len(got) != 3 {
+	if got := w.calls(); len(got) != 4 {
 		t.Error(got)
 	}
 }

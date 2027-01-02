@@ -53,8 +53,9 @@ type Arg struct {
 	// of that heading, or in the first.
 	Completes string `json:"completes"`
 	Column    string `json:"column"`
-	// Only for TAB: see index.Arg.
+	// Only for TAB and the TUI: see index.Arg.
 	Within   string   `json:"-"`
+	Where    string   `json:"-"`
 	Offers   []string `json:"-"`
 	Path     bool     `json:"-"`
 	Position int      `json:"-"`
@@ -153,9 +154,13 @@ func (m merger) replace(c *Command, node *command.Node) {
 		c.Stdin = "text"
 	}
 	for _, arg := range from.Args {
-		if _, written := m.hand[from.Command]; !written && arg.Completes == "" && len(arg.Enum) == 0 && len(arg.Options) > 0 {
-			lent := m.lent[group(from.Command)+arg.Options[0]]
-			arg.Completes, arg.Column, arg.Within = lent.Completes, lent.Column, lent.Within
+		if _, written := m.hand[from.Command]; !written {
+			if arg.Completes == "" && len(arg.Enum) == 0 && len(arg.Options) > 0 {
+				lent := m.lent[group(from.Command)+arg.Options[0]]
+				// Where is not lent so a command's narrow row filter cannot bleed into others.
+				arg.Completes, arg.Column, arg.Within = lent.Completes, lent.Column, lent.Within
+			}
+			scopeAgentArg(from.Command, &arg)
 		}
 		if arg.Fixed == nil && !arg.Hidden {
 			c.Args = append(c.Args, argOf(from, arg))
@@ -173,7 +178,7 @@ func (m merger) replace(c *Command, node *command.Node) {
 func argOf(c *index.Command, from index.Arg) Arg {
 	arg := Arg{Name: from.Value(), Options: from.Options, Label: from.Value(), Description: command.Describe(c, from),
 		Type: from.Type, Required: from.Required, Needed: from.Needed,
-		Completes: from.Completes, Column: from.Column, Within: from.Within, Offers: from.Offers, Path: from.Path,
+		Completes: from.Completes, Column: from.Column, Within: from.Within, Where: from.Where, Offers: from.Offers, Path: from.Path,
 		Position: from.Position, Rest: from.Words || from.Raw && from.Type == "array", Negate: from.Negate}
 	if from.Type == "array" {
 		arg.Type, arg.Repeats = from.Items, true
@@ -198,6 +203,35 @@ func argOf(c *index.Command, from index.Arg) Arg {
 		arg.Values = append(arg.Values, fmt.Sprint(value))
 	}
 	return arg
+}
+
+// historicalAgentCommands read removed and obsolete agents as well as active
+// ones, so their completion keeps the unfiltered `agents list`.
+var historicalAgentCommands = map[string]bool{
+	"agents show":     true,
+	"agents sessions": true,
+	"agents usage":    true,
+}
+
+// runningAgentCommands refuse non-RUNNING agents, so their completion narrows
+// `agents list --state ACTIVE` further to rows with RUN STATE=RUNNING.
+var runningAgentCommands = map[string]bool{
+	"agents interrupt": true,
+}
+
+// scopeAgentArg scopes generated `agents *` commands to ACTIVE (and RUNNING
+// where required) in Go so live OpenAPI spec refreshes cannot revert them to
+// bare `agents list`.
+func scopeAgentArg(cmd string, arg *index.Arg) {
+	if !strings.HasPrefix(cmd, "agents ") || historicalAgentCommands[cmd] {
+		return
+	}
+	if arg.Completes == "agents list" {
+		arg.Completes = "agents list --state ACTIVE"
+	}
+	if runningAgentCommands[cmd] && strings.HasPrefix(arg.Completes, "agents list") && arg.Where == "" {
+		arg.Where = "RUN STATE=RUNNING"
+	}
 }
 
 func bullets(notes []string) []string {

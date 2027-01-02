@@ -63,11 +63,25 @@ func sitDown(t *testing.T, binary, shell, start string, env ...string) *person {
 	for i, name := range append(evil, "n-\nl", "e-\x1b[31m", "-rf") {
 		projects += fmt.Sprintf(`,{"project":{"id":"e%d","slug":%s,"name":"Evil"}}`, i, quoteJSON(name))
 	}
+	activeAgents := `{"agents":[` +
+		`{"agentId":"run-1111","workspaceRowId":1,"entityId":"acme-10","name":"worker-run-1","sessionName":"claude","runState":"RUNNING","phase":"IMPLEMENTING","entityTitle":"Active running one"},` +
+		`{"agentId":"run-2222","workspaceRowId":2,"entityId":"zeta-11","name":"worker-run-2","sessionName":"claude","runState":"RUNNING","phase":"VERIFYING","entityTitle":"Active running two"},` +
+		`{"agentId":"stp-3333","workspaceRowId":3,"entityId":"beta-20","name":"worker-stop","sessionName":"claude","runState":"STOPPED","phase":"IMPLEMENTING","entityTitle":"Active stopped task"}` +
+		`]}`
+	allAgents := `{"agents":[` +
+		`{"agentId":"run-1111","workspaceRowId":1,"entityId":"acme-10","name":"worker-run-1","sessionName":"claude","runState":"RUNNING","phase":"IMPLEMENTING","entityTitle":"Active running one"},` +
+		`{"agentId":"run-2222","workspaceRowId":2,"entityId":"zeta-11","name":"worker-run-2","sessionName":"claude","runState":"RUNNING","phase":"VERIFYING","entityTitle":"Active running two"},` +
+		`{"agentId":"stp-3333","workspaceRowId":3,"entityId":"beta-20","name":"worker-stop","sessionName":"claude","runState":"STOPPED","phase":"IMPLEMENTING","entityTitle":"Active stopped task"},` +
+		`{"agentId":"rem-4444","workspaceRowId":4,"entityId":"gamma-30","name":"worker-gone","sessionName":"claude","runState":"STOPPED","phase":"REMOVED","entityTitle":"Old removed task"},` +
+		`{"agentId":"obs-5555","workspaceRowId":5,"entityId":"delta-40","name":"worker-old","sessionName":"claude","runState":"STOPPED","phase":"OBSOLETE","entityTitle":"Old obsolete task"}` +
+		`]}`
 	fake := testkit.NewServices(t,
 		"GET /projects/api/projects", projects+`]}`,
 		"GET /githost/api/projects/acme/repositories", `{"entries":[{"repository":{"id":"r1","name":"acme-shop"}},{"repository":{"id":"r2","name":"acme-shed"}}]}`,
 		"GET /githost/api/projects/beta/repositories", `{"entries":[{"repository":{"id":"r3","name":"beta-only"}}]}`,
 		"GET /workspaces/api/adhoc/agents", `{"agents":[{"agentId":"a1","name":"adhoc-amber-fox","runState":"STOPPED","workspace":{"workspaceId":"ws-7"}},{"agentId":"a2","name":"adhoc-teal-owl","runState":"RUNNING","workspace":{"workspaceId":"ws-7"}}]}`,
+		"GET /workspaces/api/agents?state=ACTIVE", activeAgents,
+		"GET /workspaces/api/agents", allAgents,
 		"GET /projects/api/projects/acme/work", `{"entities":[{"qualifiedId":"acme-12","archetype":"TICKET","status":"OPEN","title":"Broken"}]}`,
 	)
 	home := t.TempDir()
@@ -177,6 +191,66 @@ func TestTAB(t *testing.T) {
 					t.Errorf("%q: %s", line, got)
 				}
 			}
+		})
+	}
+}
+
+func TestTABAgentsScoping(t *testing.T) {
+	binary := completing(t)
+	for _, shell := range shells() {
+		t.Run(shell, func(t *testing.T) {
+			p := sitDown(t, binary, shell, "source <(qits completions)")
+			for line, want := range map[string]string{
+				// agents attach completes ACTIVE+RUNNING agents and excludes STOPPED, REMOVED, and OBSOLETE.
+				"qits agents attach run-1\t":        "agents|attach|run-1111",
+				"qits agents attach stp-\t":         "agents|attach|stp-",
+				"qits agents attach rem-\t":         "agents|attach|rem-",
+				"qits agents attach obs-\t":         "agents|attach|obs-",
+				"qits agents attach --work ac\t":     "agents|attach|--work|acme-10",
+				"qits agents attach --work ze\t":     "agents|attach|--work|zeta-11",
+				"qits agents attach --work beta-\t":  "agents|attach|--work|beta-",
+				"qits agents attach --work gamma-\t": "agents|attach|--work|gamma-",
+				// agents interrupt also completes only RUNNING agents.
+				"qits agents interrupt run-2\t": "agents|interrupt|run-2222",
+				"qits agents interrupt stp-\t":  "agents|interrupt|stp-",
+				// agents prompt completes ACTIVE agents (both RUNNING and STOPPED), excluding REMOVED/OBSOLETE,
+				// and does not collide with agents attach's RUNNING-only cache entry.
+				"qits agents prompt run-1\t": "agents|prompt|run-1111",
+				"qits agents prompt stp-\t":  "agents|prompt|stp-3333",
+				"qits agents prompt rem-\t":  "agents|prompt|rem-",
+				"qits agents prompt obs-\t":  "agents|prompt|obs-",
+				// Historical read-only commands still complete REMOVED and OBSOLETE agents.
+				"qits agents show rem-\t":       "agents|show|rem-4444",
+				"qits agents show obs-\t":       "agents|show|obs-5555",
+				"qits agents transcript rem-\t": "agents|transcript|rem-4444",
+			} {
+				if got := p.runs(line); got != want {
+					t.Errorf("%q: got %q, want %q", line, got, want)
+				}
+			}
+
+			// Verify agents attach keeps agent labels and excludes STOPPED/REMOVED/OBSOLETE.
+			p.Type("qits agents attach \t\t\t")
+			shown := p.Until("Active running two")
+			if !strings.Contains(shown, "run-1111") || !strings.Contains(shown, "worker-run-1") || !strings.Contains(shown, "Active running one") ||
+				!strings.Contains(shown, "run-2222") || !strings.Contains(shown, "worker-run-2") ||
+				strings.Contains(shown, "stp-3333") || strings.Contains(shown, "rem-4444") || strings.Contains(shown, "obs-5555") {
+				t.Errorf("agents attach labels unexpected: %q", shown)
+			}
+			p.Type("\x03\x15clear; echo CLE''AR\r")
+			p.Until("CLEAR")
+			p.Until("% ")
+
+			// Verify agents prompt shows both RUNNING and STOPPED ACTIVE agents with labels and excludes REMOVED/OBSOLETE.
+			p.Type("qits agents prompt \t\t\t")
+			shown = p.Until("Active stopped task")
+			if !strings.Contains(shown, "worker-run-1") || !strings.Contains(shown, "worker-stop") ||
+				strings.Contains(shown, "worker-gone") || strings.Contains(shown, "worker-old") {
+				t.Errorf("agents prompt labels unexpected: %q", shown)
+			}
+			p.Type("\x03\x15clear; echo CLE''AR\r")
+			p.Until("CLEAR")
+			p.Until("% ")
 		})
 	}
 }

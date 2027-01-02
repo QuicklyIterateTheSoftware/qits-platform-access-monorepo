@@ -8,11 +8,17 @@ import (
 )
 
 var (
-	agent = index.Arg{Key: "agent", Position: 1, Type: "string", Label: "agent", Completes: "agents list",
+	agent = index.Arg{Key: "agent", Position: 1, Type: "string", Label: "agent", Completes: "agents list --state ACTIVE",
 		Description: "The agent's id, as `qits agents list` shows it. Leave it out with --work."}
-	imageAgentArg = index.Arg{Key: "agent", Position: 1, Options: []string{"--agent"}, Type: "string", Label: "agent", Completes: "agents list",
+	anyAgent = index.Arg{Key: "agent", Position: 1, Type: "string", Label: "agent", Completes: "agents list",
+		Description: "The agent's id, as `qits agents list` shows it. Leave it out with --work."}
+	runningAgent = index.Arg{Key: "agent", Position: 1, Type: "string", Label: "agent", Completes: "agents list --state ACTIVE", Where: "RUN STATE=RUNNING",
+		Description: "The agent's id, as `qits agents list` shows it. Leave it out with --work."}
+	imageAgentArg = index.Arg{Key: "agent", Position: 1, Options: []string{"--agent"}, Type: "string", Label: "agent", Completes: "agents list --state ACTIVE",
 		Description: "The agent's id, as `qits agents list` shows it. Leave it out with --work, or to default to QITS_AGENT_ID (or the caller's token agent claim on the MCP server)."}
-	work = index.Arg{Key: "work", Options: []string{"--work"}, Type: "string", Label: "work", Completes: "agents list", Column: "ENTITY ID",
+	work = index.Arg{Key: "work", Options: []string{"--work"}, Type: "string", Label: "work", Completes: "agents list --state ACTIVE", Column: "ENTITY ID",
+		Description: "Instead of <agent>: a work item, by its qualified id (qits-123) or its id. It means the one active agent that was dispatched on it, else the one it is assigned to. With none it is refused (exit 1)."}
+	runningWork = index.Arg{Key: "work", Options: []string{"--work"}, Type: "string", Label: "work", Completes: "agents list --state ACTIVE", Column: "ENTITY ID", Where: "RUN STATE=RUNNING",
 		Description: "Instead of <agent>: a work item, by its qualified id (qits-123) or its id. It means the one active agent that was dispatched on it, else the one it is assigned to. With none it is refused (exit 1)."}
 )
 
@@ -40,7 +46,7 @@ var Commands = []handwritten.Command{
 				"Used wrongly, not signed in, or the session ended (run `qits login`).",
 			},
 			Args: []index.Arg{
-				agent,
+				anyAgent,
 				{Key: "session", Position: 2, Type: "string", Label: "session", Completes: "agents sessions", Description: "The session's id, as `qits agents sessions` shows it."},
 				work,
 				{Key: "limit", Options: []string{"--limit"}, Type: "integer", Label: "n", Default: json.Number("200"), Description: "How many lines at most, 1 to 2000."},
@@ -92,8 +98,8 @@ var Commands = []handwritten.Command{
 				"Used wrongly, not signed in, or the session ended (run `qits login`).",
 			},
 			Args: []index.Arg{
-				agent,
-				work,
+				runningAgent,
+				runningWork,
 			},
 		},
 		Behaves: "terminal",

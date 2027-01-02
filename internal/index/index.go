@@ -131,6 +131,9 @@ type Arg struct {
 	// Within is the option of Completes whose value begins each of the values,
 	// with a dash behind it: qits-12 is in --project qits.
 	Within string `json:"-"`
+	// Where keeps only rows of Completes' table whose column matches a value,
+	// in the form "COLUMN=VALUE" (case-insensitive). Written in Go only.
+	Where string `json:"-"`
 	// Offers are the usual values. Unlike Enum it refuses no other.
 	Offers []string `json:"-"`
 	// Path is a file or a folder of this machine.
@@ -264,6 +267,18 @@ func Check(idx Index) []string {
 	return wrong
 }
 
+// SplitCompletes splits a Completes string at the first option token, so fixed
+// option flags (such as "--state ACTIVE") stay separate from the command path.
+func SplitCompletes(completes string) (command string, fixed []string) {
+	fields := strings.Fields(completes)
+	for i, word := range fields {
+		if strings.HasPrefix(word, "-") {
+			return strings.Join(fields[:i], " "), fields[i:]
+		}
+	}
+	return strings.Join(fields, " "), nil
+}
+
 // CheckCompletes removes each `completes` that cannot list values, and says
 // why. A command may name one of another service, so only the whole index can
 // be checked. handWritten are the commands outside the index.
@@ -279,13 +294,17 @@ func CheckCompletes(parts []Part, handWritten []string) []string {
 		for _, c := range part.Commands {
 			for i := range c.Args {
 				arg := &c.Args[i]
-				if arg.Completes == "" || slices.Contains(handWritten, arg.Completes) {
+				if arg.Completes == "" {
 					continue
 				}
-				target, ok := commands[arg.Completes]
+				cmdName, fixed := SplitCompletes(arg.Completes)
+				if slices.Contains(handWritten, cmdName) {
+					continue
+				}
+				target, ok := commands[cmdName]
 				why := "is no command"
 				if ok {
-					why = target.cannotList(c, arg.Column)
+					why = target.cannotList(c, arg.Column, fixed)
 				}
 				if why != "" {
 					wrong = append(wrong, fmt.Sprintf("%s: %s completes `%s`, which %s", c.Command, arg.Key, arg.Completes, why))
@@ -298,8 +317,8 @@ func CheckCompletes(parts []Part, handWritten []string) []string {
 }
 
 // cannotList is why the command cannot list values for an option of `of`, or
-// "". Options both have are passed on.
-func (c Command) cannotList(of Command, column string) string {
+// "". Options both have or fixed flags in Completes are passed on.
+func (c Command) cannotList(of Command, column string, fixed []string) string {
 	if c.Method != "GET" {
 		return "does not read"
 	}
@@ -313,7 +332,14 @@ func (c Command) cannotList(of Command, column string) string {
 		shared := slices.ContainsFunc(of.Args, func(a Arg) bool {
 			return slices.ContainsFunc(a.Options, func(option string) bool { return slices.Contains(arg.Options, option) })
 		})
-		if arg.Required && !shared {
+		supplied := slices.ContainsFunc(fixed, func(token string) bool {
+			if !strings.HasPrefix(token, "-") {
+				return false
+			}
+			name, _, _ := strings.Cut(token, "=")
+			return slices.Contains(arg.Options, name)
+		})
+		if arg.Required && !shared && !supplied {
 			return "needs " + arg.Shown()
 		}
 	}

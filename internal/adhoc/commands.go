@@ -51,7 +51,7 @@ var Commands = []handwritten.Command{
 			Examples:  []string{"qits agents open", "qits agents open qits-123", "qits agents open adhoc-amber-fox"},
 			ExitCodes: []string{"You closed it, or the agent ended.", "No such agent runs, or the platform refused or cannot be reached.", "Used wrongly, not signed in, or no interactive terminal."},
 			Args: []index.Arg{
-				{Key: "agent", Position: 1, Type: "string", Label: "agent", Description: "The agent's name or id, or the work item it is for (qits-123)."},
+				{Key: "agent", Position: 1, Type: "string", Label: "agent", Completes: "agents list --state ACTIVE", Where: "RUN STATE=RUNNING", Description: "The agent's name or id, or the work item it is for (qits-123)."},
 				{Key: "project", Options: []string{"--project"}, Type: "string", Label: "project", Default: "qits", Description: "The project of agents that name none.", Completes: "projects list"},
 				{Key: "web", Options: []string{"--web"}, Type: "boolean", Hidden: true},
 			},

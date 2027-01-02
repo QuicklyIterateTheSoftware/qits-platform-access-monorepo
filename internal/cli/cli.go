@@ -140,9 +140,13 @@ func (a *App) complete(ctx context.Context, args []string) {
 	quiet := &platform.Platform{Env: a.Platform.Env, Err: io.Discard, Now: a.Platform.Now}
 	lists := &complete.Lists{Platform: quiet, Dir: a.Platform.Env.CacheFolders("completions")[0], Program: a.Program}
 	tree, _ := a.tree(a.Store.Parts())
-	if len(args) > 2 && args[0] == "list" {
-		lists.Fill(ctx, args[2:], args[1], func(ctx context.Context, table *bytes.Buffer) error {
-			line, err := tree.Parse(args[2:])
+	if len(args) > 2 && args[0] == "list" || len(args) > 3 && args[0] == "list-where" {
+		column, where, commandArgs := args[1], "", args[2:]
+		if args[0] == "list-where" {
+			where, commandArgs = args[2], args[3:]
+		}
+		lists.Fill(ctx, commandArgs, column, where, func(ctx context.Context, table *bytes.Buffer) error {
+			line, err := tree.Parse(commandArgs)
 			if err != nil {
 				return err
 			}
