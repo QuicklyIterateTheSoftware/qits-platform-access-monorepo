@@ -34,17 +34,19 @@ const (
 // The second-level submenu kinds (to the right of subActions).
 const (
 	sub2None       = iota
-	sub2Transition // F3 agent -> Transition › -> harness picker
+	sub2Transition // F3 agent -> Transition › -> backend transition targets
 	sub2Delete     // F3 agent -> Delete › -> delete / stop / resolve confirmation
 )
 
 // subItem is one row inside a right-hand submenu.
 // When info is true, it is a non-selectable detail or warning line above the choices.
 type subItem struct {
-	id    string
-	label string
-	info  bool
-	warn  bool
+	id        string
+	label     string
+	baseLabel string // backend target label without quota suffix
+	desc      string // optional description surfaced in the hint bar while selected
+	info      bool
+	warn      bool
 }
 
 // subPane is one right-hand submenu level attached to the main list (level 1)
@@ -226,6 +228,18 @@ func (h *head) entries() []entry {
 		return h.system
 	}
 	return nil
+}
+
+// sub2Hint returns the hint text for the open second-level submenu, preferring
+// the highlighted item's description when present.
+func (h *head) sub2Hint() string {
+	if h.sub2 == nil {
+		return ""
+	}
+	if cur, ok := h.sub2.current(); ok && cur.desc != "" {
+		return " " + cur.desc + " · Enter or click transitions it · ← or Esc back "
+	}
+	return h.sub2.hint
 }
 
 // closeSub closes all open submenus.
@@ -688,8 +702,8 @@ func (h *head) render(width, height int) []string {
 	}
 	hint := " ↑↓ choose · Enter or a click opens it · Space puts the id into the prompt · Esc back "
 	switch {
-	case showSub2 && h.sub2.hint != "":
-		hint = h.sub2.hint
+	case showSub2 && h.sub2Hint() != "":
+		hint = h.sub2Hint()
 	case showSub1 && h.sub1.hint != "":
 		hint = h.sub1.hint
 	case h.open == agentTile:

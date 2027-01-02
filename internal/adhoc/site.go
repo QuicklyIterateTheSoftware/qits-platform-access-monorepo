@@ -193,6 +193,7 @@ func platformAgent(v *answer.Value) (placed, bool) {
 	}
 	at.Created, _ = time.Parse(time.RFC3339, v.Text("createdAt"))
 	at.Waiting, _ = time.Parse(time.RFC3339, v.Text("waitingSince"))
+	at.Transition = parseTransition(v.At("transition"))
 	at.Pushes, at.Waits, at.Heard = pushesOf(v), waitsOf(v), true
 	return at, true
 }
@@ -251,6 +252,7 @@ func directAgent(v *answer.Value) (placed, bool) {
 	}
 	at.Created, _ = time.Parse(time.RFC3339, v.Text("createdAt"))
 	at.Waiting, _ = time.Parse(time.RFC3339, v.Text("waitingSince"))
+	at.Transition = parseTransition(v.At("transition"))
 	at.Pushes, at.Waits, at.Heard = pushesOf(v), waitsOf(v), true
 	return at, true
 }

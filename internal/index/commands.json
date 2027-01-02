@@ -13852,11 +13852,13 @@
      "summary": "Transition a platform worker to another harness; its open items move to the replacement.",
      "notes": [
       "Ends the worker cleanly (handover turn), then spawns a replacement on the target harness and assigns its open items to it.",
-      "Needs qits:admin, qits:admin-agent or the platform's desk (HTTP 403 otherwise)."
+      "Specify --target (e.g. harness:AGY or harness:CLAUDE) or deprecated --harness (AGY or CLAUDE), not both.",
+      "Needs qits:admin, qits:admin-agent, qits:system or the platform's desk (HTTP 403 otherwise)."
      ],
      "examples": [
-      "qits workers transition --worker <id> --harness AGY",
-      "qits workers transition --worker <id> --harness CLAUDE --reason 'Switching provider.'"
+      "qits workers transition --worker <id> --target harness:AGY",
+      "qits workers transition --worker <id> --target harness:CLAUDE --reason 'Switching provider.'",
+      "qits workers transition --worker <id> --harness AGY"
      ],
      "operationId": "transitionWorker",
      "method": "POST",
@@ -13864,7 +13866,8 @@
      "roles": [
       "qits:admin",
       "qits:admin-agent",
-      "qits:desk-admin"
+      "qits:desk-admin",
+      "qits:system"
      ],
      "args": [
       {
@@ -13875,12 +13878,11 @@
         "--harness"
        ],
        "type": "string",
-       "description": "The target harness for the replacement worker.",
+       "description": "Deprecated backward-compatibility alias for target (CLAUDE or AGY).",
        "enum": [
         "CLAUDE",
         "AGY"
-       ],
-       "required": true
+       ]
       },
       {
        "key": "body.reason",
@@ -13891,6 +13893,16 @@
        ],
        "type": "string",
        "description": "Why, 500 characters at most."
+      },
+      {
+       "key": "body.target",
+       "in": "body",
+       "name": "target",
+       "options": [
+        "--target"
+       ],
+       "type": "string",
+       "description": "Preferred logical target id (harness:CLAUDE or harness:AGY)."
       },
       {
        "key": "workerId",
@@ -13904,6 +13916,10 @@
        "required": true,
        "completes": "workers list"
       }
+     ],
+     "exactlyOne": [
+      "body.target",
+      "body.harness"
      ],
      "bodyType": "application/json",
      "bodyRequired": true,
@@ -19034,6 +19050,136 @@
        "state",
        "runState",
        "phase"
+      ]
+     }
+    },
+    {
+     "command": "agents transition",
+     "summary": "Transition an agent (ad-hoc, worker, desk, or refiner) to a target from agents transition-targets.",
+     "operationId": "transitionAgent",
+     "method": "POST",
+     "path": "/workspaces/api/agents/{id}/transition",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:desk",
+      "qits:desk-admin"
+     ],
+     "args": [
+      {
+       "key": "body.reason",
+       "in": "body",
+       "name": "reason",
+       "options": [
+        "--reason"
+       ],
+       "type": "string",
+       "description": "Optional reason for the transition or handover."
+      },
+      {
+       "key": "body.target",
+       "in": "body",
+       "name": "target",
+       "options": [
+        "--target"
+       ],
+       "type": "string",
+       "description": "Target identifier from GET /workspaces/api/agents/{id}/transition/targets (for example harness:CLAUDE, harness:AGY, bearer:ADMIN, bearer:NORMAL). Required for workers and named project agents; optional for ad-hoc agents."
+      },
+      {
+       "key": "id",
+       "in": "path",
+       "name": "id",
+       "options": [
+        "--agent"
+       ],
+       "type": "string",
+       "description": "The agent's id (UUID).",
+       "required": true
+      }
+     ],
+     "bodyType": "application/json",
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "agentId",
+       "name",
+       "harness",
+       "runState",
+       "transition.status",
+       "transition.targetId"
+      ]
+     }
+    },
+    {
+     "command": "agents transition-cancel",
+     "summary": "Cancel an in-progress cancellable agent transition during handover.",
+     "operationId": "cancelAgentTransition",
+     "method": "DELETE",
+     "path": "/workspaces/api/agents/{id}/transition",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:desk",
+      "qits:desk-admin"
+     ],
+     "args": [
+      {
+       "key": "id",
+       "in": "path",
+       "name": "id",
+       "options": [
+        "--agent"
+       ],
+       "type": "string",
+       "description": "The agent's id (UUID).",
+       "required": true
+      }
+     ],
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "agentId",
+       "name",
+       "harness",
+       "runState",
+       "transition.status"
+      ]
+     }
+    },
+    {
+     "command": "agents transition-targets",
+     "summary": "List currently valid transition targets for an agent (ad-hoc, worker, desk, or refiner).",
+     "operationId": "listAgentTransitionTargets",
+     "method": "GET",
+     "path": "/workspaces/api/agents/{id}/transition/targets",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:desk",
+      "qits:desk-admin"
+     ],
+     "args": [
+      {
+       "key": "id",
+       "in": "path",
+       "name": "id",
+       "options": [
+        "--agent"
+       ],
+       "type": "string",
+       "description": "The agent's id (UUID).",
+       "required": true
+      }
+     ],
+     "answerType": "application/json",
+     "output": {
+      "rows": "targets",
+      "columns": [
+       "id",
+       "label",
+       "kind",
+       "description"
       ]
      }
     },

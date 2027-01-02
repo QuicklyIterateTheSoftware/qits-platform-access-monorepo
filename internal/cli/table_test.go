@@ -117,9 +117,13 @@ func TestWorkerTransitionsColumn(t *testing.T) {
 		answer string
 		out    string
 	}{
-		"with active transition": {
-			`{"workers":[{"id":"w1","name":"worker-1","harness":"CLAUDE","state":"ENDING","transitionStatus":"ENDING","transitionTarget":"AGY"},{"id":"w2","name":"worker-2","harness":"AGY","state":"WORKING","transitionStatus":null,"transitionTarget":null}]}`,
-			"ID  NAME      HARNESS  STATE    TRANSITION\nw1  worker-1  CLAUDE   ENDING   ENDING -> AGY\nw2  worker-2  AGY      WORKING  -\n",
+		"with active transition label": {
+			`{"workers":[{"id":"w1","name":"worker-1","harness":"CLAUDE","state":"ENDING","transitionStatus":"ENDING","transitionTarget":"AGY","transitionTargetLabel":"Antigravity"},{"id":"w2","name":"worker-2","harness":"AGY","state":"WORKING","transitionStatus":null,"transitionTarget":null}]}`,
+			"ID  NAME      HARNESS  STATE    TRANSITION\nw1  worker-1  CLAUDE   ENDING   ENDING -> Antigravity\nw2  worker-2  AGY      WORKING  -\n",
+		},
+		"with legacy transitionTarget fallback": {
+			`{"workers":[{"id":"w1","name":"worker-1","harness":"CLAUDE","state":"ENDING","transitionStatus":"ENDING","transitionTarget":"AGY"}]}`,
+			"ID  NAME      HARNESS  STATE   TRANSITION\nw1  worker-1  CLAUDE   ENDING  ENDING -> AGY\n",
 		},
 		"none transitioning": {
 			`{"workers":[{"id":"w1","name":"worker-1","harness":"CLAUDE","state":"WORKING","transitionStatus":null,"transitionTarget":null}]}`,
@@ -140,23 +144,46 @@ func TestWorkerTransitionsColumn(t *testing.T) {
 
 func TestAgentShowTransition(t *testing.T) {
 	columns := []string{"agentId", "name", "harness"}
-	answer := `{"agentId":"a1","name":"adhoc-fox","harness":"CLAUDE","transition":{"status":"COMPLETED","targetHarness":"AGY","reason":"quota","automatic":true,"replacementAgentId":"a2","handover":"Done pushing branch."}}`
-	var out strings.Builder
-	var v any
-	if err := json.Unmarshal([]byte(answer), &v); err != nil {
-		t.Fatal(err)
-	}
-	(&App{Out: &out, Err: io.Discard}).show(index.Output{Columns: columns}, "getAgent", v)
-	got := out.String()
-	for _, want := range []string{
-		"Transition: COMPLETED -> AGY [automatic]",
-		"Reason: quota",
-		"Replacement agent: a2",
-		"Handover:\nDone pushing branch.",
+	for name, tc := range map[string]struct {
+		answer string
+		wants  []string
+	}{
+		"harness targetLabel": {
+			`{"agentId":"a1","name":"adhoc-fox","harness":"CLAUDE","transition":{"status":"COMPLETED","targetHarness":"AGY","targetId":"harness:AGY","targetLabel":"Antigravity","targetKind":"HARNESS","reason":"quota","automatic":true,"replacementAgentId":"a2","handover":"Done pushing branch."}}`,
+			[]string{
+				"Transition: COMPLETED -> Antigravity [automatic]",
+				"Reason: quota",
+				"Replacement agent: a2",
+				"Handover:\nDone pushing branch.",
+			},
+		},
+		"bearer targetLabel": {
+			`{"agentId":"a1","name":"adhoc-fox","harness":"CLAUDE","transition":{"status":"HANDOVER","targetHarness":"CLAUDE","targetId":"bearer:ADMIN","targetLabel":"Admin","targetKind":"BEARER","targetAdmin":true,"automatic":false}}`,
+			[]string{"Transition: HANDOVER -> Admin"},
+		},
+		"legacy targetHarness fallback": {
+			`{"agentId":"a1","name":"adhoc-fox","harness":"CLAUDE","transition":{"status":"HANDOVER","targetHarness":"AGY","automatic":false}}`,
+			[]string{"Transition: HANDOVER -> AGY"},
+		},
+		"handover-only": {
+			`{"agentId":"a1","name":"adhoc-fox","harness":"CLAUDE","transition":{"status":"HANDOVER","automatic":false}}`,
+			[]string{"Transition: HANDOVER (handover-only)"},
+		},
 	} {
-		if !strings.Contains(got, want) {
-			t.Errorf("missing %q in:\n%s", want, got)
-		}
+		t.Run(name, func(t *testing.T) {
+			var out strings.Builder
+			var v any
+			if err := json.Unmarshal([]byte(tc.answer), &v); err != nil {
+				t.Fatal(err)
+			}
+			(&App{Out: &out, Err: io.Discard}).show(index.Output{Columns: columns}, "getAgent", v)
+			got := out.String()
+			for _, want := range tc.wants {
+				if !strings.Contains(got, want) {
+					t.Errorf("missing %q in:\n%s", want, got)
+				}
+			}
+		})
 	}
 }
 

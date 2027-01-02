@@ -47,8 +47,11 @@ var unrecorded = map[string]string{
 
 	"users register": "it calls without a token, which a tape's platform refuses; internal/users tests it",
 
-	"workers transition":      "the golden masters of qits-projects from before qits-5988 have no answer: its tape comes with their next version",
-	"agents adhoc transition": "it is for the caller's ad-hoc agents: internal/adhoc tests it",
+	"workers transition":        "the golden masters of qits-projects from before qits-6221 have no answer: its tape comes with their next version",
+	"agents transition":         "the golden masters of qits-workspaces from before qits-6221 have no answer: its tape comes with their next version",
+	"agents transition-cancel":  "the golden masters of qits-workspaces from before qits-6221 have no answer: its tape comes with their next version",
+	"agents transition-targets": "the golden masters of qits-workspaces from before qits-6221 have no answer: its tape comes with their next version",
+	"agents adhoc transition":   "it is for the caller's ad-hoc agents: internal/adhoc tests it",
 	"agents images list":      "the golden masters of qits-workspaces from before qits-6095 have no answer: its tape comes with their next version",
 	"agents images pitch":     "the golden masters of qits-workspaces from before qits-6095 have no answer: its tape comes with their next version",
 }

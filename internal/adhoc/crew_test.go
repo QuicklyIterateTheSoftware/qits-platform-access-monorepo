@@ -584,10 +584,10 @@ func TestHeadRendersNestedAgentActionAndTransitionSubmenus(t *testing.T) {
 			anchor:   0,
 			selected: 0,
 			items: []subItem{
-				{id: "AGY", label: "Antigravity (3:00h 12% / sun 28%)"},
-				{id: "KIMI", label: "Kimi Code"},
+				{id: "harness:AGY", label: "Antigravity (3:00h 12% / sun 28%)", baseLabel: "Antigravity", desc: "Switch coding-agent harness to Antigravity"},
+				{id: "bearer:ADMIN", label: "Admin", baseLabel: "Admin", desc: "Switch bearer permissions to Admin"},
 			},
-			hint: " ↑↓ choose harness · Enter or click transitions it · ← or Esc back ",
+			hint: " ↑↓ choose target · Enter or click transitions it · ← or Esc back ",
 		},
 	}
 	lines := h.render(120, 30)
@@ -596,10 +596,19 @@ func TestHeadRendersNestedAgentActionAndTransitionSubmenus(t *testing.T) {
 		plain = append(plain, stripANSI(l))
 	}
 	joined := strings.Join(plain, "\n")
-	for _, want := range []string{"1 adhoc-one ◂", "│ ▸ Transition ›", "│   Delete ›", "│ ▸ Antigravity (3:00h 12% / sun 28%)", "│   Kimi Code", "transitions it"} {
+	for _, want := range []string{"1 adhoc-one ◂", "│ ▸ Transition ›", "│   Delete ›", "│ ▸ Antigravity (3:00h 12% / sun 28%)", "│   Admin", "Switch coding-agent harness to Antigravity"} {
 		if !strings.Contains(joined, want) {
 			t.Errorf("missing %q in rendered heading:\n%s", want, joined)
 		}
+	}
+	// Moving down switches the hint bar to the highlighted target's description.
+	h.move(1)
+	plain = nil
+	for _, l := range h.render(120, 30) {
+		plain = append(plain, stripANSI(l))
+	}
+	if !strings.Contains(strings.Join(plain, "\n"), "Switch bearer permissions to Admin") {
+		t.Errorf("expected bearer description in hint bar:\n%s", strings.Join(plain, "\n"))
 	}
 	level1, level2 := 0, 0
 	for _, sp := range h.links {
@@ -683,31 +692,37 @@ func TestF3AgentMenuTransitionCancelDeleteAndQuotas(t *testing.T) {
 		return seesSince(at, "▸ Transition ›") && seesSince(at, "  Delete ›") && seesSince(at, "choose action")
 	})
 
-	// 3. Press right arrow on `Transition ›` -> nested harness picker excluding CLAUDE, with quotas.
+	// 3. Press right arrow on `Transition ›` -> backend targets (harnesses with quotas + bearer Admin).
 	at = mark()
 	p.types("\x1b[C")
-	eventually(t, "transition harness picker opens without current harness", func() bool {
+	eventually(t, "transition targets fetched from backend", func() bool {
 		return seesSince(at, "▸ Antigravity (3:30h 12% / "+wantAgyW+" 28%)") &&
 			seesSince(at, "  Kimi Code") &&
-			seesSince(at, "transitions it") &&
+			seesSince(at, "  Admin") &&
+			seesSince(at, "Switch coding-agent harness to Antigravity") &&
 			!seesSince(at, "Claude Code")
 	})
 
-	// 4. Esc steps back only one level (to agent actions); right arrow opens harness picker again; Enter transitions to AGY.
+	// 4. Esc steps back only one level (to agent actions); right arrow opens transition targets again; Enter transitions to harness:AGY.
 	at = mark()
 	p.types("\x1b")
 	eventually(t, "Esc returns to agent actions", func() bool {
 		return seesSince(at, "choose action") && seesSince(at, "▸ Transition ›")
 	})
 	at = mark()
-	p.types("\x1b[C\r")
+	p.types("\x1b[C")
+	eventually(t, "transition targets loaded again", func() bool {
+		return seesSince(at, "▸ Antigravity (3:30h 12% / "+wantAgyW+" 28%)")
+	})
+	at = mark()
+	p.types("\r")
 	eventually(t, "transition started", func() bool {
 		return seesSince(at, "adhoc-one transitions to Antigravity (handover)")
 	})
 	b.cloud.do(func() {
 		tr := b.cloud.agents["agent-adhoc-one"].Transition
-		if tr == nil || tr.Status != "HANDOVER" || tr.TargetHarness != "AGY" {
-			t.Errorf("want HANDOVER -> AGY, got %+v", tr)
+		if tr == nil || tr.Status != "HANDOVER" || tr.TargetID != "harness:AGY" || tr.TargetLabel != "Antigravity" || tr.TargetHarness != "AGY" {
+			t.Errorf("want HANDOVER -> harness:AGY (Antigravity), got %+v", tr)
 		}
 	})
 
@@ -748,5 +763,179 @@ func TestF3AgentMenuTransitionCancelDeleteAndQuotas(t *testing.T) {
 	p.types("q") // close qits
 	if err := <-done; err != nil {
 		t.Error(err)
+	}
+}
+
+func TestF3TransitionBearerOnlyEmptyErrorAndStaleResponses(t *testing.T) {
+	// 1. Bearer-only target is reachable even when no alternate harnesses exist.
+	b := newBench(t, echo)
+	b.cloud.do(func() {
+		b.cloud.harnesses = []map[string]any{
+			{"harness": "CLAUDE", "displayName": "Claude Code"},
+		}
+	})
+	p := newPerson(t, b)
+	mark := func() int {
+		p.mu.Lock()
+		defer p.mu.Unlock()
+		return p.seen.Len()
+	}
+	seesSince := func(at int, text string) bool {
+		p.mu.Lock()
+		defer p.mu.Unlock()
+		all := p.seen.String()
+		if at > len(all) {
+			return false
+		}
+		return strings.Contains(all[at:], text)
+	}
+	b.line(map[string]any{"name": "adhoc-one", "project": "qits"})
+	done := make(chan error, 1)
+	go func() { done <- start(t.Context(), b.call) }()
+	eventually(t, "the first agent", func() bool { return p.sees("ready-command-agent-adhoc-one") && p.sees("F3 agent 1 ") })
+
+	// Open F3 -> right on agent -> Transition › offered despite zero alternate harnesses -> opens bearer:ADMIN.
+	p.types("\x1bOR")
+	eventually(t, "F3 list", func() bool { return p.sees("1 adhoc-one ◂") })
+	at := mark()
+	p.types("\x1b[C")
+	eventually(t, "Transition offered without alternate harnesses", func() bool {
+		return seesSince(at, "▸ Transition ›")
+	})
+	at = mark()
+	p.types("\x1b[C")
+	eventually(t, "bearer Admin target loaded", func() bool {
+		return seesSince(at, "▸ Admin") && seesSince(at, "Switch bearer permissions to Admin")
+	})
+	at = mark()
+	p.types("\r")
+	eventually(t, "bearer transition started", func() bool {
+		return seesSince(at, "adhoc-one transitions to Admin (handover)")
+	})
+	b.cloud.do(func() {
+		tr := b.cloud.agents["agent-adhoc-one"].Transition
+		if tr == nil || tr.Status != "HANDOVER" || tr.TargetID != "bearer:ADMIN" || tr.TargetLabel != "Admin" || tr.TargetKind != "BEARER" || tr.TargetAdmin == nil || !*tr.TargetAdmin {
+			t.Errorf("want HANDOVER -> bearer:ADMIN (Admin), got %+v", tr)
+		}
+	})
+	// Reopen F3 and verify bearer target label renders in status text.
+	at = mark()
+	p.types("\x1bOR")
+	eventually(t, "F3 shows bearer target label", func() bool {
+		return seesSince(at, "transitioning to Admin (handover)")
+	})
+	// Cancel transition so we can test empty and error states.
+	at = mark()
+	p.types("\x1b[C\r")
+	eventually(t, "cancelled", func() bool { return seesSince(at, "transition cancelled for adhoc-one") })
+
+	// 2. Empty target list renders non-selectable info row.
+	b.cloud.do(func() {
+		b.cloud.onTargets = func(*placed) ([]map[string]any, int, string) {
+			return []map[string]any{}, 200, ""
+		}
+	})
+	at = mark()
+	p.types("\x1b[C\x1b[C")
+	eventually(t, "empty targets info row", func() bool {
+		return seesSince(at, "No transition targets available") && seesSince(at, "← or Esc back")
+	})
+	p.types("\r") // Enter on info row is a no-op
+	b.cloud.do(func() {
+		if tr := b.cloud.agents["agent-adhoc-one"].Transition; tr != nil && tr.Status == "HANDOVER" {
+			t.Errorf("Enter on empty info row must not start a transition: %+v", tr)
+		}
+	})
+
+	// 3. Backend error renders non-selectable warning row.
+	b.cloud.do(func() {
+		b.cloud.onTargets = func(*placed) ([]map[string]any, int, string) {
+			return nil, 503, "workspaces target discovery unavailable"
+		}
+	})
+	at = mark()
+	p.types("\x1b[D\x1b[C") // back to actions, reopen Transition ›
+	eventually(t, "error warning row", func() bool {
+		return seesSince(at, "HTTP 503:") && seesSince(at, "workspaces target discovery") && seesSince(at, "unavailable") && seesSince(at, "← or Esc back")
+	})
+
+	p.types("q")
+	if err := <-done; err != nil {
+		t.Error(err)
+	}
+}
+
+func TestStaleTransitionTargetsAndRefreshSubmenu(t *testing.T) {
+	now := time.Now()
+	c := newCrew(t.Context(), nil)
+	c.at = placed{ID: "a1", Name: "adhoc-one", Workspace: "ws-7", Harness: "CLAUDE", Running: true}
+	c.agents = []placed{
+		c.at,
+		{ID: "a2", Name: "adhoc-two", Workspace: "ws-7", Harness: "AGY", Running: true},
+	}
+	c.quotas = map[string]harnessQuota{
+		"AGY": {FiveHour: &quotaWindow{Percent: 25, ExpiresAt: now.Add(time.Hour)}},
+	}
+	a := &agent{crew: c}
+	a.head.open = agentTile
+	a.openAgentMenu(0)
+	a.openTransitionMenu(t.Context())
+	if a.head.sub2 == nil || len(a.head.sub2.items) != 1 || !a.head.sub2.items[0].info || a.head.sub2.items[0].label != "Loading targets …" {
+		t.Fatalf("expected initial loading row, got %+v", a.head.sub2)
+	}
+	firstSeq := c.targetSeq
+
+	// Close and reopen: seq advances, so firstSeq's response must be discarded.
+	a.head.closeSub2()
+	a.openTransitionMenu(t.Context())
+	secondSeq := c.targetSeq
+	a.onTransitionTargets(transitionTargetsResult{
+		agentID: "a1",
+		seq:     firstSeq,
+		targets: []transitionTarget{{ID: "harness:STALE", Label: "Stale", Kind: "HARNESS"}},
+	})
+	if a.head.sub2.items[0].label != "Loading targets …" {
+		t.Fatalf("stale seq response should have been discarded, got %+v", a.head.sub2.items)
+	}
+
+	// Wrong agentID response must also be discarded.
+	a.onTransitionTargets(transitionTargetsResult{
+		agentID: "a2",
+		seq:     secondSeq,
+		targets: []transitionTarget{{ID: "harness:WRONG", Label: "Wrong", Kind: "HARNESS"}},
+	})
+	if a.head.sub2.items[0].label != "Loading targets …" {
+		t.Fatalf("wrong agentID response should have been discarded, got %+v", a.head.sub2.items)
+	}
+
+	// Matching response populates backend targets in order with HARNESS quota suffix.
+	a.onTransitionTargets(transitionTargetsResult{
+		agentID: "a1",
+		seq:     secondSeq,
+		targets: []transitionTarget{
+			{ID: "harness:AGY", Label: "Antigravity", Kind: "HARNESS", Description: "Switch to Antigravity"},
+			{ID: "bearer:ADMIN", Label: "Admin", Kind: "BEARER", Description: "Switch to Admin"},
+		},
+	})
+	if len(a.head.sub2.items) != 2 || a.head.sub2.items[0].id != "harness:AGY" || !strings.Contains(a.head.sub2.items[0].label, "Antigravity (5H 25%)") || a.head.sub2.items[1].id != "bearer:ADMIN" {
+		t.Fatalf("unexpected targets after load: %+v", a.head.sub2.items)
+	}
+
+	// Select bearer:ADMIN, then refresh quotas and call refreshSubmenu: selection preserved by id & quota suffix updated!
+	a.head.sub2.selected = 1
+	c.quotas["AGY"] = harnessQuota{FiveHour: &quotaWindow{Percent: 80, ExpiresAt: now.Add(time.Hour)}}
+	a.refreshSubmenu()
+	if a.head.sub2 == nil || len(a.head.sub2.items) != 2 || a.head.sub2.selected != 1 || a.head.sub2.items[1].id != "bearer:ADMIN" || !strings.Contains(a.head.sub2.items[0].label, "Antigravity (5H 80%)") {
+		t.Fatalf("refreshSubmenu did not preserve targets/selection or update quota: %+v", a.head.sub2)
+	}
+
+	// When agent starts REPLACING (transition disappears from actions), refreshSubmenu closes sub2.
+	c.agents[0].Transition = &agentTransition{Status: "REPLACING", TargetLabel: "Admin"}
+	a.gather(c.agents, false)
+	if a.head.sub2 != nil {
+		t.Fatalf("expected sub2 closed when transition disappears, got %+v", a.head.sub2)
+	}
+	if !strings.Contains(a.head.crew[0].text, "replacing with Admin") {
+		t.Errorf("expected F3 list to render replacing with Admin, got %q", a.head.crew[0].text)
 	}
 }

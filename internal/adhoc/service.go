@@ -64,10 +64,14 @@ type placed struct {
 	Attention string // why it needs a person
 }
 
-// agentTransition is a harness transition or handover-only decommission of an ad-hoc agent.
+// agentTransition is a harness or bearer transition, or handover-only decommission, of an agent.
 type agentTransition struct {
 	Status             string
 	TargetHarness      string
+	TargetID           string
+	TargetLabel        string
+	TargetKind         string
+	TargetAdmin        *bool
 	RequestedAt        time.Time
 	RequestedBy        string
 	Reason             string
@@ -77,6 +81,14 @@ type agentTransition struct {
 	ReplacementAgentID string
 	FailureReason      string
 	CompletedAt        time.Time
+}
+
+// transitionTarget is one transition target offered by the backend for an agent.
+type transitionTarget struct {
+	ID          string
+	Label       string
+	Kind        string // HARNESS or BEARER
+	Description string
 }
 
 // wanted is a new agent.
@@ -218,8 +230,10 @@ type workspaces interface {
 	harnesses(ctx context.Context) ([]harnessOption, error)
 	// quotas returns active 5-hour and weekly usage percentages by upper-case harness ID.
 	quotas(ctx context.Context) (map[string]harnessQuota, error)
-	// transition starts a harness transition (or handover-only decommission when harness is "").
-	transition(ctx context.Context, agent, harness, reason string) (*answer.Value, error)
+	// transitionTargets returns the currently valid transition targets for the agent (by id).
+	transitionTargets(ctx context.Context, agent string) ([]transitionTarget, error)
+	// transition starts a transition to target (or handover-only decommission when target is "").
+	transition(ctx context.Context, agent, target, reason string) (*answer.Value, error)
 	// cancelTransition cancels a transition that is still in HANDOVER.
 	cancelTransition(ctx context.Context, agent string) (*answer.Value, error)
 }
@@ -261,22 +275,7 @@ func placedOf(v *answer.Value, err error) (placed, error) {
 	at.Unheard, at.Admin = v.Text("messageUnheard") == "true" && v.Text("messageHeldReason") != "NOTIFICATIONS_BLOCKED", v.True("admin")
 	at.HeldBy, at.Asked, at.Kept = line("messageHeldReason"), v.Text("removal.askedAt") != "", line("removal.keptBecause")
 	at.AskedAt, _ = time.Parse(time.RFC3339, v.Text("removal.askedAt"))
-	if tr := v.At("transition"); !tr.Null() && tr.Text("status") != "" {
-		parsed := &agentTransition{
-			Status:             safetext.Line(tr.Text("status")),
-			TargetHarness:      strings.ToUpper(safetext.Line(tr.Text("targetHarness"))),
-			RequestedBy:        safetext.Line(tr.Text("requestedBy")),
-			Reason:             safetext.Line(tr.Text("reason")),
-			Automatic:          tr.True("automatic"),
-			Handover:           tr.Text("handover"),
-			ReplacementAgentID: safetext.Line(tr.Text("replacementAgentId")),
-			FailureReason:      safetext.Line(tr.Text("failureReason")),
-		}
-		parsed.RequestedAt, _ = time.Parse(time.RFC3339, tr.Text("requestedAt"))
-		parsed.HandoverAt, _ = time.Parse(time.RFC3339, tr.Text("handoverAt"))
-		parsed.CompletedAt, _ = time.Parse(time.RFC3339, tr.Text("completedAt"))
-		at.Transition = parsed
-	}
+	at.Transition = parseTransition(v.At("transition"))
 	at.Daemon, at.Image, at.Outdated = line("workspace.daemonVersion"), line("workspace.imageVersion"), v.True("workspace.daemonOutdated")
 	at.Waiting, _ = time.Parse(time.RFC3339, v.Text("waitingSince"))
 	for _, item := range v.Items("workItems") {
@@ -359,19 +358,82 @@ func (s service) remove(ctx context.Context, agent string, force bool) (bool, er
 	return err == nil && said.True("workspaceRemoved"), err
 }
 
-func (s service) transition(ctx context.Context, agent, harness, reason string) (*answer.Value, error) {
+func parseTransition(tr *answer.Value) *agentTransition {
+	if tr.Null() || tr.Text("status") == "" {
+		return nil
+	}
+	parsed := &agentTransition{
+		Status:             safetext.Line(tr.Text("status")),
+		TargetHarness:      strings.ToUpper(safetext.Line(tr.Text("targetHarness"))),
+		TargetID:           safetext.Line(tr.Text("targetId")),
+		TargetLabel:        safetext.Line(tr.Text("targetLabel")),
+		TargetKind:         safetext.Line(tr.Text("targetKind")),
+		RequestedBy:        safetext.Line(tr.Text("requestedBy")),
+		Reason:             safetext.Line(tr.Text("reason")),
+		Automatic:          tr.True("automatic"),
+		Handover:           tr.Text("handover"),
+		ReplacementAgentID: safetext.Line(tr.Text("replacementAgentId")),
+		FailureReason:      safetext.Line(tr.Text("failureReason")),
+	}
+	if !tr.At("targetAdmin").Null() {
+		admin := tr.True("targetAdmin")
+		parsed.TargetAdmin = &admin
+	}
+	parsed.RequestedAt, _ = time.Parse(time.RFC3339, tr.Text("requestedAt"))
+	parsed.HandoverAt, _ = time.Parse(time.RFC3339, tr.Text("handoverAt"))
+	parsed.CompletedAt, _ = time.Parse(time.RFC3339, tr.Text("completedAt"))
+	return parsed
+}
+
+func (s service) transitionTargetsRaw(ctx context.Context, agent string) (*answer.Value, error) {
+	return s.call(ctx, http.MethodGet, answer.Path(agentsPath+"/{}/transition/targets", agent), nil)
+}
+
+func parseTransitionTargets(said *answer.Value) []transitionTarget {
+	if said == nil || said.Null() {
+		return nil
+	}
+	var out []transitionTarget
+	for _, item := range said.Items("targets") {
+		id := strings.TrimSpace(safetext.Line(item.Text("id")))
+		if id == "" {
+			continue
+		}
+		label := strings.TrimSpace(safetext.Line(item.Text("label")))
+		if label == "" {
+			label = id
+		}
+		out = append(out, transitionTarget{
+			ID:          id,
+			Label:       label,
+			Kind:        strings.ToUpper(strings.TrimSpace(safetext.Line(item.Text("kind")))),
+			Description: strings.TrimSpace(safetext.Line(item.Text("description"))),
+		})
+	}
+	return out
+}
+
+func (s service) transitionTargets(ctx context.Context, agent string) ([]transitionTarget, error) {
+	said, err := s.transitionTargetsRaw(ctx, agent)
+	if err != nil {
+		return nil, err
+	}
+	return parseTransitionTargets(said), nil
+}
+
+func (s service) transition(ctx context.Context, agent, target, reason string) (*answer.Value, error) {
 	body := map[string]any{}
-	if harness != "" {
-		body["harness"] = harness
+	if target != "" {
+		body["target"] = target
 	}
 	if reason != "" {
 		body["reason"] = reason
 	}
-	return s.call(ctx, http.MethodPost, answer.Path(adhocPath+"/{}/transition", agent), body)
+	return s.call(ctx, http.MethodPost, answer.Path(agentsPath+"/{}/transition", agent), body)
 }
 
 func (s service) cancelTransition(ctx context.Context, agent string) (*answer.Value, error) {
-	return s.call(ctx, http.MethodDelete, answer.Path(adhocPath+"/{}/transition", agent), nil)
+	return s.call(ctx, http.MethodDelete, answer.Path(agentsPath+"/{}/transition", agent), nil)
 }
 
 func (s service) harnesses(ctx context.Context) ([]harnessOption, error) {

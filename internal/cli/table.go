@@ -2,6 +2,7 @@ package cli
 
 import (
 	"bufio"
+	"cmp"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -144,7 +145,8 @@ func workerTransitions(columns, headings []string, rows []any, lines [][]string)
 	cells, any := make([]string, len(rows)), false
 	for i, row := range rows {
 		v := answer.Of(row)
-		status, target := safetext.Line(v.Text("transitionStatus")), safetext.Line(v.Text("transitionTarget"))
+		status := safetext.Line(v.Text("transitionStatus"))
+		target := safetext.Line(cmp.Or(v.Text("transitionTargetLabel"), v.Text("transitionTarget")))
 		switch {
 		case status != "" && target != "":
 			cells[i] = status + " -> " + target
@@ -184,7 +186,7 @@ func agentTransitionText(operation string, value any) string {
 	if status == "" {
 		return ""
 	}
-	target := safetext.Line(tr.Text("targetHarness"))
+	target := safetext.Line(cmp.Or(tr.Text("targetLabel"), tr.Text("targetHarness")))
 	header := "Transition: " + status
 	if target != "" {
 		header += " -> " + target

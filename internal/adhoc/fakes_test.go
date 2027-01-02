@@ -447,10 +447,11 @@ type cloud struct {
 	replaced      int                                                          // how often it was asked to replace
 	machine       string                                                       // the name of the target of the platform's workspaces
 	before        bool                                                         // qits-workspaces is that of before qits-5065
-	harnesses     []map[string]any                                             // served at /projects/api/agent-capabilities when non-empty
-	quotas        []map[string]any                                             // served at /workspaces/api/quotas
-	quotaHarnesses []map[string]any                                            // harnesses[] served at /workspaces/api/quotas
-	created       []string                                                     // harnesses requested on POST adhocPath
+	harnesses      []map[string]any                                             // served at /projects/api/agent-capabilities when non-empty
+	quotas         []map[string]any                                             // served at /workspaces/api/quotas
+	quotaHarnesses []map[string]any                                             // harnesses[] served at /workspaces/api/quotas
+	onTargets      func(at *placed) (targets []map[string]any, status int, msg string) // overrides GET /workspaces/api/agents/{id}/transition/targets when set
+	created        []string                                                     // harnesses requested on POST adhocPath
 	agyEgressHeld        bool     // served at /egress/api/agy-credential
 	claudeEgressHeld     bool     // served at /egress/api/claude-credential
 	claudeEgressUnusable bool     // when true with claudeEgressHeld, serves held: true, usable: false
@@ -506,6 +507,18 @@ func (c *cloud) view(at *placed) map[string]any {
 		}
 		if tr.TargetHarness != "" {
 			trMap["targetHarness"] = tr.TargetHarness
+		}
+		if tr.TargetID != "" {
+			trMap["targetId"] = tr.TargetID
+		}
+		if tr.TargetLabel != "" {
+			trMap["targetLabel"] = tr.TargetLabel
+		}
+		if tr.TargetKind != "" {
+			trMap["targetKind"] = tr.TargetKind
+		}
+		if tr.TargetAdmin != nil {
+			trMap["targetAdmin"] = *tr.TargetAdmin
 		}
 		if tr.Reason != "" {
 			trMap["reason"] = tr.Reason
@@ -745,32 +758,9 @@ func (c *cloud) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			delete(c.agents, at.ID)
 			answer(200, map[string]any{"removed": map[string]any{"agentId": at.ID, "workspaceId": at.Workspace, "workspaceRemoved": len(c.agents) == 0}})
 		case verb == "transition" && r.Method == http.MethodDelete:
-			if at.Transition != nil && at.Transition.Status == "HANDOVER" {
-				at.Transition.Status = "CANCELLED"
-			}
-			answer(200, c.view(at))
+			c.handleCancelTransition(at, answer)
 		case verb == "transition" && r.Method == http.MethodPost:
-			var body struct {
-				Harness string `json:"harness"`
-				Reason  string `json:"reason"`
-			}
-			_ = json.Unmarshal(raw, &body)
-			if !at.Running || (at.Transition != nil && (at.Transition.Status == "HANDOVER" || at.Transition.Status == "REPLACING")) {
-				answer(409, map[string]string{"code": "ADHOC_CANNOT_TRANSITION", "message": "Agent cannot transition in its current state."})
-				return
-			}
-			if body.Harness != "" && strings.EqualFold(body.Harness, at.Harness) {
-				answer(409, map[string]string{"code": "ADHOC_SAME_HARNESS", "message": "Agent already runs " + body.Harness + "."})
-				return
-			}
-			at.Transition = &agentTransition{
-				Status:        "HANDOVER",
-				TargetHarness: strings.ToUpper(body.Harness),
-				RequestedAt:   time.Now().UTC(),
-				RequestedBy:   "person",
-				Reason:        body.Reason,
-			}
-			answer(200, c.view(at))
+			c.handleStartTransition(at, raw, answer)
 		case verb == "replace":
 			if c.refusal != 0 {
 				c.replaced++
@@ -847,6 +837,31 @@ func (c *cloud) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 		answer(200, map[string]any{"agents": c.placed})
 	case strings.HasPrefix(r.URL.Path, agentsPath+"/"):
+		if len(parts) == 6 && parts[4] == "transition" && parts[5] == "targets" && r.Method == http.MethodGet {
+			at := c.agents[parts[3]]
+			if at == nil {
+				answer(404, map[string]string{"message": "Agent not found: " + parts[3]})
+				return
+			}
+			c.handleTransitionTargets(at, answer)
+			return
+		}
+		if len(parts) == 5 && parts[4] == "transition" {
+			at := c.agents[parts[3]]
+			if at == nil {
+				answer(404, map[string]string{"message": "Agent not found: " + parts[3]})
+				return
+			}
+			switch r.Method {
+			case http.MethodPost:
+				c.handleStartTransition(at, raw, answer)
+			case http.MethodDelete:
+				c.handleCancelTransition(at, answer)
+			default:
+				answer(405, map[string]string{"message": "method not allowed"})
+			}
+			return
+		}
 		state := "STOPPED"
 		if c.commands[parts[3]] != "" {
 			state = "RUNNING"
@@ -939,6 +954,163 @@ func (c *cloud) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 }
 
 // more are the items besides qits-1.
+func (c *cloud) harnessDisplayName(id string) string {
+	for _, h := range c.harnesses {
+		if name, _ := h["harness"].(string); strings.EqualFold(name, id) {
+			if disp, _ := h["displayName"].(string); disp != "" {
+				return disp
+			}
+		}
+	}
+	switch strings.ToUpper(id) {
+	case "AGY":
+		return "Antigravity"
+	case "CLAUDE":
+		return "Claude Code"
+	default:
+		return strings.ToUpper(id)
+	}
+}
+
+func (c *cloud) handleTransitionTargets(at *placed, answer func(int, any)) {
+	if c.onTargets != nil {
+		targets, status, msg := c.onTargets(at)
+		if status != 0 && status != http.StatusOK {
+			answer(status, map[string]string{"message": msg})
+			return
+		}
+		if targets == nil {
+			targets = []map[string]any{}
+		}
+		answer(200, map[string]any{"targets": targets})
+		return
+	}
+	if !at.Running || (at.Transition != nil && (at.Transition.Status == "HANDOVER" || at.Transition.Status == "REPLACING")) {
+		answer(200, map[string]any{"targets": []map[string]any{}})
+		return
+	}
+	var harnesses []harnessOption
+	for _, h := range c.harnesses {
+		id, _ := h["harness"].(string)
+		if id == "" || strings.EqualFold(id, at.Harness) {
+			continue
+		}
+		label, _ := h["displayName"].(string)
+		if label == "" {
+			label = id
+		}
+		harnesses = append(harnesses, harnessOption{ID: strings.ToUpper(id), Label: label})
+	}
+	slices.SortFunc(harnesses, func(a, b harnessOption) int {
+		if d := strings.Compare(strings.ToLower(a.Label), strings.ToLower(b.Label)); d != 0 {
+			return d
+		}
+		return strings.Compare(a.ID, b.ID)
+	})
+	targets := make([]map[string]any, 0, len(harnesses)+1)
+	for _, h := range harnesses {
+		targets = append(targets, map[string]any{
+			"id":          "harness:" + h.ID,
+			"label":       h.Label,
+			"kind":        "HARNESS",
+			"description": "Switch coding-agent harness to " + h.Label,
+		})
+	}
+	if at.Admin {
+		targets = append(targets, map[string]any{
+			"id":          "bearer:NORMAL",
+			"label":       "Normal",
+			"kind":        "BEARER",
+			"description": "Switch bearer permissions to Normal (drop qits:admin-agent)",
+		})
+	} else {
+		targets = append(targets, map[string]any{
+			"id":          "bearer:ADMIN",
+			"label":       "Admin",
+			"kind":        "BEARER",
+			"description": "Switch bearer permissions to Admin (qits:admin-agent)",
+		})
+	}
+	answer(200, map[string]any{"targets": targets})
+}
+
+func (c *cloud) handleStartTransition(at *placed, raw []byte, answer func(int, any)) {
+	var body struct {
+		Target  string `json:"target"`
+		Harness string `json:"harness"`
+		Reason  string `json:"reason"`
+	}
+	_ = json.Unmarshal(raw, &body)
+	if body.Target != "" && body.Harness != "" {
+		answer(400, map[string]string{"code": "INVALID_REQUEST", "message": "Specify either target or harness, not both."})
+		return
+	}
+	if !at.Running || (at.Transition != nil && (at.Transition.Status == "HANDOVER" || at.Transition.Status == "REPLACING")) {
+		answer(409, map[string]string{"code": "ADHOC_CANNOT_TRANSITION", "message": "Agent cannot transition in its current state."})
+		return
+	}
+	target := strings.TrimSpace(body.Target)
+	if target == "" && body.Harness != "" {
+		target = "harness:" + strings.ToUpper(strings.TrimSpace(body.Harness))
+	}
+	tr := &agentTransition{
+		Status:      "HANDOVER",
+		RequestedAt: time.Now().UTC(),
+		RequestedBy: "person",
+		Reason:      body.Reason,
+	}
+	switch {
+	case target == "":
+		// Handover-only decommission.
+	case strings.HasPrefix(target, "harness:"):
+		h := strings.ToUpper(strings.TrimPrefix(target, "harness:"))
+		if strings.EqualFold(h, at.Harness) {
+			answer(409, map[string]string{"code": "ADHOC_SAME_HARNESS", "message": "Agent already runs " + h + "."})
+			return
+		}
+		admin := at.Admin
+		tr.TargetHarness = h
+		tr.TargetID = "harness:" + h
+		tr.TargetLabel = c.harnessDisplayName(h)
+		tr.TargetKind = "HARNESS"
+		tr.TargetAdmin = &admin
+	case target == "bearer:ADMIN":
+		if at.Admin {
+			answer(409, map[string]string{"code": "ADHOC_SAME_BEARER", "message": "Agent already holds Admin permissions."})
+			return
+		}
+		admin := true
+		tr.TargetHarness = at.Harness
+		tr.TargetID = "bearer:ADMIN"
+		tr.TargetLabel = "Admin"
+		tr.TargetKind = "BEARER"
+		tr.TargetAdmin = &admin
+	case target == "bearer:NORMAL":
+		if !at.Admin {
+			answer(409, map[string]string{"code": "ADHOC_SAME_BEARER", "message": "Agent already holds Normal permissions."})
+			return
+		}
+		admin := false
+		tr.TargetHarness = at.Harness
+		tr.TargetID = "bearer:NORMAL"
+		tr.TargetLabel = "Normal"
+		tr.TargetKind = "BEARER"
+		tr.TargetAdmin = &admin
+	default:
+		answer(400, map[string]string{"code": "INVALID_TARGET", "message": "Unknown transition target: " + target})
+		return
+	}
+	at.Transition = tr
+	answer(200, c.view(at))
+}
+
+func (c *cloud) handleCancelTransition(at *placed, answer func(int, any)) {
+	if at.Transition != nil && at.Transition.Status == "HANDOVER" {
+		at.Transition.Status = "CANCELLED"
+	}
+	answer(200, c.view(at))
+}
+
 func (c *cloud) more(item func(id, status string) any) (out []any) {
 	for id, status := range c.items {
 		out = append(out, item(id, status))

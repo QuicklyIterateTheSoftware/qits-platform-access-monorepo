@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"cmp"
 	"fmt"
 	"strings"
 	"time"
@@ -45,7 +46,8 @@ func nextWorker(operation string, value any) string {
 		}
 	}
 	for _, worker := range queue.Items("workers") {
-		status, target := safetext.Line(worker.Text("transitionStatus")), safetext.Line(worker.Text("transitionTarget"))
+		status := safetext.Line(worker.Text("transitionStatus"))
+		target := safetext.Line(cmp.Or(worker.Text("transitionTargetLabel"), worker.Text("transitionTarget")))
 		if status == "" && target == "" {
 			continue
 		}

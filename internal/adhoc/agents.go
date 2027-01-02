@@ -1,6 +1,7 @@
 package adhoc
 
 import (
+	"cmp"
 	"context"
 	"slices"
 	"strings"
@@ -38,16 +39,17 @@ func listAgents(ctx context.Context, call *handwritten.Call) error {
 			state = "resolves its work, is removed then"
 		}
 		if tr := one.Transition; tr != nil {
+			target := cmp.Or(tr.TargetLabel, tr.TargetHarness)
 			switch tr.Status {
 			case "HANDOVER":
-				if tr.TargetHarness != "" {
-					state = "transitioning to " + tr.TargetHarness + " (handover)"
+				if target != "" {
+					state = "transitioning to " + target + " (handover)"
 				} else {
 					state = "handover (decommissioning)"
 				}
 			case "REPLACING":
-				if tr.TargetHarness != "" {
-					state = "replacing with " + tr.TargetHarness
+				if target != "" {
+					state = "replacing with " + target
 				} else {
 					state = "replacing"
 				}
@@ -76,6 +78,18 @@ func listAgents(ctx context.Context, call *handwritten.Call) error {
 			}
 			if tr.TargetHarness != "" {
 				trMap["targetHarness"] = tr.TargetHarness
+			}
+			if tr.TargetID != "" {
+				trMap["targetId"] = tr.TargetID
+			}
+			if tr.TargetLabel != "" {
+				trMap["targetLabel"] = tr.TargetLabel
+			}
+			if tr.TargetKind != "" {
+				trMap["targetKind"] = tr.TargetKind
+			}
+			if tr.TargetAdmin != nil {
+				trMap["targetAdmin"] = *tr.TargetAdmin
 			}
 			if !tr.RequestedAt.IsZero() {
 				trMap["requestedAt"] = tr.RequestedAt.UTC().Format(time.RFC3339)

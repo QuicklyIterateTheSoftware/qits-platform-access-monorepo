@@ -383,6 +383,9 @@ func (a *agent) loop(ctx context.Context) {
 				a.refreshSubmenu()
 				paint()
 			}
+		case res := <-a.crew.transitionTargetsLoaded():
+			a.onTransitionTargets(res)
+			paint()
 		case tr := <-a.crew.transitioned():
 			switch {
 			case tr.err != nil:
@@ -745,7 +748,7 @@ func (a *agent) choose(ctx context.Context, t token) {
 		case "enter":
 			switch a.head.sub2Kind {
 			case sub2Transition:
-				a.pickTransitionHarness(ctx, a.head.sub2.selected)
+				a.pickTransitionTarget(ctx, a.head.sub2.selected)
 			case sub2Delete:
 				a.pickDeleteAction(ctx, a.head.sub2.selected)
 			}
@@ -904,7 +907,7 @@ func (a *agent) mouse(ctx context.Context, m mouse) {
 				if spot.subLevel == 2 {
 					switch a.head.sub2Kind {
 					case sub2Transition:
-						a.pickTransitionHarness(ctx, spot.entry)
+						a.pickTransitionTarget(ctx, spot.entry)
 					case sub2Delete:
 						a.pickDeleteAction(ctx, spot.entry)
 					}
