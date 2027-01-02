@@ -16,6 +16,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -26,6 +27,7 @@ import (
 	"github.com/coder/websocket"
 
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/answer"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/failure"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/platform"
 )
 
@@ -275,7 +277,7 @@ type fakeAudioSite struct {
 
 func (f fakeAudioSite) harness(context.Context, string) (string, bool, error) { return "", false, nil }
 func (f fakeAudioSite) dial(context.Context, string, string) (*websocket.Conn, error) {
-	return nil, nil
+	return nil, errors.New("no terminal socket")
 }
 func (f fakeAudioSite) dialAudio(ctx context.Context, agent string) (*websocket.Conn, error) {
 	return f.dialFn(ctx, agent)
@@ -2886,6 +2888,1009 @@ func TestPinnedVoiceRemoteCloseAndExitCleanup(t *testing.T) {
 					t.Fatal("pinned audio bridge still active after exit")
 				}
 			})
+		}
+	})
+}
+
+// TestAudioBridgeReconnectKeepsLocalStreamsOpen verifies qits-6189 AC 4 & AC 5:
+// unexpected WebSocket drops (rolling deploy 1001 "server shutting down", 1001 "request ended",
+// abrupt EOF) immediately re-dial with bounded backoff while keeping active local microphone
+// capture and speaker playback streams open, draining mic audio safely while disconnected,
+// and reusing both handles seamlessly once the replacement WebSocket connects.
+func TestAudioBridgeReconnectKeepsLocalStreamsOpen(t *testing.T) {
+	cases := []struct {
+		name string
+		drop func(conn *websocket.Conn)
+	}{
+		{"server_shutting_down_1001", func(c *websocket.Conn) { _ = c.Close(websocket.StatusGoingAway, "server shutting down") }},
+		{"request_ended_1001", func(c *websocket.Conn) { _ = c.Close(websocket.StatusGoingAway, "request ended") }},
+		{"abrupt_eof", func(c *websocket.Conn) { _ = c.CloseNow() }},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			var (
+				dials        atomic.Int32
+				micOpens     atomic.Int32
+				speakerOpens atomic.Int32
+				waitMu       sync.Mutex
+				waits        []time.Duration
+			)
+			cap := newMockMicCapture()
+			player := newMockSpeakerPlayer(24000)
+
+			micOpened := make(chan struct{}, 1)
+			inBackoff := make(chan struct{}, 1)
+			releaseBackoff := make(chan struct{})
+			reconnectedMic := make(chan []byte, 4)
+			firstMicGot := make(chan []byte, 4)
+			reconnectedReady := make(chan struct{}, 1)
+			reconnectedSpkOK := make(chan struct{}, 1)
+
+			mic := newMicServer(platform.Env{})
+			mic.findAgy = func(platform.Env) string { return "" }
+			mic.classifyTimeout = 20 * time.Millisecond
+			mic.openMicFn = func(context.Context) (micCapture, string, error) {
+				micOpens.Add(1)
+				select {
+				case micOpened <- struct{}{}:
+				default:
+				}
+				return cap, "", nil
+			}
+			mic.openSpeakerFn = func(_ context.Context, rate int) (speakerPlayer, string, error) {
+				speakerOpens.Add(1)
+				if rate != 24000 {
+					return nil, "", fmt.Errorf("unexpected rate %d", rate)
+				}
+				return player, "", nil
+			}
+			mic.waitFn = func(ctx context.Context, d time.Duration) bool {
+				waitMu.Lock()
+				waits = append(waits, d)
+				n := len(waits)
+				waitMu.Unlock()
+				// Pause on the third backoff wait (1s) so the test can verify both streams
+				// are still open and draining captured PCM while disconnected.
+				if n == 3 {
+					select {
+					case inBackoff <- struct{}{}:
+					default:
+					}
+					select {
+					case <-releaseBackoff:
+					case <-ctx.Done():
+						return false
+					}
+				}
+				return ctx.Err() == nil
+			}
+			defer mic.close()
+
+			pcmBefore := bytes.Repeat([]byte{0x11, 0x22}, 640) // 1280 B
+			pcmDuring := bytes.Repeat([]byte{0x55, 0x66}, 640) // 1280 B drained during disconnect
+			pcmAfter := bytes.Repeat([]byte{0x33, 0x44}, 640)  // 1280 B
+			spkBefore := bytes.Repeat([]byte{0xAA, 0xBB}, 200)
+			spkAfter := bytes.Repeat([]byte{0xCC, 0xDD}, 200)
+
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				n := dials.Add(1)
+				switch n {
+				case 2:
+					http.Error(w, "workspace daemon not connected", http.StatusServiceUnavailable)
+					return
+				case 3:
+					http.Error(w, "bad gateway", http.StatusBadGateway)
+					return
+				}
+
+				conn, err := websocket.Accept(w, r, nil)
+				if err != nil {
+					return
+				}
+				defer conn.CloseNow()
+
+				if n == 1 {
+					// Open stream 1 (mic) and stream 2 (speaker).
+					if err := conn.Write(r.Context(), websocket.MessageBinary, encodeAudioFrame(audioFrameOpen, 1, nil)); err != nil {
+						return
+					}
+					if err := conn.Write(r.Context(), websocket.MessageBinary, encodeAudioFrame(audioFrameOpen, 2, nil)); err != nil {
+						return
+					}
+					if err := conn.Write(r.Context(), websocket.MessageBinary, encodeAudioFrame(audioFrameData, 2, []byte("JETSKI-AUDIO/1 speaker rate=24000\n"))); err != nil {
+						return
+					}
+					gotMic := false
+					gotOK := false
+					for !gotMic || !gotOK {
+						_, raw, err := conn.Read(r.Context())
+						if err != nil {
+							return
+						}
+						kind, id, payload, ok := decodeAudioFrame(raw)
+						if !ok || kind != audioFrameData {
+							continue
+						}
+						if id == 1 {
+							gotMic = true
+							firstMicGot <- append([]byte(nil), payload...)
+						} else if id == 2 && string(payload) == "JETSKI-AUDIO/1 OK\n" {
+							gotOK = true
+							if err := conn.Write(r.Context(), websocket.MessageBinary, encodeAudioFrame(audioFrameData, 2, encodeMicwireFrame('A', spkBefore))); err != nil {
+								return
+							}
+						}
+					}
+					// Wait until speaker wrote spkBefore, then drop unexpectedly.
+					eventually(t, "speaker received pre-drop PCM", func() bool {
+						player.mu.Lock()
+						defer player.mu.Unlock()
+						return player.pcm.Len() >= len(spkBefore)
+					})
+					tc.drop(conn)
+					return
+				}
+
+				// Dial #4: reconnected replacement socket! Open new stream IDs 10 (mic) and 11 (speaker).
+				if err := conn.Write(r.Context(), websocket.MessageBinary, encodeAudioFrame(audioFrameOpen, 10, nil)); err != nil {
+					return
+				}
+				if err := conn.Write(r.Context(), websocket.MessageBinary, encodeAudioFrame(audioFrameOpen, 11, nil)); err != nil {
+					return
+				}
+				if err := conn.Write(r.Context(), websocket.MessageBinary, encodeAudioFrame(audioFrameData, 11, []byte("JETSKI-AUDIO/1 speaker rate=24000\n"))); err != nil {
+					return
+				}
+				select {
+				case reconnectedReady <- struct{}{}:
+				default:
+				}
+				for {
+					_, raw, err := conn.Read(r.Context())
+					if err != nil {
+						return
+					}
+					kind, id, payload, ok := decodeAudioFrame(raw)
+					if !ok || kind != audioFrameData {
+						continue
+					}
+					if id == 10 {
+						reconnectedMic <- append([]byte(nil), payload...)
+					} else if id == 11 && string(payload) == "JETSKI-AUDIO/1 OK\n" {
+						select {
+						case reconnectedSpkOK <- struct{}{}:
+						default:
+						}
+						wire := append(encodeMicwireFrame('C', nil), encodeMicwireFrame('A', spkAfter)...)
+						if err := conn.Write(r.Context(), websocket.MessageBinary, encodeAudioFrame(audioFrameData, 11, wire)); err != nil {
+							return
+						}
+					}
+				}
+			}))
+			defer srv.Close()
+
+			ctx, cancel := context.WithCancel(t.Context())
+			defer cancel()
+
+			resultCh := make(chan audioBridgeEnd, 1)
+			go func() {
+				resultCh <- runAudioBridgeDetailed(ctx, fakeAudioSite{
+					dialFn: func(dctx context.Context, _ string) (*websocket.Conn, error) {
+						c, resp, err := websocket.Dial(dctx, "ws"+strings.TrimPrefix(srv.URL, "http"), nil)
+						if err != nil && resp != nil {
+							return nil, &failure.Error{Exit: failure.Failed, Status: resp.StatusCode, Message: resp.Status}
+						}
+						return c, err
+					},
+				}, "agent-recover", mic, nil, nil)
+			}()
+
+			// Feed pre-drop mic chunk once capture opens.
+			select {
+			case <-micOpened:
+			case <-time.After(3 * time.Second):
+				t.Fatal("mic capture did not open")
+			}
+			if _, err := cap.pw.Write(pcmBefore); err != nil {
+				t.Fatalf("write pre-drop mic chunk: %v", err)
+			}
+			select {
+			case got := <-firstMicGot:
+				if !bytes.Equal(got, pcmBefore) {
+					t.Fatal("pre-drop mic PCM mismatch")
+				}
+			case <-time.After(3 * time.Second):
+				t.Fatal("server did not receive pre-drop mic chunk")
+			}
+
+			// Wait until we are paused inside the reconnect backoff after 503 + 502.
+			select {
+			case <-inBackoff:
+			case <-time.After(3 * time.Second):
+				t.Fatal("bridge did not enter reconnect backoff after drop")
+			}
+
+			// Verify both local streams are STILL OPEN during reconnect backoff.
+			if cap.closed.Load() {
+				t.Fatal("mic capture was closed during transient reconnect")
+			}
+			player.mu.Lock()
+			spkClosed := player.closed
+			player.mu.Unlock()
+			if spkClosed {
+				t.Fatal("speaker player was closed during transient reconnect")
+			}
+
+			// Write captured audio while disconnected: persistentMic must drain without deadlocking.
+			drainDone := make(chan error, 1)
+			go func() {
+				_, err := cap.pw.Write(pcmDuring)
+				drainDone <- err
+			}()
+			select {
+			case err := <-drainDone:
+				if err != nil {
+					t.Fatalf("writing mic PCM while disconnected failed: %v", err)
+				}
+			case <-time.After(2 * time.Second):
+				t.Fatal("mic capture deadlocked while disconnected")
+			}
+
+			// Release backoff so Dial #4 connects.
+			close(releaseBackoff)
+
+			select {
+			case <-reconnectedReady:
+			case <-time.After(3 * time.Second):
+				t.Fatal("bridge did not reconnect on dial #4")
+			}
+			select {
+			case <-reconnectedSpkOK:
+			case <-time.After(3 * time.Second):
+				t.Fatal("reconnected speaker stream did not answer OK")
+			}
+
+			// Wait for the new mic stream (stream 10) to finish its 20ms classification window and attach.
+			var gotAfter []byte
+			eventually(t, "post-reconnect mic PCM flows over replacement socket", func() bool {
+				_, _ = cap.pw.Write(pcmAfter)
+				select {
+				case gotAfter = <-reconnectedMic:
+					return true
+				case <-time.After(25 * time.Millisecond):
+					return false
+				}
+			})
+			if !bytes.Equal(gotAfter, pcmAfter) {
+				t.Fatal("post-reconnect mic PCM mismatch")
+			}
+
+			// Verify post-reconnect speaker Clear + PCM flowed into the SAME speaker player.
+			eventually(t, "post-reconnect speaker PCM played on existing player", func() bool {
+				player.mu.Lock()
+				defer player.mu.Unlock()
+				return player.clears == 1 && bytes.Equal(player.pcm.Bytes(), append(append([]byte(nil), spkBefore...), spkAfter...))
+			})
+
+			// Verify exact backoff sequence [0, 500ms, 1s] and single open of mic & speaker.
+			waitMu.Lock()
+			gotWaits := append([]time.Duration(nil), waits...)
+			waitMu.Unlock()
+			wantWaits := []time.Duration{0, 500 * time.Millisecond, 1 * time.Second}
+			if !slices.Equal(gotWaits, wantWaits) {
+				t.Fatalf("backoff waits = %v, want %v", gotWaits, wantWaits)
+			}
+			if got := micOpens.Load(); got != 1 {
+				t.Fatalf("openMicFn calls = %d, want 1 (stream must stay open across reconnect)", got)
+			}
+			if got := speakerOpens.Load(); got != 1 {
+				t.Fatalf("openSpeakerFn calls = %d, want 1 (stream must stay open across reconnect)", got)
+			}
+
+			// Deliberate stop closes both kept-open streams cleanly with zero extra dials.
+			cancel()
+			select {
+			case end := <-resultCh:
+				if end != audioEndedCanceled {
+					t.Fatalf("end = %v, want audioEndedCanceled", end)
+				}
+			case <-time.After(3 * time.Second):
+				t.Fatal("runAudioBridgeDetailed did not exit on cancel")
+			}
+			select {
+			case <-cap.closedCh:
+			case <-time.After(2 * time.Second):
+				t.Fatal("mic capture was not closed on deliberate stop")
+			}
+			select {
+			case <-player.closedCh:
+			case <-time.After(2 * time.Second):
+				t.Fatal("speaker player was not closed on deliberate stop")
+			}
+			if got := dials.Load(); got != 4 {
+				t.Fatalf("dials = %d, want 4", got)
+			}
+		})
+	}
+}
+
+// TestAudioBridgeReconnectExhaustionReportsDisconnectAndClosesStreams verifies qits-6189 AC 4 & AC 5:
+// bounded backoff exhausts cleanly after 6 reconnect attempts (0ms -> 500ms -> 1s -> 2s -> 4s -> 4s = 11.5s),
+// closes any kept-open local mic/speaker streams, reports disconnect, and handles rapid empty flapping
+// as well as pinned F8 voice teardown.
+func TestAudioBridgeReconnectExhaustionReportsDisconnectAndClosesStreams(t *testing.T) {
+	wantSchedule := []time.Duration{
+		0,
+		500 * time.Millisecond,
+		1 * time.Second,
+		2 * time.Second,
+		4 * time.Second,
+		4 * time.Second,
+	}
+
+	t.Run("dial_failures_exhaust_and_close_streams", func(t *testing.T) {
+		var (
+			dials  atomic.Int32
+			waitMu sync.Mutex
+			waits  []time.Duration
+			hintMu sync.Mutex
+			hints  []string
+		)
+		cap := newMockMicCapture()
+		player := newMockSpeakerPlayer(24000)
+		micOpened := make(chan struct{}, 1)
+
+		mic := newMicServer(platform.Env{})
+		mic.findAgy = func(platform.Env) string { return "" }
+		mic.classifyTimeout = 15 * time.Millisecond
+		mic.openMicFn = func(context.Context) (micCapture, string, error) {
+			select {
+			case micOpened <- struct{}{}:
+			default:
+			}
+			return cap, "", nil
+		}
+		mic.openSpeakerFn = func(_ context.Context, _ int) (speakerPlayer, string, error) {
+			return player, "", nil
+		}
+		mic.waitFn = func(ctx context.Context, d time.Duration) bool {
+			waitMu.Lock()
+			waits = append(waits, d)
+			waitMu.Unlock()
+			return ctx.Err() == nil
+		}
+		defer mic.close()
+
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			n := dials.Add(1)
+			if n > 1 {
+				http.Error(w, "workspace daemon not connected", http.StatusServiceUnavailable)
+				return
+			}
+			conn, err := websocket.Accept(w, r, nil)
+			if err != nil {
+				return
+			}
+			defer conn.CloseNow()
+			_ = conn.Write(r.Context(), websocket.MessageBinary, encodeAudioFrame(audioFrameOpen, 1, nil))
+			_ = conn.Write(r.Context(), websocket.MessageBinary, encodeAudioFrame(audioFrameOpen, 2, nil))
+			_ = conn.Write(r.Context(), websocket.MessageBinary, encodeAudioFrame(audioFrameData, 2, []byte("JETSKI-AUDIO/1 speaker rate=24000\n")))
+			gotMic, gotOK := false, false
+			for !gotMic || !gotOK {
+				_, raw, err := conn.Read(r.Context())
+				if err != nil {
+					return
+				}
+				kind, id, payload, ok := decodeAudioFrame(raw)
+				if !ok || kind != audioFrameData {
+					continue
+				}
+				if id == 1 {
+					gotMic = true
+				} else if id == 2 && string(payload) == "JETSKI-AUDIO/1 OK\n" {
+					gotOK = true
+				}
+			}
+			_ = conn.Close(websocket.StatusGoingAway, "server shutting down")
+		}))
+		defer srv.Close()
+
+		go func() {
+			select {
+			case <-micOpened:
+				_, _ = cap.pw.Write(bytes.Repeat([]byte{0x77}, audioMicChunkSize))
+			case <-t.Context().Done():
+			}
+		}()
+
+		done := make(chan bool, 1)
+		go func() {
+			done <- runAudioBridge(t.Context(), fakeAudioSite{
+				dialFn: func(dctx context.Context, _ string) (*websocket.Conn, error) {
+					c, resp, err := websocket.Dial(dctx, "ws"+strings.TrimPrefix(srv.URL, "http"), nil)
+					if err != nil && resp != nil {
+						return nil, &failure.Error{Exit: failure.Failed, Status: resp.StatusCode, Message: resp.Status}
+					}
+					return c, err
+				},
+			}, "agent-exhaust", mic, func(h string) {
+				hintMu.Lock()
+				hints = append(hints, h)
+				hintMu.Unlock()
+			})
+		}()
+
+		select {
+		case superseded := <-done:
+			if superseded {
+				t.Fatal("exhaustion must return superseded=false")
+			}
+		case <-time.After(3 * time.Second):
+			t.Fatal("runAudioBridge did not exhaust and return")
+		}
+
+		// Both held streams must be closed upon giving up.
+		select {
+		case <-cap.closedCh:
+		case <-time.After(2 * time.Second):
+			t.Fatal("mic capture was not closed on retry exhaustion")
+		}
+		select {
+		case <-player.closedCh:
+		case <-time.After(2 * time.Second):
+			t.Fatal("speaker player was not closed on retry exhaustion")
+		}
+
+		waitMu.Lock()
+		gotWaits := append([]time.Duration(nil), waits...)
+		waitMu.Unlock()
+		if !slices.Equal(gotWaits, wantSchedule) {
+			t.Fatalf("exhaustion backoff waits = %v, want %v", gotWaits, wantSchedule)
+		}
+		if got := dials.Load(); got != int32(1+len(wantSchedule)) {
+			t.Fatalf("dials = %d, want %d (1 initial + %d retries)", got, 1+len(wantSchedule), len(wantSchedule))
+		}
+		hintMu.Lock()
+		defer hintMu.Unlock()
+		if len(hints) != 1 || hints[0] != audioDisconnectedHint {
+			t.Fatalf("hints = %v, want [%q]", hints, audioDisconnectedHint)
+		}
+	})
+
+	t.Run("rapid_empty_flaps_exhaust_without_spinning", func(t *testing.T) {
+		var (
+			dials  atomic.Int32
+			waitMu sync.Mutex
+			waits  []time.Duration
+		)
+		fixedNow := time.Date(2027, 1, 2, 10, 0, 0, 0, time.UTC)
+		mic := newMicServer(platform.Env{})
+		mic.nowFn = func() time.Time { return fixedNow }
+		mic.waitFn = func(ctx context.Context, d time.Duration) bool {
+			waitMu.Lock()
+			waits = append(waits, d)
+			waitMu.Unlock()
+			return ctx.Err() == nil
+		}
+		defer mic.close()
+
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			dials.Add(1)
+			conn, err := websocket.Accept(w, r, nil)
+			if err != nil {
+				return
+			}
+			_ = conn.CloseNow()
+		}))
+		defer srv.Close()
+
+		end := runAudioBridgeDetailed(t.Context(), fakeAudioSite{
+			dialFn: func(dctx context.Context, _ string) (*websocket.Conn, error) {
+				c, _, err := websocket.Dial(dctx, "ws"+strings.TrimPrefix(srv.URL, "http"), nil)
+				return c, err
+			},
+		}, "agent-flap", mic, nil, nil)
+
+		if end != audioEndedDisconnected {
+			t.Fatalf("end = %v, want audioEndedDisconnected", end)
+		}
+		waitMu.Lock()
+		gotWaits := append([]time.Duration(nil), waits...)
+		waitMu.Unlock()
+		if !slices.Equal(gotWaits, wantSchedule) {
+			t.Fatalf("flap backoff waits = %v, want %v", gotWaits, wantSchedule)
+		}
+		if got := dials.Load(); got != int32(1+len(wantSchedule)) {
+			t.Fatalf("dials = %d, want %d", got, 1+len(wantSchedule))
+		}
+	})
+
+	t.Run("pinned_voice_reports_disconnect_on_exhaustion", func(t *testing.T) {
+		var dials atomic.Int32
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if dials.Add(1) == 1 {
+				conn, err := websocket.Accept(w, r, nil)
+				if err != nil {
+					return
+				}
+				_ = conn.Close(websocket.StatusGoingAway, "server shutting down")
+				return
+			}
+			http.Error(w, "service unavailable", http.StatusServiceUnavailable)
+		}))
+		defer srv.Close()
+
+		c := newCrew(t.Context(), nil)
+		c.audio.waitFn = func(ctx context.Context, _ time.Duration) bool { return ctx.Err() == nil }
+		c.at = placed{ID: "agent-pin", Name: "adhoc-pin", Harness: "AGY"}
+		c.turnAgentID = "agent-pin"
+		c.turnSite = fakeAudioSite{
+			dialFn: func(dctx context.Context, _ string) (*websocket.Conn, error) {
+				conn, resp, err := websocket.Dial(dctx, "ws"+strings.TrimPrefix(srv.URL, "http"), nil)
+				if err != nil && resp != nil {
+					return nil, &failure.Error{Exit: failure.Failed, Status: resp.StatusCode, Message: resp.Status}
+				}
+				return conn, err
+			},
+		}
+		a := &agent{crew: c, head: head{name: "adhoc-pin", number: 1}, input: make(chan []byte, 4)}
+		a.startVoice(t.Context())
+
+		select {
+		case ev := <-c.voiceEndedChan():
+			if ev.reason != audioEndedDisconnected {
+				t.Fatalf("voiceEndEvent.reason = %v, want audioEndedDisconnected", ev.reason)
+			}
+			a.onVoiceEnded(ev)
+		case <-time.After(3 * time.Second):
+			t.Fatal("timed out waiting for pinned voice disconnect event")
+		}
+		if c.isPinned() || a.head.voiceAgent != "" {
+			t.Fatalf("pinned state not cleared: pinned=%v voiceAgent=%q", c.isPinned(), a.head.voiceAgent)
+		}
+		if !strings.Contains(a.head.news, "pinned voice disconnected: adhoc-pin") {
+			t.Fatalf("head.news = %q, want pinned voice disconnected message", a.head.news)
+		}
+	})
+}
+
+// TestAudioBridgeNonRetryableClosesAndPermanent4xx verifies qits-6189 AC 4 & AC 5:
+// deliberate stop (context cancel during live session or during backoff), terminal WS close codes
+// (1000 "superseded", 1001 "agent removed", 1008 Policy Violation, 4401/4403/4404), and permanent
+// HTTP 4xx handshake errors (401/403/404 on both initial dial and post-drop reconnect, across both
+// local *workspace and remote away sites) stop immediately without retrying and close open streams.
+func TestAudioBridgeNonRetryableClosesAndPermanent4xx(t *testing.T) {
+	t.Run("deliberate_stop_during_backoff_cancels_and_closes_streams", func(t *testing.T) {
+		var dials atomic.Int32
+		cap := newMockMicCapture()
+		player := newMockSpeakerPlayer(24000)
+		micOpened := make(chan struct{}, 1)
+		inWait := make(chan struct{}, 1)
+
+		mic := newMicServer(platform.Env{})
+		mic.findAgy = func(platform.Env) string { return "" }
+		mic.classifyTimeout = 15 * time.Millisecond
+		mic.openMicFn = func(context.Context) (micCapture, string, error) {
+			select {
+			case micOpened <- struct{}{}:
+			default:
+			}
+			return cap, "", nil
+		}
+		mic.openSpeakerFn = func(_ context.Context, _ int) (speakerPlayer, string, error) {
+			return player, "", nil
+		}
+		mic.waitFn = func(ctx context.Context, d time.Duration) bool {
+			if d > 0 {
+				select {
+				case inWait <- struct{}{}:
+				default:
+				}
+				<-ctx.Done()
+				return false
+			}
+			return ctx.Err() == nil
+		}
+		defer mic.close()
+
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if dials.Add(1) > 1 {
+				http.Error(w, "unavailable", http.StatusServiceUnavailable)
+				return
+			}
+			conn, err := websocket.Accept(w, r, nil)
+			if err != nil {
+				return
+			}
+			defer conn.CloseNow()
+			_ = conn.Write(r.Context(), websocket.MessageBinary, encodeAudioFrame(audioFrameOpen, 1, nil))
+			_ = conn.Write(r.Context(), websocket.MessageBinary, encodeAudioFrame(audioFrameOpen, 2, nil))
+			_ = conn.Write(r.Context(), websocket.MessageBinary, encodeAudioFrame(audioFrameData, 2, []byte("JETSKI-AUDIO/1 speaker rate=24000\n")))
+			gotMic, gotOK := false, false
+			for !gotMic || !gotOK {
+				_, raw, err := conn.Read(r.Context())
+				if err != nil {
+					return
+				}
+				kind, id, payload, ok := decodeAudioFrame(raw)
+				if !ok || kind != audioFrameData {
+					continue
+				}
+				if id == 1 {
+					gotMic = true
+				} else if id == 2 && string(payload) == "JETSKI-AUDIO/1 OK\n" {
+					gotOK = true
+				}
+			}
+			_ = conn.Close(websocket.StatusGoingAway, "server shutting down")
+		}))
+		defer srv.Close()
+
+		ctx, cancel := context.WithCancel(t.Context())
+		defer cancel()
+
+		go func() {
+			select {
+			case <-micOpened:
+				_, _ = cap.pw.Write(bytes.Repeat([]byte{0x21}, audioMicChunkSize))
+			case <-ctx.Done():
+			}
+		}()
+
+		resultCh := make(chan audioBridgeEnd, 1)
+		go func() {
+			resultCh <- runAudioBridgeDetailed(ctx, fakeAudioSite{
+				dialFn: func(dctx context.Context, _ string) (*websocket.Conn, error) {
+					c, resp, err := websocket.Dial(dctx, "ws"+strings.TrimPrefix(srv.URL, "http"), nil)
+					if err != nil && resp != nil {
+						return nil, &failure.Error{Exit: failure.Failed, Status: resp.StatusCode, Message: resp.Status}
+					}
+					return c, err
+				},
+			}, "agent-cancel", mic, nil, nil)
+		}()
+
+		select {
+		case <-inWait:
+		case <-time.After(3 * time.Second):
+			t.Fatal("did not reach backoff wait")
+		}
+		cancel()
+
+		select {
+		case end := <-resultCh:
+			if end != audioEndedCanceled {
+				t.Fatalf("end = %v, want audioEndedCanceled", end)
+			}
+		case <-time.After(3 * time.Second):
+			t.Fatal("bridge did not exit on cancel during backoff")
+		}
+		select {
+		case <-cap.closedCh:
+		case <-time.After(2 * time.Second):
+			t.Fatal("mic capture was not closed on cancel during backoff")
+		}
+		select {
+		case <-player.closedCh:
+		case <-time.After(2 * time.Second):
+			t.Fatal("speaker player was not closed on cancel during backoff")
+		}
+		if got := dials.Load(); got != 2 {
+			t.Fatalf("dials = %d, want 2 (1 initial + 1 immediate retry before blocked 500ms wait)", got)
+		}
+	})
+
+	t.Run("terminal_ws_close_codes_stop_immediately", func(t *testing.T) {
+		cases := []struct {
+			name    string
+			code    websocket.StatusCode
+			reason  string
+			wantEnd audioBridgeEnd
+		}{
+			{"superseded_1000", websocket.StatusNormalClosure, "superseded", audioEndedSuperseded},
+			{"agent_removed_1001", websocket.StatusGoingAway, "agent removed", audioEndedRemoved},
+			{"policy_violation_1008", websocket.StatusPolicyViolation, "Authentication expired", audioEndedFailed},
+			{"app_unauthorized_4401", 4401, "unauthorized", audioEndedFailed},
+			{"app_forbidden_4403", 4403, "forbidden", audioEndedFailed},
+			{"app_not_found_4404", 4404, "not found", audioEndedUnsupported},
+		}
+
+		for _, tc := range cases {
+			t.Run(tc.name, func(t *testing.T) {
+				var dials atomic.Int32
+				var waits atomic.Int32
+				cap := newMockMicCapture()
+				player := newMockSpeakerPlayer(24000)
+				micOpened := make(chan struct{}, 1)
+
+				mic := newMicServer(platform.Env{})
+				mic.findAgy = func(platform.Env) string { return "" }
+				mic.classifyTimeout = 15 * time.Millisecond
+				mic.openMicFn = func(context.Context) (micCapture, string, error) {
+					select {
+					case micOpened <- struct{}{}:
+					default:
+					}
+					return cap, "", nil
+				}
+				mic.openSpeakerFn = func(_ context.Context, _ int) (speakerPlayer, string, error) {
+					return player, "", nil
+				}
+				mic.waitFn = func(ctx context.Context, _ time.Duration) bool {
+					waits.Add(1)
+					return ctx.Err() == nil
+				}
+				defer mic.close()
+
+				srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+					dials.Add(1)
+					conn, err := websocket.Accept(w, r, nil)
+					if err != nil {
+						return
+					}
+					defer conn.CloseNow()
+					_ = conn.Write(r.Context(), websocket.MessageBinary, encodeAudioFrame(audioFrameOpen, 1, nil))
+					_ = conn.Write(r.Context(), websocket.MessageBinary, encodeAudioFrame(audioFrameOpen, 2, nil))
+					_ = conn.Write(r.Context(), websocket.MessageBinary, encodeAudioFrame(audioFrameData, 2, []byte("JETSKI-AUDIO/1 speaker rate=24000\n")))
+					gotMic, gotOK := false, false
+					for !gotMic || !gotOK {
+						_, raw, err := conn.Read(r.Context())
+						if err != nil {
+							return
+						}
+						kind, id, payload, ok := decodeAudioFrame(raw)
+						if !ok || kind != audioFrameData {
+							continue
+						}
+						if id == 1 {
+							gotMic = true
+						} else if id == 2 && string(payload) == "JETSKI-AUDIO/1 OK\n" {
+							gotOK = true
+						}
+					}
+					_ = conn.Close(tc.code, tc.reason)
+				}))
+				defer srv.Close()
+
+				go func() {
+					select {
+					case <-micOpened:
+						_, _ = cap.pw.Write(bytes.Repeat([]byte{0x44}, audioMicChunkSize))
+					case <-t.Context().Done():
+					}
+				}()
+
+				end := runAudioBridgeDetailed(t.Context(), fakeAudioSite{
+					dialFn: func(dctx context.Context, _ string) (*websocket.Conn, error) {
+						c, _, err := websocket.Dial(dctx, "ws"+strings.TrimPrefix(srv.URL, "http"), nil)
+						return c, err
+					},
+				}, "agent-term", mic, nil, nil)
+
+				if end != tc.wantEnd {
+					t.Fatalf("end = %v, want %v", end, tc.wantEnd)
+				}
+				if got := dials.Load(); got != 1 {
+					t.Fatalf("dials = %d, want 1 (no reconnect)", got)
+				}
+				if got := waits.Load(); got != 0 {
+					t.Fatalf("waits = %d, want 0", got)
+				}
+				select {
+				case <-cap.closedCh:
+				case <-time.After(2 * time.Second):
+					t.Fatal("mic capture was not closed on terminal close")
+				}
+				select {
+				case <-player.closedCh:
+				case <-time.After(2 * time.Second):
+					t.Fatal("speaker player was not closed on terminal close")
+				}
+			})
+		}
+	})
+
+	t.Run("permanent_4xx_handshake_stops_immediately_initial_and_reconnect", func(t *testing.T) {
+		for _, tc := range []struct {
+			name    string
+			status  int
+			wantEnd audioBridgeEnd
+		}{
+			{"401_unauthorized", http.StatusUnauthorized, audioEndedFailed},
+			{"403_forbidden", http.StatusForbidden, audioEndedFailed},
+			{"404_not_found", http.StatusNotFound, audioEndedUnsupported},
+		} {
+			t.Run("initial_"+tc.name, func(t *testing.T) {
+				var dials, waits atomic.Int32
+				mic := newMicServer(platform.Env{})
+				mic.waitFn = func(ctx context.Context, _ time.Duration) bool {
+					waits.Add(1)
+					return ctx.Err() == nil
+				}
+				defer mic.close()
+
+				end := runAudioBridgeDetailed(t.Context(), fakeAudioSite{
+					dialFn: func(context.Context, string) (*websocket.Conn, error) {
+						dials.Add(1)
+						return nil, &failure.Error{Exit: failure.Failed, Status: tc.status, Message: http.StatusText(tc.status)}
+					},
+				}, "agent-4xx", mic, nil, nil)
+
+				if end != tc.wantEnd {
+					t.Fatalf("end = %v, want %v", end, tc.wantEnd)
+				}
+				if dials.Load() != 1 || waits.Load() != 0 {
+					t.Fatalf("dials=%d waits=%d, want 1 and 0", dials.Load(), waits.Load())
+				}
+			})
+
+			t.Run("reconnect_"+tc.name, func(t *testing.T) {
+				var dials atomic.Int32
+				var waitMu sync.Mutex
+				var waits []time.Duration
+				cap := newMockMicCapture()
+				player := newMockSpeakerPlayer(24000)
+				micOpened := make(chan struct{}, 1)
+
+				mic := newMicServer(platform.Env{})
+				mic.findAgy = func(platform.Env) string { return "" }
+				mic.classifyTimeout = 15 * time.Millisecond
+				mic.openMicFn = func(context.Context) (micCapture, string, error) {
+					select {
+					case micOpened <- struct{}{}:
+					default:
+					}
+					return cap, "", nil
+				}
+				mic.openSpeakerFn = func(_ context.Context, _ int) (speakerPlayer, string, error) {
+					return player, "", nil
+				}
+				mic.waitFn = func(ctx context.Context, d time.Duration) bool {
+					waitMu.Lock()
+					waits = append(waits, d)
+					waitMu.Unlock()
+					return ctx.Err() == nil
+				}
+				defer mic.close()
+
+				srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+					if dials.Add(1) > 1 {
+						http.Error(w, http.StatusText(tc.status), tc.status)
+						return
+					}
+					conn, err := websocket.Accept(w, r, nil)
+					if err != nil {
+						return
+					}
+					defer conn.CloseNow()
+					_ = conn.Write(r.Context(), websocket.MessageBinary, encodeAudioFrame(audioFrameOpen, 1, nil))
+					_ = conn.Write(r.Context(), websocket.MessageBinary, encodeAudioFrame(audioFrameOpen, 2, nil))
+					_ = conn.Write(r.Context(), websocket.MessageBinary, encodeAudioFrame(audioFrameData, 2, []byte("JETSKI-AUDIO/1 speaker rate=24000\n")))
+					gotMic, gotOK := false, false
+					for !gotMic || !gotOK {
+						_, raw, err := conn.Read(r.Context())
+						if err != nil {
+							return
+						}
+						kind, id, payload, ok := decodeAudioFrame(raw)
+						if !ok || kind != audioFrameData {
+							continue
+						}
+						if id == 1 {
+							gotMic = true
+						} else if id == 2 && string(payload) == "JETSKI-AUDIO/1 OK\n" {
+							gotOK = true
+						}
+					}
+					_ = conn.Close(websocket.StatusGoingAway, "server shutting down")
+				}))
+				defer srv.Close()
+
+				go func() {
+					select {
+					case <-micOpened:
+						_, _ = cap.pw.Write(bytes.Repeat([]byte{0x99}, audioMicChunkSize))
+					case <-t.Context().Done():
+					}
+				}()
+
+				end := runAudioBridgeDetailed(t.Context(), fakeAudioSite{
+					dialFn: func(dctx context.Context, _ string) (*websocket.Conn, error) {
+						c, resp, err := websocket.Dial(dctx, "ws"+strings.TrimPrefix(srv.URL, "http"), nil)
+						if err != nil && resp != nil {
+							return nil, &failure.Error{Exit: failure.Failed, Status: resp.StatusCode, Message: resp.Status}
+						}
+						return c, err
+					},
+				}, "agent-4xx-reconnect", mic, nil, nil)
+
+				if end != tc.wantEnd {
+					t.Fatalf("end = %v, want %v", end, tc.wantEnd)
+				}
+				if got := dials.Load(); got != 2 {
+					t.Fatalf("dials = %d, want 2 (1 initial + 1 immediate retry hitting %d)", got, tc.status)
+				}
+				waitMu.Lock()
+				gotWaits := append([]time.Duration(nil), waits...)
+				waitMu.Unlock()
+				if !slices.Equal(gotWaits, []time.Duration{0}) {
+					t.Fatalf("waits = %v, want [0s]", gotWaits)
+				}
+				select {
+				case <-cap.closedCh:
+				case <-time.After(2 * time.Second):
+					t.Fatal("mic capture was not closed after permanent 4xx during reconnect")
+				}
+				select {
+				case <-player.closedCh:
+				case <-time.After(2 * time.Second):
+					t.Fatal("speaker player was not closed after permanent 4xx during reconnect")
+				}
+			})
+		}
+	})
+
+	t.Run("site_dialAudio_http_classification", func(t *testing.T) {
+		var status atomic.Int32
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			http.Error(w, "status", int(status.Load()))
+		}))
+		defer srv.Close()
+
+		// Test away.dialAudio (platform proxy) against real HTTP status responses.
+		p := &platform.Platform{
+			Env: platform.Env{
+				"QITS_WORKSPACES_URL": srv.URL,
+				"QITS_TOKEN":          "made-up",
+			},
+		}
+		remoteSite := away{p: p}
+
+		// Test workspace.dialAudio (local daemon) against the same server.
+		b := newBench(t, echo)
+		b.inside.audioServe = func(_ string, w http.ResponseWriter, _ *http.Request) {
+			http.Error(w, "status", int(status.Load()))
+		}
+		localWS := b.workspace(t, "ws-7", "lease-1")
+		localWS.daemon = daemon{base: "/workspaces/container/7/", token: "local-token"}
+		b.docker.do(func() {
+			b.docker.boxes[localWS.name] = &box{
+				running: true,
+				body:    map[string]any{"Labels": map[string]any{labelLease: "lease-1"}},
+			}
+		})
+
+		for _, siteCase := range []struct {
+			name string
+			at   site
+		}{
+			{"away", remoteSite},
+			{"workspace", localWS},
+		} {
+			for _, tc := range []struct {
+				code          int
+				wantPermanent bool
+				wantEnd       audioBridgeEnd
+			}{
+				{http.StatusUnauthorized, true, audioEndedFailed},
+				{http.StatusForbidden, true, audioEndedFailed},
+				{http.StatusNotFound, true, audioEndedUnsupported},
+				{http.StatusBadGateway, false, 0},
+				{http.StatusServiceUnavailable, false, 0},
+			} {
+				status.Store(int32(tc.code))
+				_, err := siteCase.at.dialAudio(t.Context(), "agent-cls")
+				if err == nil {
+					t.Fatalf("%s HTTP %d: expected error, got nil", siteCase.name, tc.code)
+				}
+				gotEnd, permanent := classifyAudioDialError(err)
+				if permanent != tc.wantPermanent || (permanent && gotEnd != tc.wantEnd) {
+					t.Fatalf("%s HTTP %d: classifyAudioDialError(%v) = (%v, %v), want (%v, %v)",
+						siteCase.name, tc.code, err, gotEnd, permanent, tc.wantEnd, tc.wantPermanent)
+				}
+			}
 		}
 	})
 }

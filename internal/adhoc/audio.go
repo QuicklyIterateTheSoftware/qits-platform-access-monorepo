@@ -9,17 +9,20 @@ import (
 	"fmt"
 	"io"
 	"net"
+	"net/http"
 	"os"
 	"os/exec"
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"syscall"
 	"time"
 	"unicode/utf8"
 
 	"github.com/coder/websocket"
 
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/failure"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/platform"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/program"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/safetext"
@@ -66,7 +69,24 @@ const (
 const (
 	// audioSupersededHint is shown in the header when another session claims audio for the active agent.
 	audioSupersededHint = "audio moved to another session — select this agent in F3 to reclaim"
+	// audioDisconnectedHint is shown when the audio bridge exhausts bounded reconnect attempts after a drop.
+	audioDisconnectedHint = "voice audio disconnected"
 )
+
+// audioReconnectSchedule is the bounded retry schedule after an unexpected audio WebSocket drop:
+// immediate 0ms re-dial followed by 500ms, 1s, 2s, 4s, 4s (11.5s total backoff across 6 attempts).
+var audioReconnectSchedule = []time.Duration{
+	0,
+	500 * time.Millisecond,
+	1 * time.Second,
+	2 * time.Second,
+	4 * time.Second,
+	4 * time.Second,
+}
+
+// audioReconnectResetAfter is how long a session with no binary audio traffic must remain open
+// before resetting the reconnect backoff counter.
+var audioReconnectResetAfter = 2 * time.Second
 
 // errAudioUnsupported indicates the daemon or proxy answered HTTP 404 (older version without audio bridge).
 var errAudioUnsupported = errors.New("audio bridge not supported")
@@ -80,28 +100,82 @@ const (
 	audioEndedRemoved
 	audioEndedUnsupported
 	audioEndedFailed
+	audioEndedDisconnected
 )
 
 const voiceControlTimeout = 5 * time.Second
 
-// isTerminalAudioClose reports whether err is a server-initiated terminal WebSocket close
-// that should stop the audio bridge from reconnecting.
+// isPermanentAudioHTTPStatus reports whether an HTTP handshake status code from the audio
+// bridge endpoint is permanent (non-retryable 4xx, excluding 408 Request Timeout and 429 Too Many Requests).
+func isPermanentAudioHTTPStatus(status int) bool {
+	return status >= 400 && status < 500 && status != http.StatusRequestTimeout && status != http.StatusTooManyRequests
+}
+
+// classifyAudioDialError classifies a dialAudio failure as permanent (non-retryable) or transient.
+func classifyAudioDialError(err error) (audioBridgeEnd, bool) {
+	if errors.Is(err, errAudioUnsupported) {
+		return audioEndedUnsupported, true
+	}
+	var refused final
+	if errors.Is(err, errGone) || errors.As(err, &refused) {
+		return audioEndedFailed, true
+	}
+	var fail *failure.Error
+	if errors.As(err, &fail) {
+		if fail.Status == http.StatusNotFound {
+			return audioEndedUnsupported, true
+		}
+		if isPermanentAudioHTTPStatus(fail.Status) {
+			return audioEndedFailed, true
+		}
+	}
+	if end, terminal := classifyTerminalAudioClose(err); terminal {
+		return end, true
+	}
+	return 0, false
+}
+
+// classifyTerminalAudioClose reports whether err is a server-initiated terminal WebSocket close
+// that must stop the audio bridge from reconnecting:
 //   - 1000 "superseded": another client (e.g. browser Voice Live or another CLI) claimed audio.
-//   - 1001 "agent removed": the agent was removed or the daemon is shutting down.
+//   - 1001 "agent removed": the agent was removed or the daemon audio bridge was closed.
+//   - 1008 Policy Violation / 4401 / 4403 / 4404: permanent auth/policy/missing-agent close.
 //
-// All other close codes/reasons and transport errors are transient and should reconnect.
-func isTerminalAudioClose(err error) (superseded, terminal bool) {
+// All other close codes/reasons (including 1001 "server shutting down", 1001 "request ended",
+// 1001 "write failed", 1001 "ping timeout", 1000 "", 1006 abnormal closure) and transport errors
+// are transient and should reconnect.
+func classifyTerminalAudioClose(err error) (audioBridgeEnd, bool) {
 	var ce websocket.CloseError
 	if !errors.As(err, &ce) {
-		return false, false
+		return 0, false
 	}
 	switch {
 	case ce.Code == websocket.StatusNormalClosure && ce.Reason == "superseded":
-		return true, true
+		return audioEndedSuperseded, true
 	case ce.Code == websocket.StatusGoingAway && ce.Reason == "agent removed":
-		return false, true
+		return audioEndedRemoved, true
+	case ce.Code == websocket.StatusPolicyViolation:
+		return audioEndedFailed, true
+	case ce.Code == 4401 || ce.Code == 4403:
+		return audioEndedFailed, true
+	case ce.Code == 4404:
+		return audioEndedUnsupported, true
 	default:
-		return false, false
+		return 0, false
+	}
+}
+
+func defaultAudioWait(ctx context.Context, d time.Duration) bool {
+	if d <= 0 {
+		return ctx.Err() == nil
+	}
+	timer := time.NewTimer(d)
+	defer timer.Stop()
+	select {
+	case <-timer.C:
+		return true
+	case <-ctx.Done():
+		return false
 	}
 }
 
@@ -166,18 +240,34 @@ func attachAudio(ctx context.Context, at site, agent string, mic *micServer, onH
 
 func runAudioBridge(ctx context.Context, at site, agent string, mic *micServer, onHint func(string)) bool {
 	end := runAudioBridgeDetailed(ctx, at, agent, mic, nil, onHint)
-	if end == audioEndedSuperseded {
+	switch end {
+	case audioEndedSuperseded:
 		if onHint != nil {
 			onHint(audioSupersededHint)
 		}
 		return true
+	case audioEndedDisconnected:
+		if onHint != nil {
+			onHint(audioDisconnectedHint)
+		}
+		return false
+	default:
+		return false
 	}
-	return false
 }
 
 func runAudioBridgeDetailed(ctx context.Context, at site, agent string, mic *micServer, onReady func(), onHint func(string)) audioBridgeEnd {
+	retained := newRetainedAudio()
+	defer retained.closeAll()
+
+	schedule := mic.backoffSchedule()
+	resetAfter := mic.resetAfter()
+
 	notifiedReady := false
-	for try := 0; ctx.Err() == nil; {
+	haveConnected := false
+	attempt := 0
+
+	for ctx.Err() == nil {
 		conn, err := at.dialAudio(ctx, agent)
 		if ctx.Err() != nil {
 			if conn != nil {
@@ -186,45 +276,58 @@ func runAudioBridgeDetailed(ctx context.Context, at site, agent string, mic *mic
 			return audioEndedCanceled
 		}
 		if err != nil {
-			if errors.Is(err, errAudioUnsupported) {
-				return audioEndedUnsupported
+			if end, permanent := classifyAudioDialError(err); permanent {
+				return end
 			}
-			var refused final
-			if errors.Is(err, errGone) || errors.As(err, &refused) {
+			// On an initial dial failure (before ever connecting), skip the 0ms immediate entry
+			// because we just attempted to dial.
+			if !haveConnected && attempt == 0 && len(schedule) > 1 && schedule[0] == 0 {
+				attempt = 1
+			}
+			if attempt >= len(schedule) {
+				if haveConnected {
+					return audioEndedDisconnected
+				}
 				return audioEndedFailed
 			}
-			wait := reconnects[min(try, len(reconnects)-1)]
-			try++
-			select {
-			case <-time.After(wait):
-			case <-ctx.Done():
+			wait := schedule[attempt]
+			attempt++
+			if !mic.wait(ctx, wait) {
 				return audioEndedCanceled
 			}
 			continue
 		}
-		try = 0
+
+		haveConnected = true
 		if !notifiedReady {
 			notifiedReady = true
 			if onReady != nil {
 				onReady()
 			}
 		}
+
+		startedAt := mic.now()
 		conn.SetReadLimit(audioWSReadLimit)
-		sess := newAudioClientSession(conn, mic, onHint)
+		sess := newAudioClientSession(conn, mic, retained, onHint)
 		err = sess.run(ctx)
 		if ctx.Err() != nil {
 			return audioEndedCanceled
 		}
-		if superseded, terminal := isTerminalAudioClose(err); terminal {
-			if superseded {
-				return audioEndedSuperseded
-			}
-			return audioEndedRemoved
+		if end, terminal := classifyTerminalAudioClose(err); terminal {
+			return end
 		}
-		wait := reconnects[0]
-		select {
-		case <-time.After(wait):
-		case <-ctx.Done():
+
+		// Reset the reconnect backoff budget when the session exchanged audio frames or stayed
+		// open stably, while letting rapid empty accept-then-drop flaps exhaust cleanly.
+		if sess.hadTraffic() || mic.now().Sub(startedAt) >= resetAfter {
+			attempt = 0
+		}
+		if attempt >= len(schedule) {
+			return audioEndedDisconnected
+		}
+		wait := schedule[attempt]
+		attempt++
+		if !mic.wait(ctx, wait) {
 			return audioEndedCanceled
 		}
 	}
@@ -272,14 +375,280 @@ func sendVoiceControl(ctx context.Context, at site, agent, command, text string)
 	return nil
 }
 
-type audioClientSession struct {
-	conn   *websocket.Conn
-	mic    *micServer
-	onHint func(string)
+// micSink receives PCM chunks and completion events from a persistentMic while a
+// WebSocket mic stream is attached.
+type micSink struct {
+	ctx    context.Context
+	onData func([]byte) bool
+	onDone func(eof bool, err error)
+}
 
-	ctx     context.Context
-	cancel  context.CancelFunc
-	writeCh chan []byte
+// persistentMic owns one open local micCapture and its single reader goroutine across
+// transient WebSocket reconnects. While no WebSocket stream is attached (sink == nil),
+// captured PCM is drained cleanly so the capture pipeline never stalls or deadlocks.
+type persistentMic struct {
+	cap    micCapture
+	ctx    context.Context
+	cancel context.CancelFunc
+	done   chan struct{}
+
+	mu     sync.Mutex
+	sink   *micSink
+	closed bool
+	ended  bool
+	eof    bool
+	err    error
+}
+
+func startPersistentMic(cap micCapture, initialSink *micSink) *persistentMic {
+	ctx, cancel := context.WithCancel(context.Background())
+	pm := &persistentMic{
+		cap:    cap,
+		ctx:    ctx,
+		cancel: cancel,
+		done:   make(chan struct{}),
+		sink:   initialSink,
+	}
+	go pm.readLoop()
+	return pm
+}
+
+func (pm *persistentMic) readLoop() {
+	defer close(pm.done)
+	defer func() { _ = pm.cap.Close() }()
+
+	buf := make([]byte, audioMicChunkSize)
+	for {
+		n, rerr := pm.cap.Read(buf)
+		if n > 0 {
+			if pm.ctx.Err() != nil {
+				return
+			}
+			pm.mu.Lock()
+			sink := pm.sink
+			pm.mu.Unlock()
+			if sink != nil && sink.ctx.Err() == nil {
+				_ = sink.onData(buf[:n])
+			}
+		}
+		if rerr != nil {
+			if pm.ctx.Err() != nil {
+				return
+			}
+			eof := errors.Is(rerr, io.EOF)
+			var outErr error
+			if !eof {
+				outErr = rerr
+			}
+			pm.mu.Lock()
+			pm.ended = true
+			pm.eof = eof
+			pm.err = outErr
+			sink := pm.sink
+			pm.sink = nil
+			pm.mu.Unlock()
+			if sink != nil {
+				sink.onDone(eof, outErr)
+			}
+			return
+		}
+	}
+}
+
+func (pm *persistentMic) attach(sink *micSink) bool {
+	pm.mu.Lock()
+	defer pm.mu.Unlock()
+	if pm.closed || pm.ended || pm.sink != nil {
+		return false
+	}
+	pm.sink = sink
+	return true
+}
+
+func (pm *persistentMic) detach(sink *micSink) {
+	pm.mu.Lock()
+	if pm.sink == sink {
+		pm.sink = nil
+	}
+	pm.mu.Unlock()
+}
+
+func (pm *persistentMic) close() {
+	pm.mu.Lock()
+	already := pm.closed
+	pm.closed = true
+	pm.sink = nil
+	pm.mu.Unlock()
+	if !already {
+		pm.cancel()
+		_ = pm.cap.Close()
+	}
+	<-pm.done
+}
+
+// retainedAudio keeps local native microphone capture and speaker playback streams open
+// across transient WebSocket drops within a single runAudioBridgeDetailed lifecycle, and
+// closes them cleanly on terminal exit or explicit stream termination.
+type retainedAudio struct {
+	mu          sync.Mutex
+	closed      bool
+	mic         *persistentMic
+	speaker     speakerPlayer
+	speakerRate int
+}
+
+func newRetainedAudio() *retainedAudio {
+	return &retainedAudio{}
+}
+
+func (r *retainedAudio) acquireMic(ctx context.Context, m *micServer, sink *micSink) (pm *persistentMic, managed bool, fallbackAgy bool, hint string, err error) {
+	var deadPM *persistentMic
+	if r != nil {
+		r.mu.Lock()
+		if !r.closed && r.mic != nil {
+			if r.mic.attach(sink) {
+				existing := r.mic
+				r.mu.Unlock()
+				return existing, true, false, "", nil
+			}
+			r.mic.mu.Lock()
+			dead := r.mic.ended || r.mic.closed
+			r.mic.mu.Unlock()
+			if dead {
+				deadPM = r.mic
+				r.mic = nil
+			}
+		}
+		r.mu.Unlock()
+	}
+	if deadPM != nil {
+		<-deadPM.done
+	}
+
+	cap, openHint, openErr := m.openMic(ctx)
+	if openErr != nil {
+		if ctx.Err() != nil {
+			return nil, false, false, "", ctx.Err()
+		}
+		if m.findAgy(m.env) != "" && m.openMicFn == nil {
+			return nil, false, true, "", nil
+		}
+		return nil, false, false, openHint, openErr
+	}
+
+	pm = startPersistentMic(cap, sink)
+	if r == nil {
+		return pm, false, false, "", nil
+	}
+
+	r.mu.Lock()
+	if r.closed {
+		r.mu.Unlock()
+		pm.close()
+		return nil, false, false, "", context.Canceled
+	}
+	if r.mic == nil {
+		r.mic = pm
+		r.mu.Unlock()
+		return pm, true, false, "", nil
+	}
+	r.mu.Unlock()
+	return pm, false, false, "", nil
+}
+
+func (r *retainedAudio) closeMic(pm *persistentMic) {
+	if pm == nil {
+		return
+	}
+	if r != nil {
+		r.mu.Lock()
+		if r.mic == pm {
+			r.mic = nil
+		}
+		r.mu.Unlock()
+	}
+	pm.close()
+}
+
+func (r *retainedAudio) acquireSpeaker(ctx context.Context, m *micServer, rate int) (speakerPlayer, string, error) {
+	var stale speakerPlayer
+	if r != nil {
+		r.mu.Lock()
+		if !r.closed && r.speaker != nil {
+			if r.speakerRate == rate {
+				p := r.speaker
+				r.speaker = nil
+				r.speakerRate = 0
+				r.mu.Unlock()
+				return p, "", nil
+			}
+			stale = r.speaker
+			r.speaker = nil
+			r.speakerRate = 0
+		}
+		r.mu.Unlock()
+	}
+	if stale != nil {
+		_ = stale.Close(false)
+	}
+	return m.openSpeaker(ctx, rate)
+}
+
+func (r *retainedAudio) parkSpeaker(rate int, p speakerPlayer) {
+	if p == nil {
+		return
+	}
+	if r == nil {
+		_ = p.Close(false)
+		return
+	}
+	r.mu.Lock()
+	if r.closed {
+		r.mu.Unlock()
+		_ = p.Close(false)
+		return
+	}
+	prev := r.speaker
+	r.speaker = p
+	r.speakerRate = rate
+	r.mu.Unlock()
+	if prev != nil && prev != p {
+		_ = prev.Close(false)
+	}
+}
+
+func (r *retainedAudio) closeAll() {
+	if r == nil {
+		return
+	}
+	r.mu.Lock()
+	r.closed = true
+	pm := r.mic
+	r.mic = nil
+	sp := r.speaker
+	r.speaker = nil
+	r.speakerRate = 0
+	r.mu.Unlock()
+
+	if pm != nil {
+		pm.close()
+	}
+	if sp != nil {
+		_ = sp.Close(false)
+	}
+}
+
+type audioClientSession struct {
+	conn     *websocket.Conn
+	mic      *micServer
+	retained *retainedAudio
+	onHint   func(string)
+
+	ctx      context.Context
+	cancel   context.CancelFunc
+	writeCh  chan []byte
+	traffic  atomic.Bool
+	streamWG sync.WaitGroup
 
 	mu       sync.Mutex
 	closed   bool
@@ -287,17 +656,22 @@ type audioClientSession struct {
 	streams  map[uint32]*audioClientStream
 }
 
-func newAudioClientSession(conn *websocket.Conn, mic *micServer, onHint func(string)) *audioClientSession {
+func newAudioClientSession(conn *websocket.Conn, mic *micServer, retained *retainedAudio, onHint func(string)) *audioClientSession {
 	ctx, cancel := context.WithCancel(context.Background())
 	return &audioClientSession{
-		conn:    conn,
-		mic:     mic,
-		onHint:  onHint,
-		ctx:     ctx,
-		cancel:  cancel,
-		writeCh: make(chan []byte, audioWriteQueueSize),
-		streams: make(map[uint32]*audioClientStream),
+		conn:     conn,
+		mic:      mic,
+		retained: retained,
+		onHint:   onHint,
+		ctx:      ctx,
+		cancel:   cancel,
+		writeCh:  make(chan []byte, audioWriteQueueSize),
+		streams:  make(map[uint32]*audioClientStream),
 	}
+}
+
+func (s *audioClientSession) hadTraffic() bool {
+	return s.traffic.Load()
 }
 
 func (s *audioClientSession) recordCloseErr(err error) {
@@ -316,13 +690,10 @@ func (s *audioClientSession) recordCloseErr(err error) {
 }
 
 func (s *audioClientSession) run(parent context.Context) error {
-	go func() {
-		select {
-		case <-parent.Done():
-			s.close(websocket.StatusNormalClosure, "detached")
-		case <-s.ctx.Done():
-		}
-	}()
+	stopParent := context.AfterFunc(parent, func() {
+		s.close(websocket.StatusNormalClosure, "detached")
+	})
+	defer stopParent()
 
 	var wg sync.WaitGroup
 	wg.Add(2)
@@ -338,6 +709,7 @@ func (s *audioClientSession) run(parent context.Context) error {
 	err := s.readLoop()
 	s.close(websocket.StatusNormalClosure, "")
 	wg.Wait()
+	s.streamWG.Wait()
 
 	var ce websocket.CloseError
 	if !errors.As(err, &ce) {
@@ -365,6 +737,7 @@ func (s *audioClientSession) writeLoop() {
 				s.close(websocket.StatusGoingAway, "write failed")
 				return
 			}
+			s.traffic.Store(true)
 		}
 	}
 }
@@ -403,6 +776,7 @@ func (s *audioClientSession) readLoop() error {
 		if !ok || streamID == 0 {
 			continue
 		}
+		s.traffic.Store(true)
 		switch kind {
 		case audioFrameOpen:
 			s.handleOpen(streamID)
@@ -433,7 +807,7 @@ func (s *audioClientSession) readLoop() error {
 			st := s.streams[streamID]
 			s.mu.Unlock()
 			if st != nil {
-				st.abortLocal()
+				st.abortByReset()
 			}
 		}
 	}
@@ -452,9 +826,13 @@ func (s *audioClientSession) handleOpen(streamID uint32) {
 	}
 	st := newAudioClientStream(streamID, s)
 	s.streams[streamID] = st
+	s.streamWG.Add(1)
 	s.mu.Unlock()
 
-	go st.serve()
+	go func() {
+		defer s.streamWG.Done()
+		st.serve()
+	}()
 }
 
 func (s *audioClientSession) sendFrame(ctx context.Context, frame []byte) bool {
@@ -519,6 +897,8 @@ type audioClientStream struct {
 	// toTCP is written and closed exclusively by audioClientSession.readLoop.
 	toTCP       chan []byte
 	toTCPClosed bool
+
+	resetByRemote atomic.Bool
 
 	mu           sync.Mutex
 	tcp          net.Conn
@@ -608,84 +988,119 @@ func (st *audioClientStream) serveNative() {
 
 func (st *audioClientStream) serveMic() {
 	mic := st.sess.mic
-	micCtx, cancelMic := context.WithCancel(st.ctx)
-	defer cancelMic()
+	openCtx, cancelOpen := context.WithCancel(st.ctx)
+	defer cancelOpen()
+
+	sinkCtx, cancelSink := context.WithCancel(st.ctx)
+	defer cancelSink()
 
 	type micOutcome struct {
+		eof  bool
+		hint string
+		err  error
+	}
+	micDone := make(chan micOutcome, 1)
+	sink := &micSink{
+		ctx: sinkCtx,
+		onData: func(pcm []byte) bool {
+			return st.sess.sendFrame(sinkCtx, encodeAudioFrame(audioFrameData, st.id, pcm))
+		},
+		onDone: func(eof bool, err error) {
+			var out micOutcome
+			if eof {
+				out = micOutcome{eof: true}
+			} else if err != nil {
+				out = micOutcome{
+					hint: "voice unavailable: microphone capture failed (" + safetext.Line(err.Error()) + ")",
+					err:  err,
+				}
+			}
+			select {
+			case micDone <- out:
+			default:
+			}
+		},
+	}
+
+	type acquireResult struct {
+		pm          *persistentMic
+		managed     bool
 		fallbackAgy bool
-		eof         bool
 		hint        string
 		err         error
 	}
-	done := make(chan micOutcome, 1)
-
+	acquiredCh := make(chan acquireResult, 1)
 	go func() {
-		cap, hint, err := mic.openMic(micCtx)
-		if err != nil {
-			if micCtx.Err() != nil {
-				done <- micOutcome{}
-				return
-			}
-			// Optional fallback to managed `agy mic-serve` if present on PATH.
-			if mic.findAgy(mic.env) != "" && mic.openMicFn == nil {
-				done <- micOutcome{fallbackAgy: true}
-				return
-			}
-			done <- micOutcome{hint: hint, err: err}
-			return
-		}
-		defer cap.Close()
-
-		// Ensure capture closes immediately when micCtx is cancelled (e.g. CLOSE or late speaker hello).
-		stopClose := context.AfterFunc(micCtx, func() {
-			_ = cap.Close()
-		})
-		defer stopClose()
-
-		buf := make([]byte, audioMicChunkSize)
-		for {
-			n, rerr := cap.Read(buf)
-			if n > 0 {
-				if micCtx.Err() != nil {
-					done <- micOutcome{}
-					return
-				}
-				if !st.sess.sendFrame(micCtx, encodeAudioFrame(audioFrameData, st.id, buf[:n])) {
-					done <- micOutcome{}
-					return
-				}
-			}
-			if rerr != nil {
-				if micCtx.Err() != nil {
-					done <- micOutcome{}
-					return
-				}
-				if errors.Is(rerr, io.EOF) {
-					done <- micOutcome{eof: true}
-					return
-				}
-				done <- micOutcome{
-					hint: "voice unavailable: microphone capture failed (" + safetext.Line(rerr.Error()) + ")",
-					err:  rerr,
-				}
-				return
-			}
+		pm, managed, fallbackAgy, hint, err := st.sess.retained.acquireMic(openCtx, mic, sink)
+		acquiredCh <- acquireResult{
+			pm:          pm,
+			managed:     managed,
+			fallbackAgy: fallbackAgy,
+			hint:        hint,
+			err:         err,
 		}
 	}()
+
+	var res acquireResult
+	select {
+	case res = <-acquiredCh:
+	case <-st.ctx.Done():
+		cancelOpen()
+		cancelSink()
+		res = <-acquiredCh
+		if res.pm != nil {
+			res.pm.detach(sink)
+			if st.resetByRemote.Load() || !res.managed {
+				st.sess.retained.closeMic(res.pm)
+			}
+		}
+		st.abortLocal()
+		return
+	case chunk, ok := <-st.toTCP:
+		cancelOpen()
+		cancelSink()
+		res = <-acquiredCh
+		if res.pm != nil {
+			st.sess.retained.closeMic(res.pm)
+		}
+		if !ok {
+			st.sess.sendFrame(st.ctx, encodeAudioFrame(audioFrameClose, st.id, nil))
+			st.abortLocal()
+			return
+		}
+		st.serveSpeaker(chunk)
+		return
+	}
+
+	if res.fallbackAgy {
+		cancelSink()
+		st.dialAndPumpManagedAgy(nil)
+		return
+	}
+	if res.err != nil {
+		cancelSink()
+		if st.ctx.Err() == nil {
+			st.reportHint(res.hint)
+			st.abortAndReset(res.err.Error())
+		} else {
+			st.abortLocal()
+		}
+		return
+	}
 
 	for {
 		select {
 		case <-st.ctx.Done():
-			cancelMic()
-			<-done
+			cancelSink()
+			res.pm.detach(sink)
+			if st.resetByRemote.Load() || !res.managed {
+				st.sess.retained.closeMic(res.pm)
+			}
 			st.abortLocal()
 			return
-		case out := <-done:
-			if out.fallbackAgy {
-				cancelMic()
-				st.dialAndPumpManagedAgy(nil)
-				return
-			}
+		case out := <-micDone:
+			cancelSink()
+			st.sess.retained.closeMic(res.pm)
 			if out.err != nil {
 				st.reportHint(out.hint)
 				st.abortAndReset(out.err.Error())
@@ -697,8 +1112,8 @@ func (st *audioClientStream) serveMic() {
 			st.abortLocal()
 			return
 		case chunk, ok := <-st.toTCP:
-			cancelMic()
-			<-done
+			cancelSink()
+			st.sess.retained.closeMic(res.pm)
 			if !ok {
 				st.sess.sendFrame(st.ctx, encodeAudioFrame(audioFrameClose, st.id, nil))
 				st.abortLocal()
@@ -753,7 +1168,7 @@ func (st *audioClientStream) serveSpeaker(initial []byte) {
 	}
 
 	mic := st.sess.mic
-	player, hint, err := mic.openSpeaker(st.ctx, rate)
+	player, hint, err := st.sess.retained.acquireSpeaker(st.ctx, mic, rate)
 	if err != nil {
 		if st.ctx.Err() != nil {
 			st.abortLocal()
@@ -773,8 +1188,15 @@ func (st *audioClientStream) serveSpeaker(initial []byte) {
 	}
 
 	drainOnClose := false
+	closePlayer := false
 	defer func() {
-		_ = player.Close(drainOnClose)
+		if drainOnClose {
+			_ = player.Close(true)
+		} else if closePlayer || st.resetByRemote.Load() {
+			_ = player.Close(false)
+		} else {
+			st.sess.retained.parkSpeaker(rate, player)
+		}
 		st.abortLocal()
 	}()
 
@@ -790,14 +1212,17 @@ func (st *audioClientStream) serveSpeaker(initial []byte) {
 			ft := frameBuf[off]
 			fl := binary.LittleEndian.Uint32(frameBuf[off+1 : off+jetskiFrameHeaderLen])
 			if fl > jetskiMaxFramePayload {
+				closePlayer = true
 				st.sendSpeakerErrAndClose("frame payload exceeds 1 MiB", "")
 				return false
 			}
 			if ft != jetskiFrameAudio && ft != jetskiFrameClear {
+				closePlayer = true
 				st.sendSpeakerErrAndClose(fmt.Sprintf("unknown frame type 0x%02x", ft), "")
 				return false
 			}
 			if ft == jetskiFrameClear && fl != 0 {
+				closePlayer = true
 				st.sendSpeakerErrAndClose("invalid clear frame length", "")
 				return false
 			}
@@ -811,6 +1236,7 @@ func (st *audioClientStream) serveSpeaker(initial []byte) {
 			switch ft {
 			case jetskiFrameAudio:
 				if err := player.WritePCM(payload); err != nil {
+					closePlayer = true
 					if st.ctx.Err() == nil {
 						hint := "voice unavailable: speaker playback failed (" + safetext.Line(err.Error()) + ")"
 						st.sendSpeakerErrAndClose(err.Error(), hint)
@@ -819,6 +1245,7 @@ func (st *audioClientStream) serveSpeaker(initial []byte) {
 				}
 			case jetskiFrameClear:
 				if err := player.Clear(); err != nil {
+					closePlayer = true
 					if st.ctx.Err() == nil {
 						hint := "voice unavailable: speaker clear failed (" + safetext.Line(err.Error()) + ")"
 						st.sendSpeakerErrAndClose(err.Error(), hint)
@@ -842,6 +1269,9 @@ func (st *audioClientStream) serveSpeaker(initial []byte) {
 		return
 	}
 	for {
+		if st.ctx.Err() != nil {
+			return
+		}
 		select {
 		case <-st.ctx.Done():
 			return
@@ -905,8 +1335,13 @@ func (st *audioClientStream) pumpRawTCP(conn net.Conn, initialWrite []byte) {
 			return
 		}
 	}
-	go st.readLoop(conn)
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		st.readLoop(conn)
+	}()
 	st.writeLoop(conn)
+	<-done
 }
 
 func (st *audioClientStream) readLoop(conn net.Conn) {
@@ -988,6 +1423,11 @@ func (st *audioClientStream) markRemoteClosed() {
 	}
 }
 
+func (st *audioClientStream) abortByReset() {
+	st.resetByRemote.Store(true)
+	st.abortLocal()
+}
+
 func (st *audioClientStream) abortLocal() {
 	st.mu.Lock()
 	already := st.aborted
@@ -1058,17 +1498,21 @@ type micServer struct {
 	env platform.Env
 
 	// Test seams and tunable timeouts (zero values use production defaults).
-	classifyTimeout   time.Duration
-	micProbeTimeout   time.Duration
-	playProbeTimeout  time.Duration
-	winmmReadyTimeout time.Duration
-	findAgy           func(platform.Env) string
-	findProgram       func(platform.Env, string) string
-	pathExists        func(string) bool
-	isWSL             func(platform.Env) bool
-	goos              string
-	openMicFn         func(context.Context) (micCapture, string, error)
-	openSpeakerFn     func(context.Context, int) (speakerPlayer, string, error)
+	classifyTimeout     time.Duration
+	micProbeTimeout     time.Duration
+	playProbeTimeout    time.Duration
+	winmmReadyTimeout   time.Duration
+	reconnectSchedule   []time.Duration
+	reconnectResetAfter time.Duration
+	waitFn              func(context.Context, time.Duration) bool
+	nowFn               func() time.Time
+	findAgy             func(platform.Env) string
+	findProgram         func(platform.Env, string) string
+	pathExists          func(string) bool
+	isWSL               func(platform.Env) bool
+	goos                string
+	openMicFn           func(context.Context) (micCapture, string, error)
+	openSpeakerFn       func(context.Context, int) (speakerPlayer, string, error)
 
 	mu     sync.Mutex
 	closed bool
@@ -1100,6 +1544,34 @@ func newMicServer(env platform.Env) *micServer {
 		},
 		isWSL: detectWSLEnv,
 	}
+}
+
+func (m *micServer) backoffSchedule() []time.Duration {
+	if m != nil && len(m.reconnectSchedule) > 0 {
+		return m.reconnectSchedule
+	}
+	return audioReconnectSchedule
+}
+
+func (m *micServer) resetAfter() time.Duration {
+	if m != nil && m.reconnectResetAfter > 0 {
+		return m.reconnectResetAfter
+	}
+	return audioReconnectResetAfter
+}
+
+func (m *micServer) wait(ctx context.Context, d time.Duration) bool {
+	if m != nil && m.waitFn != nil {
+		return m.waitFn(ctx, d)
+	}
+	return defaultAudioWait(ctx, d)
+}
+
+func (m *micServer) now() time.Time {
+	if m != nil && m.nowFn != nil {
+		return m.nowFn()
+	}
+	return time.Now()
 }
 
 func (m *micServer) findBin(name string) string {

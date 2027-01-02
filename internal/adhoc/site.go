@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"context"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/url"
 	"slices"
@@ -58,8 +59,13 @@ func (w *workspace) dialAudio(ctx context.Context, agent string) (*websocket.Con
 	socket, resp, err := websocket.Dial(ctx, "ws://"+address+w.daemon.base+"audio/agent-worktrees/"+url.PathEscape(agent),
 		&websocket.DialOptions{HTTPClient: loopback, HTTPHeader: http.Header{"Authorization": {"Bearer " + w.daemon.token}}})
 	if err != nil {
-		if resp != nil && resp.StatusCode == http.StatusNotFound {
-			return nil, errAudioUnsupported
+		if resp != nil {
+			if resp.StatusCode == http.StatusNotFound {
+				return nil, errAudioUnsupported
+			}
+			if isPermanentAudioHTTPStatus(resp.StatusCode) {
+				return nil, final{fmt.Errorf("the daemon answered HTTP %d", resp.StatusCode)}
+			}
 		}
 		return nil, errors.New("the daemon does not answer")
 	}
@@ -96,8 +102,13 @@ func (a away) dialAudio(ctx context.Context, agent string) (*websocket.Conn, err
 	socket, err := a.p.Socket(ctx, platform.Request{App: "workspaces", Path: answer.Path("/workspaces/agent/{}/audio", agent)})
 	if err != nil {
 		var refused *failure.Error
-		if errors.As(err, &refused) && refused.Status == http.StatusNotFound {
-			return nil, errAudioUnsupported
+		if errors.As(err, &refused) {
+			if refused.Status == http.StatusNotFound {
+				return nil, errAudioUnsupported
+			}
+			if refused.Status == http.StatusRequestTimeout || refused.Status == http.StatusTooManyRequests {
+				return nil, err
+			}
 		}
 		if !platform.Transient(err) {
 			return nil, final{err}

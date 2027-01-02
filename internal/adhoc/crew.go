@@ -328,6 +328,11 @@ func (c *crew) onAudioBridgeExit(b *audioBridge, end audioBridgeEnd) {
 			c.reportAudioHint(audioSupersededHint)
 			return
 		}
+		if end == audioEndedDisconnected {
+			c.mu.Unlock()
+			c.reportAudioHint(audioDisconnectedHint)
+			return
+		}
 	}
 	c.mu.Unlock()
 }
@@ -727,6 +732,8 @@ func (a *agent) onVoiceEnded(ev voiceEndEvent) {
 		a.head.news = "pinned voice ended: " + safetext.Line(label) + " was removed "
 	case audioEndedUnsupported:
 		a.head.news = "voice unavailable: workspace does not support audio bridge "
+	case audioEndedDisconnected:
+		a.head.news = "pinned voice disconnected: " + safetext.Line(label) + " — press F8 to reconnect "
 	default:
 		a.head.news = "pinned voice ended: " + safetext.Line(label) + " is unavailable "
 	}
