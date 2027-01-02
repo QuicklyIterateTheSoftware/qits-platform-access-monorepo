@@ -57,8 +57,8 @@ func TestTheContainerHasOnlyWhatIsAllowed(t *testing.T) {
 	if got := b.docker.file(w.homeVolume(), claudeFolder+"/"+loginName); !strings.Contains(got, "access-one") || strings.Contains(got, "mcp-secret") {
 		t.Error("only Claude's own login goes in")
 	}
-	if !strings.Contains(b.docker.file(w.homeVolume(), claudeFolder+"/.claude.json"), "hasCompletedOnboarding") {
-		t.Error("Claude would ask a new user's questions")
+	if claudeConfig := b.docker.file(w.homeVolume(), claudeFolder+"/.claude.json"); !strings.Contains(claudeConfig, "hasCompletedOnboarding") || !strings.Contains(claudeConfig, `"voiceRequestsWhileLocked":true`) {
+		t.Errorf("Claude first-run config missing expected keys: %s", claudeConfig)
 	}
 	// Nothing secret is kept or said.
 	kept, _ := os.ReadFile(w.file(".json"))

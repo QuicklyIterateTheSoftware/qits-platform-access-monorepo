@@ -1,6 +1,7 @@
 package adhoc
 
 import (
+	"bytes"
 	"cmp"
 	"context"
 	"crypto/sha256"
@@ -168,11 +169,40 @@ func (w *workspace) giveLogin(ctx context.Context, given *string, running bool) 
 	return err
 }
 
+const voiceRequestsWhileLockedKey = "voiceRequestsWhileLocked"
+
 // firstRun are the answers to what Claude asks a new user, as a node gives
 // them to its workspaces (ClaudeFirstRun in qits-system-runner-daemon).
 func firstRun() []file {
 	return []file{
-		{".claude.json", []byte(`{"hasCompletedOnboarding":true,"lastOnboardingVersion":"2.1.283","remoteDialogSeen":true,"fullscreenUpsellSeenCount":3,"passesUpsellSeenCount":3,"hasSeenAutoModeEntryWarning":true,"hasSeenTasksHint":true,"projects":{"/workspace":{"hasTrustDialogAccepted":true}}}` + "\n")},
+		{".claude.json", []byte(`{"hasCompletedOnboarding":true,"lastOnboardingVersion":"2.1.283","remoteDialogSeen":true,"fullscreenUpsellSeenCount":3,"passesUpsellSeenCount":3,"hasSeenAutoModeEntryWarning":true,"hasSeenTasksHint":true,"voiceRequestsWhileLocked":true,"projects":{"/workspace":{"hasTrustDialogAccepted":true}}}` + "\n")},
 		{"settings.json", []byte(`{"skipDangerousModePermissionPrompt":true,"tui":"fullscreen","theme":"dark"}` + "\n")},
 	}
+}
+
+// giveClaudeFirstRun writes Claude Code's first-run files for a new ad-hoc workspace,
+// or backfills voiceRequestsWhileLocked into an existing .claude.json without
+// overwriting an explicit value or touching settings.json. A file that is not a
+// JSON object is left untouched.
+func (w *workspace) giveClaudeFirstRun(ctx context.Context, uid, gid int) error {
+	raw, err := w.engine.get(ctx, w.name, claudeFolder+"/.claude.json")
+	if err != nil {
+		return err
+	}
+	if raw == nil {
+		return w.engine.put(ctx, w.name, claudeFolder, uid, gid, firstRun()...)
+	}
+	cfg := map[string]json.RawMessage{}
+	if len(bytes.TrimSpace(raw)) > 0 && json.Unmarshal(raw, &cfg) != nil || cfg == nil {
+		return nil
+	}
+	if val, ok := cfg[voiceRequestsWhileLockedKey]; ok && string(bytes.TrimSpace(val)) != "null" {
+		return nil
+	}
+	cfg[voiceRequestsWhileLockedKey] = json.RawMessage("true")
+	content, err := json.MarshalIndent(cfg, "", "  ")
+	if err != nil {
+		return err
+	}
+	return w.engine.put(ctx, w.name, claudeFolder, uid, gid, file{".claude.json", append(content, '\n')})
 }

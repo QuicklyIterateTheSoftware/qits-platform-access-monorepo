@@ -869,12 +869,8 @@ func (w *workspace) launch(ctx context.Context, call *handwritten.Call, s *spec)
 	}
 	before := w.about()
 	a := kept{Lease: w.lease.id, Uid: s.uid, Gid: s.gid, extras: w.has, Memory: before.Memory, Filler: before.Filler, Filled: before.Filled}
-	if known, err := w.engine.exists(ctx, w.name, claudeFolder+"/.claude.json"); err != nil {
+	if err := w.giveClaudeFirstRun(ctx, s.uid, s.gid); err != nil {
 		return refused(err)
-	} else if !known {
-		if err := w.engine.put(ctx, w.name, claudeFolder, s.uid, s.gid, firstRun()...); err != nil {
-			return refused(err)
-		}
 	}
 	if err := w.tellOfExtras(ctx); err != nil {
 		return refused(err)
