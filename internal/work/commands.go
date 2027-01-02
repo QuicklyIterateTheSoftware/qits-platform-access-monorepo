@@ -77,9 +77,9 @@ var Commands = []handwritten.Command{
 				"With nothing on stdin (a terminal, or empty) it sends nothing, prints this usage and the payload's JSON schema, served by the service at GET /projects/api/work/archetypes/{archetype}/schemas/create, and exits with 0.",
 				"The first one prints the schema: nothing is sent.",
 				"An issue is filed by the delivery desk, or by the agent that holds the item it names in \"relatedTo\" (for a feature or a task: its epic). Everyone else, qits:admin included, is answered HTTP 403. Its description holds at most 280 characters (HTTP 400). File it before the item gets an open need: one about an item with an open (still-satisfiable) need is refused (HTTP 409).",
-				"An item may need, relate to (\"relatedTo\") and be superseded by an item of any project. An assignee may be an agent of any project: named by its id, or by its name, which is looked for in the item's project first and then has to be unique over all projects. A parent and an idea are of the item's own project.",
+				"An item may need, relate to (\"relatedTo\") and be superseded by an item of any project. An assignee may be an agent of any project: named by its id, or by its name, which is looked for in the item's project first and then has to be unique over all projects. A parent and an idea are of the item's own project. Link an idea with \"inspiredBy\" and optional \"ideaRelation\" (INSPIRED_BY by default, or IMPLEMENTS for refinement-stage work that graduates with the idea).",
 			},
-			Examples: []string{"qits work create --archetype ticket </dev/null", "echo '{\"project\":\"qits\",\"title\":\"The log view stops at 64 KiB\",\"ticketType\":\"BUG\",\"impetus\":\"A long run's log is cut.\"}' | qits work create --archetype ticket", "jq -n --rawfile d plan.md '{parent:\"qits-120\",title:\"Retry\",description:$d}' | qits work create --archetype feature -o json", "echo '{\"project\":\"qits\",\"title\":\"CI retry refused\",\"description\":\"qits-ci refuses the retry. A person must lift the lease.\",\"relatedTo\":\"qits-123\"}' | qits work create --archetype issue"},
+			Examples: []string{"qits work create --archetype ticket </dev/null", "echo '{\"project\":\"qits\",\"title\":\"The log view stops at 64 KiB\",\"ticketType\":\"BUG\",\"impetus\":\"A long run's log is cut.\"}' | qits work create --archetype ticket", "echo '{\"project\":\"qits\",\"title\":\"Cache build dependencies\",\"inspiredBy\":\"qits-i-12\",\"ideaRelation\":\"IMPLEMENTS\"}' | qits work create --archetype epic", "jq -n --rawfile d plan.md '{parent:\"qits-120\",title:\"Retry\",description:$d}' | qits work create --archetype feature -o json", "echo '{\"project\":\"qits\",\"title\":\"CI retry refused\",\"description\":\"qits-ci refuses the retry. A person must lift the lease.\",\"relatedTo\":\"qits-123\"}' | qits work create --archetype issue"},
 			ExitCodes: []string{
 				"The item is filed, or nothing was put in and the schema is printed.",
 				"The platform refused (for example a payload it does not take, HTTP 400, your roles or another project, HTTP 403, or an archetype it does not know, HTTP 404), or cannot be reached.",
@@ -280,22 +280,23 @@ var Commands = []handwritten.Command{
 	{
 		Command: index.Command{
 			Command: "ideas spawn",
-			Summary: "File an epic or a ticket inspired by an idea.",
+			Summary: "File an epic or a ticket linked to an idea (INSPIRED_BY or IMPLEMENTS).",
 			Notes: []string{
-				"Reads the idea, and starts the new item from it: \"project\" its project's slug, \"title\" its title, \"description\" its description when it has one, and \"inspiredBy\" its logical id. The JSON object on stdin is merged over that as a merge patch (null removes a property), \"archetype\" is set from --archetype, and the result goes to POST /projects/api/work, the door `qits work create` sends to. The command prints the new item, its qualified id first. A ticket also needs its \"ticketType\" and \"impetus\" on stdin.",
+				"Reads the idea, and starts the new item from it: \"project\" its project's slug, \"title\" its title, \"description\" its description when it has one, \"inspiredBy\" its logical id, and \"ideaRelation\" from --relation (INSPIRED_BY by default, or IMPLEMENTS for refinement-stage work that graduates with the idea). The JSON object on stdin is merged over that as a merge patch (null removes a property), \"archetype\" is set from --archetype, and the result goes to POST /projects/api/work, the door `qits work create` sends to. The command prints the new item, its qualified id first. A ticket also needs its \"ticketType\" and \"impetus\" on stdin.",
 				"With nothing on stdin (a terminal, or empty) it sends nothing, prints this usage, what the idea fills in, the required properties still missing, and the archetype's create schema served at GET /projects/api/work/archetypes/{archetype}/schemas/create, and exits with 0. Pipe in {} to file the item as the idea fills it.",
 				"The first one prints the schema: nothing is sent.",
 			},
-			Examples: []string{"qits ideas --entity qits-i-12 spawn --archetype epic </dev/null", "echo '{}' | qits ideas --entity qits-i-12 spawn --archetype epic", "echo '{\"ticketType\":\"IMPROVEMENT\",\"impetus\":\"Builds wait on downloads.\"}' | qits ideas spawn --entity qits-i-12 --archetype ticket"},
+			Examples: []string{"qits ideas --entity qits-i-12 spawn --archetype epic </dev/null", "echo '{}' | qits ideas --entity qits-i-12 spawn --archetype epic", "echo '{}' | qits ideas --entity qits-i-12 spawn --archetype epic --relation implements", "echo '{\"ticketType\":\"IMPROVEMENT\",\"impetus\":\"Builds wait on downloads.\"}' | qits ideas spawn --entity qits-i-12 --archetype ticket"},
 			ExitCodes: []string{
 				"The item is filed, or nothing was put in and the schema is printed.",
 				"The platform refused (for example an idea it does not know, HTTP 404, a payload it does not take, HTTP 400, or an ordinary agent, or the desk in another project, HTTP 403), or cannot be reached.",
-				"Used wrongly (for example no --entity, an --archetype that is neither EPIC nor TICKET, or a payload that is not a JSON object), not signed in, or the session ended.",
+				"Used wrongly (for example no --entity, an --archetype that is neither EPIC nor TICKET, an invalid --relation, or a payload that is not a JSON object), not signed in, or the session ended.",
 			},
 			Stdin: "body", BodyType: "application/json",
 			Args: []index.Arg{
 				{Key: "archetype", Options: []string{"--archetype"}, Type: "string", Label: "archetype", Enum: []any{"EPIC", "TICKET"}, Required: true, Description: "The new item's archetype (required): EPIC or TICKET. Case-insensitive."},
 				{Key: "entity", Options: []string{"--entity"}, Type: "string", Label: "idea", Required: true, Description: "The idea: its logical id (such as qits-i-12) or its UUID, passed to the service as it is."},
+				{Key: "relation", Options: []string{"--relation"}, Type: "string", Label: "relation", Enum: []any{"INSPIRED_BY", "IMPLEMENTS"}, Description: "How the new item relates to the idea: INSPIRED_BY (default) or IMPLEMENTS (refinement-stage work implementing the idea). Case-insensitive."},
 			},
 		},
 		Run: spawn,

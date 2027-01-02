@@ -145,6 +145,17 @@ func block(i *answer.Value) string {
 	return text
 }
 
+func ideaLink(i *answer.Value) string {
+	id := i.Text("inspiredByQualifiedId")
+	if id == "" {
+		return ""
+	}
+	if relation := i.Text("ideaRelation"); relation != "" {
+		return id + " (" + relation + ")"
+	}
+	return id
+}
+
 var supersededBy = map[string]string{"DUPLICATE": "?duplicate of", "RESOLVED_ELSEWHERE": "?resolved by"}
 
 // show writes one item in full: its fields, its texts, its thread, its
@@ -168,7 +179,7 @@ func show(call *handwritten.Call, i *answer.Value, comments, children, closes []
 	}
 	rest.Fields(call, append(fields, "?tags", tags(i), "?ticket type", i.Text("ticketType"), "?impetus", i.Text("impetus"),
 		"?assignee", i.Text("assignee"), "?parent", i.Text("parentQualifiedId"), "?position", i.Text("position"),
-		repository, i.Text("repositoryName"), "?inspired by", i.Text("inspiredByQualifiedId"),
+		repository, i.Text("repositoryName"), "?idea", ideaLink(i),
 		"?error issue", i.Text("errorIssue"), cmp.Or(supersededBy[i.Text("outcome")], "?superseded by"), i.Text("supersededByQualifiedId"),
 		"?implemented", i.Text("implementedAt"), "created by", creator(i), "created", i.Text("createdAt"),
 		"updated", i.Text("updatedAt"))...)

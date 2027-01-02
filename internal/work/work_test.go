@@ -257,6 +257,8 @@ func TestCreate(t *testing.T) {
 	asked(t, w, " ", "work create --archetype ticket -o json", []string{"GET " + schemas + "TICKET/schemas/create"}, "!nothing was sent")
 	asked(t, w, `{"title":"a<b","n":1.50}`, "work create --archetype ticket", []string{`POST /projects/api/work {"title":"a<b","n":1.50,"archetype":"TICKET"}`}, "qits-1  TICKET")
 	asked(t, w, `{"archetype":"Ticket"}`, "work create --archetype ticket", []string{`POST /projects/api/work {"archetype":"TICKET"}`})
+	asked(t, w, `{"project":"qits","title":"Refine cache","inspiredBy":"qits-i-12","ideaRelation":"IMPLEMENTS"}`, "work create --archetype epic",
+		[]string{`POST /projects/api/work {"project":"qits","title":"Refine cache","inspiredBy":"qits-i-12","ideaRelation":"IMPLEMENTS","archetype":"EPIC"}`}, "qits-1  TICKET")
 	for _, c := range [][3]string{
 		{`{"archetype":"EPIC"}`, "work create --archetype ticket", `The payload says "archetype": "EPIC", and --archetype says TICKET. Nothing was sent.`},
 		{`{}`, "work create", "--archetype"}, {``, "work create", "--archetype"},
@@ -275,10 +277,12 @@ func TestCreate(t *testing.T) {
 func TestUpdate(t *testing.T) {
 	w := clitest.New(t, Commands, "PATCH "+one, full, "GET "+schemas+"TICKET/schemas/update", `{"title":"patch"}`)
 	w.Shipped = true
-	asked(t, w, "", "work update --entity qits-1", nil, "nothing was sent", "`qits work schema --archetype <type> --for update`", `"expectedAssignee" :`)
-	asked(t, w, "", "work update", nil, `"expectedAssignee" :`)
+	asked(t, w, "", "work update --entity qits-1", nil, "nothing was sent", "`qits work schema --archetype <type> --for update`", `"expectedAssignee" :`, `"ideaRelation" :`)
+	asked(t, w, "", "work update", nil, `"expectedAssignee" :`, `"ideaRelation" :`)
 	asked(t, w, `{"assignee":null}`, "work update --entity qits-1 -o json", []string{"PATCH " + one + ` {"assignee":null}`}, `"qualifiedId" : "qits-1"`)
 	asked(t, w, `{"title":"b"}`, "work --entity qits-1 update", []string{"PATCH " + one + ` {"title":"b"}`}, "qits-1", "First")
+	asked(t, w, `{"inspiredBy":"qits-i-12","ideaRelation":"IMPLEMENTS"}`, "work update --entity qits-1",
+		[]string{"PATCH " + one + ` {"inspiredBy":"qits-i-12","ideaRelation":"IMPLEMENTS"}`}, "qits-1", "First")
 	asked(t, w, `{"assignee":"ann"}`, "work update --entity qits-1 --overwrite-assignee", []string{"PATCH " + one + `?overwriteAssignee=true {"assignee":"ann"}`})
 	asked(t, w, "", "work schema --archetype ticket --for update", []string{"GET " + schemas + "TICKET/schemas/update"}, `"title" : "patch"`)
 	for _, c := range [][3]string{
@@ -439,13 +443,38 @@ func TestPutDesign(t *testing.T) {
 	w.Want("{}", "work design put --entity qits-2", 1, "HTTP 501")
 }
 
+func TestDetailsOfIdeaRelation(t *testing.T) {
+	for fields, want := range map[string]string{
+		`"inspiredByQualifiedId":"qits-i-12","ideaRelation":"IMPLEMENTS"`:  "idea        qits-i-12 (IMPLEMENTS)\n",
+		`"inspiredByQualifiedId":"qits-i-12","ideaRelation":"INSPIRED_BY"`: "idea        qits-i-12 (INSPIRED_BY)\n",
+		`"inspiredByQualifiedId":"qits-i-12"`:                              "idea        qits-i-12\n",
+		``:                                                                 "!idea ",
+	} {
+		more := ""
+		if fields != "" {
+			more = "," + fields
+		}
+		w := clitest.New(t, Commands, "GET "+one, `{"qualifiedId":"qits-1","archetype":"EPIC"`+more+`}`,
+			"GET "+one+"/comments", `{}`, "GET "+one+"/children", `{}`)
+		w.Want("", "work details --entity qits-1", 0, want)
+	}
+}
+
 func TestSpawn(t *testing.T) {
 	const idea, door = "GET /projects/api/ideas/qits-i-1", "GET " + schemas + "EPIC/schemas/create"
 	w := clitest.New(t, Commands, idea, `{"id":"i","qualifiedId":"qits-i-1","projectId":"p","projectSlug":"qits","title":"T","description":"D"}`, door, `{"required":["title","impetus"],"properties":{"title":{}}}`, "POST "+root, plain)
-	asked(t, w, "", "ideas spawn --entity qits-i-1 --archetype epic", []string{idea, door}, "Filled in from the idea: project, title, description, inspiredBy.", "(put them on stdin): impetus.")
+	asked(t, w, "", "ideas spawn --entity qits-i-1 --archetype epic", []string{idea, door}, "Filled in from the idea: project, title, description, inspiredBy, ideaRelation.", "(put them on stdin): impetus.")
 	asked(t, w, `{"description":null,"impetus":"x"}`, "ideas spawn --entity qits-i-1 --archetype EPIC",
-		[]string{idea, "POST " + root + ` {"project":"qits","title":"T","inspiredBy":"qits-i-1","impetus":"x","archetype":"EPIC"}`}, "qits-22  EPIC")
+		[]string{idea, "POST " + root + ` {"project":"qits","title":"T","inspiredBy":"qits-i-1","ideaRelation":"INSPIRED_BY","impetus":"x","archetype":"EPIC"}`}, "qits-22  EPIC")
+	asked(t, w, `{"impetus":"x"}`, "ideas spawn --entity qits-i-1 --archetype epic --relation implements",
+		[]string{idea, "POST " + root + ` {"project":"qits","title":"T","description":"D","inspiredBy":"qits-i-1","ideaRelation":"IMPLEMENTS","impetus":"x","archetype":"EPIC"}`}, "qits-22  EPIC")
+	asked(t, w, `{"ideaRelation":"implements","impetus":"x"}`, "ideas spawn --entity qits-i-1 --archetype epic --relation IMPLEMENTS",
+		[]string{idea, "POST " + root + ` {"project":"qits","title":"T","description":"D","inspiredBy":"qits-i-1","ideaRelation":"IMPLEMENTS","impetus":"x","archetype":"EPIC"}`}, "qits-22  EPIC")
+	asked(t, w, `{"ideaRelation":"IMPLEMENTS","impetus":"x"}`, "ideas spawn --entity qits-i-1 --archetype epic",
+		[]string{idea, "POST " + root + ` {"project":"qits","title":"T","description":"D","inspiredBy":"qits-i-1","ideaRelation":"IMPLEMENTS","impetus":"x","archetype":"EPIC"}`}, "qits-22  EPIC")
 	w.Want(`{"archetype":"TICKET"}`, "ideas spawn --entity qits-i-1 --archetype epic", 2, "and --archetype says EPIC")
+	w.Want(`{"ideaRelation":"INSPIRED_BY"}`, "ideas spawn --entity qits-i-1 --archetype epic --relation implements", 2, "and --relation says IMPLEMENTS")
+	w.Want("", "ideas spawn --entity qits-i-1 --archetype epic --relation wrong", 2, "expected one of [INSPIRED_BY, IMPLEMENTS]")
 	w.Want("", "ideas spawn --entity qits-i-1 --archetype task", 2, "expected one of [EPIC, TICKET]")
 	w.Want("", "ideas spawn --archetype epic", 2, "--entity")
 	clitest.New(t, Commands).Want("", "ideas spawn --entity qits-i-1 --archetype epic", 1, "HTTP 501")

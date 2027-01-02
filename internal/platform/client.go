@@ -335,6 +335,12 @@ func serviceMessage(raw []byte) string {
 			}
 		}
 	}
+	if failures := failureLines(body["failures"], text); len(failures) > 0 {
+		if len(messages) > 0 {
+			return strings.Join(messages, "; ") + "\n" + strings.Join(failures, "\n")
+		}
+		return strings.Join(failures, "\n")
+	}
 	if len(messages) > 0 {
 		return strings.Join(messages, "; ")
 	}
@@ -348,6 +354,55 @@ func serviceMessage(raw []byte) string {
 		}
 	}
 	return ""
+}
+
+// failureLines formats per-item refusal lists such as IdeaGraduationRefusal
+// ({qualifiedId, archetype, refusals: [{gate, reason}]}).
+func failureLines(raw any, text func(map[string]any, string) string) []string {
+	entries, _ := raw.([]any)
+	var lines []string
+	for _, entry := range entries {
+		of, _ := entry.(map[string]any)
+		if of == nil {
+			continue
+		}
+		label := text(of, "qualifiedId")
+		if archetype := text(of, "archetype"); archetype != "" {
+			if label != "" {
+				label += " (" + archetype + ")"
+			} else {
+				label = archetype
+			}
+		}
+		refusals, _ := of["refusals"].([]any)
+		added := false
+		for _, r := range refusals {
+			ref, _ := r.(map[string]any)
+			if ref == nil {
+				continue
+			}
+			gate, reason := text(ref, "gate"), text(ref, "reason")
+			detail := reason
+			if gate != "" && reason != "" {
+				detail = "[" + gate + "]: " + reason
+			} else if gate != "" {
+				detail = "[" + gate + "]"
+			}
+			if detail == "" {
+				continue
+			}
+			if label != "" {
+				lines = append(lines, "  - "+label+" "+detail)
+			} else {
+				lines = append(lines, "  - "+detail)
+			}
+			added = true
+		}
+		if !added && label != "" {
+			lines = append(lines, "  - "+label)
+		}
+	}
+	return lines
 }
 
 func joined(by, a, b string) string {

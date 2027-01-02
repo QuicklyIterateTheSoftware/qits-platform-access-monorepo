@@ -48,6 +48,10 @@
   createdAt             2026-01-01 00:00:00 UTC
   updatedAt             2026-01-01 00:00:00 UTC
 
+  Linked work (1):
+  ID                   RELATION     ARCHETYPE  STATUS    TITLE
+  contract-00000001-1  INSPIRED_BY  EPIC       REPORTED  Cache the build dependencies
+
 ==== $ echo '{"title": "Share the build cache across runners"}' | qits ideas update --entity 00000000-0000-4000-8000-000000000002 (exit 0)
   $ echo '{"title": "Share the build cache across runners"}' | qits ideas update --entity 00000000-0000-4000-800
   0-000000000002
@@ -106,4 +110,18 @@
          --entity=<entity> [-o=table|json]
   Move an idea in its project's rank order: directly above or directly below
   another.
+
+==== $ qits ideas graduate --entity 00000000-0000-4000-8000-000000000002 (exit 0)
+  # an idea with IMPLEMENTS work
+  $ qits ideas graduate --entity 00000000-0000-4000-8000-000000000002
+  qualifiedId  contract-00000001-i-1
+  status       QUEUED
+  archived     no
+  priority     -
+  title        Faster builds
+  updatedAt    2026-01-01 00:00:00 UTC
+
+  Linked work (1):
+  ID                   RELATION     ARCHETYPE  STATUS         TITLE
+  contract-00000001-1  INSPIRED_BY  EPIC       READY_FOR_DEV  Cache the build dependencies
 

@@ -1,8 +1,6 @@
-# An option that is required, a value from the platform's list, and the history.
+# A value from the platform's list, and the history.
 state two projects exist
 open ideas list
-press Ctrl+R
-see --project is required
 type /--project
 see /--project
 press Enter

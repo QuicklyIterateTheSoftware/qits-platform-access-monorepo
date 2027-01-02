@@ -661,3 +661,89 @@ func TestEntityTypesAreTools(t *testing.T) {
 		t.Errorf("table output failed=%v:\n%s", failed, said)
 	}
 }
+
+// Idea graduation, REFINING status, and IMPLEMENTS relation are exposed in MCP (qits-6254).
+func TestIdeasGraduateAndRelationTools(t *testing.T) {
+	shipped, err := index.Shipped()
+	if err != nil {
+		t.Fatal(err)
+	}
+	i := slices.IndexFunc(shipped.Services, func(p index.Part) bool { return p.Service == "projects" })
+	if i < 0 {
+		t.Fatal("shipped index has no projects service")
+	}
+	w := newWorldOf(t, []index.Part{shipped.Services[i]}, work.Commands...)
+	alice := w.alice()
+	reader := " " + names(t, w.connect("/mcp?agentReadOnly=true", w.token("alice", "qits-platform"), "")) + " "
+	if strings.Contains(reader, " ideas_graduate ") {
+		t.Error("ideas_graduate must not be exposed to read-only MCP sessions")
+	}
+	if !strings.Contains(reader, " ideas_list ") || !strings.Contains(reader, " ideas_details ") {
+		t.Error("ideas_list and ideas_details must be exposed to read-only MCP sessions")
+	}
+
+	// ideas_graduate invokes POST /projects/api/ideas/{id}/graduate and formats result.
+	w.answer = func(rw http.ResponseWriter, r *http.Request) {
+		switch {
+		case r.Method == "POST" && r.URL.Path == "/projects/api/ideas/qits-i-12/graduate":
+			fmt.Fprint(rw, `{"qualifiedId":"qits-i-12","status":"QUEUED","archived":false,"priority":null,"title":"Faster builds","updatedAt":"2026-01-01T00:00:00Z","inspired":[{"qualifiedId":"qits-100","title":"Cache deps","status":"READY_FOR_DEV","archetype":"EPIC","relation":"INSPIRED_BY"}]}`)
+		case r.Method == "POST" && r.URL.Path == "/projects/api/ideas/qits-i-99/graduate":
+			rw.WriteHeader(http.StatusConflict)
+			fmt.Fprint(rw, `{"message":"Cannot graduate idea qits-i-99: pre-checks failed.","failures":[{"qualifiedId":"qits-100","archetype":"EPIC","refusals":[{"gate":"acceptanceCriteria","reason":"At least one criterion is required."}]}]}`)
+		case r.Method == "GET" && r.URL.Path == "/projects/api/ideas/qits-i-12":
+			fmt.Fprint(rw, `{"qualifiedId":"qits-i-12","projectSlug":"qits","status":"REFINING","archived":false,"priority":null,"title":"Faster builds","description":"Cache deps.","updatedAt":"2026-01-01T00:00:00Z","inspired":[{"qualifiedId":"qits-100","title":"Cache deps","status":"REFINED","archetype":"EPIC","relation":"IMPLEMENTS"}]}`)
+		case r.Method == "GET" && r.URL.Path == "/projects/api/ideas":
+			fmt.Fprint(rw, `{"ideas":[{"qualifiedId":"qits-i-12","status":"REFINING","archived":false,"priority":null,"title":"Faster builds","updatedAt":"2026-01-01T00:00:00Z"}]}`)
+		case r.Method == "POST" && r.URL.Path == "/projects/api/work":
+			fmt.Fprint(rw, `{"qualifiedId":"qits-100","archetype":"EPIC","status":"REPORTED","title":"Faster builds","inspiredByQualifiedId":"qits-i-12","ideaRelation":"IMPLEMENTS","updatedAt":"2026-01-01T00:00:00Z"}`)
+		case r.Method == "PATCH" && r.URL.Path == "/projects/api/work/qits-100":
+			fmt.Fprint(rw, `{"qualifiedId":"qits-100","archetype":"EPIC","status":"REPORTED","title":"Faster builds","inspiredByQualifiedId":"qits-i-12","ideaRelation":"IMPLEMENTS","updatedAt":"2026-01-01T00:00:00Z"}`)
+		default:
+			http.NotFound(rw, r)
+		}
+	}
+
+	said, failed := call(t, alice, "ideas_graduate", `{"entity":"qits-i-12"}`)
+	if failed || w.seen() != "alice POST /projects/api/ideas/qits-i-12/graduate" || !strings.Contains(said, `"status" : "QUEUED"`) {
+		t.Errorf("ideas_graduate json failed=%v:\n%s", failed, said)
+	}
+	said, failed = call(t, alice, "ideas_graduate", `{"entity":"qits-i-12","output":"table"}`)
+	if failed || !strings.Contains(said, "Linked work (1):") || !strings.Contains(said, "INSPIRED_BY") || !strings.Contains(said, "READY_FOR_DEV") {
+		t.Errorf("ideas_graduate table failed=%v:\n%s", failed, said)
+	}
+	_ = w.seen()
+
+	// 409 pre-check refusal lists every failing item and gate refusal.
+	said, failed = call(t, alice, "ideas_graduate", `{"entity":"qits-i-99"}`)
+	if !failed || !strings.Contains(said, "HTTP 409") || !strings.Contains(said, "qits-100 (EPIC) [acceptanceCriteria]: At least one criterion is required.") {
+		t.Errorf("ideas_graduate 409 failed=%v:\n%s", failed, said)
+	}
+	_ = w.seen()
+
+	// ideas_list supports REFINING status.
+	said, failed = call(t, alice, "ideas_list", `{"status":"REFINING"}`)
+	if failed || w.seen() != "alice GET /projects/api/ideas?status=REFINING" || !strings.Contains(said, `"status" : "REFINING"`) {
+		t.Errorf("ideas_list REFINING failed=%v:\n%s", failed, said)
+	}
+
+	// ideas_details table output displays IMPLEMENTS relation.
+	said, failed = call(t, alice, "ideas_details", `{"entity":"qits-i-12","output":"table"}`)
+	if failed || !strings.Contains(said, "IMPLEMENTS") || !strings.Contains(said, "qits-100") {
+		t.Errorf("ideas_details table failed=%v:\n%s", failed, said)
+	}
+	_ = w.seen()
+
+	// ideas_spawn sends ideaRelation=IMPLEMENTS when relation=IMPLEMENTS.
+	said, failed = call(t, alice, "ideas_spawn", `{"entity":"qits-i-12","archetype":"EPIC","relation":"IMPLEMENTS","payload":{}}`)
+	got := w.seen()
+	if failed || !strings.Contains(got, `"ideaRelation":"IMPLEMENTS"`) || !strings.Contains(said, `"ideaRelation" : "IMPLEMENTS"`) {
+		t.Errorf("ideas_spawn IMPLEMENTS failed=%v req=%q:\n%s", failed, got, said)
+	}
+
+	// work_update accepts ideaRelation in payload.
+	said, failed = call(t, alice, "work_update", `{"entity":"qits-100","payload":{"inspiredBy":"qits-i-12","ideaRelation":"IMPLEMENTS"}}`)
+	got = w.seen()
+	if failed || !strings.Contains(got, `"ideaRelation":"IMPLEMENTS"`) || !strings.Contains(said, `"ideaRelation" : "IMPLEMENTS"`) {
+		t.Errorf("work_update IMPLEMENTS failed=%v req=%q:\n%s", failed, got, said)
+	}
+}

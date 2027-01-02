@@ -42,14 +42,21 @@ func send(ctx context.Context, call *handwritten.Call, method, path string, body
 	return call.Print(written, func() { table(call, []*answer.Value{written}) })
 }
 
-// agree refuses a payload that names another archetype than the option.
+// agree refuses a payload that names another value for a field than its option.
 func agree(payload *answer.Value, archetype string) error {
-	stated := payload.At("archetype")
-	if stated.Null() || strings.EqualFold(strings.TrimSpace(stated.String()), archetype) {
+	return agreeField(payload, "archetype", "--archetype", archetype)
+}
+
+func agreeField(payload *answer.Value, field, option, want string) error {
+	if payload == nil || want == "" {
 		return nil
 	}
-	return failure.Usagef("The payload says \"archetype\": %s, and --archetype says %s. Nothing was sent.",
-		safetext.Line(stated.JSON()), archetype)
+	stated := payload.At(field)
+	if stated.Null() || strings.EqualFold(strings.TrimSpace(stated.String()), want) {
+		return nil
+	}
+	return failure.Usagef("The payload says %q: %s, and %s says %s. Nothing was sent.",
+		field, safetext.Line(stated.JSON()), option, want)
 }
 
 func create(ctx context.Context, call *handwritten.Call) error {
@@ -278,8 +285,11 @@ func spawn(ctx context.Context, call *handwritten.Call) error {
 	if err != nil {
 		return err
 	}
-	archetype := upper(call, "archetype")
+	archetype, relation := upper(call, "archetype"), upper(call, "relation")
 	if err := agree(payload, archetype); err != nil {
+		return err
+	}
+	if err := agreeField(payload, "ideaRelation", "--relation", relation); err != nil {
 		return err
 	}
 	idea, err := get(ctx, call, answer.Path("/projects/api/ideas/{}", call.Text("entity")))
@@ -297,6 +307,7 @@ func spawn(ctx context.Context, call *handwritten.Call) error {
 		filled.Set("description", text)
 	}
 	filled.Set("inspiredBy", id)
+	filled.Set("ideaRelation", cmp.Or(relation, "INSPIRED_BY"))
 	if payload == nil {
 		schema, from, err := archetypeSchema(ctx, call, archetype, "create")
 		if err != nil {
@@ -310,5 +321,8 @@ func spawn(ctx context.Context, call *handwritten.Call) error {
 	}
 	body := merge(filled, payload)
 	body.Set("archetype", archetype)
+	if relation != "" {
+		body.Set("ideaRelation", relation)
+	}
 	return send(ctx, call, http.MethodPost, root, body)
 }

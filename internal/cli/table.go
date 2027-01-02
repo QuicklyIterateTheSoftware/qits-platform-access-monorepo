@@ -43,6 +43,9 @@ func (a *App) show(o index.Output, operation string, value any) {
 	if text == "" {
 		text = deskHarnesses(operation, value)
 	}
+	if text == "" {
+		text = a.ideaDetails(operation, value)
+	}
 	if text != "" {
 		if !empty {
 			fmt.Fprintln(a.Out)

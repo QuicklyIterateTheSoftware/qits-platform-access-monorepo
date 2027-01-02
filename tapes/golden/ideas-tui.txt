@@ -25,12 +25,12 @@
 >  │   archive             ▸ Archive an idea: hide it from the list, and say why. Ideas are never deleted.     │
    │   create                Write a new idea of a project.                                                    │
    │   details               One idea: its title, status, whether it is archived and why, the idea enabling it │
-   │   list                  A project's ideas in rank order: the highest priority first, the unranked after t │
+   │   graduate              Graduate an idea's refinement-stage IMPLEMENTS work to READY_FOR_DEV and move the │
+   │   list                  Ideas in rank order across all projects, or the projects named with --project: th │
    │   rank                  Move an idea in its project's rank order: directly above or directly below anothe │
-   │   spawn                 File an epic or a ticket inspired by an idea.                                     │
+   │   spawn                 File an epic or a ticket linked to an idea (INSPIRED_BY or IMPLEMENTS).           │
    │   unarchive             Take an idea out of the archive, so the list shows it again.                      │
    │   update                Edit an idea's title, description, enabledBy or priority.                         │
-   │                                                                                                           │
    │                                                                                                           │
 .  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                                  │
    └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
@@ -43,9 +43,9 @@
 ==== type /list, press Enter
    qits tui · qits.example.test · signed in as jordan
    ┌ ideas ▸ list ─────────────────────────────────────────────────────────────────────────────────────────────┐
->  │ * --project           ▸                                                                                   │
-   │   --archived            (any)                                                                             │
-   │   --status              (any)                PLANNED QUEUED DONE                                          │
+>  │   --archived          ▸ (any)                                                                             │
+   │   --project             (any)                                                                             │
+   │   --status              (any)                PLANNED REFINING QUEUED DONE                                 │
    │   --output              table                table json                                                   │
    │                                                                                                           │
   (5 more rows like this)
@@ -57,28 +57,10 @@
   (12 more rows like this)
    └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
 
-==== press Ctrl+R
-   qits tui · qits.example.test · signed in as jordan
-   ┌ ideas ▸ list ─────────────────────────────────────────────────────────────────────────────────────────────┐
->  │ * --project           ▸                                                                                   │
-   │   --archived            (any)                                                                             │
-   │   --status              (any)                PLANNED QUEUED DONE                                          │
-   │   --output              table                table json                                                   │
-   │                                                                                                           │
-  (4 more rows like this)
-.  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                                  │
-   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
-   $ qits ideas list
-.   --project is required
-   ┌ output ───────────────────────────────────────────────────────────────────────────────────────────────────┐
-   │                                                                                                           │
-  (12 more rows like this)
-   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
-
 ==== type /--project
    qits tui · qits.example.test · signed in as jordan
    ┌ ideas ▸ list ───────────────────────────────────────────────────────────────────────────────── /--project ┐
->  │ * --project           ▸                                                                                   │
+>  │   --project           ▸ (any)                                                                             │
    │                                                                                                           │
   (8 more rows like this)
 .  │ type to filter · ⏎ choose · ␛ leave the filter                                                            │
@@ -122,9 +104,9 @@
 ==== press Enter
    qits tui · qits.example.test · signed in as jordan
    ┌ ideas ▸ list ─────────────────────────────────────────────────────────────────────────────────────────────┐
->  │ * --project           ▸ telemetry-00000002                                                                │
    │   --archived            (any)                                                                             │
-   │   --status              (any)                PLANNED QUEUED DONE                                          │
+>  │   --project           ▸ telemetry-00000002                                                                │
+   │   --status              (any)                PLANNED REFINING QUEUED DONE                                 │
    │   --output              table                table json                                                   │
    │                                                                                                           │
   (5 more rows like this)
@@ -139,9 +121,9 @@
 ==== press Ctrl+R
    qits tui · qits.example.test · signed in as jordan
    ┌ ideas ▸ list ─────────────────────────────────────────────────────────────────────────────────────────────┐
->  │ * --project           ▸ telemetry-00000002                                                                │
    │   --archived            (any)                                                                             │
-   │   --status              (any)                PLANNED QUEUED DONE                                          │
+>  │   --project           ▸ telemetry-00000002                                                                │
+   │   --status              (any)                PLANNED REFINING QUEUED DONE                                 │
    │   --output              table                table json                                                   │
    │                                                                                                           │
   (5 more rows like this)
@@ -176,9 +158,9 @@
 ==== type e
    qits tui · qits.example.test · signed in as jordan
    ┌ ideas ▸ list ─────────────────────────────────────────────────────────────────────────────────────────────┐
->  │ * --project           ▸ telemetry-00000002                                                                │
-   │   --archived            (any)                                                                             │
-   │   --status              (any)                PLANNED QUEUED DONE                                          │
+>  │   --archived          ▸ (any)                                                                             │
+   │   --project             telemetry-00000002                                                                │
+   │   --status              (any)                PLANNED REFINING QUEUED DONE                                 │
    │   --output              table                table json                                                   │
    │                                                                                                           │
   (5 more rows like this)

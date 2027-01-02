@@ -1,6 +1,6 @@
 {
  "format": 4,
- "madeAt": "2026-12-30T16:14:00Z",
+ "madeAt": "2027-01-02T20:09:38Z",
  "services": [
   {
    "service": "certificates",
@@ -9616,8 +9616,8 @@
   {
    "service": "projects",
    "specVersion": "0",
-   "etag": "\"fa63c9abd441f10efb710617e2a98d6d3a42cb9641c4981d09b4c28ecd9c46a9\"",
-   "madeAt": "2026-12-30T16:14:00Z",
+   "etag": "\"321c2195ec71a7e6fa49e6fffebfa984daaf8ba56500cb523e52bc9e4dd659a6\"",
+   "madeAt": "2027-01-02T20:09:38Z",
    "groups": {
     "agent-mcp": {
      "summary": "The catalog of MCP servers the platform gives its agents, in qits-projects.",
@@ -10007,14 +10007,60 @@
      }
     },
     {
-     "command": "ideas list",
-     "summary": "A project's ideas in rank order: the highest priority first, the unranked after them, and oldest first among equals.",
+     "command": "ideas graduate",
+     "summary": "Graduate an idea's refinement-stage IMPLEMENTS work to READY_FOR_DEV and move the idea to QUEUED.",
      "notes": [
-      "Each row is the logical id (such as qits-i-12), status, whether archived, priority (empty when unranked), title and when it last changed.",
-      "The archived ones are left out unless --archived is given, which adds them beside the rest.",
-      "Refusals: 400 a status it does not know, 404 a project it does not know."
+      "Runs READY_FOR_DEV gate pre-checks across every non-DROPPED IMPLEMENTS item first; if any fails, returns 409 listing every failing item and mutates nothing.",
+      "Refusals: 403 an agent, or the desk in another project; 404 an idea it does not know; 409 archived idea, no active IMPLEMENTS work, or failed READY_FOR_DEV gate pre-checks."
      ],
      "examples": [
+      "qits ideas --entity qits-i-12 graduate"
+     ],
+     "operationId": "graduateIdea",
+     "method": "POST",
+     "path": "/projects/api/ideas/{id}/graduate",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:desk",
+      "qits:desk-admin"
+     ],
+     "args": [
+      {
+       "key": "id",
+       "in": "path",
+       "name": "id",
+       "options": [
+        "--entity"
+       ],
+       "type": "string",
+       "description": "The idea: its logical id (such as qits-i-12) or its UUID, passed to the service as it is.",
+       "required": true
+      }
+     ],
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "qualifiedId",
+       "status",
+       "archived",
+       "priority",
+       "title",
+       "updatedAt"
+      ]
+     }
+    },
+    {
+     "command": "ideas list",
+     "summary": "Ideas in rank order across all projects, or the projects named with --project: the highest priority first, the unranked after them, and oldest first among equals.",
+     "notes": [
+      "Without --project, lists ideas across every project; repeat --project to narrow to specific projects.",
+      "Each row is the logical id (such as qits-i-12), status, whether archived, priority (empty when unranked), title and when it last changed.",
+      "The archived ones are left out unless --archived is given, which adds them beside the rest.",
+      "Refusals: 400 a blank project or a status it does not know, 404 a project it does not know, 409 an ambiguous project name."
+     ],
+     "examples": [
+      "qits ideas list",
       "qits ideas list --project qits",
       "qits ideas list --project qits --archived --status planned -o json"
      ],
@@ -10046,9 +10092,9 @@
        "options": [
         "--project"
        ],
-       "type": "string",
-       "description": "The project: its slug, its name or its id.",
-       "required": true,
+       "type": "array",
+       "items": "string",
+       "description": "Only the ideas of these projects, each its slug, its name or its id; repeat the parameter for more than one. Without it, of all.",
        "completes": "projects list"
       },
       {
@@ -10059,9 +10105,10 @@
         "--status"
        ],
        "type": "string",
-       "description": "Only ideas at this status: PLANNED, QUEUED or DONE, in any case.",
+       "description": "Only ideas at this status: PLANNED, REFINING, QUEUED or DONE, in any case.",
        "enum": [
         "PLANNED",
+        "REFINING",
         "QUEUED",
         "DONE"
        ]
@@ -13587,6 +13634,22 @@
         "type": [
          "string",
          "null"
+        ]
+       },
+       "ideaRelation": {
+        "description": "How this work item relates to the idea named by inspiredBy: INSPIRED_BY (default when inspiredBy is set without it) or IMPLEMENTS (refused at READY_FOR_DEV or beyond; null clears it together with inspiredBy).",
+        "oneOf": [
+         {
+          "description": "How a work item relates to an idea: INSPIRED_BY (work inspired by the idea) or IMPLEMENTS (refinement-stage work implementing the idea, restricted to REPORTED, REFINED or DROPPED until the idea graduates).",
+          "enum": [
+           "INSPIRED_BY",
+           "IMPLEMENTS"
+          ],
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
         ]
        },
        "impetus": {

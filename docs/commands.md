@@ -10,13 +10,13 @@ A test holds the verdicts and their numbers to the commands `qits` has.
 
 | Verdict | Meaning | Commands |
 |---|---|---|
-| generated | One operation. Its options are parameters or body fields, and the JSON passes through. | 334 |
+| generated | One operation. Its options are parameters or body fields, and the JSON passes through. | 335 |
 | hand-written | Needs logic, a local file, a program, a terminal, a secret on stdout, or more than a plain stream. | 98 |
 | hand-written, "until ..." | Generated once the service has the named change. S: a parameter, a name beside an id, or a returned field (0). M: one new combined operation (2). L: more (2). Or its spec only lacks the command (2). | 6 |
 | change S, M, L | Not there yet: generated once the service has the named change. | 9 |
 | planned | Not there yet: will be hand-written. | 1 |
 
-`qits` has 438 commands, 10 more are planned, and 17 [left it](#commands-that-leave-qits).
+`qits` has 439 commands, 10 more are planned, and 17 [left it](#commands-that-leave-qits).
 
 The verdict judges `-o json`. Tables may get plainer. "Table only" marks a change that just keeps a fact in the table.
 
@@ -203,13 +203,14 @@ A project's image store (qits-5210): PNG, JPEG, GIF and WebP up to 5 MiB, readab
 | Command | Operations | Not in the spec | stdin | JSON differs | Notes | MCP | Verdict | Reason or service change |
 |---|---|---|---|---|---|---|---|---|
 | `ideas list` | `GET /projects/api/ideas` | - | none | no | - | read | generated | it takes the slug or the id itself |
-| `ideas details` | `GET /projects/api/ideas/{id}` | `--entity` is id | none | no | table: sections, and a hint line on stdout when the enabling idea is archived | read | generated | - |
+| `ideas details` | `GET /projects/api/ideas/{id}` | `--entity` is id | none | no | table: fields, linked work table with `RELATION` (`INSPIRED_BY` / `IMPLEMENTS`), and a note when the enabling idea is archived | read | generated | - |
 | `ideas create` | `POST /projects/api/ideas` | - | json, schema when empty | no | - | write | generated | - |
 | `ideas update` | `PATCH /projects/api/ideas/{id}` | `--entity` is id; merge-patch content type | json, schema when empty | no | - | write | generated | - |
 | `ideas archive` | `POST /projects/api/ideas/{id}/archive` | `--entity` is id | none | no | - | write | generated | - |
 | `ideas unarchive` | `POST /projects/api/ideas/{id}/unarchive` | `--entity` is id | none | no | - | write | generated | - |
 | `ideas rank` | `PUT /projects/api/ideas/{id}/priority` | `--entity` is id; exactly one of `--above` and `--below` | none | no | - | write | generated | the exclusion can be expressed |
-| `ideas spawn` | `GET /projects/api/ideas/{id}`; `POST /projects/api/work`; `GET /projects/api/work/archetypes/{archetype}/schemas/create` (empty stdin) | `--archetype` (EPIC or TICKET) is written into the body; refused when the body names another one | json; empty prints schema, filled and missing fields | no | table: more than plain columns | write | hand-written | fills project, title, description and inspiredBy from the idea, merges stdin over it, and computes the schema notes |
+| `ideas graduate` | `POST /projects/api/ideas/{id}/graduate` | `--entity` is id | none | no | table: fields and linked work table; 409 lists every failing item and gate refusal | write | generated | - |
+| `ideas spawn` | `GET /projects/api/ideas/{id}`; `POST /projects/api/work`; `GET /projects/api/work/archetypes/{archetype}/schemas/create` (empty stdin) | `--archetype` (EPIC or TICKET) and `--relation` (INSPIRED_BY or IMPLEMENTS, default INSPIRED_BY) are written into the body; refused when the body names another one | json; empty prints schema, filled and missing fields | no | table: more than plain columns | write | hand-written | fills project, title, description, inspiredBy and ideaRelation from the idea, merges stdin over it, and computes the schema notes |
 
 ## ui-builder
 

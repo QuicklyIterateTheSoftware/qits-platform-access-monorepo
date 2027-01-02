@@ -160,15 +160,15 @@
  },
  "ideas": {
   "description": [
-   "A project's ideas: short, titled notes that an epic or a ticket names as its inspiration (\"inspiredBy\"). list shows a project's ideas, details shows one with the work it inspired and the ideas it enables, create writes one, update edits it, archive and unarchive hide it from the list and bring it back, rank moves it above or below another, and spawn files an epic or a ticket from it.",
-   "An idea is not a work item: it has no lifecycle you move, no comment thread, no children and no delete. Its status is derived from the work naming it: PLANNED (no counted work names it), QUEUED (some does, not all DONE) or DONE (every counted item DONE); DROPPED work is not counted. One idea may name another of its project as \"enabledBy\".",
+   "A project's ideas: short, titled notes that an epic or a ticket links to (\"inspiredBy\", with relation \"INSPIRED_BY\" or \"IMPLEMENTS\"). list shows ideas, details shows one with its linked work and the ideas it enables, create writes one, update edits it, archive and unarchive hide it from the list and bring it back, rank moves it above or below another, spawn files an epic or a ticket from it, and graduate promotes its IMPLEMENTS work to READY_FOR_DEV.",
+   "An idea is not a work item: it has no lifecycle you move, no comment thread, no children and no delete. Its status is derived from the work naming it: PLANNED (no counted work names it), REFINING (non-DROPPED IMPLEMENTS work names it), QUEUED (non-DROPPED INSPIRED_BY work names it, not all DONE, and no active IMPLEMENTS work) or DONE (every counted INSPIRED_BY item DONE and no active IMPLEMENTS work); DROPPED work is not counted. One idea may name another of its project as \"enabledBy\".",
    "A write reads its payload, a JSON document, on stdin. With nothing on stdin (a terminal, or empty) it sends nothing and prints its usage and the payload's JSON schema instead, from the service's OpenAPI document."
   ],
   "notesTitle": "Notes",
   "notes": [
    "- --entity, --output and --projects-url may come before or after the command.",
    "- --entity is the idea's logical id (<project slug>-i-<n>, such as qits-i-12), as list and create print it, or its UUID.",
-   "- Reading takes qits:admin or qits:agent. Writing (create, update, archive, unarchive, rank, spawn) takes the delivery desk or an admin.",
+   "- Reading takes qits:admin or qits:agent. Writing (create, update, archive, unarchive, rank, spawn, graduate) takes the delivery desk or an admin.",
    "- An agent does not write ideas: it files a ticket or an epic with qits work create, and asks the desk with an @desk comment to file or link an idea."
   ]
  },

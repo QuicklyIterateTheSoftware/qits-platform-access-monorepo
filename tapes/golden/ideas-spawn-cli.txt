@@ -5,3 +5,9 @@
   ID                   ARCHETYPE  STATUS    TITLE                      UPDATED
   contract-00000001-1  TICKET     REPORTED  remove toggle checkout-v2  2026-01-01 00:00:00 UTC
 
+==== $ echo '{"impetus": "Builds wait on downloads."}' | qits ideas spawn --entity 00000000-0000-4000-8000-000000000003 --archetype epic --relation implements (exit 0)
+  $ echo '{"impetus": "Builds wait on downloads."}' | qits ideas spawn --entity 00000000-0000-4000-8000-00000000
+  0003 --archetype epic --relation implements
+  ID                   ARCHETYPE  STATUS    TITLE                      UPDATED
+  contract-00000001-1  TICKET     REPORTED  remove toggle checkout-v2  2026-01-01 00:00:00 UTC
+

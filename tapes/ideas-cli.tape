@@ -11,3 +11,5 @@ $ echo '{"project": "00000000-0000-4000-8000-000000000001", "title": "Faster bui
 state a project with three ideas, one with a priority
 $ qits ideas rank --entity 00000000-0000-4000-8000-000000000002 --below 00000000-0000-4000-8000-000000000001
 $ qits ideas rank 2>&1 | head -n 5
+state an idea with IMPLEMENTS work
+$ qits ideas graduate --entity 00000000-0000-4000-8000-000000000002

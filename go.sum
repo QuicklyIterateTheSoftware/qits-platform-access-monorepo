@@ -184,6 +184,8 @@ qits.wohlben.eu/qits-orchestrator-golden-masters v0.20261231.120602 h1:PIeWSTrSc
 qits.wohlben.eu/qits-orchestrator-golden-masters v0.20261231.120602/go.mod h1:8TFnPwE5xgkRUDDP1im5YYiDodtHRw1nHCV/j7b/AF0=
 qits.wohlben.eu/qits-projects-goservice-golden-masters v0.20270102.134908 h1:Blg+H4ivSfpCn9PXqqe8aBQCeouhOiMQvf5b3Umz5Go=
 qits.wohlben.eu/qits-projects-goservice-golden-masters v0.20270102.134908/go.mod h1:TK3Kb+0pNOmi3qmuuzIhzm0aQ5oRnPSs8rkA1qwRlMc=
+qits.wohlben.eu/qits-projects-goservice-golden-masters v0.20270102.200327 h1:f0rZ+eLufTcztFSZqcslEaMNnnltzRwBVb9PFohQQRU=
+qits.wohlben.eu/qits-projects-goservice-golden-masters v0.20270102.200327/go.mod h1:TK3Kb+0pNOmi3qmuuzIhzm0aQ5oRnPSs8rkA1qwRlMc=
 qits.wohlben.eu/qits-release-golden-masters v0.20270102.155802 h1:E6wtivyDvVcdlUsrGyUKtkHT5lVw7amQ17XyjncL/aU=
 qits.wohlben.eu/qits-release-golden-masters v0.20270102.155802/go.mod h1:JMMGWRRDEzylo8OPoTt4WH3gcuG+eOiZZTXpGRVDBYw=
 qits.wohlben.eu/qits-search-golden-masters v0.20270102.164340 h1:OO9DTu+4K6gfT2Knc3VOGbBuQSYjQ5RccVd1dgn/+Vg=
