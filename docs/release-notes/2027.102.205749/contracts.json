@@ -1,0 +1,32 @@
+{
+  "state": "CHANGED",
+  "base": "cb7738d38fa1191a0c4d57da1a13220104a3943f",
+  "baseTag": "2027.102.192420",
+  "pacts": [
+    {
+      "change": "CHANGED",
+      "consumer": "qits-platform-access-monorepo",
+      "provider": "qits-projects-goservice",
+      "path": "pacts/qits-platform-access-monorepo_qits-projects-goservice.json",
+      "interactionsBefore": 125,
+      "interactionsAfter": 126,
+      "interactionsAdded": 1,
+      "interactionsRemoved": 0,
+      "interactionsChanged": 1,
+      "providerStates": {
+        "added": [
+          "an idea with IMPLEMENTS work"
+        ],
+        "removed": [],
+        "addedTotal": 1,
+        "removedTotal": 0
+      }
+    }
+  ],
+  "providerStates": {
+    "added": [],
+    "removed": [],
+    "addedTotal": 0,
+    "removedTotal": 0
+  }
+}
