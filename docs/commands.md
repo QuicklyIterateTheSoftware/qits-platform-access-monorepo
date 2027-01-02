@@ -10,13 +10,13 @@ A test holds the verdicts and their numbers to the commands `qits` has.
 
 | Verdict | Meaning | Commands |
 |---|---|---|
-| generated | One operation. Its options are parameters or body fields, and the JSON passes through. | 328 |
+| generated | One operation. Its options are parameters or body fields, and the JSON passes through. | 331 |
 | hand-written | Needs logic, a local file, a program, a terminal, a secret on stdout, or more than a plain stream. | 98 |
 | hand-written, "until ..." | Generated once the service has the named change. S: a parameter, a name beside an id, or a returned field (0). M: one new combined operation (2). L: more (2). Or its spec only lacks the command (2). | 6 |
 | change S, M, L | Not there yet: generated once the service has the named change. | 9 |
 | planned | Not there yet: will be hand-written. | 1 |
 
-`qits` has 432 commands, 10 more are planned, and 17 [left it](#commands-that-leave-qits).
+`qits` has 435 commands, 10 more are planned, and 17 [left it](#commands-that-leave-qits).
 
 The verdict judges `-o json`. Tables may get plainer. "Table only" marks a change that just keeps a fact in the table.
 
@@ -631,6 +631,14 @@ An agent is named by its id or by a work item, as the first word or with `--work
 | `agent-mcp credentials list` | `GET /projects/api/agent-mcp-catalog/credentials` | - | none | no | the answer holds no values | read | generated | - |
 | `agent-mcp credentials set` | `PUT /projects/api/agent-mcp-catalog/credentials/{key}` | stdin is body field value | text, one trailing line break removed; a terminal or empty stdin is exit 2 | no | secret on stdin, never printed; the answer does not hold it | write | generated | text stdin into one body field |
 | `agent-mcp credentials delete` | `DELETE /projects/api/agent-mcp-catalog/credentials/{key}` | - | none | yes: `-o json` is ignored, it prints "deleted" | - | write | generated | `-o json` would start to print the answer |
+
+## entity-types
+
+| Command | Operations | Not in the spec | stdin | JSON differs | Notes | MCP | Verdict | Reason or service change |
+|---|---|---|---|---|---|---|---|---|
+| `entity-types around` | `GET /search/api/entity-types/around` | - | none | no | repeatable `--entity` and `--operation`, intra-service FK hops `--depth` 0–2 | read | generated | - |
+| `entity-types search` | `GET /search/api/entity-types/search` | - | none | no | BM25 free-text search across entity names, tables, fields, operations and services | read | generated | - |
+| `entity-types show` | `GET /search/api/entity-types/show` | - | none | no | HTTP 404 when missing or unmapped service; HTTP 409 when ambiguous across services | read | generated | - |
 
 ## Commands that leave qits
 

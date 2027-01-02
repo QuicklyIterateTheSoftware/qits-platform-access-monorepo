@@ -17808,6 +17808,213 @@
    ]
   },
   {
+   "service": "search",
+   "specVersion": "0",
+   "etag": "\"68468bdaafdefb5f59d6d26be90db873d96333dab95636adf3dfcd2173a1f8e1\"",
+   "madeAt": "2027-01-02T13:52:17Z",
+   "groups": {
+    "entity-types": {
+     "summary": "Look up persisted entity types across deployed services, their fields, intra-service foreign keys, projections, DTOs and API operations",
+     "notes": [
+      "Backed by each active service's published @contracts bundle at its running version; refreshes automatically on startup, after DeploymentActive, and periodically.",
+      "Foreign-key relations are intra-service only; cross-service links are not modeled as foreign keys (projections carry projectionOf).",
+      "--service filters and <service>:<target> qualifiers match repository name, deployed service name, or contracts application name."
+     ]
+    }
+   },
+   "commands": [
+    {
+     "command": "entity-types around",
+     "summary": "Return entities and their intra-service foreign-key neighbors around given entities or API operations",
+     "notes": [
+      "Pass at least one --entity or --operation; both options may be repeated.",
+      "Foreign-key traversal stays within each service's own database; cross-service relations are not modeled as foreign keys.",
+      "Use -o json for full fields, relations, DTOs, operations, crossServiceNote and unmappedServices."
+     ],
+     "examples": [
+      "qits entity-types around --entity WorkEntity",
+      "qits entity-types around --operation listWork --depth 2",
+      "qits entity-types around --entity qits-projects:work_entity --depth 1 -o json"
+     ],
+     "operationId": "entityTypesAround",
+     "method": "GET",
+     "path": "/search/api/entity-types/around",
+     "args": [
+      {
+       "key": "depth",
+       "in": "query",
+       "name": "depth",
+       "options": [
+        "--depth"
+       ],
+       "type": "integer",
+       "description": "Number of intra-service foreign-key hops to traverse from seeds, between 0 and 2 (default 1).",
+       "minimum": 0,
+       "maximum": 2
+      },
+      {
+       "key": "entity",
+       "in": "query",
+       "name": "entity",
+       "options": [
+        "--entity"
+       ],
+       "type": "array",
+       "items": "string",
+       "description": "Seed entity selector (<service>:<name|table>, FQN, simple name, or table name); repeatable."
+      },
+      {
+       "key": "operation",
+       "in": "query",
+       "name": "operation",
+       "options": [
+        "--operation"
+       ],
+       "type": "array",
+       "items": "string",
+       "description": "Seed API operation selector (operationId or <service>:<operationId>); repeatable."
+      },
+      {
+       "key": "service",
+       "in": "query",
+       "name": "service",
+       "options": [
+        "--service"
+       ],
+       "type": "string",
+       "description": "Optional service filter matching repository name, deployed service name, or contracts application name."
+      }
+     ],
+     "answerType": "application/json",
+     "output": {
+      "rows": "entities",
+      "columns": [
+       "distance",
+       "service",
+       "name",
+       "table",
+       "marking",
+       "relations",
+       "operations"
+      ]
+     }
+    },
+    {
+     "command": "entity-types search",
+     "summary": "Search platform entity types by free text ranked with BM25",
+     "notes": [
+      "Matches entity names, tables, fields, markings, operations, DTOs, projection targets and service names.",
+      "Use -o json for full fields, relations, DTOs, operations, crossServiceNote and unmappedServices."
+     ],
+     "examples": [
+      "qits entity-types search \"release approval\"",
+      "qits entity-types search work --service qits-projects --marking domain --limit 10"
+     ],
+     "operationId": "searchEntityTypes",
+     "method": "GET",
+     "path": "/search/api/entity-types/search",
+     "args": [
+      {
+       "key": "q",
+       "in": "query",
+       "name": "q",
+       "position": 1,
+       "type": "string",
+       "description": "Free-text search query matched by Okapi BM25 across entity names, tables, fields, operations and services.",
+       "required": true
+      },
+      {
+       "key": "limit",
+       "in": "query",
+       "name": "limit",
+       "options": [
+        "--limit"
+       ],
+       "type": "integer",
+       "description": "Maximum number of results to return, between 1 and 50 (default 15).",
+       "minimum": 1,
+       "maximum": 50
+      },
+      {
+       "key": "marking",
+       "in": "query",
+       "name": "marking",
+       "options": [
+        "--marking"
+       ],
+       "type": "string",
+       "description": "Optional entity marking filter (domain, technical, or projection).",
+       "enum": [
+        "domain",
+        "technical",
+        "projection"
+       ]
+      },
+      {
+       "key": "service",
+       "in": "query",
+       "name": "service",
+       "options": [
+        "--service"
+       ],
+       "type": "string",
+       "description": "Optional service filter matching repository name, deployed service name, or contracts application name."
+      }
+     ],
+     "answerType": "application/json",
+     "output": {
+      "rows": "entities",
+      "columns": [
+       "score",
+       "service",
+       "name",
+       "table",
+       "marking",
+       "operations"
+      ]
+     }
+    },
+    {
+     "command": "entity-types show",
+     "summary": "Show complete details for one platform entity type",
+     "notes": [
+      "HTTP 404 when no entity matches (noting if the requested service is in unmappedServices).",
+      "HTTP 409 when an unqualified name matches multiple services, listing <repository>:<Name> qualifiers."
+     ],
+     "examples": [
+      "qits entity-types show WorkEntity",
+      "qits entity-types show qits-projects:work_entity",
+      "qits entity-types show WorkEntity --service qits-projects-goservice"
+     ],
+     "operationId": "getEntityType",
+     "method": "GET",
+     "path": "/search/api/entity-types/show",
+     "args": [
+      {
+       "key": "entity",
+       "in": "query",
+       "name": "entity",
+       "position": 1,
+       "type": "string",
+       "description": "Entity selector (<service>:<name|table>, FQN, simple entity name, or SQL table name).",
+       "required": true
+      },
+      {
+       "key": "service",
+       "in": "query",
+       "name": "service",
+       "options": [
+        "--service"
+       ],
+       "type": "string",
+       "description": "Optional service filter matching repository name, deployed service name, or contracts application name."
+      }
+     ],
+     "answerType": "application/json"
+    }
+   ]
+  },
+  {
    "service": "toggles",
    "specVersion": "0",
    "etag": "\"98908c80c722c66f3423dd6639a8c66e946ac7758f8dda710daccaacb6200cae\"",

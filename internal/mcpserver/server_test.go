@@ -603,3 +603,61 @@ func TestWorkDossierListMCP(t *testing.T) {
 		t.Errorf("MCP output must omit page body:\n%s", said)
 	}
 }
+
+// Entity-type lookup commands come from qits-search's spec and are read-only MCP tools (qits-6207).
+func TestEntityTypesAreTools(t *testing.T) {
+	shipped, err := index.Shipped()
+	if err != nil {
+		t.Fatal(err)
+	}
+	i := slices.IndexFunc(shipped.Services, func(p index.Part) bool { return p.Service == "search" })
+	if i < 0 {
+		t.Fatal("shipped index has no search service")
+	}
+	w := newWorldOf(t, []index.Part{shipped.Services[i]})
+	alice := w.alice()
+	reader := " " + names(t, w.connect("/mcp?agentReadOnly=true", w.token("alice", "qits-platform"), "")) + " "
+	for _, c := range []struct {
+		tool, arguments, want string
+	}{
+		{"entity-types_around", `{"entity":["WorkEntity"],"depth":1}`, "GET /search/api/entity-types/around?depth=1&entity=WorkEntity"},
+		{"entity-types_around", `{"entity":["WorkEntity","Project"],"operation":["listWork"],"service":"qits-projects","depth":2}`,
+			"GET /search/api/entity-types/around?depth=2&entity=WorkEntity&entity=Project&operation=listWork&service=qits-projects"},
+		{"entity-types_search", `{"q":"release approval","limit":10}`, "GET /search/api/entity-types/search?limit=10&q=release%20approval"},
+		{"entity-types_search", `{"q":"work","service":"qits-projects","marking":"domain"}`,
+			"GET /search/api/entity-types/search?marking=domain&q=work&service=qits-projects"},
+		{"entity-types_show", `{"entity":"qits-projects:WorkEntity"}`, "GET /search/api/entity-types/show?entity=qits-projects%3AWorkEntity"},
+		{"entity-types_show", `{"entity":"WorkEntity","service":"qits-projects-goservice"}`,
+			"GET /search/api/entity-types/show?entity=WorkEntity&service=qits-projects-goservice"},
+	} {
+		if !strings.Contains(reader, " "+c.tool+" ") {
+			t.Errorf("%s must be exposed to read-only MCP sessions", c.tool)
+		}
+		said, failed := call(t, alice, c.tool, c.arguments)
+		if got := w.seen(); got != "alice "+c.want || failed {
+			t.Errorf("%s %s: sent %q, said %q", c.tool, c.arguments, got, said)
+		}
+	}
+	for _, c := range []struct {
+		tool, arguments, wantErr string
+	}{
+		{"entity-types_around", `{"entity":["WorkEntity"],"depth":3}`, "--depth is at most 2, not 3."},
+		{"entity-types_around", `{"entity":["WorkEntity"],"depth":-1}`, "--depth is at least 0, not -1."},
+		{"entity-types_search", `{}`, "Missing required parameter: '<q>'"},
+		{"entity-types_search", `{"q":"work","limit":51}`, "--limit is at most 50, not 51."},
+		{"entity-types_show", `{}`, "Missing required parameter: '<entity>'"},
+	} {
+		said, failed := call(t, alice, c.tool, c.arguments)
+		if got := w.seen(); got != "" || !failed || !strings.Contains(said, c.wantErr) {
+			t.Errorf("%s %s: sent %q, said %q (want %q)", c.tool, c.arguments, got, said, c.wantErr)
+		}
+	}
+	// Table output renders rows identically to the CLI.
+	w.answer = func(rw http.ResponseWriter, _ *http.Request) {
+		fmt.Fprint(rw, `{"entities":[{"score":3.62,"service":"qits-release-service","name":"ReleaseApproval","table":"release_approval","marking":"domain","operations":[{"operationId":"approveReleaseRequest"}]}],"crossServiceNote":"intra-service only","unmappedServices":[]}`)
+	}
+	said, failed := call(t, alice, "entity-types_search", `{"q":"release approval","output":"table"}`)
+	if failed || !strings.Contains(said, "ReleaseApproval") || !strings.Contains(said, "release_approval") {
+		t.Errorf("table output failed=%v:\n%s", failed, said)
+	}
+}

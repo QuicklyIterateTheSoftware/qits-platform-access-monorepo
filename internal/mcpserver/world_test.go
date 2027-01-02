@@ -79,6 +79,11 @@ func newWorldOf(t *testing.T, services []index.Part, hand ...handwritten.Command
 	process := platform.ProcessEnv()
 	process["QITS_PARTS_URL"], process["QITS_SYSTEM_URL"], process["QITS_DNS_URL"] = parts.URL, parts.URL, "http://127.0.0.1:1"
 	process["QITS_PROJECTS_URL"], process["QITS_NODES_URL"] = parts.URL, parts.URL
+	for _, s := range services {
+		if s.Service != "" {
+			process[platform.Variable(s.Service)] = parts.URL
+		}
+	}
 	own := &auth.ClientCredentials{TokenURL: idp.URL + "/token", ClientID: "mcp", ClientSecret: "secret"}
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
 	w.server = newServer("test", "1", environment(process), index.Index{Services: services}, hand, log)

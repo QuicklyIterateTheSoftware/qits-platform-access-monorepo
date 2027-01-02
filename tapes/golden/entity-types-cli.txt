@@ -1,0 +1,60 @@
+==== $ qits entity-types around --entity WorkEntity --depth 1 (exit 0)
+  # indexed entity types exist
+  $ qits entity-types around --entity WorkEntity --depth 1
+  DISTANCE  SERVICE                  NAME        TABLE        MARKING  RELATIONS  OPERATIONS
+  0         qits-projects-goservice  WorkEntity  work_entity  domain   1          1
+  1         qits-projects-goservice  Project     project      domain   1          1
+
+==== $ qits entity-types search "release approval" --limit 10 (exit 0)
+  $ qits entity-types search "release approval" --limit 10
+  SCORE   SERVICE               NAME             TABLE             MARKING     OPERATIONS
+  3.62    qits-release-service  ReleaseApproval  release_approval  domain      1
+  1.3088  qits-release-service  Project          release_project   projection  -
+
+==== $ qits entity-types show qits-projects:WorkEntity -o json | head -n 24 (exit 0)
+  $ qits entity-types show qits-projects:WorkEntity -o json | head -n 24
+  {
+    "entity" : {
+      "service" : "qits-projects-goservice",
+      "contractsApplication" : "qits-projects",
+      "repository" : "qits-projects-goservice",
+      "version" : "2027.102.100000",
+      "name" : "WorkEntity",
+      "entity" : "qits.wohlben.eu/qits-projects-goservice/internal/store.WorkEntity",
+      "table" : "work_entity",
+      "marking" : "domain",
+      "reason" : null,
+      "projectionOf" : null,
+      "knownGap" : null,
+      "fields" : [ {
+        "name" : "id",
+        "type" : "uuid",
+        "primary" : true,
+        "foreign" : false,
+        "unique" : false,
+        "note" : "not null"
+      }, {
+        "name" : "project_id",
+        "type" : "uuid",
+        "primary" : false,
+
+==== $ qits entity-types around (exit 1)
+  # entity-types around request has no selector
+  $ qits entity-types around
+  GET https://search.qits.example.test/search/api/entity-types/around answered HTTP 400: at least one entity or
+  operation parameter is required
+
+==== $ qits entity-types show Missing --service qits-landing (exit 1)
+  # entity-types show targets an unmapped service
+  $ qits entity-types show Missing --service qits-landing
+  GET https://search.qits.example.test/search/api/entity-types/show?entity=Missing&service=qits-landing answered
+   HTTP 404: entity "Missing" not found: service "qits-landing" is active at version 2027.102.090000 but is in u
+  nmappedServices (no_contracts_site)
+
+==== $ qits entity-types show Project (exit 1)
+  # entity-types show name is ambiguous across services
+  $ qits entity-types show Project
+  GET https://search.qits.example.test/search/api/entity-types/show?entity=Project answered HTTP 409: entity "Pr
+  oject" is ambiguous across multiple services; qualify with one of: qits-projects-goservice:Project, qits-relea
+  se-service:Project
+
