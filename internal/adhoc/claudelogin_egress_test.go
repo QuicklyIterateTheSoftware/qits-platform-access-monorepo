@@ -142,8 +142,9 @@ func TestClaudeEgressScopeChangeUpdatesAtomicallyAndKeepsMCP(t *testing.T) {
 
 	// Adding user:voice propagates atomically while preserving mcpOAuth and sibling keys.
 	b.cloud.do(func() { b.cloud.claudeEgressScopes = []string{"user:inference", "user:profile", "user:voice"} })
-	eventually(t, "updated scopes", func() bool {
-		return strings.Contains(b.docker.file(w.homeVolume(), path), `"user:voice"`)
+	eventually(t, "updated scopes and egress mark", func() bool {
+		return strings.Contains(b.docker.file(w.homeVolume(), path), `"user:voice"`) &&
+			w.about().Login != markBefore
 	})
 	updated := b.docker.file(w.homeVolume(), path)
 	if !strings.Contains(updated, `"mcp-tok"`) || !strings.Contains(updated, `"sibling"`) {
