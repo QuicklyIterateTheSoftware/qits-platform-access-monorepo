@@ -62,9 +62,8 @@
    │ SLUG                           DECLARED DEFAULT  VERSION  RULES  LAST USED AT  REMOVAL TICKET             │
    │ toggles-smoke                  no                0        1      -             -                          │
    │ workspaces-agy-terms-accepted  no                0        1      -             -                          │
-   │ workspaces-fill-from-mirror    no                0        1      -             -                          │
    │                                                                                                           │
-  (8 more rows like this)
+  (9 more rows like this)
    └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
 
 ==== type q (exit 0)
