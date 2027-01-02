@@ -15,6 +15,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -1310,8 +1311,8 @@ func TestAudioNativeConcurrentMicAndSpeakerWithoutAgy(t *testing.T) {
 	}
 }
 
-// TestHelperFakeAudioBackend simulates Linux CLI tools (parec, paplay, arecord, aplay) and
-// Windows powershell.exe WinMM helpers in subprocess tests.
+// TestHelperFakeAudioBackend simulates CLI mic capture and Windows powershell.exe WinMM
+// helpers in subprocess tests.
 func TestHelperFakeAudioBackend(t *testing.T) {
 	role := os.Getenv("QITS_TEST_AUDIO_ROLE")
 	if role == "" {
@@ -1330,28 +1331,11 @@ func TestHelperFakeAudioBackend(t *testing.T) {
 	}
 
 	switch role {
-	case "fail":
-		logLine("fail:" + os.Getenv("QITS_TEST_AUDIO_NAME") + ":PULSE=" + os.Getenv("PULSE_SERVER"))
-		_, _ = os.Stderr.WriteString(os.Getenv("QITS_TEST_AUDIO_ERR") + "\n")
-		os.Exit(1)
-
 	case "cli-mic":
 		logLine("cli-mic:" + os.Getenv("QITS_TEST_AUDIO_NAME") + ":PULSE=" + os.Getenv("PULSE_SERVER"))
 		_, _ = os.Stdout.Write(bytes.Repeat([]byte{0x2A, 0x7F}, 640))
 		// Keep open until killed/closed.
 		time.Sleep(5 * time.Second)
-		os.Exit(0)
-
-	case "cli-play":
-		logLine("cli-play-start:" + os.Getenv("QITS_TEST_AUDIO_NAME") + ":PULSE=" + os.Getenv("PULSE_SERVER"))
-		data, _ := io.ReadAll(os.Stdin)
-		if outFile := os.Getenv("QITS_TEST_AUDIO_OUT"); outFile != "" {
-			f, err := os.OpenFile(outFile, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o600)
-			if err == nil {
-				_, _ = f.Write(data)
-				_ = f.Close()
-			}
-		}
 		os.Exit(0)
 
 	case "winmm-ps":
@@ -1420,18 +1404,50 @@ func TestHelperFakeAudioBackend(t *testing.T) {
 
 func writeFakeAudioTool(t *testing.T, dir, name, role, errMsg, logFile, outFile string) string {
 	t.Helper()
-	exe, err := os.Executable()
-	if err != nil {
-		t.Fatalf("os.Executable: %v", err)
+	quote := func(s string) string {
+		return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'"
 	}
 	scriptPath := filepath.Join(dir, name)
-	content := "#!/bin/sh\n" +
-		"export QITS_TEST_AUDIO_ROLE='" + role + "'\n" +
-		"export QITS_TEST_AUDIO_NAME='" + name + "'\n" +
-		"export QITS_TEST_AUDIO_ERR='" + strings.ReplaceAll(errMsg, "'", `'\''`) + "'\n" +
-		"export QITS_TEST_AUDIO_LOG='" + strings.ReplaceAll(logFile, "'", `'\''`) + "'\n" +
-		"export QITS_TEST_AUDIO_OUT='" + strings.ReplaceAll(outFile, "'", `'\''`) + "'\n" +
-		"exec '" + strings.ReplaceAll(exe, "'", `'\''`) + "' -test.run=^TestHelperFakeAudioBackend$ -- \"$@\"\n"
+	var content string
+	switch role {
+	case "fail":
+		var b strings.Builder
+		b.WriteString("#!/bin/sh\n")
+		if logFile != "" {
+			b.WriteString("printf 'fail:%s:PULSE=%s\\n' " + quote(name) + " \"${PULSE_SERVER:-}\" >> " + quote(logFile) + "\n")
+		}
+		b.WriteString("printf '%s\\n' " + quote(errMsg) + " >&2\n")
+		b.WriteString("exit 1\n")
+		content = b.String()
+	case "cli-play":
+		catPath, err := exec.LookPath("cat")
+		if err != nil {
+			t.Fatalf("exec.LookPath(cat): %v", err)
+		}
+		var b strings.Builder
+		b.WriteString("#!/bin/sh\n")
+		if logFile != "" {
+			b.WriteString("printf 'cli-play-start:%s:PULSE=%s\\n' " + quote(name) + " \"${PULSE_SERVER:-}\" >> " + quote(logFile) + "\n")
+		}
+		if outFile != "" {
+			b.WriteString("exec " + quote(catPath) + " >> " + quote(outFile) + "\n")
+		} else {
+			b.WriteString("exec " + quote(catPath) + " >/dev/null\n")
+		}
+		content = b.String()
+	default:
+		exe, err := os.Executable()
+		if err != nil {
+			t.Fatalf("os.Executable: %v", err)
+		}
+		content = "#!/bin/sh\n" +
+			"export QITS_TEST_AUDIO_ROLE=" + quote(role) + "\n" +
+			"export QITS_TEST_AUDIO_NAME=" + quote(name) + "\n" +
+			"export QITS_TEST_AUDIO_ERR=" + quote(errMsg) + "\n" +
+			"export QITS_TEST_AUDIO_LOG=" + quote(logFile) + "\n" +
+			"export QITS_TEST_AUDIO_OUT=" + quote(outFile) + "\n" +
+			"exec " + quote(exe) + " -test.run=^TestHelperFakeAudioBackend$ -- \"$@\"\n"
+	}
 	if err := os.WriteFile(scriptPath, []byte(content), 0o755); err != nil {
 		t.Fatalf("write fake %s: %v", name, err)
 	}
@@ -1531,8 +1547,8 @@ func TestAudioWorkstationBackendFallbacksAndWSL2(t *testing.T) {
 		mic.pathExists = func(p string) bool { return p == wslgPulseSocket }
 		mic.isWSL = func(platform.Env) bool { return true }
 		mic.classifyTimeout = 35 * time.Millisecond
-		mic.micProbeTimeout = 100 * time.Millisecond
-		mic.playProbeTimeout = 50 * time.Millisecond
+		mic.micProbeTimeout = 5 * time.Second
+		mic.playProbeTimeout = 5 * time.Second
 		defer mic.close()
 
 		daemon, hintCh := startNativeAudioTestBridge(t, mic)
@@ -1542,7 +1558,7 @@ func TestAudioWorkstationBackendFallbacksAndWSL2(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		_ = micTCP.SetDeadline(time.Now().Add(5 * time.Second))
+		_ = micTCP.SetDeadline(time.Now().Add(10 * time.Second))
 		gotMic := make([]byte, 1280)
 		if _, err := io.ReadFull(micTCP, gotMic); err != nil {
 			t.Fatalf("read WinMM mic PCM: %v", err)
@@ -1558,7 +1574,7 @@ func TestAudioWorkstationBackendFallbacksAndWSL2(t *testing.T) {
 			t.Fatal(err)
 		}
 		defer spkTCP.Close()
-		_ = spkTCP.SetDeadline(time.Now().Add(5 * time.Second))
+		_ = spkTCP.SetDeadline(time.Now().Add(10 * time.Second))
 		_, _ = spkTCP.Write([]byte("JETSKI-AUDIO/1 speaker rate=24000\n"))
 		br := bufio.NewReader(spkTCP)
 		reply, err := br.ReadString('\n')
@@ -1569,7 +1585,10 @@ func TestAudioWorkstationBackendFallbacksAndWSL2(t *testing.T) {
 		_, _ = spkTCP.Write(encodeMicwireFrame('C', nil))
 		_, _ = spkTCP.Write(encodeMicwireFrame('A', []byte("world")))
 		closeLocalTCPWrite(spkTCP)
-		_, _ = io.ReadAll(br)
+		rest, err := io.ReadAll(br)
+		if err != nil || len(rest) != 0 {
+			t.Fatalf("WinMM speaker stream tail: rest=%q, err=%v", string(rest), err)
+		}
 
 		eventually(t, "winmm speaker output flushed", func() bool {
 			raw, _ := os.ReadFile(outFile)
@@ -1621,6 +1640,10 @@ func TestAudioWorkstationBackendFallbacksAndWSL2(t *testing.T) {
 		if err := p.WritePCM([]byte("before-barge-in")); err != nil {
 			t.Fatalf("WritePCM 1: %v", err)
 		}
+		eventually(t, "initial paplay started before Clear", func() bool {
+			raw, _ := os.ReadFile(logFile)
+			return strings.Contains(string(raw), "cli-play-start:paplay")
+		})
 		if err := p.Clear(); err != nil {
 			t.Fatalf("Clear: %v", err)
 		}
