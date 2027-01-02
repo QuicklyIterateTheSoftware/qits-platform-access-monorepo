@@ -12386,14 +12386,14 @@
     },
     {
      "command": "work queue set",
-     "summary": "Turn the queue off, on or to the trial, and set how many items a worker gets, when the next worker comes and which harnesses new workers run.",
+     "summary": "Turn the queue off, on or to the trial, and set how many items a worker holds concurrently and over its life, when the next worker comes and which harnesses new workers run.",
      "notes": [
       "It counts from the next pass on, within half a minute. A lower number takes no item from anybody.",
       "Needs qits:admin, qits:admin-agent or the platform's desk (HTTP 403 otherwise)."
      ],
      "examples": [
       "qits work queue set --mode DRY",
-      "qits work queue set --per-worker 10 --new-worker-at 5",
+      "qits work queue set --per-worker 10 --target-per-worker 20 --new-worker-at 5",
       "qits work queue set --harnesses CLAUDE,AGY"
      ],
      "operationId": "setWorkQueue",
@@ -12467,7 +12467,19 @@
         "--per-worker"
        ],
        "type": "integer",
-       "description": "How many items the queue gives one worker, 1 to 50. A lower number takes nothing from anybody.",
+       "description": "How many open items a worker holds concurrently, 1 to 50. Omitting targetPerWorker while raising perWorker above it lifts targetPerWorker to perWorker. A lower number takes nothing from anybody.",
+       "minimum": -2147483648,
+       "maximum": 2147483647
+      },
+      {
+       "key": "body.targetPerWorker",
+       "in": "body",
+       "name": "targetPerWorker",
+       "options": [
+        "--target-per-worker"
+       ],
+       "type": "integer",
+       "description": "Lifetime target of items the queue gives one worker, 1 to 100, and at least perWorker. Omitting targetPerWorker while raising perWorker above it lifts targetPerWorker to perWorker. A lower number takes nothing from anybody.",
        "minimum": -2147483648,
        "maximum": 2147483647
       },

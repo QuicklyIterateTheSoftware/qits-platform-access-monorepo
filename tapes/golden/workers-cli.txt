@@ -9,15 +9,15 @@
   Quota of Claude Code: not known yet
 
 ==== $ qits work queue set --help (exit 0)
-        --mode=<mode>         OFF: the platform assigns nothing by itself. DRY: a
-                                pass only says what it would do. ON: it does it.
-                                One of: OFF, DRY, ON.
-        --new-worker-at=<n>   At how many items in work the next worker is
-                                created, 0 to 49, and lower than perWorker.
-    -o, --output=table|json   table (the default) is for people. json: the
-                                service's answer, pretty-printed.
-        --per-worker=<n>      How many items the queue gives one worker, 1 to 50.
-                                A lower number takes nothing from anybody.
+                                perWorker above it lifts targetPerWorker to
+                                perWorker. A lower number takes nothing from
+                                anybody.
+        --target-per-worker=<n>
+                              Lifetime target of items the queue gives one
+                                worker, 1 to 100, and at least perWorker.
+                                Omitting targetPerWorker while raising perWorker
+                                above it lifts targetPerWorker to perWorker. A
+                                lower number takes nothing from anybody.
     -V, --version             Print version information and exit.
         --workers-per-workspace=<n>
                               How many workers may share one workspace, 1 to 10.
@@ -36,12 +36,12 @@
 
   Examples:
     qits work queue set --mode DRY
-    qits work queue set --per-worker 10 --new-worker-at 5
+    qits work queue set --per-worker 10 --target-per-worker 20 --new-worker-at 5
     qits work queue set --harnesses CLAUDE,AGY
 
-==== $ qits work queue set --mode DRY --per-worker 12 --new-worker-at 6 --workers-per-workspace 2 --max-worker-workspaces 3 -o json | head -n 16 (exit 0)
-  $ qits work queue set --mode DRY --per-worker 12 --new-worker-at 6 --workers-per-workspace 2 --max-worker-work
-  spaces 3 -o json | head -n 16
+==== $ qits work queue set --mode DRY --per-worker 12 --target-per-worker 12 --new-worker-at 6 --workers-per-workspace 2 --max-worker-workspaces 3 -o json | head -n 17 (exit 0)
+  $ qits work queue set --mode DRY --per-worker 12 --target-per-worker 12 --new-worker-at 6 --workers-per-worksp
+  ace 2 --max-worker-workspaces 3 -o json | head -n 17
   {
     "mode" : "DRY",
     "passedAt" : null,
@@ -52,6 +52,7 @@
       "changedBy" : "dev",
       "changedAt" : "2026-01-01T00:00:00Z",
       "perWorker" : 12,
+      "targetPerWorker" : 12,
       "newWorkerAt" : 6,
       "startAt" : "REPORTED"
     },
