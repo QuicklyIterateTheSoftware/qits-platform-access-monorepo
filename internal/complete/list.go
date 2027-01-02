@@ -58,8 +58,8 @@ type stored struct {
 }
 
 // file is the cache of one list for one caller and one platform.
-func (l *Lists) file(caller string, args []string, column string) string {
-	key, _ := json.Marshal(append([]string{caller, column}, args...))
+func (l *Lists) file(caller string, args []string, column, where string) string {
+	key, _ := json.Marshal(append([]string{caller, column, where}, args...))
 	return filepath.Join(l.Dir, fmt.Sprintf("%x.json", sha256.Sum256(key)))
 }
 
@@ -77,12 +77,12 @@ func read(file string) (found stored, usable bool) {
 }
 
 // Get is the list: a kept one, else the platform's when it comes in time.
-func (l *Lists) Get(args []string, column string) []choices.Choice {
+func (l *Lists) Get(args []string, column, where string) []choices.Choice {
 	caller := l.Platform.Caller()
 	if caller == "" || l.Dir == "" || private.Own(l.Dir) != nil {
 		return nil
 	}
-	file := l.file(caller, args, column)
+	file := l.file(caller, args, column, where)
 	if found, usable := read(file); usable {
 		return found.Choices
 	}
@@ -94,7 +94,11 @@ func (l *Lists) Get(args []string, column string) []choices.Choice {
 	if l.until.IsZero() {
 		l.until = time.Now().Add(patience)
 	}
-	process := exec.Command(l.Program, append([]string{Hidden, "list", column}, args...)...)
+	call := []string{Hidden, "list", column}
+	if where != "" {
+		call = []string{Hidden, "list-where", column, where}
+	}
+	process := exec.Command(l.Program, append(call, args...)...)
 	process.Dir = "/"
 	process.Env = append(os.Environ(), inner+"=1")
 	process.SysProcAttr = &syscall.SysProcAttr{Setsid: true}
@@ -118,7 +122,7 @@ func (l *Lists) Get(args []string, column string) []choices.Choice {
 }
 
 // Fill is the other process: run prints the table of the command, which is kept.
-func (l *Lists) Fill(ctx context.Context, args []string, column string, run func(context.Context, *bytes.Buffer) error) {
+func (l *Lists) Fill(ctx context.Context, args []string, column, where string, run func(context.Context, *bytes.Buffer) error) {
 	caller := l.Platform.Caller()
 	if caller == "" || l.Dir == "" || private.Own(l.Dir) != nil {
 		return
@@ -128,12 +132,12 @@ func (l *Lists) Fill(ctx context.Context, args []string, column string, run func
 	var table bytes.Buffer
 	next := stored{Failed: run(ctx, &table) != nil}
 	if !next.Failed {
-		next.Choices = choices.FromTable(table.String(), column)
+		next.Choices = choices.FromTableWhere(table.String(), column, where)
 		for i := range next.Choices {
 			next.Choices[i].About = answer.Cut(next.Choices[i].About, widest)
 		}
 	}
-	_ = keep(l.file(caller, args, column), next)
+	_ = keep(l.file(caller, args, column, where), next)
 	l.sweep()
 }
 

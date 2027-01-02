@@ -171,6 +171,24 @@ func TestCheck(t *testing.T) {
 	}
 }
 
+func TestSplitCompletes(t *testing.T) {
+	for _, c := range []struct {
+		in, cmd string
+		fixed   []string
+	}{
+		{"", "", nil},
+		{"agents list", "agents list", nil},
+		{"agents list --state ACTIVE", "agents list", []string{"--state", "ACTIVE"}},
+		{"agents list --state=ACTIVE --project qits", "agents list", []string{"--state=ACTIVE", "--project", "qits"}},
+		{"--state ACTIVE", "", []string{"--state", "ACTIVE"}},
+	} {
+		cmd, fixed := SplitCompletes(c.in)
+		if cmd != c.cmd || !slices.Equal(fixed, c.fixed) {
+			t.Errorf("%q: got (%q, %v), want (%q, %v)", c.in, cmd, fixed, c.cmd, c.fixed)
+		}
+	}
+}
+
 func TestCheckCompletes(t *testing.T) {
 	option := func(name, completes string) Arg {
 		return Arg{Key: name, Options: []string{"--" + name}, Completes: completes, Required: true}
@@ -180,7 +198,13 @@ func TestCheckCompletes(t *testing.T) {
 			option("project", "projects list"), option("ok", "b list"), option("other", "b by-repo"), option("gone", "nope"),
 			option("write", "b add"), option("bare", "b raw"),
 			{Key: "colok", Options: []string{"--colok"}, Completes: "b cols", Column: "SUBJECT"},
-			{Key: "colbad", Options: []string{"--colbad"}, Completes: "b cols", Column: "NOPE"}}}}},
+			{Key: "colbad", Options: []string{"--colbad"}, Completes: "b cols", Column: "NOPE"},
+			option("fixedok", "b by-repo --repository foo"),
+			option("fixedeq", "b by-repo --repository=foo"),
+			option("fixedhand", "projects list --state ACTIVE"),
+			option("fixedmiss", "b by-repo --state ACTIVE"),
+			option("fixedgone", "nope --state ACTIVE"),
+		}}}},
 		{Service: "b", Commands: []Command{
 			{Command: "b list", Method: "GET", Output: Output{Columns: []string{"id"}}, Args: []Arg{option("project", "")}},
 			{Command: "b by-repo", Method: "GET", Output: Output{Columns: []string{"id"}}, Args: []Arg{option("repository", "")}},
@@ -192,12 +216,15 @@ func TestCheckCompletes(t *testing.T) {
 		"a show: gone completes `nope`, which is no command\n" +
 		"a show: write completes `b add`, which does not read\n" +
 		"a show: bare completes `b raw`, which has no columns\n" +
-		`a show: colbad completes ` + "`b cols`" + `, which has no column "NOPE"`
+		`a show: colbad completes ` + "`b cols`" + `, which has no column "NOPE"` + "\n" +
+		"a show: fixedmiss completes `b by-repo --state ACTIVE`, which needs --repository\n" +
+		"a show: fixedgone completes `nope --state ACTIVE`, which is no command"
 	if wrong != want {
 		t.Error(wrong)
 	}
 	args := parts[0].Commands[0].Args
-	if args[0].Completes == "" || args[1].Completes == "" || args[2].Completes != "" || args[6].Completes == "" || args[6].Column != "SUBJECT" || args[7].Completes != "" || args[7].Column != "" {
+	if args[0].Completes == "" || args[1].Completes == "" || args[2].Completes != "" || args[6].Completes == "" || args[6].Column != "SUBJECT" || args[7].Completes != "" || args[7].Column != "" ||
+		args[8].Completes != "b by-repo --repository foo" || args[9].Completes != "b by-repo --repository=foo" || args[10].Completes != "projects list --state ACTIVE" || args[11].Completes != "" || args[12].Completes != "" {
 		t.Error(args)
 	}
 }

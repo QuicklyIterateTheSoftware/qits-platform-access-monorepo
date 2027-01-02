@@ -49,9 +49,10 @@ func finder(t *testing.T, asked *[]string) Finder {
 	item := with(option("item", "items list"), func(a *index.Arg) { a.Within = "--project" })
 	commands := []handwritten.Command{
 		hand("projects list", true),
-		hand("things list", true, required),
-		hand("items list", true, needed, option("tag", "")),
+		hand("things list", true, required, option("state", "")),
+		hand("items list", true, needed, option("tag", ""), option("state", "")),
 		hand("items show", true, item),
+		hand("items active", true, with(option("active-item", "items list --state ACTIVE"), func(a *index.Arg) { a.Within = "--project"; a.Where = "RUN STATE=RUNNING" })),
 		hand("things add", false, required, option("thing", "things list"),
 			with(option("kind", ""), func(a *index.Arg) { a.Enum = []any{"SMALL", "LARGE"} }),
 			with(option("tags", ""), func(a *index.Arg) { a.Type, a.Items, a.Offers = "array", "string", []string{"new", "old"} }),
@@ -60,6 +61,7 @@ func finder(t *testing.T, asked *[]string) Finder {
 			option("gone", "nothing"), option("written", "things add")),
 		hand("things move", false, position("from", "projects list", 1), position("to", "things list", 2), project),
 		hand("things say", false, with(position("text", "", 1), func(a *index.Arg) { a.Words = true })),
+		hand("things live", false, required, with(option("thing", "things list --state ACTIVE"), func(a *index.Arg) { a.Where = "RUN STATE=RUNNING" }), option("state", "")),
 		hand("lone", false),
 	}
 	generated := index.Command{Command: "items drop", Method: "DELETE", Path: "/", Summary: "Generated.",
@@ -73,13 +75,19 @@ func finder(t *testing.T, asked *[]string) Finder {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return Finder{Tree: tree, Root: root, List: func(args []string, column string) []choices.Choice {
+	return Finder{Tree: tree, Root: root, List: func(args []string, column, where string) []choices.Choice {
 		line := strings.Join(args, " ")
-		*asked = append(*asked, line)
+		recorded := line
+		if where != "" {
+			recorded += " [" + where + "]"
+		}
+		*asked = append(*asked, recorded)
 		listed := map[string][]string{
-			"projects list --output table":              {"acme", "my-app", "-rf"},
-			"things list --project acme --output table": {"one", "two"},
-			"items list --project acme --output table":  {"acme-1", "acme-12"},
+			"projects list --output table":                                   {"acme", "my-app", "-rf"},
+			"things list --project acme --output table":                      {"one", "two"},
+			"things list --state ACTIVE --project acme --output table":       {"one"},
+			"items list --project acme --output table":                       {"acme-1", "acme-12"},
+			"items list --state ACTIVE --project acme --output table":        {"acme-12"},
 		}[line]
 		var out []choices.Choice
 		for _, value := range listed {
@@ -95,7 +103,7 @@ func TestFind(t *testing.T) {
 		{"", "", "", "items lone projects things", ""},
 		{"", "th", "", "things", ""},
 		{"", "-", "", "--help --version", ""},
-		{"things", "", "", "add list move say", ""},
+		{"things", "", "", "add list live move say", ""},
 		{"things", "--p", "", "--project", ""}, // a group has the options of its commands
 		{"things --project", "a", "", "acme", projects},
 		{"nope", "", "", "", ""},
@@ -128,6 +136,9 @@ func TestFind(t *testing.T) {
 		{"items show --item", "my-", "", "open my-app-", projects},
 		{"items show --item", "acme-1", "", "acme-1 acme-12", projects + ";items list --project acme --output table"},
 		{"items drop --item", "acme-12", "", "acme-12", projects + ";items list --project acme --output table"},
+		// Fixed flags and Where row filters pass through without duplicating shared flags.
+		{"things live --project acme --state REMOVED --thing", "", "", "one", "things list --state ACTIVE --project acme --output table [RUN STATE=RUNNING]"},
+		{"items active --active-item", "acme-1", "", "acme-12", projects + ";items list --state ACTIVE --project acme --output table [RUN STATE=RUNNING]"},
 	} {
 		var asked []string
 		found := finder(t, &asked).Find(Line{strings.Fields(c.before), c.cursor, strings.Fields(c.after)})
@@ -277,22 +288,38 @@ func TestLists(t *testing.T) {
 		return &Lists{Dir: dir, Platform: &platform.Platform{Env: platform.Env{"QITS_TOKEN": token, "QITS_DOMAIN": "example.org", "QITS_PROJECTS_URL": url}}}
 	}
 	line := []string{"projects", "list"}
-	fill := func(l *Lists, table string, err error) {
-		l.Fill(context.Background(), line, "", func(_ context.Context, out *bytes.Buffer) error { out.WriteString(table); return err })
+	fill := func(l *Lists, where, table string, err error) {
+		l.Fill(context.Background(), line, "", where, func(_ context.Context, out *bytes.Buffer) error { out.WriteString(table); return err })
 	}
-	fileOf := func(l *Lists) string { return l.file(l.Platform.Caller(), line, "") }
-	fill(of("a", "u"), "NAME\nx\n", nil)
-	file := fileOf(of("a", "u"))
+	fileOf := func(l *Lists, where string) string { return l.file(l.Platform.Caller(), line, "", where) }
+	fill(of("a", "u"), "", "NAME  RUN STATE\nx     RUNNING\ny     STOPPED\n", nil)
+	file := fileOf(of("a", "u"), "")
 	aged(t, file, fresh-1)
-	if got := of("a", "u").Get(line, ""); len(got) != 1 || got[0].Value != "x" {
+	if got := of("a", "u").Get(line, "", ""); len(got) != 2 || got[0].Value != "x" || got[1].Value != "y" {
 		t.Error(got)
+	}
+	// A Where filter has its own cache key and never collides with the unfiltered list.
+	if got := of("a", "u").Get(line, "", "RUN STATE=RUNNING"); got != nil {
+		t.Errorf("filtered list collided with unfiltered cache: %+v", got)
+	}
+	fill(of("a", "u"), "RUN STATE=RUNNING", "NAME  RUN STATE\nx     RUNNING\ny     STOPPED\n", nil)
+	filteredFile := fileOf(of("a", "u"), "RUN STATE=RUNNING")
+	if filteredFile == file {
+		t.Error("filtered and unfiltered lists share cache path")
+	}
+	aged(t, filteredFile, fresh-1)
+	if got := of("a", "u").Get(line, "", "RUN STATE=RUNNING"); len(got) != 1 || got[0].Value != "x" {
+		t.Errorf("filtered list = %+v", got)
+	}
+	if got := of("a", "u").Get(line, "", ""); len(got) != 2 {
+		t.Errorf("unfiltered list changed after filtered fill: %+v", got)
 	}
 	// Another caller or another address has another list.
 	for _, l := range []*Lists{of("b", "u"), of("a", "v")} {
-		if got := l.Get(line, ""); got != nil {
+		if got := l.Get(line, "", ""); got != nil {
 			t.Error(got)
 		}
-		if _, usable := read(fileOf(l)); usable {
+		if _, usable := read(fileOf(l, "")); usable {
 			t.Error("a list of somebody else")
 		}
 	}
@@ -305,11 +332,11 @@ func TestLists(t *testing.T) {
 	if err := os.Chtimes(file, old, old); err != nil {
 		t.Fatal(err)
 	}
-	fill(of("b", "u"), "", errors.New("no"))
+	fill(of("b", "u"), "", "", errors.New("no"))
 	if _, err := os.Stat(file); err == nil {
 		t.Error("the old list is still there")
 	}
-	failed := fileOf(of("b", "u"))
+	failed := fileOf(of("b", "u"), "")
 	aged(t, failed, pause-1)
 	if found, usable := read(failed); !usable || !found.Failed {
 		t.Error("a failure is not kept")
@@ -325,7 +352,7 @@ func TestLists(t *testing.T) {
 		}
 	}
 	signedOut := &Lists{Dir: filepath.Join(dir, "none"), Platform: &platform.Platform{Env: platform.Env{"XDG_CONFIG_HOME": t.TempDir()}}}
-	signedOut.Get(line, "")
+	signedOut.Get(line, "", "")
 	if _, err := os.Stat(signedOut.Dir); err == nil {
 		t.Error("something was written without a session")
 	}
@@ -346,26 +373,31 @@ func TestAListStartsOneProcess(t *testing.T) {
 		// It waits for the process to end, however busy the machine is.
 		return &Lists{Dir: dir + "/lists", Program: program, Platform: &platform.Platform{Env: env}, until: time.Now().Add(time.Hour)}
 	}
-	get := func(env platform.Env) { of(env).Get(line, "ID") }
-	get(platform.Env{inner: "1"})
+	get := func(env platform.Env, where string) { of(env).Get(line, "ID", where) }
+	get(platform.Env{inner: "1"}, "")
 	if _, err := os.Stat(dir + "/starts"); err == nil {
 		t.Fatal("the inner process started another")
 	}
-	get(platform.Env{})
+	get(platform.Env{}, "")
 	l := of(platform.Env{})
-	file := l.file(l.Platform.Caller(), line, "ID")
+	file := l.file(l.Platform.Caller(), line, "ID", "")
 	aged(t, file+".late", pause-1)
-	get(platform.Env{}) // no answer is remembered too
+	get(platform.Env{}, "") // no answer is remembered too
 	if starts, _ := os.ReadFile(dir + "/starts"); string(starts) != "1 complete! list ID projects list\n" {
+		t.Errorf("%q", starts)
+	}
+	// When where is set, the subprocess receives list-where with the filter expression.
+	get(platform.Env{}, "RUN STATE=RUNNING")
+	if starts, _ := os.ReadFile(dir + "/starts"); string(starts) != "1 complete! list ID projects list\n1 complete! list-where ID RUN STATE=RUNNING projects list\n" {
 		t.Errorf("%q", starts)
 	}
 	// TAB writes nothing where the list goes: it may have come just now.
 	if _, err := os.Stat(file); err == nil {
 		t.Error("TAB wrote the file of the list")
 	}
-	l.Fill(context.Background(), line, "ID", func(_ context.Context, out *bytes.Buffer) error { out.WriteString("ID\nx\n"); return nil })
+	l.Fill(context.Background(), line, "ID", "", func(_ context.Context, out *bytes.Buffer) error { out.WriteString("ID\nx\n"); return nil })
 	aged(t, file, 0)
-	if got := l.Get(line, "ID"); len(got) != 1 {
+	if got := l.Get(line, "ID", ""); len(got) != 1 {
 		t.Error("a late list is not used", got)
 	}
 }
@@ -376,7 +408,7 @@ func TestTheFirstTABShowsTheList(t *testing.T) {
 	dir := t.TempDir()
 	l := &Lists{Dir: dir, Platform: &platform.Platform{Env: platform.Env{"QITS_TOKEN": "a", "QITS_DOMAIN": "example.org"}}}
 	line := []string{"projects", "list"}
-	file := l.file(l.Platform.Caller(), line, "ID")
+	file := l.file(l.Platform.Caller(), line, "ID", "")
 	l.Program = filepath.Join(t.TempDir(), "program")
 	if err := os.WriteFile(l.Program, []byte("#!/bin/sh\numask 077\necho '{\"choices\":[{\"value\":\"x\"}]}' > "+file+"\n"), 0o700); err != nil {
 		t.Fatal(err)
@@ -388,13 +420,13 @@ func TestTheFirstTABShowsTheList(t *testing.T) {
 		return time.Now()
 	}
 	l.until = time.Now().Add(time.Hour) // however busy the machine is
-	if got := l.Get(line, "ID"); len(got) != 1 || got[0].Value != "x" {
+	if got := l.Get(line, "ID", ""); len(got) != 1 || got[0].Value != "x" {
 		t.Error(got)
 	}
 	// How long it waits otherwise is only read, not measured.
 	l.until, l.Program = time.Time{}, "/bin/true"
 	before := time.Now()
-	l.Get([]string{"another"}, "ID")
+	l.Get([]string{"another"}, "ID", "")
 	if l.until.Before(before.Add(time.Second)) || l.until.After(time.Now().Add(2*time.Second)) {
 		t.Error("it waits", l.until.Sub(before))
 	}

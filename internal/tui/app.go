@@ -438,18 +438,18 @@ func (a *app) sourceKey() string {
 	if a.editing == nil || a.of().Source(a.editing.Arg) == nil {
 		return ""
 	}
-	return strings.Join(a.of().Line(a.editing.Arg), "\x00")
+	return strings.Join(append([]string{a.editing.Column, a.editing.Where}, a.of().Line(a.editing.Arg)...), "\x00")
 }
 
 // ask starts the command that lists the values.
 func (a *app) ask() {
-	args, column := a.of().Line(a.editing.Arg), a.editing.Column
+	args, column, where := a.of().Line(a.editing.Arg), a.editing.Column, a.editing.Where
 	q := &question{line: a.sourceKey(), done: make(chan struct{})}
 	a.asked = q
 	a.runner.lists.Go(func() {
 		var table string
 		if table, q.err = a.runner.list(args); q.err == nil {
-			q.choices = choices.FromTable(table, column)
+			q.choices = choices.FromTableWhere(table, column, where)
 		}
 		close(q.done)
 		a.changed()

@@ -1,0 +1,3480 @@
+{
+  "repository": "qits-platform-access-monorepo",
+  "counterpart": "qits-landing-app",
+  "counterpartAt": "release 2027.102.173756",
+  "entries": [
+    {
+      "provider": "nodes-control-goservice",
+      "operationId": "acceptSuggestion",
+      "madeBy": "qits-landing-app",
+      "lackedBy": "qits-platform-access-monorepo",
+      "status": "unmatched",
+      "reason": "",
+      "pact": "pacts/qits-landing-app_nodes-control-goservice.json",
+      "introduction": {
+        "sha": "87690fe11ae8b427cb748209e5648d0b102ce1a8",
+        "shortSha": "87690fe11a",
+        "subject": "feat(qits-5015): the Nodes pages and the menu of applications in the heading",
+        "author": "agent-01a2a335-9917-70cc-ab05-d8194788139e",
+        "date": "2026-12-24T14:45:09Z",
+        "tickets": [
+          "qits-5015"
+        ]
+      }
+    },
+    {
+      "provider": "nodes-control-goservice",
+      "operationId": "closeTerminal",
+      "madeBy": "qits-landing-app",
+      "lackedBy": "qits-platform-access-monorepo",
+      "status": "unmatched",
+      "reason": "",
+      "pact": "pacts/qits-landing-app_nodes-control-goservice.json",
+      "introduction": {
+        "sha": "6d7008ef74be6f36653abb9a177a0d2c818ec1e0",
+        "shortSha": "6d7008ef74",
+        "subject": "feat(qits-5352): move terminals and managed node resources to nodes view and remove system swarm pages",
+        "author": "agent-01a2c426-67fd-7cdf-9105-09c8f461214e",
+        "date": "2026-12-30T01:07:48Z",
+        "tickets": [
+          "qits-5352"
+        ]
+      }
+    },
+    {
+      "provider": "nodes-control-goservice",
+      "operationId": "createDevice",
+      "madeBy": "qits-landing-app",
+      "lackedBy": "qits-platform-access-monorepo",
+      "status": "unmatched",
+      "reason": "",
+      "pact": "pacts/qits-landing-app_nodes-control-goservice.json",
+      "introduction": {
+        "sha": "fde4fa9b81aba6701f84ce58c2ed63bd21dfed8c",
+        "shortSha": "fde4fa9b81",
+        "subject": "feat(qits-5348): one list of devices for the old VPN and the new network, on the Network access page",
+        "author": "agent-01a2b2e8-7ca3-7718-8125-481ae52e2355",
+        "date": "2026-12-28T10:32:48Z",
+        "tickets": [
+          "qits-5348"
+        ]
+      }
+    },
+    {
+      "provider": "nodes-control-goservice",
+      "operationId": "createNodeSwarm",
+      "madeBy": "qits-landing-app",
+      "lackedBy": "qits-platform-access-monorepo",
+      "status": "unmatched",
+      "reason": "",
+      "pact": "pacts/qits-landing-app_nodes-control-goservice.json",
+      "introduction": {
+        "sha": "e74279c93a33220b49e1577b26638f87386d78b2",
+        "shortSha": "e74279c93a",
+        "subject": "feat(qits-5336): the reads and words for the subnets of nodes, unfinished and not reviewed yet",
+        "author": "agent-01a2b6d7-da1e-72f3-af88-539d5a139c33",
+        "date": "2026-12-27T10:00:44Z",
+        "tickets": [
+          "qits-5336"
+        ]
+      }
+    },
+    {
+      "provider": "nodes-control-goservice",
+      "operationId": "deleteAllotment",
+      "madeBy": "qits-landing-app",
+      "lackedBy": "qits-platform-access-monorepo",
+      "status": "unmatched",
+      "reason": "",
+      "pact": "pacts/qits-landing-app_nodes-control-goservice.json",
+      "introduction": {
+        "sha": "ec388a42c02973655c04ad498a40f6740476d61f",
+        "shortSha": "ec388a42c0",
+        "subject": "feat(nodes-65): the tests and the pact of the allotments on a node's page",
+        "author": "agent-01a2bdf6-098d-71ec-a508-4df12fcfe4c6",
+        "date": "2026-12-28T23:34:22Z",
+        "tickets": [
+          "nodes-65"
+        ]
+      }
+    },
+    {
+      "provider": "nodes-control-goservice",
+      "operationId": "deleteDirectConnection",
+      "madeBy": "qits-landing-app",
+      "lackedBy": "qits-platform-access-monorepo",
+      "status": "unmatched",
+      "reason": "",
+      "pact": "pacts/qits-landing-app_nodes-control-goservice.json",
+      "introduction": {
+        "sha": "87690fe11ae8b427cb748209e5648d0b102ce1a8",
+        "shortSha": "87690fe11a",
+        "subject": "feat(qits-5015): the Nodes pages and the menu of applications in the heading",
+        "author": "agent-01a2a335-9917-70cc-ab05-d8194788139e",
+        "date": "2026-12-24T14:45:09Z",
+        "tickets": [
+          "qits-5015"
+        ]
+      }
+    },
+    {
+      "provider": "nodes-control-goservice",
+      "operationId": "deleteMirrorReset",
+      "madeBy": "qits-landing-app",
+      "lackedBy": "qits-platform-access-monorepo",
+      "status": "unmatched",
+      "reason": "",
+      "pact": "pacts/qits-landing-app_nodes-control-goservice.json",
+      "introduction": {
+        "sha": "930226d695fd6d9f78adf442455cec28d0a970dd",
+        "shortSha": "930226d695",
+        "subject": "feat(qits-5792): show node mirror state and admin switch/reset controls",
+        "author": "agent-01a2c426-67fd-7cdf-9105-09c8f461214e",
+        "date": "2026-12-30T00:05:19Z",
+        "tickets": [
+          "qits-5792"
+        ]
+      }
+    },
+    {
+      "provider": "nodes-control-goservice",
+      "operationId": "deleteNode",
+      "madeBy": "qits-landing-app",
+      "lackedBy": "qits-platform-access-monorepo",
+      "status": "unmatched",
+      "reason": "",
+      "pact": "pacts/qits-landing-app_nodes-control-goservice.json",
+      "introduction": {
+        "sha": "468266719a92f51ac4ca216fb7278dfe1969b76d",
+        "shortSha": "468266719a",
+        "subject": "fix(qits-6013): clean up machine page leftovers and offer unjoined removal",
+        "author": "agent-01a2c7f3-2950-7a73-9e70-ec05c709ec15",
+        "date": "2026-12-30T17:36:19Z",
+        "tickets": [
+          "qits-6013"
+        ]
+      }
+    },
+    {
+      "provider": "nodes-control-goservice",
+      "operationId": "deleteUsableMemory",
+      "madeBy": "qits-landing-app",
+      "lackedBy": "qits-platform-access-monorepo",
+      "status": "unmatched",
+      "reason": "",
+      "pact": "pacts/qits-landing-app_nodes-control-goservice.json",
+      "introduction": {
+        "sha": "4a83ae008ed703f4b29717bdfa0304f92260123a",
+        "shortSha": "4a83ae008e",
+        "subject": "feat(nodes-64): the page of a node shows the memory for containers, and an admin sets how much is given out",
+        "author": "agent-01a2bdf6-098d-71ec-a508-4df12fcfe4c6",
+        "date": "2026-12-28T20:01:49Z",
+        "tickets": [
+          "nodes-64"
+        ]
+      }
+    },
+    {
+      "provider": "nodes-control-goservice",
+      "operationId": "dismissSuggestion",
+      "madeBy": "qits-landing-app",
+      "lackedBy": "qits-platform-access-monorepo",
+      "status": "unmatched",
+      "reason": "",
+      "pact": "pacts/qits-landing-app_nodes-control-goservice.json",
+      "introduction": {
+        "sha": "87690fe11ae8b427cb748209e5648d0b102ce1a8",
+        "shortSha": "87690fe11a",
+        "subject": "feat(qits-5015): the Nodes pages and the menu of applications in the heading",
+        "author": "agent-01a2a335-9917-70cc-ab05-d8194788139e",
+        "date": "2026-12-24T14:45:09Z",
+        "tickets": [
+          "qits-5015"
+        ]
+      }
+    },
+    {
+      "provider": "nodes-control-goservice",
+      "operationId": "endMaintenanceOccurrence",
+      "madeBy": "qits-landing-app",
+      "lackedBy": "qits-platform-access-monorepo",
+      "status": "unmatched",
+      "reason": "",
+      "pact": "pacts/qits-landing-app_nodes-control-goservice.json",
+      "introduction": {
+        "sha": "f5f6b7c25c41a26c8ecf1b947a16f10129e4d5d9",
+        "shortSha": "f5f6b7c25c",
+        "subject": "feat(qits-5915): a recurring maintenance window can be ended for this time",
+        "author": "agent-01a2bdf6-098d-71ec-a508-4df12fcfe4c6",
+        "date": "2026-12-30T01:10:55Z",
+        "tickets": [
+          "qits-5915"
+        ]
+      }
+    },
+    {
+      "provider": "nodes-control-goservice",
+      "operationId": "endNodeMaintenance",
+      "madeBy": "qits-landing-app",
+      "lackedBy": "qits-platform-access-monorepo",
+      "status": "unmatched",
+      "reason": "",
+      "pact": "pacts/qits-landing-app_nodes-control-goservice.json",
+      "introduction": {
+        "sha": "d720fe900c3e1d8403f9933183ed0cb9ca08e34d",
+        "shortSha": "d720fe900c",
+        "subject": "feat(qits-5349): the maintenance windows of a node on its page, in the list and in the graph",
+        "author": "agent-01a2bdf6-098d-71ec-a508-4df12fcfe4c6",
+        "date": "2026-12-29T20:13:05Z",
+        "tickets": [
+          "qits-5349"
+        ]
+      }
+    },
+    {
+      "provider": "nodes-control-goservice",
+      "operationId": "getContainer",
+      "madeBy": "qits-landing-app",
+      "lackedBy": "qits-platform-access-monorepo",
+      "status": "unmatched",
+      "reason": "",
+      "pact": "pacts/qits-landing-app_nodes-control-goservice.json",
+      "introduction": {
+        "sha": "24bb8e1b7c61b861efe9d219bedb284c5c3403ac",
+        "shortSha": "24bb8e1b7c",
+        "subject": "feat(qits-5341): a node's capabilities and containers, and the orphans of every node",
+        "author": "agent-01a2b24d-2a7a-77ad-8407-0cdd82ed0946",
+        "date": "2026-12-26T14:12:52Z",
+        "tickets": [
+          "qits-5341"
+        ]
+      }
+    },
+    {
+      "provider": "nodes-control-goservice",
+      "operationId": "getDeviceConnection",
+      "madeBy": "qits-landing-app",
+      "lackedBy": "qits-platform-access-monorepo",
+      "status": "unmatched",
+      "reason": "",
+      "pact": "pacts/qits-landing-app_nodes-control-goservice.json",
+      "introduction": {
+        "sha": "fde4fa9b81aba6701f84ce58c2ed63bd21dfed8c",
+        "shortSha": "fde4fa9b81",
+        "subject": "feat(qits-5348): one list of devices for the old VPN and the new network, on the Network access page",
+        "author": "agent-01a2b2e8-7ca3-7718-8125-481ae52e2355",
+        "date": "2026-12-28T10:32:48Z",
+        "tickets": [
+          "qits-5348"
+        ]
+      }
+    },
+    {
+      "provider": "nodes-control-goservice",
+      "operationId": "getDeviceEntrance",
+      "madeBy": "qits-landing-app",
+      "lackedBy": "qits-platform-access-monorepo",
+      "status": "unmatched",
+      "reason": "",
+      "pact": "pacts/qits-landing-app_nodes-control-goservice.json",
+      "introduction": {
+        "sha": "fde4fa9b81aba6701f84ce58c2ed63bd21dfed8c",
+        "shortSha": "fde4fa9b81",
+        "subject": "feat(qits-5348): one list of devices for the old VPN and the new network, on the Network access page",
+        "author": "agent-01a2b2e8-7ca3-7718-8125-481ae52e2355",
+        "date": "2026-12-28T10:32:48Z",
+        "tickets": [
+          "qits-5348"
+        ]
+      }
+    },
+    {
+      "provider": "nodes-control-goservice",
+      "operationId": "getNode",
+      "madeBy": "qits-landing-app",
+      "lackedBy": "qits-platform-access-monorepo",
+      "status": "unmatched",
+      "reason": "",
+      "pact": "pacts/qits-landing-app_nodes-control-goservice.json",
+      "introduction": {
+        "sha": "87690fe11ae8b427cb748209e5648d0b102ce1a8",
+        "shortSha": "87690fe11a",
+        "subject": "feat(qits-5015): the Nodes pages and the menu of applications in the heading",
+        "author": "agent-01a2a335-9917-70cc-ab05-d8194788139e",
+        "date": "2026-12-24T14:45:09Z",
+        "tickets": [
+          "qits-5015"
+        ]
+      }
+    },
+    {
+      "provider": "nodes-control-goservice",
+      "operationId": "getNodeCleanup",
+      "madeBy": "qits-landing-app",
+      "lackedBy": "qits-platform-access-monorepo",
+      "status": "unmatched",
+      "reason": "",
+      "pact": "pacts/qits-landing-app_nodes-control-goservice.json",
+      "introduction": {
+        "sha": "4e2f2585f0739fd97e97c5e39a06e3b58c677b73",
+        "shortSha": "4e2f2585f0",
+        "subject": "feat(qits-5497): the page of a node shows what its agent cleaned up",
+        "author": "agent-01a2c0ce-cda1-7429-83e6-8391911d42ea",
+        "date": "2026-12-29T08:37:28Z",
+        "tickets": [
+          "qits-5497"
+        ]
+      }
+    },
+    {
+      "provider": "nodes-control-goservice",
+      "operationId": "getNodeMirror",
+      "madeBy": "qits-landing-app",
+      "lackedBy": "qits-platform-access-monorepo",
+      "status": "unmatched",
+      "reason": "",
+      "pact": "pacts/qits-landing-app_nodes-control-goservice.json",
+      "introduction": {
+        "sha": "930226d695fd6d9f78adf442455cec28d0a970dd",
+        "shortSha": "930226d695",
+        "subject": "feat(qits-5792): show node mirror state and admin switch/reset controls",
+        "author": "agent-01a2c426-67fd-7cdf-9105-09c8f461214e",
+        "date": "2026-12-30T00:05:19Z",
+        "tickets": [
+          "qits-5792"
+        ]
+      }
+    },
+    {
+      "provider": "nodes-control-goservice",
+      "operationId": "getService",
+      "madeBy": "qits-landing-app",
+      "lackedBy": "qits-platform-access-monorepo",
+      "status": "unmatched",
+      "reason": "",
+      "pact": "pacts/qits-landing-app_nodes-control-goservice.json",
+      "introduction": {
+        "sha": "5a0a35df52bfe59a857e872695c583f158920d87",
+        "shortSha": "5a0a35df52",
+        "subject": "feat(qits-5769): the nodes view shows the services of each swarm and its orphans",
+        "author": "agent-01a2bdf6-098d-71ec-a508-4df12fcfe4c6",
+        "date": "2026-12-29T15:05:01Z",
+        "tickets": [
+          "qits-5769"
+        ]
+      }
+    },
+    {
+      "provider": "nodes-control-goservice",
+      "operationId": "getServiceLogs",
+      "madeBy": "qits-landing-app",
+      "lackedBy": "qits-platform-access-monorepo",
+      "status": "unmatched",
+      "reason": "",
+      "pact": "pacts/qits-landing-app_nodes-control-goservice.json",
+      "introduction": {
+        "sha": "940826924194da34291065f7a4bf7ea6459836ee",
+        "shortSha": "9408269241",
+        "subject": "feat(nodes-76): show running swarm service logs on node service page",
+        "author": "agent-01a2c426-67fd-7cdf-9105-09c8f461214e",
+        "date": "2026-12-30T02:15:53Z",
+        "tickets": [
+          "nodes-76"
+        ]
+      }
+    },
+    {
+      "provider": "nodes-control-goservice",
+      "operationId": "getTerminal",
+      "madeBy": "qits-landing-app",
+      "lackedBy": "qits-platform-access-monorepo",
+      "status": "unmatched",
+      "reason": "",
+      "pact": "pacts/qits-landing-app_nodes-control-goservice.json",
+      "introduction": {
+        "sha": "6d7008ef74be6f36653abb9a177a0d2c818ec1e0",
+        "shortSha": "6d7008ef74",
+        "subject": "feat(qits-5352): move terminals and managed node resources to nodes view and remove system swarm pages",
+        "author": "agent-01a2c426-67fd-7cdf-9105-09c8f461214e",
+        "date": "2026-12-30T01:07:48Z",
+        "tickets": [
+          "qits-5352"
+        ]
+      }
+    },
+    {
+      "provider": "nodes-control-goservice",
+      "operationId": "giveUpContainer",
+      "madeBy": "qits-landing-app",
+      "lackedBy": "qits-platform-access-monorepo",
+      "status": "unmatched",
+      "reason": "",
+      "pact": "pacts/qits-landing-app_nodes-control-goservice.json",
+      "introduction": {
+        "sha": "24bb8e1b7c61b861efe9d219bedb284c5c3403ac",
+        "shortSha": "24bb8e1b7c",
+        "subject": "feat(qits-5341): a node's capabilities and containers, and the orphans of every node",
+        "author": "agent-01a2b24d-2a7a-77ad-8407-0cdd82ed0946",
+        "date": "2026-12-26T14:12:52Z",
+        "tickets": [
+          "qits-5341"
+        ]
+      }
+    },
+    {
+      "provider": "nodes-control-goservice",
+      "operationId": "listAllotments",
+      "madeBy": "qits-landing-app",
+      "lackedBy": "qits-platform-access-monorepo",
+      "status": "unmatched",
+      "reason": "",
+      "pact": "pacts/qits-landing-app_nodes-control-goservice.json",
+      "introduction": {
+        "sha": "ec388a42c02973655c04ad498a40f6740476d61f",
+        "shortSha": "ec388a42c0",
+        "subject": "feat(nodes-65): the tests and the pact of the allotments on a node's page",
+        "author": "agent-01a2bdf6-098d-71ec-a508-4df12fcfe4c6",
+        "date": "2026-12-28T23:34:22Z",
+        "tickets": [
+          "nodes-65"
+        ]
+      }
+    },
+    {
+      "provider": "nodes-control-goservice",
+      "operationId": "listContainers",
+      "madeBy": "qits-landing-app",
+      "lackedBy": "qits-platform-access-monorepo",
+      "status": "unmatched",
+      "reason": "",
+      "pact": "pacts/qits-landing-app_nodes-control-goservice.json",
+      "introduction": {
+        "sha": "24bb8e1b7c61b861efe9d219bedb284c5c3403ac",
+        "shortSha": "24bb8e1b7c",
+        "subject": "feat(qits-5341): a node's capabilities and containers, and the orphans of every node",
+        "author": "agent-01a2b24d-2a7a-77ad-8407-0cdd82ed0946",
+        "date": "2026-12-26T14:12:52Z",
+        "tickets": [
+          "qits-5341"
+        ]
+      }
+    },
+    {
+      "provider": "nodes-control-goservice",
+      "operationId": "listDevices",
+      "madeBy": "qits-landing-app",
+      "lackedBy": "qits-platform-access-monorepo",
+      "status": "unmatched",
+      "reason": "",
+      "pact": "pacts/qits-landing-app_nodes-control-goservice.json",
+      "introduction": {
+        "sha": "fde4fa9b81aba6701f84ce58c2ed63bd21dfed8c",
+        "shortSha": "fde4fa9b81",
+        "subject": "feat(qits-5348): one list of devices for the old VPN and the new network, on the Network access page",
+        "author": "agent-01a2b2e8-7ca3-7718-8125-481ae52e2355",
+        "date": "2026-12-28T10:32:48Z",
+        "tickets": [
+          "qits-5348"
+        ]
+      }
+    },
+    {
+      "provider": "nodes-control-goservice",
+      "operationId": "listDirectConnections",
+      "madeBy": "qits-landing-app",
+      "lackedBy": "qits-platform-access-monorepo",
+      "status": "unmatched",
+      "reason": "",
+      "pact": "pacts/qits-landing-app_nodes-control-goservice.json",
+      "introduction": {
+        "sha": "87690fe11ae8b427cb748209e5648d0b102ce1a8",
+        "shortSha": "87690fe11a",
+        "subject": "feat(qits-5015): the Nodes pages and the menu of applications in the heading",
+        "author": "agent-01a2a335-9917-70cc-ab05-d8194788139e",
+        "date": "2026-12-24T14:45:09Z",
+        "tickets": [
+          "qits-5015"
+        ]
+      }
+    },
+    {
+      "provider": "nodes-control-goservice",
+      "operationId": "listMirrors",
+      "madeBy": "qits-landing-app",
+      "lackedBy": "qits-platform-access-monorepo",
+      "status": "unmatched",
+      "reason": "",
+      "pact": "pacts/qits-landing-app_nodes-control-goservice.json",
+      "introduction": {
+        "sha": "930226d695fd6d9f78adf442455cec28d0a970dd",
+        "shortSha": "930226d695",
+        "subject": "feat(qits-5792): show node mirror state and admin switch/reset controls",
+        "author": "agent-01a2c426-67fd-7cdf-9105-09c8f461214e",
+        "date": "2026-12-30T00:05:19Z",
+        "tickets": [
+          "qits-5792"
+        ]
+      }
+    },
+    {
+      "provider": "nodes-control-goservice",
+      "operationId": "listNodeConfigs",
+      "madeBy": "qits-landing-app",
+      "lackedBy": "qits-platform-access-monorepo",
+      "status": "unmatched",
+      "reason": "",
+      "pact": "pacts/qits-landing-app_nodes-control-goservice.json",
+      "introduction": {
+        "sha": "6d7008ef74be6f36653abb9a177a0d2c818ec1e0",
+        "shortSha": "6d7008ef74",
+        "subject": "feat(qits-5352): move terminals and managed node resources to nodes view and remove system swarm pages",
+        "author": "agent-01a2c426-67fd-7cdf-9105-09c8f461214e",
+        "date": "2026-12-30T01:07:48Z",
+        "tickets": [
+          "qits-5352"
+        ]
+      }
+    },
+    {
+      "provider": "nodes-control-goservice",
+      "operationId": "listNodeImages",
+      "madeBy": "qits-landing-app",
+      "lackedBy": "qits-platform-access-monorepo",
+      "status": "unmatched",
+      "reason": "",
+      "pact": "pacts/qits-landing-app_nodes-control-goservice.json",
+      "introduction": {
+        "sha": "6d7008ef74be6f36653abb9a177a0d2c818ec1e0",
+        "shortSha": "6d7008ef74",
+        "subject": "feat(qits-5352): move terminals and managed node resources to nodes view and remove system swarm pages",
+        "author": "agent-01a2c426-67fd-7cdf-9105-09c8f461214e",
+        "date": "2026-12-30T01:07:48Z",
+        "tickets": [
+          "qits-5352"
+        ]
+      }
+    },
+    {
+      "provider": "nodes-control-goservice",
+      "operationId": "listNodePaths",
+      "madeBy": "qits-landing-app",
+      "lackedBy": "qits-platform-access-monorepo",
+      "status": "unmatched",
+      "reason": "",
+      "pact": "pacts/qits-landing-app_nodes-control-goservice.json",
+      "introduction": {
+        "sha": "87690fe11ae8b427cb748209e5648d0b102ce1a8",
+        "shortSha": "87690fe11a",
+        "subject": "feat(qits-5015): the Nodes pages and the menu of applications in the heading",
+        "author": "agent-01a2a335-9917-70cc-ab05-d8194788139e",
+        "date": "2026-12-24T14:45:09Z",
+        "tickets": [
+          "qits-5015"
+        ]
+      }
+    },
+    {
+      "provider": "nodes-control-goservice",
+      "operationId": "listNodeSecrets",
+      "madeBy": "qits-landing-app",
+      "lackedBy": "qits-platform-access-monorepo",
+      "status": "unmatched",
+      "reason": "",
+      "pact": "pacts/qits-landing-app_nodes-control-goservice.json",
+      "introduction": {
+        "sha": "6d7008ef74be6f36653abb9a177a0d2c818ec1e0",
+        "shortSha": "6d7008ef74",
+        "subject": "feat(qits-5352): move terminals and managed node resources to nodes view and remove system swarm pages",
+        "author": "agent-01a2c426-67fd-7cdf-9105-09c8f461214e",
+        "date": "2026-12-30T01:07:48Z",
+        "tickets": [
+          "qits-5352"
+        ]
+      }
+    },
+    {
+      "provider": "nodes-control-goservice",
+      "operationId": "listNodeVolumes",
+      "madeBy": "qits-landing-app",
+      "lackedBy": "qits-platform-access-monorepo",
+      "status": "unmatched",
+      "reason": "",
+      "pact": "pacts/qits-landing-app_nodes-control-goservice.json",
+      "introduction": {
+        "sha": "6d7008ef74be6f36653abb9a177a0d2c818ec1e0",
+        "shortSha": "6d7008ef74",
+        "subject": "feat(qits-5352): move terminals and managed node resources to nodes view and remove system swarm pages",
+        "author": "agent-01a2c426-67fd-7cdf-9105-09c8f461214e",
+        "date": "2026-12-30T01:07:48Z",
+        "tickets": [
+          "qits-5352"
+        ]
+      }
+    },
+    {
+      "provider": "nodes-control-goservice",
+      "operationId": "listNodes",
+      "madeBy": "qits-landing-app",
+      "lackedBy": "qits-platform-access-monorepo",
+      "status": "unmatched",
+      "reason": "",
+      "pact": "pacts/qits-landing-app_nodes-control-goservice.json",
+      "introduction": {
+        "sha": "87690fe11ae8b427cb748209e5648d0b102ce1a8",
+        "shortSha": "87690fe11a",
+        "subject": "feat(qits-5015): the Nodes pages and the menu of applications in the heading",
+        "author": "agent-01a2a335-9917-70cc-ab05-d8194788139e",
+        "date": "2026-12-24T14:45:09Z",
+        "tickets": [
+          "qits-5015"
+        ]
+      }
+    },
+    {
+      "provider": "nodes-control-goservice",
+      "operationId": "listOrphans",
+      "madeBy": "qits-landing-app",
+      "lackedBy": "qits-platform-access-monorepo",
+      "status": "unmatched",
+      "reason": "",
+      "pact": "pacts/qits-landing-app_nodes-control-goservice.json",
+      "introduction": {
+        "sha": "24bb8e1b7c61b861efe9d219bedb284c5c3403ac",
+        "shortSha": "24bb8e1b7c",
+        "subject": "feat(qits-5341): a node's capabilities and containers, and the orphans of every node",
+        "author": "agent-01a2b24d-2a7a-77ad-8407-0cdd82ed0946",
+        "date": "2026-12-26T14:12:52Z",
+        "tickets": [
+          "qits-5341"
+        ]
+      }
+    },
+    {
+      "provider": "nodes-control-goservice",
+      "operationId": "listServiceResults",
+      "madeBy": "qits-landing-app",
+      "lackedBy": "qits-platform-access-monorepo",
+      "status": "unmatched",
+      "reason": "",
+      "pact": "pacts/qits-landing-app_nodes-control-goservice.json",
+      "introduction": {
+        "sha": "5a0a35df52bfe59a857e872695c583f158920d87",
+        "shortSha": "5a0a35df52",
+        "subject": "feat(qits-5769): the nodes view shows the services of each swarm and its orphans",
+        "author": "agent-01a2bdf6-098d-71ec-a508-4df12fcfe4c6",
+        "date": "2026-12-29T15:05:01Z",
+        "tickets": [
+          "qits-5769"
+        ]
+      }
+    },
+    {
+      "provider": "nodes-control-goservice",
+      "operationId": "listServices",
+      "madeBy": "qits-landing-app",
+      "lackedBy": "qits-platform-access-monorepo",
+      "status": "unmatched",
+      "reason": "",
+      "pact": "pacts/qits-landing-app_nodes-control-goservice.json",
+      "introduction": {
+        "sha": "5a0a35df52bfe59a857e872695c583f158920d87",
+        "shortSha": "5a0a35df52",
+        "subject": "feat(qits-5769): the nodes view shows the services of each swarm and its orphans",
+        "author": "agent-01a2bdf6-098d-71ec-a508-4df12fcfe4c6",
+        "date": "2026-12-29T15:05:01Z",
+        "tickets": [
+          "qits-5769"
+        ]
+      }
+    },
+    {
+      "provider": "nodes-control-goservice",
+      "operationId": "listSubnets",
+      "madeBy": "qits-landing-app",
+      "lackedBy": "qits-platform-access-monorepo",
+      "status": "unmatched",
+      "reason": "",
+      "pact": "pacts/qits-landing-app_nodes-control-goservice.json",
+      "introduction": {
+        "sha": "e74279c93a33220b49e1577b26638f87386d78b2",
+        "shortSha": "e74279c93a",
+        "subject": "feat(qits-5336): the reads and words for the subnets of nodes, unfinished and not reviewed yet",
+        "author": "agent-01a2b6d7-da1e-72f3-af88-539d5a139c33",
+        "date": "2026-12-27T10:00:44Z",
+        "tickets": [
+          "qits-5336"
+        ]
+      }
+    },
+    {
+      "provider": "nodes-control-goservice",
+      "operationId": "listSuggestions",
+      "madeBy": "qits-landing-app",
+      "lackedBy": "qits-platform-access-monorepo",
+      "status": "unmatched",
+      "reason": "",
+      "pact": "pacts/qits-landing-app_nodes-control-goservice.json",
+      "introduction": {
+        "sha": "87690fe11ae8b427cb748209e5648d0b102ce1a8",
+        "shortSha": "87690fe11a",
+        "subject": "feat(qits-5015): the Nodes pages and the menu of applications in the heading",
+        "author": "agent-01a2a335-9917-70cc-ab05-d8194788139e",
+        "date": "2026-12-24T14:45:09Z",
+        "tickets": [
+          "qits-5015"
+        ]
+      }
+    },
+    {
+      "provider": "nodes-control-goservice",
+      "operationId": "listSwarms",
+      "madeBy": "qits-landing-app",
+      "lackedBy": "qits-platform-access-monorepo",
+      "status": "unmatched",
+      "reason": "",
+      "pact": "pacts/qits-landing-app_nodes-control-goservice.json",
+      "introduction": {
+        "sha": "5a0a35df52bfe59a857e872695c583f158920d87",
+        "shortSha": "5a0a35df52",
+        "subject": "feat(qits-5769): the nodes view shows the services of each swarm and its orphans",
+        "author": "agent-01a2bdf6-098d-71ec-a508-4df12fcfe4c6",
+        "date": "2026-12-29T15:05:01Z",
+        "tickets": [
+          "qits-5769"
+        ]
+      }
+    },
+    {
+      "provider": "nodes-control-goservice",
+      "operationId": "openTerminal",
+      "madeBy": "qits-landing-app",
+      "lackedBy": "qits-platform-access-monorepo",
+      "status": "unmatched",
+      "reason": "",
+      "pact": "pacts/qits-landing-app_nodes-control-goservice.json",
+      "introduction": {
+        "sha": "6d7008ef74be6f36653abb9a177a0d2c818ec1e0",
+        "shortSha": "6d7008ef74",
+        "subject": "feat(qits-5352): move terminals and managed node resources to nodes view and remove system swarm pages",
+        "author": "agent-01a2c426-67fd-7cdf-9105-09c8f461214e",
+        "date": "2026-12-30T01:07:48Z",
+        "tickets": [
+          "qits-5352"
+        ]
+      }
+    },
+    {
+      "provider": "nodes-control-goservice",
+      "operationId": "putAllotment",
+      "madeBy": "qits-landing-app",
+      "lackedBy": "qits-platform-access-monorepo",
+      "status": "unmatched",
+      "reason": "",
+      "pact": "pacts/qits-landing-app_nodes-control-goservice.json",
+      "introduction": {
+        "sha": "ec388a42c02973655c04ad498a40f6740476d61f",
+        "shortSha": "ec388a42c0",
+        "subject": "feat(nodes-65): the tests and the pact of the allotments on a node's page",
+        "author": "agent-01a2bdf6-098d-71ec-a508-4df12fcfe4c6",
+        "date": "2026-12-28T23:34:22Z",
+        "tickets": [
+          "nodes-65"
+        ]
+      }
+    },
+    {
+      "provider": "nodes-control-goservice",
+      "operationId": "putAllotmentsState",
+      "madeBy": "qits-landing-app",
+      "lackedBy": "qits-platform-access-monorepo",
+      "status": "unmatched",
+      "reason": "",
+      "pact": "pacts/qits-landing-app_nodes-control-goservice.json",
+      "introduction": {
+        "sha": "ec388a42c02973655c04ad498a40f6740476d61f",
+        "shortSha": "ec388a42c0",
+        "subject": "feat(nodes-65): the tests and the pact of the allotments on a node's page",
+        "author": "agent-01a2bdf6-098d-71ec-a508-4df12fcfe4c6",
+        "date": "2026-12-28T23:34:22Z",
+        "tickets": [
+          "nodes-65"
+        ]
+      }
+    },
+    {
+      "provider": "nodes-control-goservice",
+      "operationId": "putAllowedPorts",
+      "madeBy": "qits-landing-app",
+      "lackedBy": "qits-platform-access-monorepo",
+      "status": "unmatched",
+      "reason": "",
+      "pact": "pacts/qits-landing-app_nodes-control-goservice.json",
+      "introduction": {
+        "sha": "87690fe11ae8b427cb748209e5648d0b102ce1a8",
+        "shortSha": "87690fe11a",
+        "subject": "feat(qits-5015): the Nodes pages and the menu of applications in the heading",
+        "author": "agent-01a2a335-9917-70cc-ab05-d8194788139e",
+        "date": "2026-12-24T14:45:09Z",
+        "tickets": [
+          "qits-5015"
+        ]
+      }
+    },
+    {
+      "provider": "nodes-control-goservice",
+      "operationId": "putDirectConnection",
+      "madeBy": "qits-landing-app",
+      "lackedBy": "qits-platform-access-monorepo",
+      "status": "unmatched",
+      "reason": "",
+      "pact": "pacts/qits-landing-app_nodes-control-goservice.json",
+      "introduction": {
+        "sha": "87690fe11ae8b427cb748209e5648d0b102ce1a8",
+        "shortSha": "87690fe11a",
+        "subject": "feat(qits-5015): the Nodes pages and the menu of applications in the heading",
+        "author": "agent-01a2a335-9917-70cc-ab05-d8194788139e",
+        "date": "2026-12-24T14:45:09Z",
+        "tickets": [
+          "qits-5015"
+        ]
+      }
+    },
+    {
+      "provider": "nodes-control-goservice",
+      "operationId": "putMemoryLimit",
+      "madeBy": "qits-landing-app",
+      "lackedBy": "qits-platform-access-monorepo",
+      "status": "unmatched",
+      "reason": "",
+      "pact": "pacts/qits-landing-app_nodes-control-goservice.json",
+      "introduction": {
+        "sha": "87690fe11ae8b427cb748209e5648d0b102ce1a8",
+        "shortSha": "87690fe11a",
+        "subject": "feat(qits-5015): the Nodes pages and the menu of applications in the heading",
+        "author": "agent-01a2a335-9917-70cc-ab05-d8194788139e",
+        "date": "2026-12-24T14:45:09Z",
+        "tickets": [
+          "qits-5015"
+        ]
+      }
+    },
+    {
+      "provider": "nodes-control-goservice",
+      "operationId": "putNodeMirror",
+      "madeBy": "qits-landing-app",
+      "lackedBy": "qits-platform-access-monorepo",
+      "status": "unmatched",
+      "reason": "",
+      "pact": "pacts/qits-landing-app_nodes-control-goservice.json",
+      "introduction": {
+        "sha": "930226d695fd6d9f78adf442455cec28d0a970dd",
+        "shortSha": "930226d695",
+        "subject": "feat(qits-5792): show node mirror state and admin switch/reset controls",
+        "author": "agent-01a2c426-67fd-7cdf-9105-09c8f461214e",
+        "date": "2026-12-30T00:05:19Z",
+        "tickets": [
+          "qits-5792"
+        ]
+      }
+    },
+    {
+      "provider": "nodes-control-goservice",
+      "operationId": "putPublicAddresses",
+      "madeBy": "qits-landing-app",
+      "lackedBy": "qits-platform-access-monorepo",
+      "status": "unmatched",
+      "reason": "",
+      "pact": "pacts/qits-landing-app_nodes-control-goservice.json",
+      "introduction": {
+        "sha": "87690fe11ae8b427cb748209e5648d0b102ce1a8",
+        "shortSha": "87690fe11a",
+        "subject": "feat(qits-5015): the Nodes pages and the menu of applications in the heading",
+        "author": "agent-01a2a335-9917-70cc-ab05-d8194788139e",
+        "date": "2026-12-24T14:45:09Z",
+        "tickets": [
+          "qits-5015"
+        ]
+      }
+    },
+    {
+      "provider": "nodes-control-goservice",
+      "operationId": "putSwarmSubnet",
+      "madeBy": "qits-landing-app",
+      "lackedBy": "qits-platform-access-monorepo",
+      "status": "unmatched",
+      "reason": "",
+      "pact": "pacts/qits-landing-app_nodes-control-goservice.json",
+      "introduction": {
+        "sha": "e74279c93a33220b49e1577b26638f87386d78b2",
+        "shortSha": "e74279c93a",
+        "subject": "feat(qits-5336): the reads and words for the subnets of nodes, unfinished and not reviewed yet",
+        "author": "agent-01a2b6d7-da1e-72f3-af88-539d5a139c33",
+        "date": "2026-12-27T10:00:44Z",
+        "tickets": [
+          "qits-5336"
+        ]
+      }
+    },
+    {
+      "provider": "nodes-control-goservice",
+      "operationId": "putUsableMemory",
+      "madeBy": "qits-landing-app",
+      "lackedBy": "qits-platform-access-monorepo",
+      "status": "unmatched",
+      "reason": "",
+      "pact": "pacts/qits-landing-app_nodes-control-goservice.json",
+      "introduction": {
+        "sha": "4a83ae008ed703f4b29717bdfa0304f92260123a",
+        "shortSha": "4a83ae008e",
+        "subject": "feat(nodes-64): the page of a node shows the memory for containers, and an admin sets how much is given out",
+        "author": "agent-01a2bdf6-098d-71ec-a508-4df12fcfe4c6",
+        "date": "2026-12-28T20:01:49Z",
+        "tickets": [
+          "nodes-64"
+        ]
+      }
+    },
+    {
+      "provider": "nodes-control-goservice",
+      "operationId": "removeDevice",
+      "madeBy": "qits-landing-app",
+      "lackedBy": "qits-platform-access-monorepo",
+      "status": "unmatched",
+      "reason": "",
+      "pact": "pacts/qits-landing-app_nodes-control-goservice.json",
+      "introduction": {
+        "sha": "fde4fa9b81aba6701f84ce58c2ed63bd21dfed8c",
+        "shortSha": "fde4fa9b81",
+        "subject": "feat(qits-5348): one list of devices for the old VPN and the new network, on the Network access page",
+        "author": "agent-01a2b2e8-7ca3-7718-8125-481ae52e2355",
+        "date": "2026-12-28T10:32:48Z",
+        "tickets": [
+          "qits-5348"
+        ]
+      }
+    },
+    {
+      "provider": "nodes-control-goservice",
+      "operationId": "removeMaintenanceSchedule",
+      "madeBy": "qits-landing-app",
+      "lackedBy": "qits-platform-access-monorepo",
+      "status": "unmatched",
+      "reason": "",
+      "pact": "pacts/qits-landing-app_nodes-control-goservice.json",
+      "introduction": {
+        "sha": "d720fe900c3e1d8403f9933183ed0cb9ca08e34d",
+        "shortSha": "d720fe900c",
+        "subject": "feat(qits-5349): the maintenance windows of a node on its page, in the list and in the graph",
+        "author": "agent-01a2bdf6-098d-71ec-a508-4df12fcfe4c6",
+        "date": "2026-12-29T20:13:05Z",
+        "tickets": [
+          "qits-5349"
+        ]
+      }
+    },
+    {
+      "provider": "nodes-control-goservice",
+      "operationId": "removeOrphan",
+      "madeBy": "qits-landing-app",
+      "lackedBy": "qits-platform-access-monorepo",
+      "status": "unmatched",
+      "reason": "",
+      "pact": "pacts/qits-landing-app_nodes-control-goservice.json",
+      "introduction": {
+        "sha": "24bb8e1b7c61b861efe9d219bedb284c5c3403ac",
+        "shortSha": "24bb8e1b7c",
+        "subject": "feat(qits-5341): a node's capabilities and containers, and the orphans of every node",
+        "author": "agent-01a2b24d-2a7a-77ad-8407-0cdd82ed0946",
+        "date": "2026-12-26T14:12:52Z",
+        "tickets": [
+          "qits-5341"
+        ]
+      }
+    },
+    {
+      "provider": "nodes-control-goservice",
+      "operationId": "resetNodeMirror",
+      "madeBy": "qits-landing-app",
+      "lackedBy": "qits-platform-access-monorepo",
+      "status": "unmatched",
+      "reason": "",
+      "pact": "pacts/qits-landing-app_nodes-control-goservice.json",
+      "introduction": {
+        "sha": "930226d695fd6d9f78adf442455cec28d0a970dd",
+        "shortSha": "930226d695",
+        "subject": "feat(qits-5792): show node mirror state and admin switch/reset controls",
+        "author": "agent-01a2c426-67fd-7cdf-9105-09c8f461214e",
+        "date": "2026-12-30T00:05:19Z",
+        "tickets": [
+          "qits-5792"
+        ]
+      }
+    },
+    {
+      "provider": "nodes-control-goservice",
+      "operationId": "revokeJoinToken",
+      "madeBy": "qits-landing-app",
+      "lackedBy": "qits-platform-access-monorepo",
+      "status": "unmatched",
+      "reason": "",
+      "pact": "pacts/qits-landing-app_nodes-control-goservice.json",
+      "introduction": {
+        "sha": "87690fe11ae8b427cb748209e5648d0b102ce1a8",
+        "shortSha": "87690fe11a",
+        "subject": "feat(qits-5015): the Nodes pages and the menu of applications in the heading",
+        "author": "agent-01a2a335-9917-70cc-ab05-d8194788139e",
+        "date": "2026-12-24T14:45:09Z",
+        "tickets": [
+          "qits-5015"
+        ]
+      }
+    },
+    {
+      "provider": "nodes-control-goservice",
+      "operationId": "startContainer",
+      "madeBy": "qits-landing-app",
+      "lackedBy": "qits-platform-access-monorepo",
+      "status": "unmatched",
+      "reason": "",
+      "pact": "pacts/qits-landing-app_nodes-control-goservice.json",
+      "introduction": {
+        "sha": "24bb8e1b7c61b861efe9d219bedb284c5c3403ac",
+        "shortSha": "24bb8e1b7c",
+        "subject": "feat(qits-5341): a node's capabilities and containers, and the orphans of every node",
+        "author": "agent-01a2b24d-2a7a-77ad-8407-0cdd82ed0946",
+        "date": "2026-12-26T14:12:52Z",
+        "tickets": [
+          "qits-5341"
+        ]
+      }
+    },
+    {
+      "provider": "nodes-control-goservice",
+      "operationId": "stopContainer",
+      "madeBy": "qits-landing-app",
+      "lackedBy": "qits-platform-access-monorepo",
+      "status": "unmatched",
+      "reason": "",
+      "pact": "pacts/qits-landing-app_nodes-control-goservice.json",
+      "introduction": {
+        "sha": "24bb8e1b7c61b861efe9d219bedb284c5c3403ac",
+        "shortSha": "24bb8e1b7c",
+        "subject": "feat(qits-5341): a node's capabilities and containers, and the orphans of every node",
+        "author": "agent-01a2b24d-2a7a-77ad-8407-0cdd82ed0946",
+        "date": "2026-12-26T14:12:52Z",
+        "tickets": [
+          "qits-5341"
+        ]
+      }
+    },
+    {
+      "provider": "qits-artifacts-goservice",
+      "operationId": "getApk",
+      "madeBy": "qits-platform-access-monorepo",
+      "lackedBy": "qits-landing-app",
+      "status": "ignored",
+      "reason": "qits artifacts apk download (epic qits-2397); the network-access page links the anonymous public latest download instead",
+      "pact": "pacts/qits-platform-access-monorepo_qits-artifacts-goservice.json",
+      "introduction": {
+        "sha": "d13fe5222f9d7ee580bcada96c8db3e41b4bdf9e",
+        "shortSha": "d13fe522",
+        "subject": "chore(qits-2397): update golden recordings maven",
+        "author": "qits maintenance",
+        "date": "2026-12-18T22:05:15Z",
+        "tickets": [
+          "qits-2397"
+        ]
+      }
+    },
+    {
+      "provider": "qits-artifacts-goservice",
+      "operationId": "getContentHash",
+      "madeBy": "qits-platform-access-monorepo",
+      "lackedBy": "qits-landing-app",
+      "status": "ignored",
+      "reason": "qits artifacts publish contract; qits-landing-app has no page for it yet",
+      "pact": "pacts/qits-platform-access-monorepo_qits-artifacts-goservice.json",
+      "introduction": {
+        "sha": "89127c015300cc367ba4f89fb10a214eedd42aea",
+        "shortSha": "89127c01",
+        "subject": "chore(qits-3560): pact the artifacts calls with qits-artifacts-goservice",
+        "author": "wohlben",
+        "date": "2026-12-10T22:32:48+01:00",
+        "tickets": [
+          "qits-3560"
+        ]
+      }
+    },
+    {
+      "provider": "qits-artifacts-goservice",
+      "operationId": "getMavenFile",
+      "madeBy": "qits-platform-access-monorepo",
+      "lackedBy": "qits-landing-app",
+      "status": "ignored",
+      "reason": "qits artifacts fetch deployed-pacts; qits-landing-app has no page for it yet",
+      "pact": "pacts/qits-platform-access-monorepo_qits-artifacts-goservice.json",
+      "introduction": {
+        "sha": "89127c015300cc367ba4f89fb10a214eedd42aea",
+        "shortSha": "89127c01",
+        "subject": "chore(qits-3560): pact the artifacts calls with qits-artifacts-goservice",
+        "author": "wohlben",
+        "date": "2026-12-10T22:32:48+01:00",
+        "tickets": [
+          "qits-3560"
+        ]
+      }
+    },
+    {
+      "provider": "qits-artifacts-goservice",
+      "operationId": "getMavenMetadata",
+      "madeBy": "qits-platform-access-monorepo",
+      "lackedBy": "qits-landing-app",
+      "status": "ignored",
+      "reason": "qits changelog bump-message (qits-3431); qits-landing-app has no page for it yet",
+      "pact": "pacts/qits-platform-access-monorepo_qits-artifacts-goservice.json",
+      "introduction": {
+        "sha": "89127c015300cc367ba4f89fb10a214eedd42aea",
+        "shortSha": "89127c01",
+        "subject": "chore(qits-3560): pact the artifacts calls with qits-artifacts-goservice",
+        "author": "wohlben",
+        "date": "2026-12-10T22:32:48+01:00",
+        "tickets": [
+          "qits-3560"
+        ]
+      }
+    },
+    {
+      "provider": "qits-artifacts-goservice",
+      "operationId": "getNewestContentHash",
+      "madeBy": "qits-platform-access-monorepo",
+      "lackedBy": "qits-landing-app",
+      "status": "ignored",
+      "reason": "qits artifacts publish contract; qits-landing-app has no page for it yet",
+      "pact": "pacts/qits-platform-access-monorepo_qits-artifacts-goservice.json",
+      "introduction": {
+        "sha": "89127c015300cc367ba4f89fb10a214eedd42aea",
+        "shortSha": "89127c01",
+        "subject": "chore(qits-3560): pact the artifacts calls with qits-artifacts-goservice",
+        "author": "wohlben",
+        "date": "2026-12-10T22:32:48+01:00",
+        "tickets": [
+          "qits-3560"
+        ]
+      }
+    },
+    {
+      "provider": "qits-artifacts-goservice",
+      "operationId": "getNpmPackument",
+      "madeBy": "qits-platform-access-monorepo",
+      "lackedBy": "qits-landing-app",
+      "status": "ignored",
+      "reason": "qits artifacts publish contract; qits-landing-app has no page for it yet",
+      "pact": "pacts/qits-platform-access-monorepo_qits-artifacts-goservice.json",
+      "introduction": {
+        "sha": "89127c015300cc367ba4f89fb10a214eedd42aea",
+        "shortSha": "89127c01",
+        "subject": "chore(qits-3560): pact the artifacts calls with qits-artifacts-goservice",
+        "author": "wohlben",
+        "date": "2026-12-10T22:32:48+01:00",
+        "tickets": [
+          "qits-3560"
+        ]
+      }
+    },
+    {
+      "provider": "qits-artifacts-goservice",
+      "operationId": "headBlob",
+      "madeBy": "qits-platform-access-monorepo",
+      "lackedBy": "qits-landing-app",
+      "status": "ignored",
+      "reason": "qits artifacts baselines push; qits-landing-app has no page for it yet",
+      "pact": "pacts/qits-platform-access-monorepo_qits-artifacts-goservice.json",
+      "introduction": {
+        "sha": "89127c015300cc367ba4f89fb10a214eedd42aea",
+        "shortSha": "89127c01",
+        "subject": "chore(qits-3560): pact the artifacts calls with qits-artifacts-goservice",
+        "author": "wohlben",
+        "date": "2026-12-10T22:32:48+01:00",
+        "tickets": [
+          "qits-3560"
+        ]
+      }
+    },
+    {
+      "provider": "qits-artifacts-goservice",
+      "operationId": "headDaemon",
+      "madeBy": "qits-platform-access-monorepo",
+      "lackedBy": "qits-landing-app",
+      "status": "ignored",
+      "reason": "qits artifacts publish daemon submit; qits-landing-app has no page for it yet",
+      "pact": "pacts/qits-platform-access-monorepo_qits-artifacts-goservice.json",
+      "introduction": {
+        "sha": "89127c015300cc367ba4f89fb10a214eedd42aea",
+        "shortSha": "89127c01",
+        "subject": "chore(qits-3560): pact the artifacts calls with qits-artifacts-goservice",
+        "author": "wohlben",
+        "date": "2026-12-10T22:32:48+01:00",
+        "tickets": [
+          "qits-3560"
+        ]
+      }
+    },
+    {
+      "provider": "qits-artifacts-goservice",
+      "operationId": "headSbom",
+      "madeBy": "qits-platform-access-monorepo",
+      "lackedBy": "qits-landing-app",
+      "status": "ignored",
+      "reason": "qits artifacts publish exists; qits-landing-app has no page for it yet",
+      "pact": "pacts/qits-platform-access-monorepo_qits-artifacts-goservice.json",
+      "introduction": {
+        "sha": "89127c015300cc367ba4f89fb10a214eedd42aea",
+        "shortSha": "89127c01",
+        "subject": "chore(qits-3560): pact the artifacts calls with qits-artifacts-goservice",
+        "author": "wohlben",
+        "date": "2026-12-10T22:32:48+01:00",
+        "tickets": [
+          "qits-3560"
+        ]
+      }
+    },
+    {
+      "provider": "qits-artifacts-goservice",
+      "operationId": "listApkVersions",
+      "madeBy": "qits-platform-access-monorepo",
+      "lackedBy": "qits-landing-app",
+      "status": "ignored",
+      "reason": "qits artifacts apk list --name (epic qits-2397); the network-access page reads only the public latest.json",
+      "pact": "pacts/qits-platform-access-monorepo_qits-artifacts-goservice.json",
+      "introduction": {
+        "sha": "d13fe5222f9d7ee580bcada96c8db3e41b4bdf9e",
+        "shortSha": "d13fe522",
+        "subject": "chore(qits-2397): update golden recordings maven",
+        "author": "qits maintenance",
+        "date": "2026-12-18T22:05:15Z",
+        "tickets": [
+          "qits-2397"
+        ]
+      }
+    },
+    {
+      "provider": "qits-artifacts-goservice",
+      "operationId": "listApks",
+      "madeBy": "qits-platform-access-monorepo",
+      "lackedBy": "qits-landing-app",
+      "status": "ignored",
+      "reason": "qits artifacts apk list (epic qits-2397); the network-access page shows one app, from the public latest.json",
+      "pact": "pacts/qits-platform-access-monorepo_qits-artifacts-goservice.json",
+      "introduction": {
+        "sha": "d13fe5222f9d7ee580bcada96c8db3e41b4bdf9e",
+        "shortSha": "d13fe522",
+        "subject": "chore(qits-2397): update golden recordings maven",
+        "author": "qits maintenance",
+        "date": "2026-12-18T22:05:15Z",
+        "tickets": [
+          "qits-2397"
+        ]
+      }
+    },
+    {
+      "provider": "qits-artifacts-goservice",
+      "operationId": "listDaemons",
+      "madeBy": "qits-platform-access-monorepo",
+      "lackedBy": "qits-landing-app",
+      "status": "ignored",
+      "reason": "qits update; qits-landing-app has no page for it yet",
+      "pact": "pacts/qits-platform-access-monorepo_qits-artifacts-goservice.json",
+      "introduction": {
+        "sha": "89127c015300cc367ba4f89fb10a214eedd42aea",
+        "shortSha": "89127c01",
+        "subject": "chore(qits-3560): pact the artifacts calls with qits-artifacts-goservice",
+        "author": "wohlben",
+        "date": "2026-12-10T22:32:48+01:00",
+        "tickets": [
+          "qits-3560"
+        ]
+      }
+    },
+    {
+      "provider": "qits-artifacts-goservice",
+      "operationId": "listReleaseOrigins",
+      "madeBy": "qits-platform-access-monorepo",
+      "lackedBy": "qits-landing-app",
+      "status": "ignored",
+      "reason": "qits artifacts publish --if-changed reads it in CI; no page shows release origins",
+      "pact": "pacts/qits-platform-access-monorepo_qits-artifacts-goservice.json",
+      "introduction": {
+        "sha": "316d546ee8f8fbdb81f5b51fe51e58548bd214a3",
+        "shortSha": "316d546e",
+        "subject": "fix(qits-3746): publish dedup skips only onto the repository's own newest version",
+        "author": "developer",
+        "date": "2026-12-11T12:56:25Z",
+        "tickets": [
+          "qits-3746"
+        ]
+      }
+    },
+    {
+      "provider": "qits-artifacts-goservice",
+      "operationId": "putDaemon",
+      "madeBy": "qits-platform-access-monorepo",
+      "lackedBy": "qits-landing-app",
+      "status": "ignored",
+      "reason": "qits artifacts publish daemon submit; qits-landing-app has no page for it yet",
+      "pact": "pacts/qits-platform-access-monorepo_qits-artifacts-goservice.json",
+      "introduction": {
+        "sha": "89127c015300cc367ba4f89fb10a214eedd42aea",
+        "shortSha": "89127c01",
+        "subject": "chore(qits-3560): pact the artifacts calls with qits-artifacts-goservice",
+        "author": "wohlben",
+        "date": "2026-12-10T22:32:48+01:00",
+        "tickets": [
+          "qits-3560"
+        ]
+      }
+    },
+    {
+      "provider": "qits-artifacts-goservice",
+      "operationId": "putDocs",
+      "madeBy": "qits-platform-access-monorepo",
+      "lackedBy": "qits-landing-app",
+      "status": "ignored",
+      "reason": "qits artifacts publish changelog; qits-landing-app has no page for it yet",
+      "pact": "pacts/qits-platform-access-monorepo_qits-artifacts-goservice.json",
+      "introduction": {
+        "sha": "89127c015300cc367ba4f89fb10a214eedd42aea",
+        "shortSha": "89127c01",
+        "subject": "chore(qits-3560): pact the artifacts calls with qits-artifacts-goservice",
+        "author": "wohlben",
+        "date": "2026-12-10T22:32:48+01:00",
+        "tickets": [
+          "qits-3560"
+        ]
+      }
+    },
+    {
+      "provider": "qits-artifacts-goservice",
+      "operationId": "putMavenFile",
+      "madeBy": "qits-platform-access-monorepo",
+      "lackedBy": "qits-landing-app",
+      "status": "ignored",
+      "reason": "qits artifacts publish contract; qits-landing-app has no page for it yet",
+      "pact": "pacts/qits-platform-access-monorepo_qits-artifacts-goservice.json",
+      "introduction": {
+        "sha": "89127c015300cc367ba4f89fb10a214eedd42aea",
+        "shortSha": "89127c01",
+        "subject": "chore(qits-3560): pact the artifacts calls with qits-artifacts-goservice",
+        "author": "wohlben",
+        "date": "2026-12-10T22:32:48+01:00",
+        "tickets": [
+          "qits-3560"
+        ]
+      }
+    },
+    {
+      "provider": "qits-artifacts-goservice",
+      "operationId": "putNpmDistTag",
+      "madeBy": "qits-platform-access-monorepo",
+      "lackedBy": "qits-landing-app",
+      "status": "ignored",
+      "reason": "qits artifacts publish contract; qits-landing-app has no page for it yet",
+      "pact": "pacts/qits-platform-access-monorepo_qits-artifacts-goservice.json",
+      "introduction": {
+        "sha": "89127c015300cc367ba4f89fb10a214eedd42aea",
+        "shortSha": "89127c01",
+        "subject": "chore(qits-3560): pact the artifacts calls with qits-artifacts-goservice",
+        "author": "wohlben",
+        "date": "2026-12-10T22:32:48+01:00",
+        "tickets": [
+          "qits-3560"
+        ]
+      }
+    },
+    {
+      "provider": "qits-artifacts-goservice",
+      "operationId": "putNpmPackage",
+      "madeBy": "qits-platform-access-monorepo",
+      "lackedBy": "qits-landing-app",
+      "status": "ignored",
+      "reason": "qits artifacts publish contract; qits-landing-app has no page for it yet",
+      "pact": "pacts/qits-platform-access-monorepo_qits-artifacts-goservice.json",
+      "introduction": {
+        "sha": "89127c015300cc367ba4f89fb10a214eedd42aea",
+        "shortSha": "89127c01",
+        "subject": "chore(qits-3560): pact the artifacts calls with qits-artifacts-goservice",
+        "author": "wohlben",
+        "date": "2026-12-10T22:32:48+01:00",
+        "tickets": [
+          "qits-3560"
+        ]
+      }
+    },
+    {
+      "provider": "qits-artifacts-goservice",
+      "operationId": "putSbom",
+      "madeBy": "qits-platform-access-monorepo",
+      "lackedBy": "qits-landing-app",
+      "status": "ignored",
+      "reason": "qits artifacts publish sbom submit; qits-landing-app has no page for it yet",
+      "pact": "pacts/qits-platform-access-monorepo_qits-artifacts-goservice.json",
+      "introduction": {
+        "sha": "89127c015300cc367ba4f89fb10a214eedd42aea",
+        "shortSha": "89127c01",
+        "subject": "chore(qits-3560): pact the artifacts calls with qits-artifacts-goservice",
+        "author": "wohlben",
+        "date": "2026-12-10T22:32:48+01:00",
+        "tickets": [
+          "qits-3560"
+        ]
+      }
+    },
+    {
+      "provider": "qits-artifacts-goservice",
+      "operationId": "uploadBlob",
+      "madeBy": "qits-platform-access-monorepo",
+      "lackedBy": "qits-landing-app",
+      "status": "ignored",
+      "reason": "qits artifacts baselines push; qits-landing-app has no page for it yet",
+      "pact": "pacts/qits-platform-access-monorepo_qits-artifacts-goservice.json",
+      "introduction": {
+        "sha": "89127c015300cc367ba4f89fb10a214eedd42aea",
+        "shortSha": "89127c01",
+        "subject": "chore(qits-3560): pact the artifacts calls with qits-artifacts-goservice",
+        "author": "wohlben",
+        "date": "2026-12-10T22:32:48+01:00",
+        "tickets": [
+          "qits-3560"
+        ]
+      }
+    },
+    {
+      "provider": "qits-deployments-goservice",
+      "operationId": "alignResolvers",
+      "madeBy": "qits-platform-access-monorepo",
+      "lackedBy": "qits-landing-app",
+      "status": "ignored",
+      "reason": "qits deployments resolver-drift align (qits-3508); qits-landing-app has no page for it yet",
+      "pact": "pacts/qits-platform-access-monorepo_qits-deployments-goservice.json",
+      "introduction": {
+        "sha": "d70b33512cc62a80193cdf184de607184253dbfe",
+        "shortSha": "d70b3351",
+        "subject": "chore(qits-4281): point deployments pact and golden masters to qits-deployments-goservice",
+        "author": "wohlben",
+        "date": "2026-12-20T19:43:03+01:00",
+        "tickets": [
+          "qits-4281"
+        ]
+      }
+    },
+    {
+      "provider": "qits-deployments-goservice",
+      "operationId": "decommissionApplication",
+      "madeBy": "qits-platform-access-monorepo",
+      "lackedBy": "qits-landing-app",
+      "status": "ignored",
+      "reason": "qits deployments decommission (qits-3529); qits-landing-app has no page for it yet",
+      "pact": "pacts/qits-platform-access-monorepo_qits-deployments-goservice.json",
+      "introduction": {
+        "sha": "d70b33512cc62a80193cdf184de607184253dbfe",
+        "shortSha": "d70b3351",
+        "subject": "chore(qits-4281): point deployments pact and golden masters to qits-deployments-goservice",
+        "author": "wohlben",
+        "date": "2026-12-20T19:43:03+01:00",
+        "tickets": [
+          "qits-4281"
+        ]
+      }
+    },
+    {
+      "provider": "qits-deployments-goservice",
+      "operationId": "deleteSetting",
+      "madeBy": "qits-platform-access-monorepo",
+      "lackedBy": "qits-landing-app",
+      "status": "ignored",
+      "reason": "qits deployments settings delete; qits-landing-app has no page for it yet",
+      "pact": "pacts/qits-platform-access-monorepo_qits-deployments-goservice.json",
+      "introduction": {
+        "sha": "d70b33512cc62a80193cdf184de607184253dbfe",
+        "shortSha": "d70b3351",
+        "subject": "chore(qits-4281): point deployments pact and golden masters to qits-deployments-goservice",
+        "author": "wohlben",
+        "date": "2026-12-20T19:43:03+01:00",
+        "tickets": [
+          "qits-4281"
+        ]
+      }
+    },
+    {
+      "provider": "qits-deployments-goservice",
+      "operationId": "getEgressGrants",
+      "madeBy": "qits-platform-access-monorepo",
+      "lackedBy": "qits-landing-app",
+      "status": "ignored",
+      "reason": "qits egress grants list; qits-landing-app has no page for it yet",
+      "pact": "pacts/qits-platform-access-monorepo_qits-deployments-goservice.json",
+      "introduction": {
+        "sha": "d70b33512cc62a80193cdf184de607184253dbfe",
+        "shortSha": "d70b3351",
+        "subject": "chore(qits-4281): point deployments pact and golden masters to qits-deployments-goservice",
+        "author": "wohlben",
+        "date": "2026-12-20T19:43:03+01:00",
+        "tickets": [
+          "qits-4281"
+        ]
+      }
+    },
+    {
+      "provider": "qits-deployments-goservice",
+      "operationId": "getResolverDrift",
+      "madeBy": "qits-platform-access-monorepo",
+      "lackedBy": "qits-landing-app",
+      "status": "ignored",
+      "reason": "qits deployments resolver-drift; qits-landing-app has no page for it yet",
+      "pact": "pacts/qits-platform-access-monorepo_qits-deployments-goservice.json",
+      "introduction": {
+        "sha": "d70b33512cc62a80193cdf184de607184253dbfe",
+        "shortSha": "d70b3351",
+        "subject": "chore(qits-4281): point deployments pact and golden masters to qits-deployments-goservice",
+        "author": "wohlben",
+        "date": "2026-12-20T19:43:03+01:00",
+        "tickets": [
+          "qits-4281"
+        ]
+      }
+    },
+    {
+      "provider": "qits-deployments-goservice",
+      "operationId": "listDecommissions",
+      "madeBy": "qits-platform-access-monorepo",
+      "lackedBy": "qits-landing-app",
+      "status": "ignored",
+      "reason": "qits deployments decommissions (qits-3529); qits-landing-app has no page for it yet",
+      "pact": "pacts/qits-platform-access-monorepo_qits-deployments-goservice.json",
+      "introduction": {
+        "sha": "d70b33512cc62a80193cdf184de607184253dbfe",
+        "shortSha": "d70b3351",
+        "subject": "chore(qits-4281): point deployments pact and golden masters to qits-deployments-goservice",
+        "author": "wohlben",
+        "date": "2026-12-20T19:43:03+01:00",
+        "tickets": [
+          "qits-4281"
+        ]
+      }
+    },
+    {
+      "provider": "qits-deployments-goservice",
+      "operationId": "listDeploymentRequests",
+      "madeBy": "qits-landing-app",
+      "lackedBy": "qits-platform-access-monorepo",
+      "status": "ignored",
+      "reason": "landing show-project-deployment-requests (ui); the qits CLI has no command for it yet",
+      "pact": "pacts/qits-landing-app_qits-deployments-goservice.json",
+      "introduction": {
+        "sha": "5b00414bf0d312feb942511bb0998ca7885fd25c",
+        "shortSha": "5b00414bf0",
+        "subject": "chore(qits-4281): point deployments pact and golden masters to qits-deployments-goservice",
+        "author": "wohlben",
+        "date": "2026-12-20T19:46:03+01:00",
+        "tickets": [
+          "qits-4281"
+        ]
+      }
+    },
+    {
+      "provider": "qits-deployments-goservice",
+      "operationId": "listEnvironments",
+      "madeBy": "qits-platform-access-monorepo",
+      "lackedBy": "qits-landing-app",
+      "status": "unmatched",
+      "reason": "",
+      "pact": "pacts/qits-platform-access-monorepo_qits-deployments-goservice.json",
+      "introduction": {
+        "sha": "1d9befeae9ebee0f7b5de0f94c75b0fe4addf8c7",
+        "shortSha": "1d9befea",
+        "subject": "feat(qits-4875): pacts for the ids the commands read of six services",
+        "author": "agent-01a28fd3-20f0-7145-b633-730843d16e20",
+        "date": "2026-12-23T22:58:40Z",
+        "tickets": [
+          "qits-4875"
+        ]
+      }
+    },
+    {
+      "provider": "qits-deployments-goservice",
+      "operationId": "listSettings",
+      "madeBy": "qits-platform-access-monorepo",
+      "lackedBy": "qits-landing-app",
+      "status": "ignored",
+      "reason": "qits deployments settings list; qits-landing-app has no page for it yet",
+      "pact": "pacts/qits-platform-access-monorepo_qits-deployments-goservice.json",
+      "introduction": {
+        "sha": "d70b33512cc62a80193cdf184de607184253dbfe",
+        "shortSha": "d70b3351",
+        "subject": "chore(qits-4281): point deployments pact and golden masters to qits-deployments-goservice",
+        "author": "wohlben",
+        "date": "2026-12-20T19:43:03+01:00",
+        "tickets": [
+          "qits-4281"
+        ]
+      }
+    },
+    {
+      "provider": "qits-deployments-goservice",
+      "operationId": "previewSettings",
+      "madeBy": "qits-platform-access-monorepo",
+      "lackedBy": "qits-landing-app",
+      "status": "ignored",
+      "reason": "qits deployments settings preview; qits-landing-app has no page for it yet",
+      "pact": "pacts/qits-platform-access-monorepo_qits-deployments-goservice.json",
+      "introduction": {
+        "sha": "d70b33512cc62a80193cdf184de607184253dbfe",
+        "shortSha": "d70b3351",
+        "subject": "chore(qits-4281): point deployments pact and golden masters to qits-deployments-goservice",
+        "author": "wohlben",
+        "date": "2026-12-20T19:43:03+01:00",
+        "tickets": [
+          "qits-4281"
+        ]
+      }
+    },
+    {
+      "provider": "qits-deployments-goservice",
+      "operationId": "putSetting",
+      "madeBy": "qits-platform-access-monorepo",
+      "lackedBy": "qits-landing-app",
+      "status": "ignored",
+      "reason": "qits deployments settings set; qits-landing-app has no page for it yet",
+      "pact": "pacts/qits-platform-access-monorepo_qits-deployments-goservice.json",
+      "introduction": {
+        "sha": "d70b33512cc62a80193cdf184de607184253dbfe",
+        "shortSha": "d70b3351",
+        "subject": "chore(qits-4281): point deployments pact and golden masters to qits-deployments-goservice",
+        "author": "wohlben",
+        "date": "2026-12-20T19:43:03+01:00",
+        "tickets": [
+          "qits-4281"
+        ]
+      }
+    },
+    {
+      "provider": "qits-deployments-goservice",
+      "operationId": "redeployApplication",
+      "madeBy": "qits-platform-access-monorepo",
+      "lackedBy": "qits-landing-app",
+      "status": "ignored",
+      "reason": "qits deployments redeploy; qits-landing-app has no page for it yet",
+      "pact": "pacts/qits-platform-access-monorepo_qits-deployments-goservice.json",
+      "introduction": {
+        "sha": "d70b33512cc62a80193cdf184de607184253dbfe",
+        "shortSha": "d70b3351",
+        "subject": "chore(qits-4281): point deployments pact and golden masters to qits-deployments-goservice",
+        "author": "wohlben",
+        "date": "2026-12-20T19:43:03+01:00",
+        "tickets": [
+          "qits-4281"
+        ]
+      }
+    },
+    {
+      "provider": "qits-deployments-goservice",
+      "operationId": "retireApplication",
+      "madeBy": "qits-platform-access-monorepo",
+      "lackedBy": "qits-landing-app",
+      "status": "ignored",
+      "reason": "qits deployments retire (qits-3261); qits-landing-app has no page for it yet",
+      "pact": "pacts/qits-platform-access-monorepo_qits-deployments-goservice.json",
+      "introduction": {
+        "sha": "d70b33512cc62a80193cdf184de607184253dbfe",
+        "shortSha": "d70b3351",
+        "subject": "chore(qits-4281): point deployments pact and golden masters to qits-deployments-goservice",
+        "author": "wohlben",
+        "date": "2026-12-20T19:43:03+01:00",
+        "tickets": [
+          "qits-4281"
+        ]
+      }
+    },
+    {
+      "provider": "qits-deployments-goservice",
+      "operationId": "rollbackApplication",
+      "madeBy": "qits-platform-access-monorepo",
+      "lackedBy": "qits-landing-app",
+      "status": "ignored",
+      "reason": "qits deployments rollback (qits-2779); qits-landing-app has no page for it yet",
+      "pact": "pacts/qits-platform-access-monorepo_qits-deployments-goservice.json",
+      "introduction": {
+        "sha": "d70b33512cc62a80193cdf184de607184253dbfe",
+        "shortSha": "d70b3351",
+        "subject": "chore(qits-4281): point deployments pact and golden masters to qits-deployments-goservice",
+        "author": "wohlben",
+        "date": "2026-12-20T19:43:03+01:00",
+        "tickets": [
+          "qits-4281"
+        ]
+      }
+    },
+    {
+      "provider": "qits-dns-service",
+      "operationId": "getShadow",
+      "madeBy": "qits-platform-access-monorepo",
+      "lackedBy": "qits-landing-app",
+      "status": "ignored",
+      "reason": "qits-landing-app calls no qits-dns-service door; CLI commands: qits dns records, qits dns shadow, qits dns targets set, qits dns targets delete",
+      "pact": "pacts/qits-platform-access-monorepo_qits-dns-service.json",
+      "introduction": {
+        "sha": "ab6b4f22768a82f8e508616199454c477818d3a4",
+        "shortSha": "ab6b4f22",
+        "subject": "feat(qits-3256, qits-3268): qits dns records, shadow and targets set|clear",
+        "author": "wohlben",
+        "date": "2026-12-07T08:57:48+01:00",
+        "tickets": [
+          "qits-3256",
+          "qits-3268"
+        ]
+      }
+    },
+    {
+      "provider": "qits-dns-service",
+      "operationId": "listRecords",
+      "madeBy": "qits-platform-access-monorepo",
+      "lackedBy": "qits-landing-app",
+      "status": "ignored",
+      "reason": "qits-landing-app calls no qits-dns-service door; CLI commands: qits dns records, qits dns shadow, qits dns targets set, qits dns targets delete",
+      "pact": "pacts/qits-platform-access-monorepo_qits-dns-service.json",
+      "introduction": {
+        "sha": "ab6b4f22768a82f8e508616199454c477818d3a4",
+        "shortSha": "ab6b4f22",
+        "subject": "feat(qits-3256, qits-3268): qits dns records, shadow and targets set|clear",
+        "author": "wohlben",
+        "date": "2026-12-07T08:57:48+01:00",
+        "tickets": [
+          "qits-3256",
+          "qits-3268"
+        ]
+      }
+    },
+    {
+      "provider": "qits-githost-goservice",
+      "operationId": "getRaw",
+      "madeBy": "qits-landing-app",
+      "lackedBy": "qits-platform-access-monorepo",
+      "status": "ignored",
+      "reason": "landing show-changed-image (ui); the qits CLI has no command for it yet",
+      "pact": "pacts/qits-landing-app_qits-githost-goservice.json",
+      "introduction": {
+        "sha": "4f85ca10c2fe24d1f810139e147a4635314fabb4",
+        "shortSha": "4f85ca10c2",
+        "subject": "feat(qits-3299): pact with the Go githost by its repository name",
+        "author": "wohlben",
+        "date": "2026-12-07T09:47:37+01:00",
+        "tickets": [
+          "qits-3299"
+        ]
+      }
+    },
+    {
+      "provider": "qits-githost-goservice",
+      "operationId": "getRepository",
+      "madeBy": "qits-landing-app",
+      "lackedBy": "qits-platform-access-monorepo",
+      "status": "ignored",
+      "reason": "landing show-repository-branches (ui); the qits CLI has no command for it yet",
+      "pact": "pacts/qits-landing-app_qits-githost-goservice.json",
+      "introduction": {
+        "sha": "4f85ca10c2fe24d1f810139e147a4635314fabb4",
+        "shortSha": "4f85ca10c2",
+        "subject": "feat(qits-3299): pact with the Go githost by its repository name",
+        "author": "wohlben",
+        "date": "2026-12-07T09:47:37+01:00",
+        "tickets": [
+          "qits-3299"
+        ]
+      }
+    },
+    {
+      "provider": "qits-githost-goservice",
+      "operationId": "getRepositoryFile",
+      "madeBy": "qits-landing-app",
+      "lackedBy": "qits-platform-access-monorepo",
+      "status": "ignored",
+      "reason": "landing show-repository-file (ui); the qits CLI has no command for it yet",
+      "pact": "pacts/qits-landing-app_qits-githost-goservice.json",
+      "introduction": {
+        "sha": "4f85ca10c2fe24d1f810139e147a4635314fabb4",
+        "shortSha": "4f85ca10c2",
+        "subject": "feat(qits-3299): pact with the Go githost by its repository name",
+        "author": "wohlben",
+        "date": "2026-12-07T09:47:37+01:00",
+        "tickets": [
+          "qits-3299"
+        ]
+      }
+    },
+    {
+      "provider": "qits-githost-goservice",
+      "operationId": "getRepositoryTree",
+      "madeBy": "qits-landing-app",
+      "lackedBy": "qits-platform-access-monorepo",
+      "status": "ignored",
+      "reason": "landing show-repository-tree (ui); the qits CLI has no command for it yet",
+      "pact": "pacts/qits-landing-app_qits-githost-goservice.json",
+      "introduction": {
+        "sha": "4f85ca10c2fe24d1f810139e147a4635314fabb4",
+        "shortSha": "4f85ca10c2",
+        "subject": "feat(qits-3299): pact with the Go githost by its repository name",
+        "author": "wohlben",
+        "date": "2026-12-07T09:47:37+01:00",
+        "tickets": [
+          "qits-3299"
+        ]
+      }
+    },
+    {
+      "provider": "qits-githost-goservice",
+      "operationId": "listRepositoryBranches",
+      "madeBy": "qits-platform-access-monorepo",
+      "lackedBy": "qits-landing-app",
+      "status": "ignored",
+      "reason": "qits repositories branches; qits-landing-app has no page for it yet: its branches page reads getRepository",
+      "pact": "pacts/qits-platform-access-monorepo_qits-githost-goservice.json",
+      "introduction": {
+        "sha": "c980dd9983aacbc7b6ba0d92d1b4604a5f0f7558",
+        "shortSha": "c980dd99",
+        "subject": "feat(qits-4914): the pacts with qits-workspaces and the git host name projects, items, repositories and targets readably",
+        "author": "agent-01a28fd3-20f0-7145-b633-730843d16e20",
+        "date": "2026-12-24T04:10:44Z",
+        "tickets": [
+          "qits-4914"
+        ]
+      }
+    },
+    {
+      "provider": "qits-githost-goservice",
+      "operationId": "listTags",
+      "madeBy": "qits-landing-app",
+      "lackedBy": "qits-platform-access-monorepo",
+      "status": "ignored",
+      "reason": "landing show-repository-tags (ui); the qits CLI has no command for it yet",
+      "pact": "pacts/qits-landing-app_qits-githost-goservice.json",
+      "introduction": {
+        "sha": "4f85ca10c2fe24d1f810139e147a4635314fabb4",
+        "shortSha": "4f85ca10c2",
+        "subject": "feat(qits-3299): pact with the Go githost by its repository name",
+        "author": "wohlben",
+        "date": "2026-12-07T09:47:37+01:00",
+        "tickets": [
+          "qits-3299"
+        ]
+      }
+    },
+    {
+      "provider": "qits-idp-service",
+      "operationId": "deletePasskey",
+      "madeBy": "qits-landing-app",
+      "lackedBy": "qits-platform-access-monorepo",
+      "status": "unmatched",
+      "reason": "",
+      "pact": "pacts/qits-landing-app_qits-idp-service.json",
+      "introduction": {
+        "sha": "fe6524b1851dc3f7e795384a15828a821ceffc75",
+        "shortSha": "fe6524b185",
+        "subject": "feat(qits-6073): replace IdP admin iframe pages with native pages",
+        "author": "agent-01a2cce7-5e69-76bf-9e70-3303d97f5f17",
+        "date": "2026-12-31T18:11:12Z",
+        "tickets": [
+          "qits-6073"
+        ]
+      }
+    },
+    {
+      "provider": "qits-idp-service",
+      "operationId": "deleteUser",
+      "madeBy": "qits-platform-access-monorepo",
+      "lackedBy": "qits-landing-app",
+      "status": "ignored",
+      "reason": "qits users delete; qits-landing-app has no page for it yet: deleting a person stays on the CLI",
+      "pact": "pacts/qits-platform-access-monorepo_qits-idp-service.json",
+      "introduction": {
+        "sha": "53f03a8bc7bed573c73a7bf8a76300bfc7a01dd0",
+        "shortSha": "53f03a8b",
+        "subject": "feat(qits-1835): pacts name the consumer qits-platform-access-monorepo",
+        "author": "agent-ac0ba628-ddaf-4056-987d-4ec998204112",
+        "date": "2026-11-03T07:27:31Z",
+        "tickets": [
+          "qits-1835"
+        ]
+      }
+    },
+    {
+      "provider": "qits-idp-service",
+      "operationId": "getJwks",
+      "madeBy": "qits-platform-access-monorepo",
+      "lackedBy": "qits-landing-app",
+      "status": "ignored",
+      "reason": "the qits-platform-access-mcp-service oidc tenant at startup; qits-landing-app verifies no token itself",
+      "pact": "pacts/qits-platform-access-monorepo_qits-idp-service.json",
+      "introduction": {
+        "sha": "53f03a8bc7bed573c73a7bf8a76300bfc7a01dd0",
+        "shortSha": "53f03a8b",
+        "subject": "feat(qits-1835): pacts name the consumer qits-platform-access-monorepo",
+        "author": "agent-ac0ba628-ddaf-4056-987d-4ec998204112",
+        "date": "2026-11-03T07:27:31Z",
+        "tickets": [
+          "qits-1835"
+        ]
+      }
+    },
+    {
+      "provider": "qits-idp-service",
+      "operationId": "getOpenIdConfiguration",
+      "madeBy": "qits-platform-access-monorepo",
+      "lackedBy": "qits-landing-app",
+      "status": "ignored",
+      "reason": "the qits-platform-access-mcp-service oidc tenant at startup; qits-landing-app verifies no token itself",
+      "pact": "pacts/qits-platform-access-monorepo_qits-idp-service.json",
+      "introduction": {
+        "sha": "53f03a8bc7bed573c73a7bf8a76300bfc7a01dd0",
+        "shortSha": "53f03a8b",
+        "subject": "feat(qits-1835): pacts name the consumer qits-platform-access-monorepo",
+        "author": "agent-ac0ba628-ddaf-4056-987d-4ec998204112",
+        "date": "2026-11-03T07:27:31Z",
+        "tickets": [
+          "qits-1835"
+        ]
+      }
+    },
+    {
+      "provider": "qits-idp-service",
+      "operationId": "introspectToken",
+      "madeBy": "qits-platform-access-monorepo",
+      "lackedBy": "qits-landing-app",
+      "status": "ignored",
+      "reason": "the qits-platform-access-mcp-service ingress gate (qits-3260), for an agent's qits_tok_ sent to it directly; no CLI command makes it, and a browser has no qits_tok_ to introspect",
+      "pact": "pacts/qits-platform-access-monorepo_qits-idp-service.json",
+      "introduction": {
+        "sha": "23bf23bb5dfd9e4fb84ba19d9320f965544c1445",
+        "shortSha": "23bf23bb",
+        "subject": "feat(qits-3260): the MCP service serves TLS on 443 and gates its own callers",
+        "author": "wohlben",
+        "date": "2026-12-07T19:26:37+01:00",
+        "tickets": [
+          "qits-3260"
+        ]
+      }
+    },
+    {
+      "provider": "qits-idp-service",
+      "operationId": "issueToken",
+      "madeBy": "qits-platform-access-monorepo",
+      "lackedBy": "qits-landing-app",
+      "status": "ignored",
+      "reason": "qits login, qits git-login, qits git-credential, qits session-daemon, and the qits-platform-access-mcp-service ingress gate (qits-3260) relaying a caller's Basic pair; qits-landing-app signs in through @qits/angular's QitsTokens, which no pact of this app records",
+      "pact": "pacts/qits-platform-access-monorepo_qits-idp-service.json",
+      "introduction": {
+        "sha": "53f03a8bc7bed573c73a7bf8a76300bfc7a01dd0",
+        "shortSha": "53f03a8b",
+        "subject": "feat(qits-1835): pacts name the consumer qits-platform-access-monorepo",
+        "author": "agent-ac0ba628-ddaf-4056-987d-4ec998204112",
+        "date": "2026-11-03T07:27:31Z",
+        "tickets": [
+          "qits-1835"
+        ]
+      }
+    },
+    {
+      "provider": "qits-idp-service",
+      "operationId": "listDevices",
+      "madeBy": "qits-landing-app",
+      "lackedBy": "qits-platform-access-monorepo",
+      "status": "unmatched",
+      "reason": "",
+      "pact": "pacts/qits-landing-app_qits-idp-service.json",
+      "introduction": {
+        "sha": "fe6524b1851dc3f7e795384a15828a821ceffc75",
+        "shortSha": "fe6524b185",
+        "subject": "feat(qits-6073): replace IdP admin iframe pages with native pages",
+        "author": "agent-01a2cce7-5e69-76bf-9e70-3303d97f5f17",
+        "date": "2026-12-31T18:11:12Z",
+        "tickets": [
+          "qits-6073"
+        ]
+      }
+    },
+    {
+      "provider": "qits-idp-service",
+      "operationId": "listPasskeys",
+      "madeBy": "qits-landing-app",
+      "lackedBy": "qits-platform-access-monorepo",
+      "status": "unmatched",
+      "reason": "",
+      "pact": "pacts/qits-landing-app_qits-idp-service.json",
+      "introduction": {
+        "sha": "fe6524b1851dc3f7e795384a15828a821ceffc75",
+        "shortSha": "fe6524b185",
+        "subject": "feat(qits-6073): replace IdP admin iframe pages with native pages",
+        "author": "agent-01a2cce7-5e69-76bf-9e70-3303d97f5f17",
+        "date": "2026-12-31T18:11:12Z",
+        "tickets": [
+          "qits-6073"
+        ]
+      }
+    },
+    {
+      "provider": "qits-idp-service",
+      "operationId": "mintDeviceToken",
+      "madeBy": "qits-landing-app",
+      "lackedBy": "qits-platform-access-monorepo",
+      "status": "unmatched",
+      "reason": "",
+      "pact": "pacts/qits-landing-app_qits-idp-service.json",
+      "introduction": {
+        "sha": "9116462ce0b7e3b634995a1499d18a7cd1814397",
+        "shortSha": "9116462ce0",
+        "subject": "feat(qits-5480): Add device shows the idp's link for the qits app, and Onboarding mints for computers and servers only",
+        "author": "agent-01a2b2e8-7ca3-7718-8125-481ae52e2355",
+        "date": "2026-12-27T15:51:58Z",
+        "tickets": [
+          "qits-5480"
+        ]
+      }
+    },
+    {
+      "provider": "qits-idp-service",
+      "operationId": "register",
+      "madeBy": "qits-platform-access-monorepo",
+      "lackedBy": "qits-landing-app",
+      "status": "ignored",
+      "reason": "qits users register; qits-landing-app has no page for it yet: the idp's own registration page registers",
+      "pact": "pacts/qits-platform-access-monorepo_qits-idp-service.json",
+      "introduction": {
+        "sha": "53f03a8bc7bed573c73a7bf8a76300bfc7a01dd0",
+        "shortSha": "53f03a8b",
+        "subject": "feat(qits-1835): pacts name the consumer qits-platform-access-monorepo",
+        "author": "agent-ac0ba628-ddaf-4056-987d-4ec998204112",
+        "date": "2026-11-03T07:27:31Z",
+        "tickets": [
+          "qits-1835"
+        ]
+      }
+    },
+    {
+      "provider": "qits-idp-service",
+      "operationId": "revokeDevice",
+      "madeBy": "qits-landing-app",
+      "lackedBy": "qits-platform-access-monorepo",
+      "status": "unmatched",
+      "reason": "",
+      "pact": "pacts/qits-landing-app_qits-idp-service.json",
+      "introduction": {
+        "sha": "fe6524b1851dc3f7e795384a15828a821ceffc75",
+        "shortSha": "fe6524b185",
+        "subject": "feat(qits-6073): replace IdP admin iframe pages with native pages",
+        "author": "agent-01a2cce7-5e69-76bf-9e70-3303d97f5f17",
+        "date": "2026-12-31T18:11:12Z",
+        "tickets": [
+          "qits-6073"
+        ]
+      }
+    },
+    {
+      "provider": "qits-maintenance-service",
+      "operationId": "listDeployedPacts",
+      "madeBy": "qits-platform-access-monorepo",
+      "lackedBy": "qits-landing-app",
+      "status": "ignored",
+      "reason": "qits artifacts fetch deployed-pacts; qits-landing-app has no page for it yet",
+      "pact": "pacts/qits-platform-access-monorepo_qits-maintenance-service.json",
+      "introduction": {
+        "sha": "53f03a8bc7bed573c73a7bf8a76300bfc7a01dd0",
+        "shortSha": "53f03a8b",
+        "subject": "feat(qits-1835): pacts name the consumer qits-platform-access-monorepo",
+        "author": "agent-ac0ba628-ddaf-4056-987d-4ec998204112",
+        "date": "2026-11-03T07:27:31Z",
+        "tickets": [
+          "qits-1835"
+        ]
+      }
+    },
+    {
+      "provider": "qits-maintenance-service",
+      "operationId": "listPactEdges",
+      "madeBy": "qits-landing-app",
+      "lackedBy": "qits-platform-access-monorepo",
+      "status": "unmatched",
+      "reason": "",
+      "pact": "pacts/qits-landing-app_qits-maintenance-service.json",
+      "introduction": {
+        "sha": "31fcc4d316522a602c644b593e46d32fea0486d5",
+        "shortSha": "31fcc4d316",
+        "subject": "feat(qits-6077): add project deployments graph page with Pact edges on selection",
+        "author": "agent-01a2cce7-5e69-76bf-9e70-3303d97f5f17",
+        "date": "2026-12-31T17:20:16Z",
+        "tickets": [
+          "qits-6077"
+        ]
+      }
+    },
+    {
+      "provider": "qits-observability-goservice",
+      "operationId": "getTelemetryTrace",
+      "madeBy": "qits-landing-app",
+      "lackedBy": "qits-platform-access-monorepo",
+      "status": "ignored",
+      "reason": "landing show-telemetry-trace (ui); the qits CLI has no command for it yet",
+      "pact": "pacts/qits-landing-app_qits-observability-goservice.json",
+      "introduction": {
+        "sha": "2f2a5af274cc04aef44a1b58ce5e2f2751fb5835",
+        "shortSha": "2f2a5af274",
+        "subject": "chore(qits-4040, qits-4041): point system and observability pacts to Go providers",
+        "author": "wohlben",
+        "date": "2026-12-17T20:48:20+01:00",
+        "tickets": [
+          "qits-4040",
+          "qits-4041"
+        ]
+      }
+    },
+    {
+      "provider": "qits-observability-goservice",
+      "operationId": "listTelemetryTraces",
+      "madeBy": "qits-landing-app",
+      "lackedBy": "qits-platform-access-monorepo",
+      "status": "ignored",
+      "reason": "landing show-telemetry-traces (ui); the qits CLI has no command for it yet",
+      "pact": "pacts/qits-landing-app_qits-observability-goservice.json",
+      "introduction": {
+        "sha": "2f2a5af274cc04aef44a1b58ce5e2f2751fb5835",
+        "shortSha": "2f2a5af274",
+        "subject": "chore(qits-4040, qits-4041): point system and observability pacts to Go providers",
+        "author": "wohlben",
+        "date": "2026-12-17T20:48:20+01:00",
+        "tickets": [
+          "qits-4040",
+          "qits-4041"
+        ]
+      }
+    },
+    {
+      "provider": "qits-observability-goservice",
+      "operationId": "searchTelemetryLogs",
+      "madeBy": "qits-landing-app",
+      "lackedBy": "qits-platform-access-monorepo",
+      "status": "ignored",
+      "reason": "landing show-telemetry-logs (ui); the qits CLI has no command for it yet",
+      "pact": "pacts/qits-landing-app_qits-observability-goservice.json",
+      "introduction": {
+        "sha": "2f2a5af274cc04aef44a1b58ce5e2f2751fb5835",
+        "shortSha": "2f2a5af274",
+        "subject": "chore(qits-4040, qits-4041): point system and observability pacts to Go providers",
+        "author": "wohlben",
+        "date": "2026-12-17T20:48:20+01:00",
+        "tickets": [
+          "qits-4040",
+          "qits-4041"
+        ]
+      }
+    },
+    {
+      "provider": "qits-observability-goservice",
+      "operationId": "searchTelemetryRecords",
+      "madeBy": "qits-platform-access-monorepo",
+      "lackedBy": "qits-landing-app",
+      "status": "ignored",
+      "reason": "qits observe query; qits-landing-app has no page for it yet",
+      "pact": "pacts/qits-platform-access-monorepo_qits-observability-goservice.json",
+      "introduction": {
+        "sha": "146f6f1f353a6ebb2761fc38f363f1128fbe3d58",
+        "shortSha": "146f6f1f",
+        "subject": "chore(qits-4040, qits-4041): point system and observability pacts to Go providers",
+        "author": "wohlben",
+        "date": "2026-12-17T20:48:20+01:00",
+        "tickets": [
+          "qits-4040",
+          "qits-4041"
+        ]
+      }
+    },
+    {
+      "provider": "qits-orchestrator-goservice",
+      "operationId": "restoreComponentBackup",
+      "madeBy": "qits-platform-access-monorepo",
+      "lackedBy": "qits-landing-app",
+      "status": "unmatched",
+      "reason": "",
+      "pact": "pacts/qits-platform-access-monorepo_qits-orchestrator-goservice.json",
+      "introduction": {
+        "sha": "1c26261ac5ce441f10f56f291cd679dedacb13b9",
+        "shortSha": "1c26261a",
+        "subject": "feat(qits-6000): add qits data-backups restore command",
+        "author": "agent-01a2c7f3-2950-7a73-9e70-ec05c709ec15",
+        "date": "2026-12-30T19:23:07Z",
+        "tickets": [
+          "qits-6000"
+        ]
+      }
+    },
+    {
+      "provider": "qits-projects-goservice",
+      "operationId": "deleteAgentMcpCredential",
+      "madeBy": "qits-platform-access-monorepo",
+      "lackedBy": "qits-landing-app",
+      "status": "ignored",
+      "reason": "qits agent-mcp credentials delete; qits-landing-app has no page for it yet",
+      "pact": "pacts/qits-platform-access-monorepo_qits-projects-goservice.json",
+      "introduction": {
+        "sha": "9536bd3e94e1fb0ba2aca9cf7c963de75503e59f",
+        "shortSha": "9536bd3e",
+        "subject": "chore(qits-3398): pact with qits-projects-goservice",
+        "author": "wohlben",
+        "date": "2026-12-17T12:20:49+01:00",
+        "tickets": [
+          "qits-3398"
+        ]
+      }
+    },
+    {
+      "provider": "qits-projects-goservice",
+      "operationId": "ensureRefinementContainer",
+      "madeBy": "qits-platform-access-monorepo",
+      "lackedBy": "qits-landing-app",
+      "status": "ignored",
+      "reason": "qits work refinement open; qits-landing-app has no page for it yet",
+      "pact": "pacts/qits-platform-access-monorepo_qits-projects-goservice.json",
+      "introduction": {
+        "sha": "9536bd3e94e1fb0ba2aca9cf7c963de75503e59f",
+        "shortSha": "9536bd3e",
+        "subject": "chore(qits-3398): pact with qits-projects-goservice",
+        "author": "wohlben",
+        "date": "2026-12-17T12:20:49+01:00",
+        "tickets": [
+          "qits-3398"
+        ]
+      }
+    },
+    {
+      "provider": "qits-projects-goservice",
+      "operationId": "getAgentLastAnswer",
+      "madeBy": "qits-platform-access-monorepo",
+      "lackedBy": "qits-landing-app",
+      "status": "ignored",
+      "reason": "qits projects agents answer; qits-landing-app has no page for it yet",
+      "pact": "pacts/qits-platform-access-monorepo_qits-projects-goservice.json",
+      "introduction": {
+        "sha": "9536bd3e94e1fb0ba2aca9cf7c963de75503e59f",
+        "shortSha": "9536bd3e",
+        "subject": "chore(qits-3398): pact with qits-projects-goservice",
+        "author": "wohlben",
+        "date": "2026-12-17T12:20:49+01:00",
+        "tickets": [
+          "qits-3398"
+        ]
+      }
+    },
+    {
+      "provider": "qits-projects-goservice",
+      "operationId": "getDevelopmentGuide",
+      "madeBy": "qits-platform-access-monorepo",
+      "lackedBy": "qits-landing-app",
+      "status": "ignored",
+      "reason": "qits help guide; qits-landing-app has no page for it yet",
+      "pact": "pacts/qits-platform-access-monorepo_qits-projects-goservice.json",
+      "introduction": {
+        "sha": "9536bd3e94e1fb0ba2aca9cf7c963de75503e59f",
+        "shortSha": "9536bd3e",
+        "subject": "chore(qits-3398): pact with qits-projects-goservice",
+        "author": "wohlben",
+        "date": "2026-12-17T12:20:49+01:00",
+        "tickets": [
+          "qits-3398"
+        ]
+      }
+    },
+    {
+      "provider": "qits-projects-goservice",
+      "operationId": "getFrontDeskLastAnswer",
+      "madeBy": "qits-platform-access-monorepo",
+      "lackedBy": "qits-landing-app",
+      "status": "ignored",
+      "reason": "qits projects desk answer; qits-landing-app has no page for it yet",
+      "pact": "pacts/qits-platform-access-monorepo_qits-projects-goservice.json",
+      "introduction": {
+        "sha": "9536bd3e94e1fb0ba2aca9cf7c963de75503e59f",
+        "shortSha": "9536bd3e",
+        "subject": "chore(qits-3398): pact with qits-projects-goservice",
+        "author": "wohlben",
+        "date": "2026-12-17T12:20:49+01:00",
+        "tickets": [
+          "qits-3398"
+        ]
+      }
+    },
+    {
+      "provider": "qits-projects-goservice",
+      "operationId": "getImageContent",
+      "madeBy": "qits-platform-access-monorepo",
+      "lackedBy": "qits-landing-app",
+      "status": "unmatched",
+      "reason": "",
+      "pact": "pacts/qits-platform-access-monorepo_qits-projects-goservice.json",
+      "introduction": {
+        "sha": "541d1a75cce6b84cecab861790cc026bd8564db3",
+        "shortSha": "541d1a75",
+        "subject": "feat(qits-5210): images upload sends a file, images download writes one",
+        "author": "agent-01a2ac74-65c1-7856-99f2-9db87c65a67e",
+        "date": "2026-12-25T10:35:46Z",
+        "tickets": [
+          "qits-5210"
+        ]
+      }
+    },
+    {
+      "provider": "qits-projects-goservice",
+      "operationId": "getWorkArchetypeSchema",
+      "madeBy": "qits-platform-access-monorepo",
+      "lackedBy": "qits-landing-app",
+      "status": "ignored",
+      "reason": "qits work create; qits-landing-app has no page for it yet",
+      "pact": "pacts/qits-platform-access-monorepo_qits-projects-goservice.json",
+      "introduction": {
+        "sha": "9536bd3e94e1fb0ba2aca9cf7c963de75503e59f",
+        "shortSha": "9536bd3e",
+        "subject": "chore(qits-3398): pact with qits-projects-goservice",
+        "author": "wohlben",
+        "date": "2026-12-17T12:20:49+01:00",
+        "tickets": [
+          "qits-3398"
+        ]
+      }
+    },
+    {
+      "provider": "qits-projects-goservice",
+      "operationId": "getWorkDossierPage",
+      "madeBy": "qits-platform-access-monorepo",
+      "lackedBy": "qits-landing-app",
+      "status": "ignored",
+      "reason": "qits work dossier get; qits-landing-app has no page for it yet",
+      "pact": "pacts/qits-platform-access-monorepo_qits-projects-goservice.json",
+      "introduction": {
+        "sha": "9536bd3e94e1fb0ba2aca9cf7c963de75503e59f",
+        "shortSha": "9536bd3e",
+        "subject": "chore(qits-3398): pact with qits-projects-goservice",
+        "author": "wohlben",
+        "date": "2026-12-17T12:20:49+01:00",
+        "tickets": [
+          "qits-3398"
+        ]
+      }
+    },
+    {
+      "provider": "qits-projects-goservice",
+      "operationId": "giveUpWorkBranch",
+      "madeBy": "qits-platform-access-monorepo",
+      "lackedBy": "qits-landing-app",
+      "status": "unmatched",
+      "reason": "",
+      "pact": "pacts/qits-platform-access-monorepo_qits-projects-goservice.json",
+      "introduction": {
+        "sha": "395ef7799f67306b8800ef716bdf9b0920a93c03",
+        "shortSha": "395ef779",
+        "subject": "feat(qits-5025): give up a branch of an item, and finish an item with one",
+        "author": "agent-01a28fd3-20f0-7145-b633-730843d16e20",
+        "date": "2026-12-26T23:59:51Z",
+        "tickets": [
+          "qits-5025"
+        ]
+      }
+    },
+    {
+      "provider": "qits-projects-goservice",
+      "operationId": "inlineWorkDossierAsset",
+      "madeBy": "qits-platform-access-monorepo",
+      "lackedBy": "qits-landing-app",
+      "status": "ignored",
+      "reason": "qits work dossier inline; qits-landing-app has no page for it yet",
+      "pact": "pacts/qits-platform-access-monorepo_qits-projects-goservice.json",
+      "introduction": {
+        "sha": "9536bd3e94e1fb0ba2aca9cf7c963de75503e59f",
+        "shortSha": "9536bd3e",
+        "subject": "chore(qits-3398): pact with qits-projects-goservice",
+        "author": "wohlben",
+        "date": "2026-12-17T12:20:49+01:00",
+        "tickets": [
+          "qits-3398"
+        ]
+      }
+    },
+    {
+      "provider": "qits-projects-goservice",
+      "operationId": "listAgentMcpCredentials",
+      "madeBy": "qits-platform-access-monorepo",
+      "lackedBy": "qits-landing-app",
+      "status": "ignored",
+      "reason": "qits agent-mcp credentials list; qits-landing-app has no page for it yet",
+      "pact": "pacts/qits-platform-access-monorepo_qits-projects-goservice.json",
+      "introduction": {
+        "sha": "9536bd3e94e1fb0ba2aca9cf7c963de75503e59f",
+        "shortSha": "9536bd3e",
+        "subject": "chore(qits-3398): pact with qits-projects-goservice",
+        "author": "wohlben",
+        "date": "2026-12-17T12:20:49+01:00",
+        "tickets": [
+          "qits-3398"
+        ]
+      }
+    },
+    {
+      "provider": "qits-projects-goservice",
+      "operationId": "listAllOrphanedWork",
+      "madeBy": "qits-landing-app",
+      "lackedBy": "qits-platform-access-monorepo",
+      "status": "unmatched",
+      "reason": "",
+      "pact": "pacts/qits-landing-app_qits-projects-goservice.json",
+      "introduction": {
+        "sha": "8410e985f1224f808c6cef2454048448bdc81464",
+        "shortSha": "8410e985f1",
+        "subject": "test(qits-5892): the pacts read the doors of several projects",
+        "author": "agent-01a2c0ce-cda1-7429-83e6-8391911d42ea",
+        "date": "2026-12-29T15:41:29Z",
+        "tickets": [
+          "qits-5892"
+        ]
+      }
+    },
+    {
+      "provider": "qits-projects-goservice",
+      "operationId": "listAllWrapperClosings",
+      "madeBy": "qits-landing-app",
+      "lackedBy": "qits-platform-access-monorepo",
+      "status": "unmatched",
+      "reason": "",
+      "pact": "pacts/qits-landing-app_qits-projects-goservice.json",
+      "introduction": {
+        "sha": "8410e985f1224f808c6cef2454048448bdc81464",
+        "shortSha": "8410e985f1",
+        "subject": "test(qits-5892): the pacts read the doors of several projects",
+        "author": "agent-01a2c0ce-cda1-7429-83e6-8391911d42ea",
+        "date": "2026-12-29T15:41:29Z",
+        "tickets": [
+          "qits-5892"
+        ]
+      }
+    },
+    {
+      "provider": "qits-projects-goservice",
+      "operationId": "listDevelopmentGuideVariants",
+      "madeBy": "qits-platform-access-monorepo",
+      "lackedBy": "qits-landing-app",
+      "status": "ignored",
+      "reason": "qits help guide; qits-landing-app has no page for it yet",
+      "pact": "pacts/qits-platform-access-monorepo_qits-projects-goservice.json",
+      "introduction": {
+        "sha": "9536bd3e94e1fb0ba2aca9cf7c963de75503e59f",
+        "shortSha": "9536bd3e",
+        "subject": "chore(qits-3398): pact with qits-projects-goservice",
+        "author": "wohlben",
+        "date": "2026-12-17T12:20:49+01:00",
+        "tickets": [
+          "qits-3398"
+        ]
+      }
+    },
+    {
+      "provider": "qits-projects-goservice",
+      "operationId": "listProjectRefinements",
+      "madeBy": "qits-landing-app",
+      "lackedBy": "qits-platform-access-monorepo",
+      "status": "unmatched",
+      "reason": "",
+      "pact": "pacts/qits-landing-app_qits-projects-goservice.json",
+      "introduction": {
+        "sha": "bb45d95ac1d25a87a85c2b4860f785204912cb96",
+        "shortSha": "bb45d95ac1",
+        "subject": "chore(qits-3398): pact with qits-projects-goservice",
+        "author": "wohlben",
+        "date": "2026-12-17T12:17:31+01:00",
+        "tickets": [
+          "qits-3398"
+        ]
+      }
+    },
+    {
+      "provider": "qits-projects-goservice",
+      "operationId": "listProjectWorkBriefs",
+      "madeBy": "qits-landing-app",
+      "lackedBy": "qits-platform-access-monorepo",
+      "status": "ignored",
+      "reason": "landing show-commit-work-briefs (ui); the qits CLI has no command for it yet",
+      "pact": "pacts/qits-landing-app_qits-projects-goservice.json",
+      "introduction": {
+        "sha": "bb45d95ac1d25a87a85c2b4860f785204912cb96",
+        "shortSha": "bb45d95ac1",
+        "subject": "chore(qits-3398): pact with qits-projects-goservice",
+        "author": "wohlben",
+        "date": "2026-12-17T12:17:31+01:00",
+        "tickets": [
+          "qits-3398"
+        ]
+      }
+    },
+    {
+      "provider": "qits-projects-goservice",
+      "operationId": "listWorkChildren",
+      "madeBy": "qits-platform-access-monorepo",
+      "lackedBy": "qits-landing-app",
+      "status": "ignored",
+      "reason": "qits work details; qits-landing-app has no page for it yet",
+      "pact": "pacts/qits-platform-access-monorepo_qits-projects-goservice.json",
+      "introduction": {
+        "sha": "9536bd3e94e1fb0ba2aca9cf7c963de75503e59f",
+        "shortSha": "9536bd3e",
+        "subject": "chore(qits-3398): pact with qits-projects-goservice",
+        "author": "wohlben",
+        "date": "2026-12-17T12:20:49+01:00",
+        "tickets": [
+          "qits-3398"
+        ]
+      }
+    },
+    {
+      "provider": "qits-projects-goservice",
+      "operationId": "listWorkLoads",
+      "madeBy": "qits-landing-app",
+      "lackedBy": "qits-platform-access-monorepo",
+      "status": "unmatched",
+      "reason": "",
+      "pact": "pacts/qits-landing-app_qits-projects-goservice.json",
+      "introduction": {
+        "sha": "2d36e24de255b68665f81714750fb9e4c896993d",
+        "shortSha": "2d36e24de2",
+        "subject": "feat(qits-5414): show agent loads and New agent in the assignee menu",
+        "author": "agent-01a2c32e-2299-7c57-a98d-8f3ce6ed2afd",
+        "date": "2026-12-29T19:50:59Z",
+        "tickets": [
+          "qits-5414"
+        ]
+      }
+    },
+    {
+      "provider": "qits-projects-goservice",
+      "operationId": "promptAgent",
+      "madeBy": "qits-platform-access-monorepo",
+      "lackedBy": "qits-landing-app",
+      "status": "ignored",
+      "reason": "qits projects agents prompt; qits-landing-app has no page for it yet",
+      "pact": "pacts/qits-platform-access-monorepo_qits-projects-goservice.json",
+      "introduction": {
+        "sha": "9536bd3e94e1fb0ba2aca9cf7c963de75503e59f",
+        "shortSha": "9536bd3e",
+        "subject": "chore(qits-3398): pact with qits-projects-goservice",
+        "author": "wohlben",
+        "date": "2026-12-17T12:20:49+01:00",
+        "tickets": [
+          "qits-3398"
+        ]
+      }
+    },
+    {
+      "provider": "qits-projects-goservice",
+      "operationId": "promptFrontDesk",
+      "madeBy": "qits-platform-access-monorepo",
+      "lackedBy": "qits-landing-app",
+      "status": "ignored",
+      "reason": "qits projects desk prompt; qits-landing-app has no page for it yet",
+      "pact": "pacts/qits-platform-access-monorepo_qits-projects-goservice.json",
+      "introduction": {
+        "sha": "9536bd3e94e1fb0ba2aca9cf7c963de75503e59f",
+        "shortSha": "9536bd3e",
+        "subject": "chore(qits-3398): pact with qits-projects-goservice",
+        "author": "wohlben",
+        "date": "2026-12-17T12:20:49+01:00",
+        "tickets": [
+          "qits-3398"
+        ]
+      }
+    },
+    {
+      "provider": "qits-projects-goservice",
+      "operationId": "reconcileProject",
+      "madeBy": "qits-platform-access-monorepo",
+      "lackedBy": "qits-landing-app",
+      "status": "ignored",
+      "reason": "qits projects reconcile (qits-3368): the project-configuration reconcile, apart from qits repositories reconcile; qits-landing-app has no page for it yet",
+      "pact": "pacts/qits-platform-access-monorepo_qits-projects-goservice.json",
+      "introduction": {
+        "sha": "af1182862e208dc1ec6ef7ff364716248e1aab0f",
+        "shortSha": "af118286",
+        "subject": "chore(qits-3368): merge main (qits-3398 pacts with qits-projects-goservice) into qits projects reconcile",
+        "author": "agent-01a281a9-45cd-794b-af87-a42a6c2d26b1",
+        "date": "2026-12-17T12:59:42Z",
+        "tickets": [
+          "qits-3368"
+        ]
+      }
+    },
+    {
+      "provider": "qits-projects-goservice",
+      "operationId": "setAgentMcpCredential",
+      "madeBy": "qits-platform-access-monorepo",
+      "lackedBy": "qits-landing-app",
+      "status": "ignored",
+      "reason": "qits agent-mcp credentials set; qits-landing-app has no page for it yet",
+      "pact": "pacts/qits-platform-access-monorepo_qits-projects-goservice.json",
+      "introduction": {
+        "sha": "9536bd3e94e1fb0ba2aca9cf7c963de75503e59f",
+        "shortSha": "9536bd3e",
+        "subject": "chore(qits-3398): pact with qits-projects-goservice",
+        "author": "wohlben",
+        "date": "2026-12-17T12:20:49+01:00",
+        "tickets": [
+          "qits-3398"
+        ]
+      }
+    },
+    {
+      "provider": "qits-projects-goservice",
+      "operationId": "startAgent",
+      "madeBy": "qits-landing-app",
+      "lackedBy": "qits-platform-access-monorepo",
+      "status": "ignored",
+      "reason": "landing open-desk-agent (ui); the qits CLI has no command for it yet",
+      "pact": "pacts/qits-landing-app_qits-projects-goservice.json",
+      "introduction": {
+        "sha": "bb45d95ac1d25a87a85c2b4860f785204912cb96",
+        "shortSha": "bb45d95ac1",
+        "subject": "chore(qits-3398): pact with qits-projects-goservice",
+        "author": "wohlben",
+        "date": "2026-12-17T12:17:31+01:00",
+        "tickets": [
+          "qits-3398"
+        ]
+      }
+    },
+    {
+      "provider": "qits-projects-goservice",
+      "operationId": "transitionWork",
+      "madeBy": "qits-platform-access-monorepo",
+      "lackedBy": "qits-landing-app",
+      "status": "ignored",
+      "reason": "qits work transition; qits-landing-app has no page for it yet",
+      "pact": "pacts/qits-platform-access-monorepo_qits-projects-goservice.json",
+      "introduction": {
+        "sha": "9536bd3e94e1fb0ba2aca9cf7c963de75503e59f",
+        "shortSha": "9536bd3e",
+        "subject": "chore(qits-3398): pact with qits-projects-goservice",
+        "author": "wohlben",
+        "date": "2026-12-17T12:20:49+01:00",
+        "tickets": [
+          "qits-3398"
+        ]
+      }
+    },
+    {
+      "provider": "qits-release-service",
+      "operationId": "getBranchDeliveries",
+      "madeBy": "qits-platform-access-monorepo",
+      "lackedBy": "qits-landing-app",
+      "status": "ignored",
+      "reason": "qits wait branch (qits-3381); qits-landing-app has no page for branch deliveries yet",
+      "pact": "pacts/qits-platform-access-monorepo_qits-release-service.json",
+      "introduction": {
+        "sha": "4ca5e9c9db7db1d085703e635a84c3bb7dc1b70c",
+        "shortSha": "4ca5e9c9",
+        "subject": "feat(qits-3381): route CLI release-request and branch-delivery calls to qits-release-service",
+        "author": "wohlben",
+        "date": "2026-12-11T12:10:36+01:00",
+        "tickets": [
+          "qits-3381"
+        ]
+      }
+    },
+    {
+      "provider": "qits-release-service",
+      "operationId": "getProjectReleaseStep",
+      "madeBy": "qits-platform-access-monorepo",
+      "lackedBy": "qits-landing-app",
+      "status": "unmatched",
+      "reason": "",
+      "pact": "pacts/qits-platform-access-monorepo_qits-release-service.json",
+      "introduction": {
+        "sha": "a898510975216e962878234be8647aa88581a0d6",
+        "shortSha": "a8985109",
+        "subject": "feat(qits-3953): list, show, follow, cancel and rerun release steps",
+        "author": "wohlben",
+        "date": "2026-12-15T20:35:02+01:00",
+        "tickets": [
+          "qits-3953"
+        ]
+      }
+    },
+    {
+      "provider": "qits-release-service",
+      "operationId": "getReleaseRequest",
+      "madeBy": "qits-platform-access-monorepo",
+      "lackedBy": "qits-landing-app",
+      "status": "unmatched",
+      "reason": "",
+      "pact": "pacts/qits-platform-access-monorepo_qits-release-service.json",
+      "introduction": {
+        "sha": "6622dc9cdb63737343d2e0942d1f725551e02bfd",
+        "shortSha": "6622dc9c",
+        "subject": "feat(qits-5227): qits release-request report names the changed lines no test ran, the changed contracts, and the step of a build that failed outside its tests",
+        "author": "agent-01a28fd3-20f0-7145-b633-730843d16e20",
+        "date": "2026-12-26T02:44:10Z",
+        "tickets": [
+          "qits-5227"
+        ]
+      }
+    },
+    {
+      "provider": "qits-release-service",
+      "operationId": "getReleaseRequestByRef",
+      "madeBy": "qits-landing-app",
+      "lackedBy": "qits-platform-access-monorepo",
+      "status": "unmatched",
+      "reason": "",
+      "pact": "pacts/qits-landing-app_qits-release-service.json",
+      "introduction": {
+        "sha": "8410e985f1224f808c6cef2454048448bdc81464",
+        "shortSha": "8410e985f1",
+        "subject": "test(qits-5892): the pacts read the doors of several projects",
+        "author": "agent-01a2c0ce-cda1-7429-83e6-8391911d42ea",
+        "date": "2026-12-29T15:41:29Z",
+        "tickets": [
+          "qits-5892"
+        ]
+      }
+    },
+    {
+      "provider": "qits-release-service",
+      "operationId": "getReleaseStep",
+      "madeBy": "qits-landing-app",
+      "lackedBy": "qits-platform-access-monorepo",
+      "status": "unmatched",
+      "reason": "",
+      "pact": "pacts/qits-landing-app_qits-release-service.json",
+      "introduction": {
+        "sha": "8410e985f1224f808c6cef2454048448bdc81464",
+        "shortSha": "8410e985f1",
+        "subject": "test(qits-5892): the pacts read the doors of several projects",
+        "author": "agent-01a2c0ce-cda1-7429-83e6-8391911d42ea",
+        "date": "2026-12-29T15:41:29Z",
+        "tickets": [
+          "qits-5892"
+        ]
+      }
+    },
+    {
+      "provider": "qits-release-service",
+      "operationId": "listFlakyTests",
+      "madeBy": "qits-landing-app",
+      "lackedBy": "qits-platform-access-monorepo",
+      "status": "unmatched",
+      "reason": "",
+      "pact": "pacts/qits-landing-app_qits-release-service.json",
+      "introduction": {
+        "sha": "8410e985f1224f808c6cef2454048448bdc81464",
+        "shortSha": "8410e985f1",
+        "subject": "test(qits-5892): the pacts read the doors of several projects",
+        "author": "agent-01a2c0ce-cda1-7429-83e6-8391911d42ea",
+        "date": "2026-12-29T15:41:29Z",
+        "tickets": [
+          "qits-5892"
+        ]
+      }
+    },
+    {
+      "provider": "qits-release-service",
+      "operationId": "listProjectLastReleases",
+      "madeBy": "qits-landing-app",
+      "lackedBy": "qits-platform-access-monorepo",
+      "status": "unmatched",
+      "reason": "",
+      "pact": "pacts/qits-landing-app_qits-release-service.json",
+      "introduction": {
+        "sha": "404c7ae594184a013f9d7c120cfe27bc1c090269",
+        "shortSha": "404c7ae594",
+        "subject": "fix(qits-4011): read every tile's last release in one read",
+        "author": "wohlben",
+        "date": "2026-12-16T21:02:38+01:00",
+        "tickets": [
+          "qits-4011"
+        ]
+      }
+    },
+    {
+      "provider": "qits-release-service",
+      "operationId": "listProjectReleaseRequests",
+      "madeBy": "qits-platform-access-monorepo",
+      "lackedBy": "qits-landing-app",
+      "status": "unmatched",
+      "reason": "",
+      "pact": "pacts/qits-platform-access-monorepo_qits-release-service.json",
+      "introduction": {
+        "sha": "a021bfbaabadab70de22ce2a9fe08d47cfeb2e70",
+        "shortSha": "a021bfba",
+        "subject": "feat(qits-5228): qits release-request step, steps and list show how many tests a release step ran",
+        "author": "agent-01a28fd3-20f0-7145-b633-730843d16e20",
+        "date": "2026-12-26T04:36:40Z",
+        "tickets": [
+          "qits-5228"
+        ]
+      }
+    },
+    {
+      "provider": "qits-release-service",
+      "operationId": "listProjectReleaseSteps",
+      "madeBy": "qits-platform-access-monorepo",
+      "lackedBy": "qits-landing-app",
+      "status": "unmatched",
+      "reason": "",
+      "pact": "pacts/qits-platform-access-monorepo_qits-release-service.json",
+      "introduction": {
+        "sha": "a021bfbaabadab70de22ce2a9fe08d47cfeb2e70",
+        "shortSha": "a021bfba",
+        "subject": "feat(qits-5228): qits release-request step, steps and list show how many tests a release step ran",
+        "author": "agent-01a28fd3-20f0-7145-b633-730843d16e20",
+        "date": "2026-12-26T04:36:40Z",
+        "tickets": [
+          "qits-5228"
+        ]
+      }
+    },
+    {
+      "provider": "qits-release-service",
+      "operationId": "listReleaseRequestAutomations",
+      "madeBy": "qits-landing-app",
+      "lackedBy": "qits-platform-access-monorepo",
+      "status": "unmatched",
+      "reason": "",
+      "pact": "pacts/qits-landing-app_qits-release-service.json",
+      "introduction": {
+        "sha": "bca7777a17e7aaa023bf1faadef56c4346b72a9c",
+        "shortSha": "bca7777a17",
+        "subject": "fix(qits-5158): read release requests as qits-release answers them today",
+        "author": "agent-01a2a830-e1ee-7450-8671-4beb96f840e3",
+        "date": "2026-12-24T13:46:17Z",
+        "tickets": [
+          "qits-5158"
+        ]
+      }
+    },
+    {
+      "provider": "qits-release-service",
+      "operationId": "listReleaseRequestPlaces",
+      "madeBy": "qits-landing-app",
+      "lackedBy": "qits-platform-access-monorepo",
+      "status": "unmatched",
+      "reason": "",
+      "pact": "pacts/qits-landing-app_qits-release-service.json",
+      "introduction": {
+        "sha": "089a8dce77eff852f65fc86069ec4f6f1d5ae26c",
+        "shortSha": "089a8dce77",
+        "subject": "chore(qits-5552): update golden recordings npm",
+        "author": "qits maintenance",
+        "date": "2026-12-28T01:14:13Z",
+        "tickets": [
+          "qits-5552"
+        ]
+      }
+    },
+    {
+      "provider": "qits-release-service",
+      "operationId": "listReleaseRequests",
+      "madeBy": "qits-landing-app",
+      "lackedBy": "qits-platform-access-monorepo",
+      "status": "unmatched",
+      "reason": "",
+      "pact": "pacts/qits-landing-app_qits-release-service.json",
+      "introduction": {
+        "sha": "70a826b4b35688d0d6a67fc7645197ed012689b1",
+        "shortSha": "70a826b4b3",
+        "subject": "test(qits-5418): the pacts of the reads across projects",
+        "author": "agent-01a2b2e8-7ca3-7718-8125-481ae52e2355",
+        "date": "2026-12-27T09:17:55Z",
+        "tickets": [
+          "qits-5418"
+        ]
+      }
+    },
+    {
+      "provider": "qits-release-service",
+      "operationId": "listReleaseSteps",
+      "madeBy": "qits-landing-app",
+      "lackedBy": "qits-platform-access-monorepo",
+      "status": "unmatched",
+      "reason": "",
+      "pact": "pacts/qits-landing-app_qits-release-service.json",
+      "introduction": {
+        "sha": "8410e985f1224f808c6cef2454048448bdc81464",
+        "shortSha": "8410e985f1",
+        "subject": "test(qits-5892): the pacts read the doors of several projects",
+        "author": "agent-01a2c0ce-cda1-7429-83e6-8391911d42ea",
+        "date": "2026-12-29T15:41:29Z",
+        "tickets": [
+          "qits-5892"
+        ]
+      }
+    },
+    {
+      "provider": "qits-release-service",
+      "operationId": "revokeReleaseRequestApproval",
+      "madeBy": "qits-landing-app",
+      "lackedBy": "qits-platform-access-monorepo",
+      "status": "unmatched",
+      "reason": "",
+      "pact": "pacts/qits-landing-app_qits-release-service.json",
+      "introduction": {
+        "sha": "c46a48fd7823ec1c44766deae198cd042dea061b",
+        "shortSha": "c46a48fd78",
+        "subject": "feat(qits-6100): add top-right dual approval toggles with pre-approval and revoke",
+        "author": "agent-01a2cdb7-3669-718f-8809-7104ba7df86e",
+        "date": "2026-12-31T22:56:48Z",
+        "tickets": [
+          "qits-6100"
+        ]
+      }
+    },
+    {
+      "provider": "qits-search-goservice",
+      "operationId": "searchEntities",
+      "madeBy": "qits-landing-app",
+      "lackedBy": "qits-platform-access-monorepo",
+      "status": "unmatched",
+      "reason": "",
+      "pact": "pacts/qits-landing-app_qits-search-goservice.json",
+      "introduction": {
+        "sha": "03a5effbca86b3ebe7f5906e5fa359fe8b64962d",
+        "shortSha": "03a5effbca",
+        "subject": "feat(qits-6187): add global logical-ID search in desktop header and mobile menu",
+        "author": "agent-01a2d5ce-c6b3-75c5-9f99-798a5e5bb156",
+        "date": "2027-01-02T10:37:21Z",
+        "tickets": [
+          "qits-6187"
+        ]
+      }
+    },
+    {
+      "provider": "qits-workspace-daemon",
+      "operationId": "detect",
+      "madeBy": "qits-landing-app",
+      "lackedBy": "qits-platform-access-monorepo",
+      "status": "ignored",
+      "reason": "recorded at the daemon's slot-addressed shape; `qits agents chat|files` reach them through the agent proxy, which the workspaces contract records no row for",
+      "pact": "pacts/qits-landing-app_qits-workspace-daemon.json",
+      "introduction": {
+        "sha": "18b8f5ef7072e788096ea261b1f3387f004e6fa6",
+        "shortSha": "18b8f5ef70",
+        "subject": "feat(qits-1230): the agent's files in the landing app",
+        "author": "qits",
+        "date": "2026-10-14T20:48:09Z",
+        "tickets": [
+          "qits-1230"
+        ]
+      }
+    },
+    {
+      "provider": "qits-workspace-daemon",
+      "operationId": "getAgentWorktree",
+      "madeBy": "qits-platform-access-monorepo",
+      "lackedBy": "qits-landing-app",
+      "status": "unmatched",
+      "reason": "",
+      "pact": "pacts/qits-platform-access-monorepo_qits-workspace-daemon.json",
+      "introduction": {
+        "sha": "1d9befeae9ebee0f7b5de0f94c75b0fe4addf8c7",
+        "shortSha": "1d9befea",
+        "subject": "feat(qits-4875): pacts for the ids the commands read of six services",
+        "author": "agent-01a28fd3-20f0-7145-b633-730843d16e20",
+        "date": "2026-12-23T22:58:40Z",
+        "tickets": [
+          "qits-4875"
+        ]
+      }
+    },
+    {
+      "provider": "qits-workspace-daemon",
+      "operationId": "getCommandLog",
+      "madeBy": "qits-landing-app",
+      "lackedBy": "qits-platform-access-monorepo",
+      "status": "ignored",
+      "reason": "recorded at the daemon's slot-addressed shape; `qits agents chat|files` reach them through the agent proxy, which the workspaces contract records no row for",
+      "pact": "pacts/qits-landing-app_qits-workspace-daemon.json",
+      "introduction": {
+        "sha": "e8873010e0bfa5c519d69fe99249d6ec180deba0",
+        "shortSha": "e8873010e0",
+        "subject": "feat(qits-1230): the agent's chat in the landing app",
+        "author": "qits",
+        "date": "2026-10-14T20:48:09Z",
+        "tickets": [
+          "qits-1230"
+        ]
+      }
+    },
+    {
+      "provider": "qits-workspace-daemon",
+      "operationId": "listFiles",
+      "madeBy": "qits-landing-app",
+      "lackedBy": "qits-platform-access-monorepo",
+      "status": "ignored",
+      "reason": "recorded at the daemon's slot-addressed shape; `qits agents chat|files` reach them through the agent proxy, which the workspaces contract records no row for",
+      "pact": "pacts/qits-landing-app_qits-workspace-daemon.json",
+      "introduction": {
+        "sha": "18b8f5ef7072e788096ea261b1f3387f004e6fa6",
+        "shortSha": "18b8f5ef70",
+        "subject": "feat(qits-1230): the agent's files in the landing app",
+        "author": "qits",
+        "date": "2026-10-14T20:48:09Z",
+        "tickets": [
+          "qits-1230"
+        ]
+      }
+    },
+    {
+      "provider": "qits-workspace-daemon",
+      "operationId": "readFile",
+      "madeBy": "qits-landing-app",
+      "lackedBy": "qits-platform-access-monorepo",
+      "status": "ignored",
+      "reason": "recorded at the daemon's slot-addressed shape; `qits agents chat|files` reach them through the agent proxy, which the workspaces contract records no row for",
+      "pact": "pacts/qits-landing-app_qits-workspace-daemon.json",
+      "introduction": {
+        "sha": "18b8f5ef7072e788096ea261b1f3387f004e6fa6",
+        "shortSha": "18b8f5ef70",
+        "subject": "feat(qits-1230): the agent's files in the landing app",
+        "author": "qits",
+        "date": "2026-10-14T20:48:09Z",
+        "tickets": [
+          "qits-1230"
+        ]
+      }
+    },
+    {
+      "provider": "qits-workspaces-goservice",
+      "operationId": "cancelSignIn",
+      "madeBy": "qits-platform-access-monorepo",
+      "lackedBy": "qits-landing-app",
+      "status": "unmatched",
+      "reason": "",
+      "pact": "pacts/qits-platform-access-monorepo_qits-workspaces-goservice.json",
+      "introduction": {
+        "sha": "201c02fa406e50979316a78ba82e84879db9b00a",
+        "shortSha": "201c02fa",
+        "subject": "feat(qits-5830): add workspaces logins/sign-in, remove targets sign-in/login-check and Kimi",
+        "author": "agent-01a2c79d-ff11-7025-b192-47c4b590d594",
+        "date": "2026-12-30T16:15:05Z",
+        "tickets": [
+          "qits-5830"
+        ]
+      }
+    },
+    {
+      "provider": "qits-workspaces-goservice",
+      "operationId": "claimAdhocLease",
+      "madeBy": "qits-platform-access-monorepo",
+      "lackedBy": "qits-landing-app",
+      "status": "unmatched",
+      "reason": "",
+      "pact": "pacts/qits-platform-access-monorepo_qits-workspaces-goservice.json",
+      "introduction": {
+        "sha": "43b34f8c0dd650354af2b7a2ef623f516a8665f3",
+        "shortSha": "43b34f8c",
+        "subject": "feat(qits-5350): add the claim and report of ad-hoc leases to the pact with qits-workspaces",
+        "author": "agent-01a2afed-e1c2-72b4-a5e8-146c6221d9c8",
+        "date": "2026-12-26T01:47:05Z",
+        "tickets": [
+          "qits-5350"
+        ]
+      }
+    },
+    {
+      "provider": "qits-workspaces-goservice",
+      "operationId": "createAdhocAgent",
+      "madeBy": "qits-platform-access-monorepo",
+      "lackedBy": "qits-landing-app",
+      "status": "unmatched",
+      "reason": "",
+      "pact": "pacts/qits-platform-access-monorepo_qits-workspaces-goservice.json",
+      "introduction": {
+        "sha": "93606852fe4071d6ba3e2ced3c060e352721781c",
+        "shortSha": "93606852",
+        "subject": "test(qits-4757): the contract of the ad-hoc agents' API",
+        "author": "wohlben",
+        "date": "2026-12-22T21:50:52+01:00",
+        "tickets": [
+          "qits-4757"
+        ]
+      }
+    },
+    {
+      "provider": "qits-workspaces-goservice",
+      "operationId": "createAgentWait",
+      "madeBy": "qits-platform-access-monorepo",
+      "lackedBy": "qits-landing-app",
+      "status": "ignored",
+      "reason": "qits wait; qits-landing-app has no page for it yet",
+      "pact": "pacts/qits-platform-access-monorepo_qits-workspaces-goservice.json",
+      "introduction": {
+        "sha": "51ede24f6a8b38ae5eaaa161fb1591864f2cdbb0",
+        "shortSha": "51ede24f",
+        "subject": "chore(qits-3336): the workspaces pact names the Go provider",
+        "author": "wohlben",
+        "date": "2026-12-08T14:31:05+01:00",
+        "tickets": [
+          "qits-3336"
+        ]
+      }
+    },
+    {
+      "provider": "qits-workspaces-goservice",
+      "operationId": "createDeskWait",
+      "madeBy": "qits-platform-access-monorepo",
+      "lackedBy": "qits-landing-app",
+      "status": "unmatched",
+      "reason": "",
+      "pact": "pacts/qits-platform-access-monorepo_qits-workspaces-goservice.json",
+      "introduction": {
+        "sha": "c980dd9983aacbc7b6ba0d92d1b4604a5f0f7558",
+        "shortSha": "c980dd99",
+        "subject": "feat(qits-4914): the pacts with qits-workspaces and the git host name projects, items, repositories and targets readably",
+        "author": "agent-01a28fd3-20f0-7145-b633-730843d16e20",
+        "date": "2026-12-24T04:10:44Z",
+        "tickets": [
+          "qits-4914"
+        ]
+      }
+    },
+    {
+      "provider": "qits-workspaces-goservice",
+      "operationId": "createProjectAgentWait",
+      "madeBy": "qits-platform-access-monorepo",
+      "lackedBy": "qits-landing-app",
+      "status": "ignored",
+      "reason": "qits wait --work, as a project's long-running agent (qits-2520); qits-landing-app has no page for it yet",
+      "pact": "pacts/qits-platform-access-monorepo_qits-workspaces-goservice.json",
+      "introduction": {
+        "sha": "51ede24f6a8b38ae5eaaa161fb1591864f2cdbb0",
+        "shortSha": "51ede24f",
+        "subject": "chore(qits-3336): the workspaces pact names the Go provider",
+        "author": "wohlben",
+        "date": "2026-12-08T14:31:05+01:00",
+        "tickets": [
+          "qits-3336"
+        ]
+      }
+    },
+    {
+      "provider": "qits-workspaces-goservice",
+      "operationId": "deleteWorkspaceContainer",
+      "madeBy": "qits-landing-app",
+      "lackedBy": "qits-platform-access-monorepo",
+      "status": "unmatched",
+      "reason": "",
+      "pact": "pacts/qits-landing-app_qits-workspaces-goservice.json",
+      "introduction": {
+        "sha": "c531bd8fb76a9db20f0d65d3af6860be1f5fd085",
+        "shortSha": "c531bd8fb7",
+        "subject": "feat(qits-5341): a workspace's node, \"no space available\" and giving a placement up",
+        "author": "agent-01a2b24d-2a7a-77ad-8407-0cdd82ed0946",
+        "date": "2026-12-26T14:13:00Z",
+        "tickets": [
+          "qits-5341"
+        ]
+      }
+    },
+    {
+      "provider": "qits-workspaces-goservice",
+      "operationId": "getAdhocAgent",
+      "madeBy": "qits-platform-access-monorepo",
+      "lackedBy": "qits-landing-app",
+      "status": "unmatched",
+      "reason": "",
+      "pact": "pacts/qits-platform-access-monorepo_qits-workspaces-goservice.json",
+      "introduction": {
+        "sha": "93606852fe4071d6ba3e2ced3c060e352721781c",
+        "shortSha": "93606852",
+        "subject": "test(qits-4757): the contract of the ad-hoc agents' API",
+        "author": "wohlben",
+        "date": "2026-12-22T21:50:52+01:00",
+        "tickets": [
+          "qits-4757"
+        ]
+      }
+    },
+    {
+      "provider": "qits-workspaces-goservice",
+      "operationId": "getAgentActiveProcess",
+      "madeBy": "qits-landing-app",
+      "lackedBy": "qits-platform-access-monorepo",
+      "status": "ignored",
+      "reason": "the qits CLI has no command for getAgentActiveProcess yet: nothing in epic qits-1667 asked for one",
+      "pact": "pacts/qits-landing-app_qits-workspaces-goservice.json",
+      "introduction": {
+        "sha": "82e2e9a38564e9fdb83849bb54e6c440e9745ff4",
+        "shortSha": "82e2e9a385",
+        "subject": "chore(qits-3336): the workspaces pact names the Go provider",
+        "author": "wohlben",
+        "date": "2026-12-08T20:33:03+01:00",
+        "tickets": [
+          "qits-3336"
+        ]
+      }
+    },
+    {
+      "provider": "qits-workspaces-goservice",
+      "operationId": "getMe",
+      "madeBy": "qits-platform-access-monorepo",
+      "lackedBy": "qits-landing-app",
+      "status": "ignored",
+      "reason": "agent-token CLI self-lookup (qits work list --assigned-to-me, qits worktree take); qits-landing-app has no page for it",
+      "pact": "pacts/qits-platform-access-monorepo_qits-workspaces-goservice.json",
+      "introduction": {
+        "sha": "d1682d0486b0bc936f6e4f425f1d3229dddc33f2",
+        "shortSha": "d1682d04",
+        "subject": "feat(qits-4213): remove retired agent slot flags and bind getMe workspaces pact",
+        "author": "wohlben",
+        "date": "2026-12-19T19:40:08+01:00",
+        "tickets": [
+          "qits-4213"
+        ]
+      }
+    },
+    {
+      "provider": "qits-workspaces-goservice",
+      "operationId": "getSignIn",
+      "madeBy": "qits-platform-access-monorepo",
+      "lackedBy": "qits-landing-app",
+      "status": "unmatched",
+      "reason": "",
+      "pact": "pacts/qits-platform-access-monorepo_qits-workspaces-goservice.json",
+      "introduction": {
+        "sha": "201c02fa406e50979316a78ba82e84879db9b00a",
+        "shortSha": "201c02fa",
+        "subject": "feat(qits-5830): add workspaces logins/sign-in, remove targets sign-in/login-check and Kimi",
+        "author": "agent-01a2c79d-ff11-7025-b192-47c4b590d594",
+        "date": "2026-12-30T16:15:05Z",
+        "tickets": [
+          "qits-5830"
+        ]
+      }
+    },
+    {
+      "provider": "qits-workspaces-goservice",
+      "operationId": "listAdhocAgents",
+      "madeBy": "qits-platform-access-monorepo",
+      "lackedBy": "qits-landing-app",
+      "status": "unmatched",
+      "reason": "",
+      "pact": "pacts/qits-platform-access-monorepo_qits-workspaces-goservice.json",
+      "introduction": {
+        "sha": "93606852fe4071d6ba3e2ced3c060e352721781c",
+        "shortSha": "93606852",
+        "subject": "test(qits-4757): the contract of the ad-hoc agents' API",
+        "author": "wohlben",
+        "date": "2026-12-22T21:50:52+01:00",
+        "tickets": [
+          "qits-4757"
+        ]
+      }
+    },
+    {
+      "provider": "qits-workspaces-goservice",
+      "operationId": "listRemovedAdhocLeases",
+      "madeBy": "qits-platform-access-monorepo",
+      "lackedBy": "qits-landing-app",
+      "status": "unmatched",
+      "reason": "",
+      "pact": "pacts/qits-platform-access-monorepo_qits-workspaces-goservice.json",
+      "introduction": {
+        "sha": "21c28375d36460762fea3fdf0e6835b458a27f69",
+        "shortSha": "21c28375",
+        "subject": "feat(qits-5784): Remove in the CLI, and the files go after a removal in the app",
+        "author": "agent-01a2be01-b3d7-7193-9b15-56958e603708",
+        "date": "2026-12-28T21:08:37Z",
+        "tickets": [
+          "qits-5784"
+        ]
+      }
+    },
+    {
+      "provider": "qits-workspaces-goservice",
+      "operationId": "listWaits",
+      "madeBy": "qits-platform-access-monorepo",
+      "lackedBy": "qits-landing-app",
+      "status": "unmatched",
+      "reason": "",
+      "pact": "pacts/qits-platform-access-monorepo_qits-workspaces-goservice.json",
+      "introduction": {
+        "sha": "34af656a415312dcf81ee222c728fbb984f97159",
+        "shortSha": "34af656a",
+        "subject": "test(qits-5106): the pact has an agent's wait for a work item, and its list",
+        "author": "agent-01a28fd3-20f0-7145-b633-730843d16e20",
+        "date": "2026-12-24T05:30:33Z",
+        "tickets": [
+          "qits-5106"
+        ]
+      }
+    },
+    {
+      "provider": "qits-workspaces-goservice",
+      "operationId": "listWorkspaceAgents",
+      "madeBy": "qits-landing-app",
+      "lackedBy": "qits-platform-access-monorepo",
+      "status": "unmatched",
+      "reason": "",
+      "pact": "pacts/qits-landing-app_qits-workspaces-goservice.json",
+      "introduction": {
+        "sha": "82e2e9a38564e9fdb83849bb54e6c440e9745ff4",
+        "shortSha": "82e2e9a385",
+        "subject": "chore(qits-3336): the workspaces pact names the Go provider",
+        "author": "wohlben",
+        "date": "2026-12-08T20:33:03+01:00",
+        "tickets": [
+          "qits-3336"
+        ]
+      }
+    },
+    {
+      "provider": "qits-workspaces-goservice",
+      "operationId": "replaceAdhocAgent",
+      "madeBy": "qits-platform-access-monorepo",
+      "lackedBy": "qits-landing-app",
+      "status": "unmatched",
+      "reason": "",
+      "pact": "pacts/qits-platform-access-monorepo_qits-workspaces-goservice.json",
+      "introduction": {
+        "sha": "b1ca29c2bed58e88627cf0f3a93787917329109a",
+        "shortSha": "b1ca29c2",
+        "subject": "feat(qits-5151): F12 shows the workspace, and updates it also while its agents work",
+        "author": "wohlben",
+        "date": "2026-12-24T12:58:16+01:00",
+        "tickets": [
+          "qits-5151"
+        ]
+      }
+    },
+    {
+      "provider": "qits-workspaces-goservice",
+      "operationId": "reportAdhocLease",
+      "madeBy": "qits-platform-access-monorepo",
+      "lackedBy": "qits-landing-app",
+      "status": "unmatched",
+      "reason": "",
+      "pact": "pacts/qits-platform-access-monorepo_qits-workspaces-goservice.json",
+      "introduction": {
+        "sha": "43b34f8c0dd650354af2b7a2ef623f516a8665f3",
+        "shortSha": "43b34f8c",
+        "subject": "feat(qits-5350): add the claim and report of ad-hoc leases to the pact with qits-workspaces",
+        "author": "agent-01a2afed-e1c2-72b4-a5e8-146c6221d9c8",
+        "date": "2026-12-26T01:47:05Z",
+        "tickets": [
+          "qits-5350"
+        ]
+      }
+    },
+    {
+      "provider": "qits-workspaces-goservice",
+      "operationId": "reportQuota",
+      "madeBy": "qits-platform-access-monorepo",
+      "lackedBy": "qits-landing-app",
+      "status": "unmatched",
+      "reason": "",
+      "pact": "pacts/qits-platform-access-monorepo_qits-workspaces-goservice.json",
+      "introduction": {
+        "sha": "9b598f0670937ae259f27e733b9cbb7ef6a014ff",
+        "shortSha": "9b598f06",
+        "subject": "feat(qits-5722): agents report their usage limits, and qits work queue shows the quotas (qits-5723, qits-5724)",
+        "author": "agent-01a2bdc2-1167-7942-a906-e2416262ff9a",
+        "date": "2026-12-28T18:46:04Z",
+        "tickets": [
+          "qits-5722"
+        ]
+      }
+    },
+    {
+      "provider": "qits-workspaces-goservice",
+      "operationId": "setAgentHarnessPin",
+      "madeBy": "qits-landing-app",
+      "lackedBy": "qits-platform-access-monorepo",
+      "status": "unmatched",
+      "reason": "",
+      "pact": "pacts/qits-landing-app_qits-workspaces-goservice.json",
+      "introduction": {
+        "sha": "60dfedd3feff3fa9111accc117a40d3c4614160d",
+        "shortSha": "60dfedd3fe",
+        "subject": "feat(qits-6209): add Pin harness toggle on agent detail page",
+        "author": "agent-01a2d5ce-c6b3-75c5-9f99-798a5e5bb156",
+        "date": "2027-01-02T11:54:38Z",
+        "tickets": [
+          "qits-6209"
+        ]
+      }
+    },
+    {
+      "provider": "qits-workspaces-goservice",
+      "operationId": "startAdhocAgent",
+      "madeBy": "qits-platform-access-monorepo",
+      "lackedBy": "qits-landing-app",
+      "status": "unmatched",
+      "reason": "",
+      "pact": "pacts/qits-platform-access-monorepo_qits-workspaces-goservice.json",
+      "introduction": {
+        "sha": "93606852fe4071d6ba3e2ced3c060e352721781c",
+        "shortSha": "93606852",
+        "subject": "test(qits-4757): the contract of the ad-hoc agents' API",
+        "author": "wohlben",
+        "date": "2026-12-22T21:50:52+01:00",
+        "tickets": [
+          "qits-4757"
+        ]
+      }
+    },
+    {
+      "provider": "qits-workspaces-goservice",
+      "operationId": "startSignIn",
+      "madeBy": "qits-platform-access-monorepo",
+      "lackedBy": "qits-landing-app",
+      "status": "unmatched",
+      "reason": "",
+      "pact": "pacts/qits-platform-access-monorepo_qits-workspaces-goservice.json",
+      "introduction": {
+        "sha": "201c02fa406e50979316a78ba82e84879db9b00a",
+        "shortSha": "201c02fa",
+        "subject": "feat(qits-5830): add workspaces logins/sign-in, remove targets sign-in/login-check and Kimi",
+        "author": "agent-01a2c79d-ff11-7025-b192-47c4b590d594",
+        "date": "2026-12-30T16:15:05Z",
+        "tickets": [
+          "qits-5830"
+        ]
+      }
+    },
+    {
+      "provider": "qits-workspaces-goservice",
+      "operationId": "submitSignInCode",
+      "madeBy": "qits-platform-access-monorepo",
+      "lackedBy": "qits-landing-app",
+      "status": "unmatched",
+      "reason": "",
+      "pact": "pacts/qits-platform-access-monorepo_qits-workspaces-goservice.json",
+      "introduction": {
+        "sha": "201c02fa406e50979316a78ba82e84879db9b00a",
+        "shortSha": "201c02fa",
+        "subject": "feat(qits-5830): add workspaces logins/sign-in, remove targets sign-in/login-check and Kimi",
+        "author": "agent-01a2c79d-ff11-7025-b192-47c4b590d594",
+        "date": "2026-12-30T16:15:05Z",
+        "tickets": [
+          "qits-5830"
+        ]
+      }
+    }
+  ],
+  "unmatched": 103,
+  "ignored": 79,
+  "main": {
+    "version": "2027.102.162435",
+    "sha": "f9c45d7a81e7384734ca8fd8cd2264e22bbc3198",
+    "unmatched": 103
+  },
+  "added": [],
+  "closed": []
+}

@@ -1,0 +1,21 @@
+{
+  "state": "UNCOVERED",
+  "base": "5bb23cf64556dd56df62b4733830b68baf24fb8b",
+  "baseTag": "2027.102.162435",
+  "changedFiles": 20,
+  "measuredFiles": 9,
+  "uncoveredLines": 7,
+  "files": [
+    {
+      "path": "internal/cli/cli.go",
+      "lines": 237,
+      "covered": 208,
+      "uncovered": [
+        [
+          143,
+          149
+        ]
+      ]
+    }
+  ]
+}
